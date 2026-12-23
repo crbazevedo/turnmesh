@@ -20,7 +20,7 @@ function escapeMd(text) {
   return String(text ?? '')
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/([<>*`\\])/g, '\\$1')
+    .replace(/([<>*`\\[\]])/g, '\\$1')
 }
 
 function calcPct(done, total) {
@@ -102,6 +102,9 @@ export function validateRoadmap(doc) {
     else if (wsIds.has(w.id)) errors.push(`duplicate workstream id: ${w.id}`)
     else wsIds.add(w.id)
     if (!w.name || typeof w.name !== 'string') errors.push(`workstream ${w.id ?? `[${i}]`} missing valid name`)
+    if (w.project !== undefined && (typeof w.project !== 'string' || !w.project.trim())) {
+      errors.push(`workstream ${w.id ?? `[${i}]`} project must be a non-empty string`)
+    }
     if (w.order !== undefined && (typeof w.order !== 'number' || !Number.isFinite(w.order))) {
       errors.push(`workstream ${w.id ?? `[${i}]`} order must be a finite number`)
     }
@@ -300,7 +303,7 @@ export function projectByProject(doc, projectedWorkstreams = null) {
         workstreams: pWs
       }
     })
-    .sort((a, b) => (PRIO_RANK[a.priority] ?? 2) - (PRIO_RANK[b.priority] ?? 2) || a.name.localeCompare(b.name))
+    .sort((a, b) => (PRIO_RANK[a.priority] ?? 2) - (PRIO_RANK[b.priority] ?? 2) || String(a.name).localeCompare(String(b.name)))
 }
 
 /**

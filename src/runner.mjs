@@ -27,6 +27,7 @@ export async function runLoop({
   const useWorktree = Boolean(repoDir && worktreeBaseDir)
   const mode = config.schedulerMode || DEFAULT_SCHEDULER_MODE
   const inFlight = new Map() // taskId -> Promise<{ taskId }>
+  const settledIds = new Set()
 
   const launchDispatch = (d, task) => {
     let wt = null
@@ -35,6 +36,14 @@ export async function runLoop({
       try {
         if (useWorktree && task.isolated !== false) {
           wt = createWorktree(repoDir, `${d.taskId}-a${task.attempts || 1}`, worktreeBaseDir)
+          if (!wt?.ok) {
+            appendEvent(logPath, {
+              type: 'task_failed',
+              taskId: task.id,
+              reason: `worktree_failed: ${wt?.error || 'unknown error'}`
+            })
+            return { taskId: d.taskId }
+          }
         }
         const res = await executeTask(task, {
           harness: d.harness,
@@ -65,8 +74,13 @@ export async function runLoop({
         })
       } finally {
         if (wt?.ok && wt.path && !config.keepWorktrees) {
-          removeWorktree(repoDir, wt.path, { branch: wt.branch, deleteBranch: true })
+          try {
+            removeWorktree(repoDir, wt.path, { branch: wt.branch, deleteBranch: true })
+          } catch {
+            // Cleanup errors must not reject the loop promise
+          }
         }
+        settledIds.add(d.taskId)
       }
       return { taskId: d.taskId }
     })()
@@ -112,9 +126,13 @@ export async function runLoop({
         await Promise.all([...inFlight.values()])
         inFlight.clear()
       } else {
-        // Continuous work-stealing: wake up the instant ANY single task finishes
+        // Continuous work-stealing: wake up on ANY settlement and drain all already-settled entries
         const settled = await Promise.race([...inFlight.values()])
         inFlight.delete(settled.taskId)
+        for (const id of settledIds) {
+          inFlight.delete(id)
+        }
+        settledIds.clear()
       }
       const afterState = projectState(readEvents(logPath))
       if (snapshotPath) writeJsonAtomic(snapshotPath, afterState)
