@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T22:10:21.585Z",
+  "updatedAt": "2026-12-23T22:11:26.100Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -28,6 +28,12 @@
     }
   ],
   "milestones": [
+    {
+      "id": "ms-tm-foundation",
+      "workstreamId": "ws-control-plane",
+      "title": "Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4)",
+      "targetDate": "2026-12-23"
+    },
     {
       "id": "ms-tm-loops",
       "workstreamId": "ws-control-plane",
@@ -343,14 +349,346 @@
       "kind": "sdlc",
       "effort": "S",
       "priority": "P1",
-      "status": "em_curso",
+      "status": "concluida",
       "dependsOn": [
         "TM-046"
       ],
       "assignment": {
         "harness": "antigravity"
       },
-      "evidence": "PR #16"
+      "evidence": "PR #16 merged (db8d979)"
+    },
+    {
+      "id": "TM-001",
+      "milestoneId": "ms-tm-foundation",
+      "workstreamId": "ws-control-plane",
+      "title": "Guard pathToFileURL(process.argv[1]) in triage & budget",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-002",
+      "milestoneId": "ms-tm-foundation",
+      "workstreamId": "ws-control-plane",
+      "title": "Fix ReCoTurn package version and test script",
+      "kind": "ops",
+      "effort": "S",
+      "priority": "P2",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-003",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Render real em_curso/despachada pointers orbiting in Mesh UI",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P0",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-004",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Fix gateCounts(m) calculation in panel UI",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-005",
+      "milestoneId": "ms-tm-foundation",
+      "workstreamId": "ws-control-plane",
+      "title": "Add check-slice.mjs verifier for slices 0.1.30–0.1.33",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-006",
+      "milestoneId": "ms-tm-foundation",
+      "workstreamId": "ws-control-plane",
+      "title": "Consolidate README & CHANGELOG for ReCoTurn 0.1.48",
+      "kind": "docs",
+      "effort": "S",
+      "priority": "P2",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-008",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Connect Comando view to real pointers.json events",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P0",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-009",
+      "milestoneId": "ms-tm-foundation",
+      "workstreamId": "ws-control-plane",
+      "title": "Publish both public repos & HTTPS GitHub Pages",
+      "kind": "ops",
+      "effort": "M",
+      "priority": "P0",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-010",
+      "milestoneId": "ms-tm-foundation",
+      "workstreamId": "ws-control-plane",
+      "title": "Create AGENTS.md (CS146S W4 agent-ready repo)",
+      "kind": "docs",
+      "effort": "S",
+      "priority": "P1",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-011",
+      "milestoneId": "ms-tm-foundation",
+      "workstreamId": "ws-control-plane",
+      "title": "Add readiness.mjs agent-readiness score (100/100)",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-012",
+      "milestoneId": "ms-tm-foundation",
+      "workstreamId": "ws-control-plane",
+      "title": "Add secret-scan.mjs security scanner (0 findings)",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P0",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-013",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Add clickable Next Cycle / Paused strip to Comando",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-014",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Expand Roadmap swimlane with milestones & release ETAs",
+      "kind": "code",
+      "effort": "M",
+      "priority": "P1",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-015",
+      "milestoneId": "ms-rc-v0149",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "English ReCoTurn manifesto, 7 archetypes & 6 tutorials",
+      "kind": "docs",
+      "effort": "L",
+      "priority": "P0",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-016",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "English TurnMesh docs, comparisons & field report",
+      "kind": "docs",
+      "effort": "L",
+      "priority": "P0",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-017",
+      "milestoneId": "ms-tm-foundation",
+      "workstreamId": "ws-control-plane",
+      "title": "Add sdlc.mjs doctor and release-check module",
+      "kind": "sdlc",
+      "effort": "M",
+      "priority": "P0",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-018",
+      "milestoneId": "ms-tm-foundation",
+      "workstreamId": "ws-control-plane",
+      "title": "Expose turnmesh doctor and release-check CLI commands",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-020",
+      "milestoneId": "ms-tm-foundation",
+      "workstreamId": "ws-control-plane",
+      "title": "Add shouldTriggerProactive() & proactive horizon skill",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P0",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "PROP-01",
+      "milestoneId": "ms-tm-foundation",
+      "workstreamId": "ws-control-plane",
+      "title": "Ship CHANGELOG.md and GitHub Releases v0.4.0 / v0.1.49",
+      "kind": "ops",
+      "effort": "S",
+      "priority": "P0",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "PROP-02",
+      "milestoneId": "ms-rc-v0149",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "Ship ReCoTurn bench.mjs (1k/10k replay & fairness)",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "PROP-03",
+      "milestoneId": "ms-tm-foundation",
+      "workstreamId": "ws-control-plane",
+      "title": "Enable GitHub Actions CI in both repositories",
+      "kind": "sdlc",
+      "effort": "S",
+      "priority": "P0",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "migrated from BACKLOG.md"
+    },
+    {
+      "id": "TM-048",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Migrate legacy BACKLOG.md history into roadmap.json & derive Markdown",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "status": "concluida",
+      "dependsOn": [
+        "TM-047"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #17"
     }
   ]
 }
