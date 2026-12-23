@@ -10,6 +10,7 @@ import { appendEvent, projectState, readEvents } from './events.mjs'
 import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
 import { runLoop } from './runner.mjs'
 import { planTick } from './scheduler.mjs'
+import { checkReleaseReadiness, runDoctor } from './sdlc.mjs'
 
 const DEFAULT_KB = new URL('../kb/failure-modes.json', import.meta.url).pathname
 
@@ -168,9 +169,14 @@ if (cmd === 'demo') {
   const atIdx = process.argv.indexOf('--at')
   const upToSeq = atIdx !== -1 ? Number(process.argv[atIdx + 1]) : null
   console.log(JSON.stringify(projectState(readEvents(log, { upToSeq })), null, 2))
+} else if (cmd === 'doctor') {
+  console.log(JSON.stringify(runDoctor(), null, 2))
+} else if (cmd === 'release-check') {
+  const dir = process.argv[3] || process.cwd()
+  console.log(JSON.stringify(checkReleaseReadiness(dir), null, 2))
 } else if (cmd === 'events') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | soak | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }

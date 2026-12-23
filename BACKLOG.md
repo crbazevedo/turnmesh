@@ -18,6 +18,8 @@ Registrado continuamente a partir da execução real multi-harness.
 - **TM-015 (docs / ReCoTurn):** manifesto completo em inglês baseado na sessão ReCoTurn / Oficina Viva / Ñamandu (tríade `ReCoTurn · Convene · Continuum`), 9 invariantes, 5 diagramas canônicos SVG, 6 arquétipos de caso de uso, 5 tutoriais expandidos (`T1`–`T5`), literatura e índice lateral fixo.
 - **TM-007 (scheduler):** `nextWakeup(state, config, env)` implementado em `src/scheduler.mjs` com wakeup imediato (`delayMs: 0`) para tasks prontas, alinhamento exato ao menor backoff/cooldown e teto de *safety watchdog*. **Fix:** validado por `test/reactive-wakeup.test.mjs`.
 - **TM-016 (docs / TurnMesh):** documentação completa em inglês com estudo comparativo público (Omnigent, Mosaic AI, LangGraph, CrewAI, OpenAI Agents SDK, AutoGen), field report com evidências reais, 3 screenshots da UI do TurnMesh, 6 tutoriais narrados com diagramas SVG e índice lateral fixo.
+- **TM-017 (sdlc):** `src/sdlc.mjs` + `test/sdlc.test.mjs` adicionados para checagem de toolchain (`node`, `git`, `gh`, `python3`, `gh auth`) e readiness local de release (`clean_worktree`, `version`, `README`, `docs/index.html`, `.gitignore`).
+- **TM-018 (cli):** comandos `turnmesh doctor` e `turnmesh release-check [dir]` integrados em `src/cli.mjs`.
 
 ## Abertos (próximos alvos)
-- **TM-009 (git / gh):** instalar e autenticar `gh` CLI neste Mac (`gh` ausente no ambiente atual) para publicar os repositórios após autorização final de release.
+- **TM-009 (git / gh):** `gh v2.108.0` instalado em `~/.local/bin/gh`; falta apenas `gh auth login` interativo + autorização explícita de Carlos para push/publicação pública.

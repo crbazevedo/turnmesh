@@ -1,0 +1,95 @@
+import { spawnSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+
+function defaultEnv(extraPaths = []) {
+  const localBin = join(homedir(), '.local', 'bin')
+  const parts = [...extraPaths, localBin, process.env.PATH || ''].filter(Boolean)
+  return { ...process.env, PATH: parts.join(':') }
+}
+
+function probeBinary(name, args = ['--version'], env = defaultEnv()) {
+  const res = spawnSync(name, args, { encoding: 'utf8', env, timeout: 5000 })
+  if (res.error || res.status !== 0) {
+    return { tool: name, ok: false, version: null, error: res.error?.code || (res.stderr || '').trim().slice(0, 120) }
+  }
+  const line = (res.stdout || res.stderr || '').split(/\r?\n/)[0]?.trim() || 'ok'
+  return { tool: name, ok: true, version: line }
+}
+
+/**
+ * Checks core SDLC toolchain availability before starting a loop so missing
+ * binaries are caught early instead of triggering exit 127 during dispatch.
+ */
+export function runDoctor({ extraPaths = [], checkGhAuth = true } = {}) {
+  const env = defaultEnv(extraPaths)
+  const checks = [
+    probeBinary('node', ['--version'], env),
+    probeBinary('git', ['--version'], env),
+    probeBinary('gh', ['--version'], env),
+    probeBinary('python3', ['--version'], env)
+  ]
+
+  let ghAuth = { checked: false, authenticated: false }
+  const ghCheck = checks.find((c) => c.tool === 'gh')
+  if (checkGhAuth && ghCheck?.ok) {
+    const auth = spawnSync('gh', ['auth', 'status'], { encoding: 'utf8', env, timeout: 5000 })
+    ghAuth = { checked: true, authenticated: auth.status === 0 }
+  }
+
+  return {
+    ok: checks.every((c) => c.ok),
+    checks,
+    ghAuth,
+    missing: checks.filter((c) => !c.ok).map((c) => c.tool)
+  }
+}
+
+/**
+ * Evaluates standard SDLC release readiness for a local repository without
+ * modifying state or pushing anything remotely.
+ */
+export function checkReleaseReadiness(repoDir, { extraPaths = [] } = {}) {
+  const env = defaultEnv(extraPaths)
+  const git = (args) => spawnSync('git', args, { cwd: repoDir, encoding: 'utf8', env, timeout: 5000 })
+
+  const hasGit = existsSync(join(repoDir, '.git'))
+  const branch = hasGit ? (git(['rev-parse', '--abbrev-ref', 'HEAD']).stdout || '').trim() : null
+  const clean = hasGit ? (git(['status', '--porcelain']).stdout || '').trim() === '' : false
+  const remotes = hasGit ? (git(['remote']).stdout || '').trim().split(/\r?\n/).filter(Boolean) : []
+
+  let version = null
+  const pkgPath = join(repoDir, 'package.json')
+  if (existsSync(pkgPath)) {
+    try { version = JSON.parse(readFileSync(pkgPath, 'utf8')).version || null } catch { version = null }
+  }
+
+  const artifacts = {
+    readme: existsSync(join(repoDir, 'README.md')),
+    changelog: existsSync(join(repoDir, 'CHANGELOG.md')),
+    docsIndex: existsSync(join(repoDir, 'docs', 'index.html')),
+    gitignore: existsSync(join(repoDir, '.gitignore'))
+  }
+
+  const checks = [
+    { id: 'git_repo', pass: hasGit },
+    { id: 'clean_worktree', pass: clean },
+    { id: 'version_declared', pass: Boolean(version) },
+    { id: 'readme', pass: artifacts.readme },
+    { id: 'docs_index', pass: artifacts.docsIndex },
+    { id: 'gitignore', pass: artifacts.gitignore }
+  ]
+
+  return {
+    repoDir,
+    branch,
+    version,
+    clean,
+    remotes,
+    artifacts,
+    ok: checks.every((c) => c.pass),
+    checks,
+    publishBlocked: remotes.length === 0 ? 'no_remote_configured' : null
+  }
+}
