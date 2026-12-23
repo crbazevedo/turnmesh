@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (100% · 21/21)
+## Control Plane & Outer Loops (100% · 22/22)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv[1]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -23,10 +23,11 @@
 - **TM-038** `concluida` `P1` `code` `S` @antigravity [deps: TM-035] — recommendPreset() advisor _(PR #9 merged)_
 - **TM-041** `concluida` `P1` `code` `M` @antigravity [deps: TM-038] — Persistent outer-loop driver with hysteresis _(PR #11 & PR #12 merged)_
 
-### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (3/3) · target 2026-12-26
+### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (4/4) · target 2026-12-26
 - **TM-050** `concluida` `P0` `code` `S` @antigravity [deps: TM-048] — Non-blocking await_gate in evaluateLoopPolicy() _(PR #20 merged (58719d0))_
 - **TM-052** `concluida` `P0` `sdlc` `M` @claude [deps: TM-050] — Upgrade release-check & loop-driver for drift & em_curso continuity _(PR #21 (Claude spec + Antigravity impl))_
 - **TM-055** `concluida` `P0` `research` `M` @gemini — Research model selection, thinking efforts & free credits across harnesses _(engine/artifacts/model-policy-audit.md)_
+- **TM-056** `concluida` `P0` `code` `M` @antigravity [deps: TM-055] — Implement resolveModelPolicy(), freeCredits & promoPreservePenalty in budget/router _(PR #22)_
 
 ## Intake, Capabilities & SDLC (89% · 8/9)
 ### Feature Block 2: Intake, Capabilities & CI — 89% (8/9) · target 2026-12-24

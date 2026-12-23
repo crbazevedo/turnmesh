@@ -1,4 +1,4 @@
-import { effortFits } from './budget.mjs'
+import { effortFits, resolveModelPolicy } from './budget.mjs'
 
 /**
  * Explicit capability matrix enforcing role separation across harnesses:
@@ -39,8 +39,15 @@ export function scoreHarness(task, harness, { budget, stats = {}, used = 0, capa
   const avgLatencyPenalty = st && st.done > 0
     ? Math.min(0.2, (st.totalLatencyMs / st.done) / 300000)
     : 0
+  // Reserve third-party promo credits (e.g., Grok GPT-6.3 Astra / Claude / Gemini) for L/review or outages
+  const promoPreservePenalty = budget.freeCredits?.active &&
+    budget.freeCredits.reserveForFallback !== false &&
+    task.kind !== 'review' &&
+    (task.effort || 'M') !== 'L'
+    ? 0.12
+    : 0
 
-  return Number((successRate + headroom * 0.25 + homeBonus + budgetBonus - avgLatencyPenalty).toFixed(4))
+  return Number((successRate + headroom * 0.25 + homeBonus + budgetBonus - avgLatencyPenalty - promoPreservePenalty).toFixed(4))
 }
 
 export function selectHarness(task, harnesses, ctx) {
@@ -54,7 +61,9 @@ export function selectHarness(task, harnesses, ctx) {
       capabilities: ctx.capabilities
     })
     if (!Number.isFinite(score)) continue
-    if (!best || score > best.score) best = { harness: h, score }
+    if (!best || score > best.score) {
+      best = { harness: h, score, modelPolicy: resolveModelPolicy(task, { ...ctx.budgets[h], harness: h }) }
+    }
   }
   return best
 }

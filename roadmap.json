@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:03:01.979Z",
+  "updatedAt": "2026-12-23T23:04:26.744Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -795,6 +795,23 @@
         "harness": "gemini"
       },
       "evidence": "engine/artifacts/model-policy-audit.md"
+    },
+    {
+      "id": "TM-056",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Implement resolveModelPolicy(), freeCredits & promoPreservePenalty in budget/router",
+      "kind": "code",
+      "effort": "M",
+      "priority": "P0",
+      "status": "concluida",
+      "dependsOn": [
+        "TM-055"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #22"
     }
   ]
 }
