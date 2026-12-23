@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T22:07:25.292Z",
+  "updatedAt": "2026-12-23T22:10:21.585Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -211,14 +211,14 @@
       "kind": "review",
       "effort": "S",
       "priority": "P1",
-      "status": "em_curso",
+      "status": "concluida",
       "dependsOn": [
         "TM-044"
       ],
       "assignment": {
         "harness": "claude"
       },
-      "evidence": "dispatched to claude"
+      "evidence": "5 HIGH, 6 MEDIUM, 5 LOW reported"
     },
     {
       "id": "RC-TOPIC",
@@ -317,6 +317,40 @@
         "harness": "antigravity"
       },
       "evidence": "painel/server.mjs + index.html live on :8770"
+    },
+    {
+      "id": "TM-046",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Harden roadmap.mjs, CLI exit codes & Retro 003",
+      "kind": "code",
+      "effort": "M",
+      "priority": "P0",
+      "status": "concluida",
+      "dependsOn": [
+        "TM-045"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #15 merged (5cd9c4c), 45/45 tests"
+    },
+    {
+      "id": "TM-047",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Enforce roadmap validate in GitHub Actions CI",
+      "kind": "sdlc",
+      "effort": "S",
+      "priority": "P1",
+      "status": "em_curso",
+      "dependsOn": [
+        "TM-046"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #16"
     }
   ]
 }

@@ -15,5 +15,6 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - run: node src/cli.mjs roadmap validate roadmap.json
       - run: node src/secret-scan.mjs .
       - run: node src/readiness.mjs .
