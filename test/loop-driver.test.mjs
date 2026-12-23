@@ -79,3 +79,51 @@ test('stepOuterLoopDriver heals unknown persisted mode, enters release_freeze im
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('stepOuterLoopDriver keeps pending gates non-blocking, preserves em_curso continuity, and reports missing env safely', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'turnmesh-driver-wd-'))
+  const statePath = join(dir, 'driver.json')
+  const t0 = Date.parse('2026-12-23T23:00:00.000Z')
+  try {
+    let seenCtx = null
+    const tasks = [
+      { id: 'A', status: 'pronta' },
+      { id: 'B', status: 'pronta' },
+      { id: 'C', status: 'em_curso' }
+    ]
+    const res = stepOuterLoopDriver({
+      statePath,
+      budgets: { a: { available: true }, b: { available: true } },
+      backlog: { ready: 2, total: 3 },
+      tasks,
+      pendingGates: [{ id: 'g1', taskIds: ['A'] }],
+      env: { SECRET_TOKEN: 'super-secret-value' },
+      requiredEnv: ['PANEL'],
+      now: t0,
+      onLoopDue: (loop, ctx) => {
+        if (loop.id === 'job_shop') seenCtx = ctx
+      }
+    })
+    assert.ok(res.fired.includes('job_shop'))
+    assert.deepEqual(seenCtx.ready, ['B'])
+    assert.deepEqual(seenCtx.gated, ['A'])
+    assert.deepEqual(seenCtx.continuing, ['C'])
+    assert.deepEqual(res.watchdog.env, { ok: false, missing: ['PANEL'] })
+    assert.ok(!JSON.stringify(res.state).includes('super-secret-value'))
+
+    const r2 = stepOuterLoopDriver({
+      statePath,
+      budgets: { a: { available: true }, b: { available: true } },
+      backlog: { ready: 2, total: 3 },
+      tasks,
+      pendingGates: [{ id: 'g1', taskIds: ['A'] }],
+      requiredEnv: ['PANEL'],
+      env: { PANEL: 'http://127.0.0.1:8770' },
+      now: t0 + 5_000
+    })
+    assert.deepEqual(r2.watchdog.continuing, ['C'])
+    assert.deepEqual(r2.watchdog.env, { ok: true, missing: [] })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

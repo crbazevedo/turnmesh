@@ -180,7 +180,9 @@ if (cmd === 'demo') {
   console.log(JSON.stringify(runDoctor(), null, 2))
 } else if (cmd === 'release-check') {
   const dir = process.argv[3] || process.cwd()
-  console.log(JSON.stringify(checkReleaseReadiness(dir), null, 2))
+  const report = checkReleaseReadiness(dir)
+  console.log(JSON.stringify(report, null, 2))
+  if (!report.ok) process.exitCode = 1
 } else if (cmd === 'intake-assess') {
   const payload = JSON.parse(process.argv[3] || '{}')
   const proposal = createIntakeProposal(payload.proposal || payload)
