@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T22:11:26.100Z",
+  "updatedAt": "2026-12-23T22:12:38.509Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -266,14 +266,14 @@
       "kind": "research",
       "effort": "M",
       "priority": "P2",
-      "status": "pronta",
+      "status": "concluida",
       "dependsOn": [
         "RC-BENCH"
       ],
       "assignment": {
         "harness": "gemini"
       },
-      "evidence": ""
+      "evidence": "engine/artifacts/rc-eval-voice-dataset.md"
     },
     {
       "id": "UI-PAGES",
