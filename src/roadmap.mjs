@@ -155,6 +155,12 @@ export function validateRoadmap(doc) {
     if (s.externalDep !== undefined) {
       if (!isPlainObject(s.externalDep) || typeof s.externalDep.kind !== 'string' || !s.externalDep.kind.trim()) {
         errors.push(`story ${s.id} externalDep must be an object with a non-empty kind`)
+      } else if (s.externalDep.statusUrl !== undefined && (typeof s.externalDep.statusUrl !== 'string' || !/^https?:\/\//i.test(s.externalDep.statusUrl))) {
+        errors.push(`story ${s.id} externalDep.statusUrl must be an http(s) URL`)
+      } else if (s.externalDep.waitingFor !== undefined && typeof s.externalDep.waitingFor !== 'string') {
+        errors.push(`story ${s.id} externalDep.waitingFor must be a string`)
+      } else if (s.externalDep.context !== undefined && typeof s.externalDep.context !== 'string') {
+        errors.push(`story ${s.id} externalDep.context must be a string`)
       }
     }
 

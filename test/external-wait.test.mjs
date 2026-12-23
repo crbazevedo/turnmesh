@@ -13,12 +13,24 @@ test('validateRoadmap accepts aguardando_externo with externalDep and rejects in
       workstreamId: 'ws',
       title: 'Wait for GitHub CI',
       status: 'aguardando_externo',
-      externalDep: { kind: 'github_ci', target: 'crbazevedo/turnmesh#38' }
+      externalDep: {
+        kind: 'github_ci',
+        target: 'crbazevedo/turnmesh#38',
+        statusUrl: 'https://github.com/crbazevedo/turnmesh/pull/38/checks',
+        waitingFor: 'CI/verify and GitGuardian checks green',
+        context: 'Validating first-class external monitor schema'
+      }
     }]
   }
   assert.equal(validateRoadmap(okDoc).ok, true)
   const waves = computeExecutionWaves(okDoc)
   assert.equal(waves.parallelism.inFlight, 1)
+
+  const badUrl = {
+    ...okDoc,
+    stories: [{ ...okDoc.stories[0], externalDep: { kind: 'airflow_dag', statusUrl: 'javascript:alert(1)' } }]
+  }
+  assert.equal(validateRoadmap(badUrl).ok, false)
 
   const badDoc = {
     ...okDoc,
