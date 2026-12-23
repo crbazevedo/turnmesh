@@ -8,6 +8,7 @@ Registrado continuamente a partir da execução real multi-harness.
 - **TM-003 (ui-panel):** `painel/index.html` contava apenas `EPHEMERALS.length` (demo) em vez de ponteiros reais `em_curso`/`despachada`. **Fix:** renderizar nós reais orbitando o harness pai + contagem `· real`.
 - **TM-004 (ui-panel):** `painel/index.html` lia `m.done`/`m.total` inexistentes em vez de calcular a partir de `m.gates`. **Fix:** `gateCounts(m)` corrigido (`67% · 12/18`).
 - **TM-005 (verify / spec-runner):** `src/check-slice.mjs` criado e validado nas fatias `0.1.30`–`0.1.33`.
+- **TM-006 (docs):** `README.md` e `CHANGELOG.md` consolidados em `ReCoTurn/0.1.48` (incluindo receita segura de `store.mjs`).
 - **TM-008 (ui-panel):** `Comando` conectado aos eventos reais de `pointers.json` quando `SIMULATE = false`.
 - **TM-010 (CS146S W4 — agent-ready repo):** `AGENTS.md` criado em `turnmesh/`.
 - **TM-011 (CS146S W5 — agent-readiness score):** `src/readiness.mjs` criado e validado (`100/100` em `turnmesh`).
@@ -16,6 +17,5 @@ Registrado continuamente a partir da execução real multi-harness.
 - **TM-014 (roadmap / release ETAs):** swimlane `Roadmap` expandida com marcos explícitos (`0.1.40`–`0.1.46`), itens planejados (`0.1.47`–`0.1.49`) e ETAs reais de release no GitHub (`v0.2.0` / `v0.5.0`) calculados a partir do ritmo medido da sessão.
 
 ## Abertos (próximos alvos)
-- **TM-006 (docs):** atualizar cabeçalhos `README.md` de `ReCoTurn/0.1.30+` para refletir cada fatia fechada.
 - **TM-007 (scheduler):** evoluir wakeups puramente reativos (fim de worker → próximo `planTick` imediato) com cron apenas como *safety watchdog*.
 - **TM-009 (git / gh):** inicializar git local em `ReCoTurn/0.1.1` (ou versão canônica escolhida) e autenticar `gh` CLI para fechar os 2 gates restantes de `Engine de entrega`.
