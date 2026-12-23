@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { runCliAdapter } from './adapters.mjs'
 import { evaluateHarnessBudget } from './budget.mjs'
 import { evaluateEvents } from './eval.mjs'
@@ -18,7 +19,7 @@ import { runLoop } from './runner.mjs'
 import { planTick, nextWakeup } from './scheduler.mjs'
 import { checkReleaseReadiness, runDoctor } from './sdlc.mjs'
 
-const DEFAULT_KB = new URL('../kb/failure-modes.json', import.meta.url).pathname
+const DEFAULT_KB = fileURLToPath(new URL('../kb/failure-modes.json', import.meta.url))
 
 function runDemo() {
   const dir = mkdtempSync(join(tmpdir(), 'turnmesh-demo-'))
@@ -215,11 +216,33 @@ if (cmd === 'demo') {
   }
 } else if (cmd === 'roadmap') {
   const sub = process.argv[3] || 'project'
-  const file = process.argv[4] || new URL('../roadmap.json', import.meta.url).pathname
-  const doc = JSON.parse(readFileSync(file, 'utf8'))
-  if (sub === 'validate') console.log(JSON.stringify(validateRoadmap(doc), null, 2))
-  else if (sub === 'export-md') console.log(renderBacklogMarkdown(doc))
-  else console.log(JSON.stringify(projectRoadmap(doc), null, 2))
+  if (!['validate', 'project', 'export-md'].includes(sub)) {
+    console.error(`Unknown roadmap subcommand: ${sub}. Expected validate | project | export-md.`)
+    process.exitCode = 1
+  } else {
+    const file = process.argv[4] || fileURLToPath(new URL('../roadmap.json', import.meta.url))
+    let doc
+    try {
+      doc = JSON.parse(readFileSync(file, 'utf8'))
+    } catch (err) {
+      console.error(`Failed to read/parse roadmap file (${file}): ${err.message}`)
+      process.exitCode = 1
+    }
+    if (doc !== undefined) {
+      const validation = validateRoadmap(doc)
+      if (sub === 'validate') {
+        console.log(JSON.stringify(validation, null, 2))
+        if (!validation.ok) process.exitCode = 1
+      } else if (!validation.ok) {
+        console.error(JSON.stringify(validation, null, 2))
+        process.exitCode = 1
+      } else if (sub === 'export-md') {
+        process.stdout.write(renderBacklogMarkdown(doc))
+      } else {
+        console.log(JSON.stringify(projectRoadmap(doc), null, 2))
+      }
+    }
+  }
 } else if (cmd === 'events') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))

@@ -26,3 +26,17 @@
 ### Action items
 - Keep running Claude re-review after every bug-fix PR (`tm-031-claude-re-review` in progress).
 - Export `PANEL` properly before `node` in watchdog shell checks (caught when PR #3 tick printed `panel_down` falsely).
+
+## Retro 003 — 2026-12-23 (First-Class Roadmap & Live Mesh Visibility)
+### What went well
+- Replaced prose-only backlog status with first-class `roadmap.json` + `src/roadmap.mjs` + live `painel/server.mjs` API wiring (**PR #13**, **PR #14**) so clicking any milestone in **Roadmap** opens its real user stories, statuses, deps, and harness assignments.
+- **Claude adversarial review (`TM-045`)** caught **5 HIGH, 6 MEDIUM, 5 LOW** defects in `src/roadmap.mjs` and `src/cli.mjs` before wiring `validate` into CI (including cycle validation, exit codes, `em_curso` wrongly marked `[parallel]`, and `arquivada` inflating percentages).
+
+### What slipped
+1. **Window of empty `em_curso` during final panel wiring** meant the user didn't see `tm-044` orbiting on the live Mesh between merge of PR #13 and dispatch of `TM-045`.
+2. **`roadmap validate` wasn't enforcing non-zero exit codes** and `renderBacklogMarkdown` risked dropping handwritten items from `BACKLOG.md` if overwritten prematurely.
+
+### Preventive actions (implemented now)
+- Hardened `src/roadmap.mjs` and `src/cli.mjs` in **PR #15** (`TM-046`): cycle detection, strict schema/ref checks, exit code `1` on invalid docs/unknown subcommands, `fileURLToPath`, single `parallelizable` predicate (`status === 'pronta'`), `arquivada` excluded from denominator, 99% cap before `done === total`.
+- Keep handwritten `BACKLOG.md` untouched until legacy stories (`TM-001`–`TM-006`) are migrated into `roadmap.json`.
+- Always open the next `em_curso` pointer before closing or restarting the panel so the live Mesh accurately reflects active coordination work.
