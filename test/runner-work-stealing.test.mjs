@@ -19,9 +19,9 @@ test('runLoop continuous_work_stealing dispatches next task on freed harness BEF
   const dir = mkdtempSync(join(tmpdir(), 'tm-runloop-ws-'))
   const logPath = join(dir, 'events.jsonl')
   try {
-    appendEvent(logPath, { type: 'task_created', task: { id: 'slow-1', kind: 'code', effort: 'L', homeHarness: 'claude' } })
-    appendEvent(logPath, { type: 'task_created', task: { id: 'fast-1', kind: 'code', effort: 'S', homeHarness: 'antigravity' } })
-    appendEvent(logPath, { type: 'task_created', task: { id: 'next-1', kind: 'code', effort: 'S', homeHarness: 'antigravity' } })
+    appendEvent(logPath, { type: 'task_added', task: { id: 'slow-1', kind: 'code', effort: 'L', homeHarness: 'claude' } })
+    appendEvent(logPath, { type: 'task_added', task: { id: 'fast-1', kind: 'code', effort: 'S', homeHarness: 'antigravity' } })
+    appendEvent(logPath, { type: 'task_added', task: { id: 'next-1', kind: 'code', effort: 'S', homeHarness: 'antigravity' } })
 
     const order = []
     const res = await runLoop({
