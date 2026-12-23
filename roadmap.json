@@ -735,7 +735,7 @@
       "milestoneId": "ms-tm-v060",
       "workstreamId": "ws-control-plane",
       "title": "Upgrade release-check & loop-driver for drift & em_curso continuity",
-      "kind": "spec",
+      "kind": "sdlc",
       "effort": "M",
       "priority": "P0",
       "status": "em_curso",
@@ -745,7 +745,7 @@
       "assignment": {
         "harness": "claude"
       },
-      "evidence": "dispatched to claude"
+      "evidence": "Claude spec complete (task-1848)"
     },
     {
       "id": "TM-053",
