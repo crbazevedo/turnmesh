@@ -46,11 +46,97 @@ export function effortFits(effort = 'M', chunkPolicy = 'M') {
   return (EFFORT_RANK[effort] ?? 2) <= (EFFORT_RANK[chunkPolicy] ?? 2)
 }
 
+/**
+ * Default per-harness model tiers verified locally (see model-policy-audit.md).
+ * Never fabricates credit balances: `freeCredits.measured` stays false unless verified.
+ */
+export const HARNESS_MODEL_TIERS = Object.freeze({
+  claude: Object.freeze({
+    S: { model: 'haiku-5-5', reasoningEffort: 'low' },
+    M: { model: 'sonnet-5-6', reasoningEffort: 'medium' },
+    L: { model: 'opus-5-6', reasoningEffort: 'high' },
+    review: { model: 'opus-5-6', reasoningEffort: 'high' }
+  }),
+  antigravity: Object.freeze({
+    S: { model: 'flash_lite', reasoningEffort: 'low' },
+    M: { model: 'flash', reasoningEffort: 'medium' },
+    L: { model: 'pro', reasoningEffort: 'high' },
+    review: { model: 'pro', reasoningEffort: 'high' }
+  }),
+  grok: Object.freeze({
+    S: { model: 'default', reasoningEffort: 'low' },
+    M: { model: 'grok-4.7', reasoningEffort: 'medium' },
+    L: { model: 'gpt-6.3-astra', reasoningEffort: 'high' },
+    review: { model: 'gpt-6.3-astra', reasoningEffort: 'high' }
+  }),
+  codex: Object.freeze({
+    S: { model: 'gpt-6.2-sol', reasoningEffort: 'low' },
+    M: { model: 'gpt-6.2-astra', reasoningEffort: 'medium' },
+    L: { model: 'gpt-6.3-astra', reasoningEffort: 'high' },
+    review: { model: 'gpt-6.3-astra', reasoningEffort: 'high' }
+  }),
+  gemini: Object.freeze({
+    S: { model: 'flash', reasoningEffort: 'low' },
+    M: { model: 'flash', reasoningEffort: 'medium' },
+    L: { model: 'pro', reasoningEffort: 'high' },
+    review: { model: 'pro', reasoningEffort: 'high' }
+  }),
+  muse: Object.freeze({
+    S: { model: 'muse-default', reasoningEffort: 'low' },
+    M: { model: 'muse-default', reasoningEffort: 'medium' },
+    L: { model: 'muse-default', reasoningEffort: 'medium' },
+    review: { model: 'muse-default', reasoningEffort: 'medium' }
+  })
+})
+
+/**
+ * Selects model + reasoning effort for a task given harness quota pressure (`chunkPolicy`).
+ * Caps effort downward under mid/high pressure and never selects `max` reasoning effort.
+ */
+export function resolveModelPolicy(task = {}, budget = {}) {
+  const harness = budget.harness || task.harness || 'antigravity'
+  const tiers = HARNESS_MODEL_TIERS[harness] || HARNESS_MODEL_TIERS.antigravity
+  const chunkPolicy = budget.chunkPolicy || 'M'
+  const effort = EFFORT_RANK[task.effort] ? task.effort : 'M'
+  const isReview = task.kind === 'review'
+  const baseKey = isReview ? 'review' : effort
+  const base = tiers[baseKey] || tiers.M
+
+  if (chunkPolicy === 'S') {
+    const usePromo = Boolean(budget.freeCredits?.active && (isReview || effort === 'L'))
+    return {
+      harness,
+      model: usePromo ? base.model : tiers.S.model,
+      reasoningEffort: usePromo ? 'medium' : 'low',
+      tier: usePromo ? 'promo_fallback' : 'S',
+      usingFreeCredits: usePromo
+    }
+  }
+  if (chunkPolicy === 'M') {
+    const downgraded = base.reasoningEffort === 'high' ? 'medium' : base.reasoningEffort
+    return {
+      harness,
+      model: !isReview && effort === 'L' ? tiers.M.model : base.model,
+      reasoningEffort: downgraded,
+      tier: !isReview && effort === 'L' ? 'M' : baseKey,
+      usingFreeCredits: Boolean(budget.freeCredits?.active && budget.freeCredits?.models?.includes(base.model))
+    }
+  }
+  return {
+    harness,
+    model: base.model,
+    reasoningEffort: base.reasoningEffort,
+    tier: baseKey,
+    usingFreeCredits: Boolean(budget.freeCredits?.active && budget.freeCredits?.models?.includes(base.model))
+  }
+}
+
 export function evaluateHarnessBudget({
   harness,
   samples = null,
   limits = [],
   availability = null,
+  freeCredits = null,
   now = Date.now()
 }) {
   let available = true
@@ -78,7 +164,8 @@ export function evaluateHarnessBudget({
       resetAt,
       window5h: { tokens: null, messages: null, estimatedCap: null, estimatedPct: null, timeToOutageMin: null },
       window7d: { tokens: null, messages: null },
-      chunkPolicy: chooseChunkPolicy(available, null)
+      chunkPolicy: chooseChunkPolicy(available, null),
+      freeCredits: freeCredits ? { active: Boolean(freeCredits.active), models: Array.isArray(freeCredits.models) ? freeCredits.models : [], measured: false, reserveForFallback: freeCredits.reserveForFallback !== false } : null
     }
   }
 
@@ -104,6 +191,7 @@ export function evaluateHarnessBudget({
     resetAt,
     window5h: { ...w5, estimatedCap: cap, estimatedPct, timeToOutageMin },
     window7d: w7,
-    chunkPolicy: chooseChunkPolicy(available, estimatedPct)
+    chunkPolicy: chooseChunkPolicy(available, estimatedPct),
+    freeCredits: freeCredits ? { active: Boolean(freeCredits.active), models: Array.isArray(freeCredits.models) ? freeCredits.models : [], measured: false, reserveForFallback: freeCredits.reserveForFallback !== false } : null
   }
 }
