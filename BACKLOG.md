@@ -54,8 +54,8 @@
 - **TM-015** `concluida` `P0` `docs` `L` @antigravity — English ReCoTurn manifesto, 7 archetypes & 6 tutorials _(migrated from BACKLOG.md)_
 - **PROP-02** `concluida` `P1` `code` `S` @antigravity — Ship ReCoTurn bench.mjs (1k/10k replay & fairness) _(migrated from BACKLOG.md)_
 
-## Docs, Live UI & Observability (100% · 17/17)
-### Live UI & GitHub Pages — 100% (17/17) · target 2026-12-24
+## Docs, Live UI & Observability (100% · 18/18)
+### Live UI & GitHub Pages — 100% (18/18) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
 - **UI-ROADMAP** `concluida` `P0` `code` `S` @antigravity [deps: TM-044] — Roadmap drawer showing real user stories & assignments _(painel/server.mjs + index.html live on :8770)_
@@ -73,6 +73,7 @@
 - **TM-071** `concluida` `P1` `code` `S` @antigravity [deps: TM-070] — Add aguardando_externo state & sub-orbit satellite in Mesh UI _(PR #38 merged (4a16e9f))_
 - **TM-072** `concluida` `P1` `code` `S` @antigravity [deps: TM-071] — Clickable external-monitor sub-orbit (Airflow/SageMaker/GH CI) with statusUrl & context _(PR #39 merged (c2a4a21))_
 - **TM-073** `concluida` `P1` `code` `S` @antigravity [deps: TM-072] — Clickable story execution telemetry drawer (commit/PR links, prompt, tokens, artifacts) _(PR #40)_
+- **TM-075** `concluida` `P1` `code` `S` @antigravity [deps: TM-073] — Add Roadmap search bar with auto-focus, scrollIntoView & highlight pulse _(PR #42)_
 
 ## Oficina Viva Audio & SDK Integration (0% · 0/1)
 ### Audio Attribution Safety & ReCoTurn Integration — 0% (0/1) · target 2026-12-28

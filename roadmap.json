@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:49:48.472Z",
+  "updatedAt": "2026-12-23T23:51:07.755Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1077,6 +1077,35 @@
           "src/decompose.mjs",
           "test/decompose.test.mjs",
           "skills/turnmesh-decompose/SKILL.md"
+        ]
+      }
+    },
+    {
+      "id": "TM-075",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Add Roadmap search bar with auto-focus, scrollIntoView & highlight pulse",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "criticality": "normal",
+      "status": "concluida",
+      "dependsOn": [
+        "TM-073"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #42",
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/42",
+        "model": "antigravity",
+        "promptSummary": "Add live search bar in Roadmap to jump directly to and highlight any task card on the canvas.",
+        "contextArtifacts": [
+          "painel/index.html"
+        ],
+        "outputArtifacts": [
+          "painel/index.html"
         ]
       }
     }
