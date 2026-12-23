@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TurnMesh · Orquestração multi-harness orientada a eventos</title>
+<link rel="stylesheet" href="estilo.css">
+<body>
+<header>
+  <strong>◎ &nbsp; TurnMesh</strong>
+  <nav aria-label="Seções">
+    <a href="#problema">Problema</a>
+    <a href="#desenho">Desenho</a>
+    <a href="#tutorial">Tutorial</a>
+    <a href="#orcamento">Orçamento</a>
+    <a href="#rca">RCA</a>
+    <a href="#limites">Limites</a>
+  </nav>
+</header>
+
+<main>
+<article>
+  <p class="tag">TurnMesh &nbsp; / &nbsp; Orquestração CLI-first · v0.4.0</p>
+  <h1>Quando um agente para, o trabalho não deveria parar junto</h1>
+  <p class="lead">Trabalhar com vários assistentes de código ao mesmo tempo traz throughput real — até o primeiro limite de 5 horas, um <code>node</code> fora do <code>PATH</code> ou uma tarefa que já terminou mas ficou presa em vermelho no painel.</p>
+  <p>TurnMesh é um orquestrador enxuto em Node.js ESM, sem dependências externas. Ele coordena múltiplos harnesses via CLI e contratos declarativos (<code>workflow.yaml</code>), trata falhas como dados estruturados e mantém um log append-only reconstruível.</p>
+
+  <section id="problema">
+    <h2>01 &nbsp; Por que a maioria dos loops quebra</h2>
+    <div class="choices">
+      <p><b>Erro genérico</b><span>Uma tarefa substituída, um erro <code>127</code> de ambiente e uma queda real acabam todos com o mesmo rótulo vermelho.</span></p>
+      <p><b>Cota invisível</b><span>Mandar uma tarefa grande para um harness perto do limite desperdiça turno e trava o ciclo inteiro.</span></p>
+      <p><b>Acoplamento</b><span>Misturar verificação pesada e despacho rápido no mesmo laço síncrono cega a observabilidade quando um comando trava.</span></p>
+    </div>
+  </section>
+
+  <section id="desenho">
+    <h2>02 &nbsp; Desenho: control plane puro e workers isolados</h2>
+    <figure class="flow">
+      <div class="flow-row">
+        <span>Triage &amp; Budget<br><small>triage · budget</small></span>
+        <b>→</b>
+        <span class="hi">Chunk &amp; Route<br><small>chunker · router</small></span>
+        <b>→</b>
+        <span class="dark">Execute &amp; Replay<br><small>worktree · events</small></span>
+      </div>
+      <figcaption>Figura 1 · Preferência operacional: <code>skills + CLI &gt; workflow.yaml &gt; MCP &gt; CUA</code>. Nenhuma dependência de automação de tela para coordenar trabalho.</figcaption>
+    </figure>
+    <p>Cada tick de <code>planTick(state, config, env)</code> é puro e determinístico: lê o estado projetado de <code>events.jsonl</code>, tria falhas, divide tarefas grandes quando o orçamento aperta e escolhe o melhor harness disponível pelo histórico empírico.</p>
+  </section>
+
+  <section id="tutorial">
+    <h2>03 &nbsp; Tutorial: veja tudo rodando em 30 segundos</h2>
+    <p>Você não precisa de chaves nem de APIs externas para testar o núcleo. Os comandos abaixo rodam em diretórios temporários isolados:</p>
+    <figure>
+<pre><code>npm test      # 13 testes unitários e de integração (zero deps)
+npm run demo  # outage, reconciliação, split L → S e time-travel replay
+npm run soak  # subprocessos reais em git worktrees isolados + eval scorecard</code></pre>
+      <figcaption>Figura 2 · No <code>soak</code>, uma falha simulada de limite de 5 horas dispara triagem, cooldown e failover automático para outro harness.</figcaption>
+    </figure>
+  </section>
+
+  <section id="orcamento">
+    <h2>04 &nbsp; Orçamento honesto: nunca inventar percentuais</h2>
+    <p>TurnMesh mede janelas móveis de <code>5h</code> e <code>7d</code> apenas quando existe fonte local real. Quando um harness não expõe cota localmente, o sistema registra <code>measured: false</code> e usa política conservadora (<code>chunkPolicy: "M"</code>).</p>
+    <p>Harnesses em economia de créditos (como <code>codex</code> com <code>enabled: false</code>) permanecem registrados sem receber despacho. Agentes gerais de offload (como <code>Muse</code>) e memória durável (<code>Obsidian</code>) entram com papéis explícitos em <code>workflow.example.yaml</code>.</p>
+  </section>
+
+  <section id="rca">
+    <h2>05 &nbsp; RCA auto-consciente e KB extensível</h2>
+    <p>O módulo <code>src/rca.mjs</code> conhece a própria topologia de componentes (arquétipo, arquivo e dependências de I/O). Cada sintoma consulta <code>kb/failure-modes.json</code> e devolve verificações e remediação.</p>
+    <figure>
+<pre><code>node src/cli.mjs rca "exit code 127 node not found"
+node src/cli.mjs topology
+node src/check-slice.mjs &lt;pasta-da-fatia&gt;
+node src/secret-scan.mjs .
+node src/readiness.mjs .</code></pre>
+      <figcaption>Figura 3 · As ferramentas de higiene (<code>check-slice</code>, <code>secret-scan</code> e <code>readiness</code>) rodam sem depender do orquestrador ativo.</figcaption>
+    </figure>
+  </section>
+
+  <section id="limites">
+    <h2>06 &nbsp; Limites reais</h2>
+    <ul>
+      <li><strong>Suspensão do sistema operacional:</strong> se o computador dormir, o loop pausa até acordar e retoma pelo log.</li>
+      <li><strong>Cotas opacas:</strong> sem API local de saldo, limites só podem ser aprendidos reativamente por eventos <code>hit_limit</code>.</li>
+      <li><strong>Revisão antes de publicar:</strong> este repositório está em revisão local. Nenhum push público ocorre sem autorização explícita.</li>
+    </ul>
+  </section>
+</article>
+</main>
+
+<footer>
+  TurnMesh v0.4.0 · Documentação seguindo os <a href="../EDITORIAL.md">princípios editoriais</a> inspirados em <a href="https://crbazevedo.github.io/Oficina-Viva/">Oficina Viva</a>.
+</footer>
+</body>
+</html>
