@@ -4,6 +4,9 @@ import { triageTasks } from './triage.mjs'
 
 const ACTIVE = new Set(['despachada', 'em_curso', 'revisao', 'integracao'])
 
+export const SCHEDULER_MODES = Object.freeze(['continuous_work_stealing', 'batch_turn'])
+export const DEFAULT_SCHEDULER_MODE = 'continuous_work_stealing'
+
 export function depsDone(task, taskMap) {
   return (task.dependsOn || []).every((id) => {
     const dep = taskMap.get(id)
@@ -91,7 +94,49 @@ export function planTick(state, config = {}, env = {}) {
     launched += 1
   }
 
-  return { emitted, triage, launched, splits: splits.length }
+  return { emitted, triage, launched, splits: splits.length, mode: config.schedulerMode || DEFAULT_SCHEDULER_MODE }
+}
+
+/**
+ * Event-driven continuous work-stealing replan (DEFAULT mode).
+ *
+ * Unlike a batch turn barrier that waits for the slowest worst-case harness,
+ * whenever ANY task finishes/fails or capacity opens, stepOnEvent() immediately
+ * updates that task and dispatches new ready work onto freed harnesses while
+ * slower tasks continue running uninterrupted.
+ */
+export function stepOnEvent(state, event = {}, config = {}, env = {}) {
+  const mode = config.schedulerMode || DEFAULT_SCHEDULER_MODE
+  const nextTasks = (state.tasks || []).map((t) => ({ ...t }))
+  const idx = event.taskId ? nextTasks.findIndex((t) => t.id === event.taskId) : -1
+
+  if (idx !== -1 && (event.type === 'task_completed' || event.type === 'task_failed' || event.type === 'task_cancelled')) {
+    nextTasks[idx].status = event.type === 'task_completed' ? 'concluida' : event.type === 'task_failed' ? 'falhou' : 'arquivada'
+    if (event.error) nextTasks[idx].lastError = event.error
+    if (event.reason) nextTasks[idx].failureReason = event.reason
+  }
+
+  const stillRunning = nextTasks.filter((t) => ACTIVE.has(t.status)).map((t) => t.id)
+  if (mode === 'batch_turn' && stillRunning.length > 0) {
+    return {
+      mode,
+      replanned: false,
+      replanReason: 'batch_barrier_waiting',
+      stillRunning,
+      emitted: [],
+      launched: 0,
+      splits: 0
+    }
+  }
+
+  const tick = planTick({ ...state, tasks: nextTasks }, { ...config, schedulerMode: mode }, env)
+  return {
+    mode,
+    replanned: true,
+    replanReason: event.type || 'slot_freed',
+    stillRunning,
+    ...tick
+  }
 }
 
 /**

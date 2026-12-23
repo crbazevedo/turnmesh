@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:07:23.019Z",
+  "updatedAt": "2026-12-23T23:08:25.267Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -812,6 +812,42 @@
         "harness": "antigravity"
       },
       "evidence": "PR #22"
+    },
+    {
+      "id": "TM-057",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Continuous event-driven work-stealing stepOnEvent() (default mode)",
+      "kind": "code",
+      "effort": "M",
+      "priority": "P0",
+      "criticality": "critical",
+      "status": "concluida",
+      "dependsOn": [
+        "TM-050"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #26"
+    },
+    {
+      "id": "TM-058",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "First-class criticality attribute & push-back ack gate in intake/roadmap",
+      "kind": "code",
+      "effort": "M",
+      "priority": "P0",
+      "criticality": "critical",
+      "status": "concluida",
+      "dependsOn": [
+        "TM-051"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #26"
     }
   ]
 }

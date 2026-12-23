@@ -8,6 +8,7 @@
 const VALID_STATUS = new Set(['backlog', 'pronta', 'em_curso', 'revisao', 'bloqueada', 'concluida', 'arquivada'])
 const VALID_EFFORT = new Set(['S', 'M', 'L'])
 const VALID_PRIORITY = new Set(['P0', 'P1', 'P2', 'P3'])
+const VALID_CRITICALITY = new Set(['critical', 'high', 'normal', 'low'])
 const VALID_KINDS = new Set(['code', 'sdlc', 'rca', 'review', 'research', 'docs', 'eval', 'image', 'investigation', 'docs_review', 'ops', 'default'])
 const DELIVERED_STATUS = new Set(['concluida'])
 
@@ -101,6 +102,9 @@ export function validateRoadmap(doc) {
     } else if (!wsIds.has(m.workstreamId)) {
       errors.push(`milestone ${m.id ?? `[${i}]`} references unknown workstream ${m.workstreamId}`)
     }
+    if (m.criticality !== undefined && !VALID_CRITICALITY.has(m.criticality)) {
+      errors.push(`milestone ${m.id ?? `[${i}]`} has invalid criticality: ${m.criticality}`)
+    }
   }
 
   const stMap = new Map()
@@ -122,6 +126,7 @@ export function validateRoadmap(doc) {
     if (!s.status || !VALID_STATUS.has(s.status)) errors.push(`story ${s.id} has invalid or missing status: ${s.status}`)
     if (s.effort !== undefined && !VALID_EFFORT.has(s.effort)) errors.push(`story ${s.id} has invalid effort: ${s.effort}`)
     if (s.priority !== undefined && !VALID_PRIORITY.has(s.priority)) errors.push(`story ${s.id} has invalid priority: ${s.priority}`)
+    if (s.criticality !== undefined && !VALID_CRITICALITY.has(s.criticality)) errors.push(`story ${s.id} has invalid criticality: ${s.criticality}`)
     if (s.kind !== undefined && !VALID_KINDS.has(s.kind)) errors.push(`story ${s.id} has invalid kind: ${s.kind}`)
 
     if (!s.milestoneId || typeof s.milestoneId !== 'string') {

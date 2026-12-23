@@ -15,6 +15,7 @@ import { renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
 
 const EFFORT_DAYS = { S: 0.5, M: 1.5, L: 3 }
 const PRIORITY_RANK = { P0: 0, P1: 1, P2: 2, P3: 3 }
+const VALID_CRITICALITY = new Set(['critical', 'high', 'normal', 'low'])
 
 function assertNonEmptyString(val, name) {
   if (typeof val !== 'string' || !val.trim()) throw new TypeError(`${name} must be a non-empty string`)
@@ -42,6 +43,7 @@ export function createIntakeProposal(input = {}) {
   const workstream = assertNonEmptyString(input.workstream || 'general', 'workstream')
   const effort = Object.hasOwn(EFFORT_DAYS, input.effort) ? input.effort : 'M'
   const priority = Object.hasOwn(PRIORITY_RANK, input.priority) ? input.priority : 'P1'
+  const criticality = VALID_CRITICALITY.has(input.criticality) ? input.criticality : 'normal'
   const source = input.source === 'proactive_agent' ? 'proactive_agent' : 'user'
   const dependsOn = Array.isArray(input.dependsOn) ? [...new Set(input.dependsOn.filter(Boolean))] : []
   const acceptanceCriteria = Array.isArray(input.acceptanceCriteria) ? input.acceptanceCriteria.filter(Boolean) : []
@@ -55,6 +57,7 @@ export function createIntakeProposal(input = {}) {
     effort,
     effortDays: EFFORT_DAYS[effort],
     priority,
+    criticality,
     source,
     summary: typeof input.summary === 'string' ? input.summary.trim() : '',
     specRef: typeof input.specRef === 'string' ? input.specRef.trim() : null,
@@ -200,12 +203,36 @@ export function assessRoadmapImpact(proposal, roadmap = [], { capacityPerDay = 1
     }
   }
 
-  const requiresGate = shifted.length > 0 || deadlineRisks.length > 0 || proposal.source === 'proactive_agent'
+  const criticalImpacts = []
+  for (const item of indexed) {
+    if (item.criticality !== 'critical') continue
+    const shift = shifted.find((s) => s.id === item.id)
+    const risk = deadlineRisks.find((r) => r.id === item.id)
+    if (shift || risk) {
+      criticalImpacts.push({
+        id: item.id,
+        title: item.title,
+        deltaDays: shift?.deltaDays ?? 0,
+        slipDays: risk?.slipDays ?? 0
+      })
+    }
+  }
+  const pushback = criticalImpacts.length > 0
+  const requiresAck = pushback
+  const pushbackReason = pushback
+    ? `Inserting ${proposal.id} (${proposal.priority}/${proposal.criticality || 'normal'}) disrupts ${criticalImpacts.length} critical delivery item(s): ${criticalImpacts.map((c) => `${c.id} (+${c.deltaDays}d)`).join(', ')}. Explicit ack required before preempting.`
+    : null
+
+  const requiresGate = shifted.length > 0 || deadlineRisks.length > 0 || pushback || proposal.source === 'proactive_agent'
   return {
     proposalId: proposal.id,
     proposalEtaDays: after.get(proposal.id),
     shifted,
     deadlineRisks,
+    criticalImpacts,
+    pushback,
+    requiresAck,
+    pushbackReason,
     requiresGate,
     gateOptions: requiresGate
       ? ['accept_reestimate', 'swap_priority', 'split_chunk', 'defer']
@@ -217,7 +244,7 @@ export function assessRoadmapImpact(proposal, roadmap = [], { capacityPerDay = 1
  * Applies an explicit gate decision and causally propagates updated ETAs.
  * On split_chunk, preserves total effort by emitting a remainder chunk.
  */
-export function applyIntakeDecision(proposal, roadmap = [], decision, { capacityPerDay = 1 } = {}) {
+export function applyIntakeDecision(proposal, roadmap = [], decision, { capacityPerDay = 1, ack = false, now = Date.now() } = {}) {
   if (!['accept_reestimate', 'swap_priority', 'split_chunk', 'defer'].includes(decision)) {
     throw new RangeError(`Invalid intake decision: ${decision}`)
   }
@@ -226,6 +253,13 @@ export function applyIntakeDecision(proposal, roadmap = [], decision, { capacity
     return {
       roadmap: indexed.map((m) => ({ ...m })),
       event: { type: 'intake.deferred', proposalId: proposal.id, source: proposal.source }
+    }
+  }
+  // Push-back guard: disrupting any critical delivery requires explicit user ack
+  if (decision === 'swap_priority' && !ack) {
+    const check = assessRoadmapImpact({ ...proposal, priority: 'P0' }, indexed, { capacityPerDay, now })
+    if (check.requiresAck) {
+      throw new RangeError(check.pushbackReason)
     }
   }
   if (indexed.some((m) => m.id === proposal.id)) {
