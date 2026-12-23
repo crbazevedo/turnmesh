@@ -21,7 +21,7 @@ export const DEFAULT_CAPABILITIES = Object.freeze({
  * and budget chunkPolicy fit.
  */
 export function scoreHarness(task, harness, { budget, stats = {}, used = 0, capacity = 1, capabilities = null } = {}) {
-  if (!budget?.available) return -Infinity
+  if (!budget?.available || budget.enabled === false) return -Infinity
   if (used >= capacity) return -Infinity
   const allowed = capabilities?.[harness] ?? DEFAULT_CAPABILITIES[harness]
   if (allowed && !allowed.includes(task.kind || 'default')) return -Infinity
