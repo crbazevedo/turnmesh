@@ -1,11 +1,15 @@
 import { appendEvent, projectState, readEvents } from './events.mjs'
 import { writeJsonAtomic } from './atomic.mjs'
-import { planTick } from './scheduler.mjs'
+import { DEFAULT_SCHEDULER_MODE, planTick } from './scheduler.mjs'
 import { createWorktree, removeWorktree } from './worktree.mjs'
 
 /**
  * Connects the pure control plane (planTick) to a real task executor (CLI or custom),
  * with optional git worktree isolation, retry/triage loop, and atomic snapshot export.
+ *
+ * Defaults to `continuous_work_stealing`: as soon as ANY in-flight task settles,
+ * freed harnesses are immediately refilled without waiting for slower worst-case
+ * tasks. Set `config.schedulerMode = 'batch_turn'` to restore barrier semantics.
  */
 export async function runLoop({
   logPath,
@@ -21,75 +25,107 @@ export async function runLoop({
   let ticks = 0
   let totalDispatched = 0
   const useWorktree = Boolean(repoDir && worktreeBaseDir)
+  const mode = config.schedulerMode || DEFAULT_SCHEDULER_MODE
+  const inFlight = new Map() // taskId -> Promise<{ taskId }>
 
-  while (ticks < maxTicks) {
-    ticks += 1
-    const state = projectState(readEvents(logPath))
-    const budgets = budgetsProvider ? budgetsProvider(state, Date.now()) : {}
-    const plan = planTick(state, config, { now: Date.now(), budgets, readTranscript })
-
-    for (const ev of plan.emitted) {
-      appendEvent(logPath, ev)
-    }
-
-    const dispatches = plan.emitted.filter((e) => e.type === 'task_dispatched')
-    totalDispatched += dispatches.length
-
-    if (dispatches.length > 0 && executeTask) {
-      const latestMap = new Map(projectState(readEvents(logPath)).tasks.map((t) => [t.id, t]))
-      await Promise.all(dispatches.map(async (d) => {
-        const task = latestMap.get(d.taskId)
-        if (!task) return
-        let wt = null
-        const startedAt = Date.now()
-        try {
-          if (useWorktree && task.isolated !== false) {
-            wt = createWorktree(repoDir, `${d.taskId}-a${task.attempts || 1}`, worktreeBaseDir)
-          }
-          const res = await executeTask(task, { harness: d.harness, cwd: wt?.ok ? wt.path : repoDir })
-          const latencyMs = Date.now() - startedAt
-          if (res?.ok) {
-            appendEvent(logPath, {
-              type: 'task_completed',
-              taskId: task.id,
-              latencyMs,
-              tokens: Number(res.tokens || 0),
-              evidence: res.evidence || (res.stdout ? String(res.stdout).slice(0, 180) : `exit 0 on ${d.harness}`)
-            })
-          } else {
-            appendEvent(logPath, {
-              type: 'task_failed',
-              taskId: task.id,
-              reason: res?.error || res?.stderr || `exit code ${res?.exitCode ?? 1}`
-            })
-          }
-        } catch (err) {
+  const launchDispatch = (d, task) => {
+    let wt = null
+    const startedAt = Date.now()
+    const promise = (async () => {
+      try {
+        if (useWorktree && task.isolated !== false) {
+          wt = createWorktree(repoDir, `${d.taskId}-a${task.attempts || 1}`, worktreeBaseDir)
+        }
+        const res = await executeTask(task, {
+          harness: d.harness,
+          modelPolicy: d.modelPolicy || null,
+          cwd: wt?.ok ? wt.path : repoDir
+        })
+        const latencyMs = Date.now() - startedAt
+        if (res?.ok) {
+          appendEvent(logPath, {
+            type: 'task_completed',
+            taskId: task.id,
+            latencyMs,
+            tokens: Number(res.tokens || 0),
+            evidence: res.evidence || (res.stdout ? String(res.stdout).slice(0, 180) : `exit 0 on ${d.harness}`)
+          })
+        } else {
           appendEvent(logPath, {
             type: 'task_failed',
             taskId: task.id,
-            reason: String(err?.message || err)
+            reason: res?.error || res?.stderr || `exit code ${res?.exitCode ?? 1}`
           })
-        } finally {
-          if (wt?.ok && wt.path && !config.keepWorktrees) {
-            removeWorktree(repoDir, wt.path, { branch: wt.branch, deleteBranch: true })
-          }
         }
-      }))
+      } catch (err) {
+        appendEvent(logPath, {
+          type: 'task_failed',
+          taskId: task.id,
+          reason: String(err?.message || err)
+        })
+      } finally {
+        if (wt?.ok && wt.path && !config.keepWorktrees) {
+          removeWorktree(repoDir, wt.path, { branch: wt.branch, deleteBranch: true })
+        }
+      }
+      return { taskId: d.taskId }
+    })()
+    inFlight.set(d.taskId, promise)
+  }
+
+  while (ticks < maxTicks || inFlight.size > 0) {
+    if (ticks < maxTicks) {
+      ticks += 1
+      const state = projectState(readEvents(logPath))
+      const budgets = budgetsProvider ? budgetsProvider(state, Date.now()) : {}
+      const plan = planTick(state, { ...config, schedulerMode: mode }, { now: Date.now(), budgets, readTranscript })
+
+      for (const ev of plan.emitted) {
+        appendEvent(logPath, ev)
+      }
+
+      const dispatches = plan.emitted.filter((e) => e.type === 'task_dispatched')
+      totalDispatched += dispatches.length
+
+      if (dispatches.length > 0 && executeTask) {
+        const latestMap = new Map(projectState(readEvents(logPath)).tasks.map((t) => [t.id, t]))
+        for (const d of dispatches) {
+          const task = latestMap.get(d.taskId)
+          if (task) launchDispatch(d, task)
+        }
+      }
+
+      if (inFlight.size === 0) {
+        const afterState = projectState(readEvents(logPath))
+        if (snapshotPath) writeJsonAtomic(snapshotPath, afterState)
+        const hasPending = afterState.tasks.some((t) =>
+          t.status === 'pronta' || t.status === 'em_curso' || t.status === 'falhou'
+        )
+        if (!hasPending) break
+        if (dispatches.length === 0 && plan.emitted.length === 0) break
+        continue
+      }
     }
 
-    const afterState = projectState(readEvents(logPath))
-    if (snapshotPath) writeJsonAtomic(snapshotPath, afterState)
-
-    const hasPending = afterState.tasks.some((t) =>
-      t.status === 'pronta' || t.status === 'em_curso' || t.status === 'falhou'
-    )
-    if (!hasPending) break
-    if (dispatches.length === 0 && plan.emitted.length === 0) break
+    if (inFlight.size > 0) {
+      if (mode === 'batch_turn' || ticks >= maxTicks) {
+        await Promise.all([...inFlight.values()])
+        inFlight.clear()
+      } else {
+        // Continuous work-stealing: wake up the instant ANY single task finishes
+        const settled = await Promise.race([...inFlight.values()])
+        inFlight.delete(settled.taskId)
+      }
+      const afterState = projectState(readEvents(logPath))
+      if (snapshotPath) writeJsonAtomic(snapshotPath, afterState)
+      if (ticks >= maxTicks && inFlight.size === 0) break
+    }
   }
 
   return {
     ticks,
     totalDispatched,
+    mode,
     finalState: projectState(readEvents(logPath))
   }
 }

@@ -11,8 +11,36 @@ export function enrichedEnv(binaryPaths = [], base = process.env) {
   return { ...base, PATH: dirs.length ? `${dirs.join(':')}:${current}` : current }
 }
 
-export function runCliAdapter({ bin, args = [], envPaths = [], timeoutMs = 60000, cwd }) {
-  const r = spawnSync(bin, args, {
+/**
+ * Translates TurnMesh `modelPolicy` into harness-specific CLI flags.
+ */
+export function buildModelArgs(harness, modelPolicy = null) {
+  if (!modelPolicy?.model) return []
+  const { model, reasoningEffort } = modelPolicy
+  if (harness === 'claude') {
+    const out = ['--model', model]
+    if (reasoningEffort) out.push('--effort', reasoningEffort)
+    return out
+  }
+  if (harness === 'grok') {
+    const out = ['--model', model]
+    if (reasoningEffort) out.push('--reasoning-effort', reasoningEffort)
+    return out
+  }
+  if (harness === 'codex') {
+    const out = ['-m', model]
+    if (reasoningEffort) out.push('-c', `model_reasoning_effort=${reasoningEffort}`)
+    return out
+  }
+  if (harness === 'antigravity') {
+    return [`--model=${model}`]
+  }
+  return []
+}
+
+export function runCliAdapter({ bin, args = [], harness = null, modelPolicy = null, envPaths = [], timeoutMs = 60000, cwd }) {
+  const fullArgs = [...buildModelArgs(harness, modelPolicy), ...args]
+  const r = spawnSync(bin, fullArgs, {
     encoding: 'utf8',
     env: enrichedEnv(envPaths),
     timeout: timeoutMs,
