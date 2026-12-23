@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   applyIntakeDecision,
+  applyProposalToRoadmap,
   assessRoadmapImpact,
   createIntakeProposal,
   shouldTriggerProactive
@@ -75,7 +76,7 @@ test('assessRoadmapImpact checks proposal own deadline and rejects duplicate ids
   assert.throws(() => createIntakeProposal({ id: 'x', title: 'X', deadline: 'not-a-date' }), RangeError)
 })
 
-test('shouldTriggerProactive fires only when backlog is empty, triage is clean, and no gate awaits', () => {
+test('shouldTriggerProactive never blocks on pending gates when backlog is empty and triage is clean', () => {
   assert.deepEqual(
     shouldTriggerProactive({ tasks: [{ id: 'a', status: 'concluida' }], triageIssues: 0 }),
     { trigger: true, reason: 'idle_empty_backlog' }
@@ -88,8 +89,23 @@ test('shouldTriggerProactive fires only when backlog is empty, triage is clean, 
     shouldTriggerProactive({ tasks: [], triageIssues: 1 }).trigger,
     false
   )
-  assert.equal(
-    shouldTriggerProactive({ tasks: [], triageIssues: 0 }, { pendingIntakeGates: 1 }).trigger,
-    false
+  assert.deepEqual(
+    shouldTriggerProactive({ tasks: [], triageIssues: 0 }, { pendingIntakeGates: 1 }),
+    { trigger: true, reason: 'idle_with_pending_gates', pendingGates: 1 }
   )
+})
+
+test('applyProposalToRoadmap appends validated stories, handles split_chunk, and exports derived BACKLOG.md', () => {
+  const doc = {
+    version: 1,
+    workstreams: [{ id: 'ws-core', name: 'Core', order: 1 }],
+    milestones: [{ id: 'ms-1', workstreamId: 'ws-core', title: 'M1' }],
+    stories: [{ id: 'S0', milestoneId: 'ms-1', workstreamId: 'ws-core', title: 'Seed', status: 'concluida' }]
+  }
+  const prop = createIntakeProposal({ id: 'S1', title: 'New slice', workstream: 'ws-core', effort: 'M', priority: 'P1', dependsOn: ['S0'] })
+  const res = applyProposalToRoadmap(doc, prop, 'split_chunk', { harness: 'antigravity', now: '2026-12-23T23:05:00.000Z' })
+  assert.deepEqual(res.event.addedIds, ['S1', 'S1-rest'])
+  assert.equal(res.doc.stories.length, 3)
+  assert.ok(res.markdown.includes('**S1** `pronta`'))
+  assert.ok(res.markdown.includes('**S1-rest**'))
 })

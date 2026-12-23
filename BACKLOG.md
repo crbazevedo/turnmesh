@@ -29,8 +29,8 @@
 - **TM-055** `concluida` `P0` `research` `M` @gemini — Research model selection, thinking efforts & free credits across harnesses _(engine/artifacts/model-policy-audit.md)_
 - **TM-056** `concluida` `P0` `code` `M` @antigravity [deps: TM-055] — Implement resolveModelPolicy(), freeCredits & promoPreservePenalty in budget/router _(PR #22)_
 
-## Intake, Capabilities & SDLC (89% · 8/9)
-### Feature Block 2: Intake, Capabilities & CI — 89% (8/9) · target 2026-12-24
+## Intake, Capabilities & SDLC (100% · 9/9)
+### Feature Block 2: Intake, Capabilities & CI — 100% (9/9) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -39,7 +39,7 @@
 - **TM-046** `concluida` `P0` `code` `M` @antigravity [deps: TM-045] — Harden roadmap.mjs, CLI exit codes & Retro 003 _(PR #15 merged (5cd9c4c), 45/45 tests)_
 - **TM-047** `concluida` `P1` `sdlc` `S` @antigravity [deps: TM-046] — Enforce roadmap validate in GitHub Actions CI _(PR #16 merged (db8d979))_
 - **TM-048** `concluida` `P1` `code` `S` @antigravity [deps: TM-047] — Migrate legacy BACKLOG.md history into roadmap.json & derive Markdown _(PR #17)_
-- **TM-051** `pronta` `P0` `code` `M` @antigravity [parallel] [deps: TM-048] — Close Intake -\> roadmap.json + derived BACKLOG.md loop
+- **TM-051** `concluida` `P0` `code` `M` @antigravity [deps: TM-048] — Close Intake -\> roadmap.json + derived BACKLOG.md loop _(PR #23)_
 
 ## ReCoTurn SDK & Benchmarks (100% · 5/5)
 ### ReCoTurn v0.1.49: Topic, Store & Bench — 100% (5/5) · target 2026-12-23
