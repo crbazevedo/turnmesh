@@ -1,0 +1,158 @@
+import { appendFileSync, existsSync, readFileSync } from 'node:fs'
+import { ensureParent } from './atomic.mjs'
+
+/**
+ * Append-only event store with deterministic state projection (time-travel replay).
+ */
+export function appendEvent(logPath, event) {
+  ensureParent(logPath)
+  const existing = readEvents(logPath)
+  const seq = existing.length + 1
+  const record = {
+    seq,
+    at: event.at || new Date().toISOString(),
+    ...event
+  }
+  appendFileSync(logPath, JSON.stringify(record) + '\n', 'utf8')
+  return record
+}
+
+export function readEvents(logPath, { upToSeq = null } = {}) {
+  if (!existsSync(logPath)) return []
+  const lines = readFileSync(logPath, 'utf8').split('\n').filter(Boolean)
+  const out = []
+  for (const line of lines) {
+    let obj
+    try { obj = JSON.parse(line) } catch { continue }
+    if (upToSeq != null && obj.seq > upToSeq) break
+    out.push(obj)
+  }
+  return out
+}
+
+export function projectState(events) {
+  const tasks = new Map()
+  const availability = {}
+  const stats = {} // key: `${harness}:${kind}` -> { done, failed, totalLatencyMs, totalTokens }
+  const limits = []
+
+  const ensureStat = (harness, kind) => {
+    const key = `${harness || 'unknown'}:${kind || 'default'}`
+    if (!stats[key]) stats[key] = { harness: harness || 'unknown', kind: kind || 'default', done: 0, failed: 0, totalLatencyMs: 0, totalTokens: 0 }
+    return stats[key]
+  }
+
+  for (const e of events) {
+    switch (e.type) {
+      case 'task_added':
+        tasks.set(e.task.id, {
+          status: 'pronta',
+          attempts: 0,
+          dependsOn: [],
+          effort: 'M',
+          ...e.task,
+          homeHarness: e.task.homeHarness || e.task.harness || null,
+          updatedAt: e.at
+        })
+        break
+      case 'task_split': {
+        const parent = tasks.get(e.parentId)
+        if (parent) {
+          parent.status = 'arquivada'
+          parent.reason = 'split_into_chunks'
+          parent.chunks = e.chunks.map((c) => c.id)
+          parent.updatedAt = e.at
+        }
+        for (const chunk of e.chunks) {
+          tasks.set(chunk.id, {
+            status: 'pronta',
+            attempts: 0,
+            dependsOn: [],
+            effort: 'S',
+            ...chunk,
+            parentId: e.parentId,
+            homeHarness: chunk.homeHarness || chunk.harness || null,
+            updatedAt: e.at
+          })
+        }
+        break
+      }
+      case 'task_dispatched': {
+        const t = tasks.get(e.taskId)
+        if (!t) break
+        t.status = 'em_curso'
+        t.harness = e.harness
+        t.borrowed = Boolean(t.homeHarness && e.harness !== t.homeHarness)
+        t.attempts = (t.attempts || 0) + 1
+        t.dispatchedAt = e.at
+        t.updatedAt = e.at
+        if (e.runId) t.runId = e.runId
+        break
+      }
+      case 'task_completed': {
+        const t = tasks.get(e.taskId)
+        if (!t) break
+        t.status = 'concluida'
+        t.block = null
+        t.evidence = e.evidence || t.evidence || null
+        t.updatedAt = e.at
+        const st = ensureStat(t.harness, t.kind)
+        st.done += 1
+        st.totalLatencyMs += Number(e.latencyMs || 0)
+        st.totalTokens += Number(e.tokens || 0)
+        break
+      }
+      case 'task_failed': {
+        const t = tasks.get(e.taskId)
+        if (!t) break
+        t.status = 'falhou'
+        t.block = e.reason || 'unknown'
+        t.updatedAt = e.at
+        const st = ensureStat(t.harness, t.kind)
+        st.failed += 1
+        break
+      }
+      case 'task_triaged': {
+        const t = tasks.get(e.taskId)
+        if (!t) break
+        t.lastTriage = { category: e.category, action: e.action, at: e.at }
+        if (e.toStatus) t.status = e.toStatus
+        if (e.toStatus === 'concluida') t.block = null
+        if (e.nextRetryAt) t.nextRetryAt = e.nextRetryAt
+        t.updatedAt = e.at
+        break
+      }
+      case 'harness_unavailable':
+        availability[e.harness] = {
+          available: false,
+          until: e.until || null,
+          reason: e.reason || 'rate_limit',
+          at: e.at
+        }
+        if (e.reason === 'rate_limit') {
+          limits.push({
+            at: e.at,
+            harness: e.harness,
+            event: 'hit_limit',
+            resetAt: e.until || null,
+            window5hTokens: Number(e.window5hTokens || 0),
+            window5hMessages: Number(e.window5hMessages || 0)
+          })
+        }
+        break
+      case 'harness_available':
+        availability[e.harness] = { available: true, until: null, reason: null, at: e.at }
+        break
+      default:
+        break
+    }
+  }
+
+  return {
+    lastSeq: events.length ? events[events.length - 1].seq : 0,
+    tasks: [...tasks.values()],
+    availability,
+    stats,
+    limits
+  }
+}

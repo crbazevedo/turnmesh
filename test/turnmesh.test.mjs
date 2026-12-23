@@ -1,0 +1,132 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { enrichedEnv } from '../src/adapters.mjs'
+import { evaluateHarnessBudget } from '../src/budget.mjs'
+import { planAdaptiveChunks } from '../src/chunker.mjs'
+import { appendEvent, projectState, readEvents } from '../src/events.mjs'
+import { selectHarness } from '../src/router.mjs'
+import { planTick } from '../src/scheduler.mjs'
+import { backoffMs, classifyFailure } from '../src/triage.mjs'
+
+test('event sourcing projeta estado e suporta time-travel replay', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tm-ev-'))
+  const log = join(dir, 'events.jsonl')
+  try {
+    appendEvent(log, { type: 'task_added', task: { id: 't1', title: 'A', kind: 'review', harness: 'claude' } })
+    appendEvent(log, { type: 'task_dispatched', taskId: 't1', harness: 'claude' })
+    appendEvent(log, { type: 'task_completed', taskId: 't1', latencyMs: 1000, tokens: 500 })
+
+    const at1 = projectState(readEvents(log, { upToSeq: 1 }))
+    const final = projectState(readEvents(log))
+    assert.equal(at1.tasks[0].status, 'pronta')
+    assert.equal(final.tasks[0].status, 'concluida')
+    assert.equal(final.stats['claude:review'].done, 1)
+    assert.equal(final.stats['claude:review'].totalTokens, 500)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('budget nunca inventa percentual para harness não medido', () => {
+  const b = evaluateHarnessBudget({ harness: 'grok', samples: null, availability: { available: true } })
+  assert.equal(b.measured, false)
+  assert.equal(b.window5h.estimatedPct, null)
+  assert.equal(b.window5h.timeToOutageMin, null)
+  assert.equal(b.chunkPolicy, 'M')
+})
+
+test('budget calibra teto real e define chunkPolicy S quando pressão >= 75%', () => {
+  const now = Date.parse('2026-12-23T13:00:00Z')
+  const b = evaluateHarnessBudget({
+    harness: 'claude',
+    now,
+    samples: [{ ts: now - 30 * 60000, total: 8000 }],
+    limits: [{ at: '2026-12-23T08:00:00Z', harness: 'claude', event: 'hit_limit', window5hTokens: 10000, window5hMessages: 20 }]
+  })
+  assert.equal(b.window5h.estimatedPct, 80)
+  assert.equal(b.chunkPolicy, 'S')
+  assert.ok(b.window5h.timeToOutageMin > 0)
+})
+
+test('chunker divide task L quando só há orçamento S disponível', () => {
+  const splits = planAdaptiveChunks(
+    [{ id: 'big-1', title: 'Big feature', status: 'pronta', kind: 'code', effort: 'L' }],
+    { claude: { chunkPolicy: 'none' }, antigravity: { chunkPolicy: 'S' } }
+  )
+  assert.equal(splits.length, 1)
+  assert.equal(splits[0].type, 'task_split')
+  assert.equal(splits[0].chunks.length, 3)
+  assert.equal(splits[0].chunks[0].effort, 'S')
+  assert.deepEqual(splits[0].chunks[1].dependsOn, ['big-1--spec'])
+})
+
+test('router skill-aware prefere harness com maior taxa empírica de aprovação', () => {
+  const budgets = {
+    a: { available: true, chunkPolicy: 'L', window5h: { estimatedPct: 20 } },
+    b: { available: true, chunkPolicy: 'L', window5h: { estimatedPct: 20 } }
+  }
+  const choice = selectHarness(
+    { id: 'r1', kind: 'review', effort: 'S' },
+    ['a', 'b'],
+    {
+      budgets,
+      used: {},
+      capacities: { a: 2, b: 2 },
+      stats: {
+        'a:review': { done: 1, failed: 5, totalLatencyMs: 60000 },
+        'b:review': { done: 8, failed: 0, totalLatencyMs: 30000 }
+      }
+    }
+  )
+  assert.equal(choice.harness, 'b')
+})
+
+test('triage aplica backoff exponencial e reconcilia transcripts concluídos', () => {
+  assert.equal(backoffMs(1, 1000, 10000), 1000)
+  assert.equal(backoffMs(3, 1000, 10000), 4000)
+  const rec = classifyFailure(
+    { id: 'x1', status: 'falhou', block: 'timeout' },
+    { transcriptResult: { ok: true, text: 'done', steps: 7 } }
+  )
+  assert.equal(rec.category, 'reconciled_completed')
+  assert.equal(rec.policy.toStatus, 'concluida')
+})
+
+test('planTick integra triagem, chunking adaptativo e despacho respeitando failover', () => {
+  const now = Date.parse('2026-12-23T13:30:00Z')
+  const state = {
+    tasks: [
+      { id: 'big', title: 'Big', status: 'pronta', kind: 'code', effort: 'L', dependsOn: [] },
+      { id: 'old', title: 'Old', status: 'falhou', harness: 'ag', runId: 'r1', block: 'sandbox' },
+      { id: 'dup', title: 'Dup', status: 'falhou', harness: 'ag', block: 'Substituída.' }
+    ],
+    stats: {}
+  }
+  const out = planTick(
+    state,
+    { wip: 3, harnesses: ['claude', 'ag'], capacity: { claude: 2, ag: 2 } },
+    {
+      now,
+      budgets: {
+        claude: { available: false, chunkPolicy: 'none' },
+        ag: { available: true, chunkPolicy: 'S', window5h: { estimatedPct: 80 } }
+      },
+      readTranscript: (t) => (t.runId === 'r1' ? { ok: true, text: 'ok', steps: 5 } : null)
+    }
+  )
+  assert.equal(out.triage.totalIssues, 2)
+  assert.equal(out.splits, 1)
+  assert.equal(out.launched, 1)
+  const dispatched = out.emitted.find((e) => e.type === 'task_dispatched')
+  assert.equal(dispatched.taskId, 'big--spec')
+  assert.equal(dispatched.harness, 'ag')
+})
+
+test('enrichedEnv adiciona diretórios dos binários ao PATH', () => {
+  const env = enrichedEnv(['/custom/node/bin/node', '/custom/claude/bin/claude'], { PATH: '/usr/bin:/bin' })
+  assert.ok(env.PATH.startsWith('/custom/node/bin:/custom/claude/bin:'))
+  assert.ok(env.PATH.endsWith('/usr/bin:/bin'))
+})

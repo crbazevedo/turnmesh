@@ -1,27 +1,42 @@
 # TurnMesh
 
-Lean, **CLI-first**, resource-aware, and fault-tolerant **multi-harness AI agent orchestrator**.
+Lean, **CLI-first**, **event-sourced**, **resource-aware**, and **fault-tolerant** **multi-harness AI agent orchestrator**.
 
-TurnMesh coordinates multiple heterogeneous AI coding harnesses (Claude Code, Antigravity, Grok, Gemini, Codex, or custom CLIs) through a single declarative workflow contract (`workflow.yaml`), atomic state transitions, empirical usage budgeting, and systemic failure triage.
+Zero external runtime dependencies. Pure Node.js ESM.
 
-## Design Principles
+## What Makes TurnMesh Different
 
-1. **Skills + CLI > Workflow YAML > MCP > CUA** — prefer deterministic, inspectable, composable CLIs and declarative contracts over fragile UI automation.
-2. **Fast Control Plane, Bounded Sidecars** — separate lightweight heartbeat/triage/dispatch ticks from heavy verification, review, and reporting workers.
-3. **Never Fabricate Telemetry** — track real local rolling windows (`5h` / `7d`) and empirical `hit_limit` events; mark unmeasured harnesses explicitly as `measured: false`.
-4. **Failure Is Data** — classify every failure (`reconciled_completed`, `superseded`, `rate_limit`, `auth_required`, `sandbox_blocked`, `command_not_found`, `timeout_unresponsive`, `process_crash`) and apply explicit recovery/RCA policies instead of collapsing everything into red errors.
-5. **Atomic State, Zero External Dependencies** — pure Node.js ESM with temp-file + rename atomic writes.
+1. **Skills + CLI > Workflow YAML > MCP > CUA** — deterministic, inspectable, composable CLI orchestration with `PATH`-enriched adapters (`enrichedEnv`) that eliminate `exit code 127` failures.
+2. **Event Sourcing & Time-Travel Replay** — append-only `events.jsonl` with deterministic state projection (`projectState(events)`) and replay at any sequence number (`turnmesh replay events.jsonl --at 5`).
+3. **Honest Resource-Awareness** — rolling `5h` / `7d` usage windows, empirical `hit_limit` cap calibration, and explicit `measured: false` for harnesses without local telemetry (never fabricates percentages).
+4. **Adaptive Effort-Aware Chunking** — when budgets tighten (`chunkPolicy: S`), oversized `L` tasks are automatically split into sequential, dependency-linked `S` chunks that fit inside available capacity.
+5. **Skill-Aware Pareto Routing** — scores `(harness, kind)` from real empirical approval rate (Laplace-smoothed), capacity headroom, latency, `homeHarness` affinity, and remaining budget — replacing static failover lists.
+6. **Systemic Failure Triage & Backoff** — classifies 9 failure classes (`reconciled_completed`, `superseded`, `rate_limit`, `auth_required`, `sandbox_blocked`, `command_not_found`, `timeout_unresponsive`, `process_crash`, `unknown`) with explicit recovery policies and exponential backoff.
 
-## Planned Layout
+## Quickstart
+
+```bash
+npm test      # run zero-dependency test suite
+npm run demo  # simulate outage, triage, adaptive chunking, routing & replay
+```
+
+## Layout
 
 ```text
 turnmesh/
-  workflow.example.yaml   # Declarative loop, harness, budget & RCA contract
-  package.json            # Zero-dependency Node ESM package
+  src/
+    atomic.mjs      # Temp-file + rename atomic JSON helpers
+    events.mjs      # Append-only event store & deterministic projection
+    budget.mjs      # Rolling 5h/7d windows, empirical cap & chunkPolicy
+    chunker.mjs     # Adaptive effort-aware task splitter (L -> S/M chunks)
+    triage.mjs      # 9-class failure diagnosis, RCA policies & backoff
+    router.mjs      # Skill-aware Pareto harness selector
+    scheduler.mjs   # Pure, zero-I/O fast control-plane tick
+    adapters.mjs    # PATH-enriched CLI runner with timeouts
+    cli.mjs         # CLI: demo | replay | events
+  test/
+    turnmesh.test.mjs
   docs/
-    architecture.md       # Systemic component & loop overview
+    architecture.md
+  workflow.example.yaml
 ```
-
-## Status
-
-`v0.1.0` — initial public-ready repository scaffold. Core modules (`triage`, `budget`, `dispatch`, `machine`) are being extracted cleanly from the local prototype without private paths, notes, or live state.

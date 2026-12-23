@@ -1,0 +1,95 @@
+import { planAdaptiveChunks } from './chunker.mjs'
+import { selectHarness } from './router.mjs'
+import { triageTasks } from './triage.mjs'
+
+const ACTIVE = new Set(['despachada', 'em_curso', 'revisao', 'integracao'])
+
+export function depsDone(task, taskMap) {
+  return (task.dependsOn || []).every((id) => {
+    const dep = taskMap.get(id)
+    return dep && (dep.status === 'concluida' || dep.status === 'arquivada')
+  })
+}
+
+/**
+ * Pure, deterministic, zero-I/O control-plane tick.
+ * Consumes projected state + budgets and emits domain events to append.
+ */
+export function planTick(state, config = {}, env = {}) {
+  const now = env.now ?? Date.now()
+  const wip = config.wip ?? 6
+  const harnesses = config.harnesses || Object.keys(config.capacity || {})
+  const capacities = config.capacity || {}
+  const budgets = env.budgets || {}
+  const allowSplit = config.adaptiveChunking !== false
+
+  const emitted = []
+  const taskMap = new Map(state.tasks.map((t) => [t.id, { ...t }]))
+
+  // 1. Triage failures and stale active tasks first
+  const triage = triageTasks([...taskMap.values()], {
+    now,
+    staleSec: config.staleActiveSec ?? 600,
+    readTranscript: env.readTranscript
+  })
+  for (const f of triage.findings) {
+    emitted.push({
+      type: 'task_triaged',
+      taskId: f.id,
+      category: f.category,
+      action: f.policy.action,
+      toStatus: f.policy.toStatus,
+      nextRetryAt: f.nextRetryAt || null
+    })
+    const local = taskMap.get(f.id)
+    if (local) {
+      local.status = f.policy.toStatus
+      if (f.nextRetryAt) local.nextRetryAt = f.nextRetryAt
+    }
+    if (f.category === 'rate_limit' && f.harness) {
+      emitted.push({
+        type: 'harness_unavailable',
+        harness: f.harness,
+        reason: 'rate_limit',
+        until: new Date(now + (config.defaultCooldownMs ?? 15 * 60000)).toISOString()
+      })
+    }
+  }
+
+  // 2. Adaptive effort-aware chunking if oversized tasks cannot fit any open harness
+  const splits = planAdaptiveChunks([...taskMap.values()], budgets, { allowSplit })
+  for (const s of splits) {
+    emitted.push(s)
+    const parent = taskMap.get(s.parentId)
+    if (parent) parent.status = 'arquivada'
+    for (const c of s.chunks) taskMap.set(c.id, { ...c, status: 'pronta' })
+  }
+
+  // 3. Skill-aware dispatch respecting WIP, capacity, DAG deps, and retry backoff
+  const used = {}
+  let running = 0
+  for (const t of taskMap.values()) {
+    if (ACTIVE.has(t.status)) {
+      running += 1
+      if (t.harness) used[t.harness] = (used[t.harness] || 0) + 1
+    }
+  }
+
+  const slots = Math.max(0, wip - running)
+  let launched = 0
+  for (const t of taskMap.values()) {
+    if (launched >= slots) break
+    if (t.status !== 'pronta') continue
+    if (!depsDone(t, taskMap)) continue
+    if (t.nextRetryAt && Date.parse(t.nextRetryAt) > now) continue
+
+    const choice = selectHarness(t, harnesses, { budgets, stats: state.stats || {}, used, capacities })
+    if (!choice) continue
+
+    emitted.push({ type: 'task_dispatched', taskId: t.id, harness: choice.harness, score: choice.score })
+    used[choice.harness] = (used[choice.harness] || 0) + 1
+    launched += 1
+  }
+
+  return { emitted, triage, launched, splits: splits.length }
+}
