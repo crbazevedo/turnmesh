@@ -1,15 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { enrichedEnv } from '../src/adapters.mjs'
 import { evaluateHarnessBudget } from '../src/budget.mjs'
 import { planAdaptiveChunks } from '../src/chunker.mjs'
+import { evaluateEvents } from '../src/eval.mjs'
 import { appendEvent, projectState, readEvents } from '../src/events.mjs'
 import { selectHarness } from '../src/router.mjs'
+import { runLoop } from '../src/runner.mjs'
 import { planTick } from '../src/scheduler.mjs'
 import { backoffMs, classifyFailure } from '../src/triage.mjs'
+import { createWorktree, removeWorktree } from '../src/worktree.mjs'
 
 test('event sourcing projeta estado e suporta time-travel replay', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tm-ev-'))
@@ -129,4 +133,60 @@ test('enrichedEnv adiciona diretórios dos binários ao PATH', () => {
   const env = enrichedEnv(['/custom/node/bin/node', '/custom/claude/bin/claude'], { PATH: '/usr/bin:/bin' })
   assert.ok(env.PATH.startsWith('/custom/node/bin:/custom/claude/bin:'))
   assert.ok(env.PATH.endsWith('/usr/bin:/bin'))
+})
+
+test('worktree cria e remove branch isolada com segurança', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tm-wt-'))
+  const repo = join(dir, 'repo')
+  const wtBase = join(dir, 'wts')
+  try {
+    spawnSync('git', ['init', '-b', 'main', repo], { encoding: 'utf8' })
+    spawnSync('git', ['config', 'user.email', 'test@local'], { cwd: repo, encoding: 'utf8' })
+    spawnSync('git', ['config', 'user.name', 'Test'], { cwd: repo, encoding: 'utf8' })
+    writeFileSync(join(repo, 'a.txt'), 'hi\n', 'utf8')
+    spawnSync('git', ['add', '.'], { cwd: repo, encoding: 'utf8' })
+    spawnSync('git', ['commit', '-m', 'init'], { cwd: repo, encoding: 'utf8' })
+
+    const created = createWorktree(repo, 'task/alpha', wtBase)
+    assert.equal(created.ok, true)
+    assert.ok(created.path.includes('task-alpha'))
+
+    const removed = removeWorktree(repo, created.path, { branch: created.branch, deleteBranch: true })
+    assert.equal(removed.ok, true)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('runLoop executa tarefas reais, recupera falha via triage/failover e gera scorecard', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tm-loop-'))
+  const log = join(dir, 'events.jsonl')
+  try {
+    appendEvent(log, { type: 'task_added', task: { id: 'r1', title: 'R1', kind: 'review', effort: 'S' } })
+    appendEvent(log, { type: 'task_added', task: { id: 'r2', title: 'R2', kind: 'review', effort: 'S' } })
+
+    const out = await runLoop({
+      logPath: log,
+      maxTicks: 5,
+      config: { wip: 2, harnesses: ['a', 'b'], capacity: { a: 1, b: 1 } },
+      budgetsProvider: () => ({
+        a: { available: true, chunkPolicy: 'L', window5h: { estimatedPct: 10 } },
+        b: { available: true, chunkPolicy: 'L', window5h: { estimatedPct: 10 } }
+      }),
+      executeTask: async (task) => {
+        if (task.id === 'r1' && task.attempts === 1) {
+          return { ok: false, error: 'You hit your 5-hour limit' }
+        }
+        return { ok: true, tokens: 1200, stdout: 'approved' }
+      }
+    })
+
+    const score = evaluateEvents(readEvents(log))
+    assert.equal(score.tasksCompleted, 2)
+    assert.equal(score.tasksFailedNow, 0)
+    assert.ok(score.triageActions >= 1)
+    assert.ok(out.totalDispatched >= 3)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

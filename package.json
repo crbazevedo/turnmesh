@@ -1,6 +1,6 @@
 {
   "name": "turnmesh",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Lean, CLI-first, event-sourced, resource-aware, fault-tolerant multi-harness AI agent orchestrator.",
   "type": "module",
   "bin": {
@@ -11,7 +11,8 @@
   },
   "scripts": {
     "test": "node --test",
-    "demo": "node ./src/cli.mjs demo"
+    "demo": "node ./src/cli.mjs demo",
+    "soak": "node ./src/cli.mjs soak"
   },
   "keywords": [
     "ai-agents",

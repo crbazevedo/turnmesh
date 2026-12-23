@@ -1,9 +1,13 @@
 #!/usr/bin/env node
-import { mkdtempSync, rmSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { runCliAdapter } from './adapters.mjs'
 import { evaluateHarnessBudget } from './budget.mjs'
+import { evaluateEvents } from './eval.mjs'
 import { appendEvent, projectState, readEvents } from './events.mjs'
+import { runLoop } from './runner.mjs'
 import { planTick } from './scheduler.mjs'
 
 function runDemo() {
@@ -73,9 +77,79 @@ function runDemo() {
   }
 }
 
+async function runSoak() {
+  const dir = mkdtempSync(join(tmpdir(), 'turnmesh-soak-'))
+  const repo = join(dir, 'repo')
+  const wtBase = join(dir, 'worktrees')
+  const log = join(dir, 'events.jsonl')
+  const snapshot = join(dir, 'snapshot.json')
+
+  try {
+    spawnSync('git', ['init', '-b', 'main', repo], { encoding: 'utf8' })
+    spawnSync('git', ['config', 'user.email', 'turnmesh@local'], { cwd: repo, encoding: 'utf8' })
+    spawnSync('git', ['config', 'user.name', 'TurnMesh'], { cwd: repo, encoding: 'utf8' })
+    writeFileSync(join(repo, 'README.md'), '# soak\n', 'utf8')
+    spawnSync('git', ['add', '.'], { cwd: repo, encoding: 'utf8' })
+    spawnSync('git', ['commit', '-m', 'init'], { cwd: repo, encoding: 'utf8' })
+
+    appendEvent(log, { type: 'task_added', task: { id: 'feat-core', title: 'Core feature', kind: 'code', effort: 'L' } })
+    appendEvent(log, { type: 'task_added', task: { id: 'rev-1', title: 'Review A', kind: 'review', effort: 'S' } })
+    appendEvent(log, { type: 'task_added', task: { id: 'rev-2', title: 'Review B', kind: 'review', effort: 'S' } })
+
+    const out = await runLoop({
+      logPath: log,
+      snapshotPath: snapshot,
+      repoDir: repo,
+      worktreeBaseDir: wtBase,
+      maxTicks: 8,
+      config: {
+        wip: 3,
+        harnesses: ['claude', 'antigravity'],
+        capacity: { claude: 2, antigravity: 2 },
+        adaptiveChunking: true,
+        defaultCooldownMs: 60000
+      },
+      budgetsProvider: (state, now) => ({
+        claude: evaluateHarnessBudget({ harness: 'claude', samples: null, limits: state.limits, availability: state.availability.claude, now }),
+        antigravity: evaluateHarnessBudget({
+          harness: 'antigravity',
+          samples: [{ ts: now - 10 * 60000, total: 80000 }],
+          limits: [{ at: new Date(now - 3600000).toISOString(), harness: 'antigravity', event: 'hit_limit', window5hTokens: 100000 }],
+          availability: state.availability.antigravity,
+          now
+        })
+      }),
+      executeTask: async (task, { harness, cwd }) => {
+        // Real subprocess inside isolated git worktree!
+        const script = harness === 'claude' && task.id === 'rev-1' && (task.attempts || 1) === 1
+          ? "console.error('You hit your 5-hour limit'); process.exit(1)"
+          : `console.log(JSON.stringify({ ok: true, id: ${JSON.stringify(task.id)}, harness: ${JSON.stringify(harness)}, cwd: process.cwd() }))`
+        const res = runCliAdapter({ bin: process.execPath, args: ['-e', script], cwd, timeoutMs: 10000 })
+        return { ...res, tokens: res.ok ? 2500 : 0 }
+      }
+    })
+
+    const evalScore = evaluateEvents(readEvents(log))
+    console.log(JSON.stringify({
+      soak: 'turnmesh',
+      ticks: out.ticks,
+      totalDispatched: out.totalDispatched,
+      eval: evalScore,
+      tasksFinal: out.finalState.tasks.map((t) => ({ id: t.id, status: t.status, harness: t.harness, attempts: t.attempts, parentId: t.parentId || null }))
+    }, null, 2))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
 const cmd = process.argv[2] || 'help'
 if (cmd === 'demo') {
   runDemo()
+} else if (cmd === 'soak') {
+  await runSoak()
+} else if (cmd === 'run-eval') {
+  const log = process.argv[3]
+  console.log(JSON.stringify(evaluateEvents(readEvents(log)), null, 2))
 } else if (cmd === 'replay') {
   const log = process.argv[3]
   const atIdx = process.argv.indexOf('--at')
@@ -85,5 +159,5 @@ if (cmd === 'demo') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | run-eval <events.jsonl> | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }
