@@ -28,3 +28,7 @@ Registrado continuamente a partir da execução real multi-harness.
 - **PROP-01 (`concluída`):** `CHANGELOG.md` em `turnmesh` + GitHub Releases `v0.4.0` (`turnmesh`) e `v0.1.49` (`ReCoTurn`).
 - **PROP-02 (`concluída`):** `bench.mjs` em `ReCoTurn` (replay 1k/10k, stale-grant rejection rate, revision fairness rate).
 - **PROP-03 (`concluída`):** GitHub Actions CI (`.github/workflows/ci.yml`) em ambos os repos.
+
+## Próximo horizonte (TurnMesh v0.5.0 — proposto pelo Claude em modo `research_only`)
+- **TM-040 (`em_curso`, `S`, `P0`):** Enforçar `enabled: false` end-to-end em `router.mjs` e `recommendPreset()` (PR #10).
+- **TM-041 (`proposta`, `M`, `P1`):** Outer-loop driver `turnmesh loop` persistindo `lastRunAt` via `atomic.mjs`, disparando loops vencidos e aplicando presets com histerese.

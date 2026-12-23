@@ -47,3 +47,11 @@ test('spec/impl/verify chunks route to coding harnesses and missing kind never l
   assert.ok(['claude', 'antigravity'].includes(selectHarness({ id: 'i1', kind: 'impl', effort: 'S' }, ['gemini', 'muse', 'antigravity'], ctx)?.harness))
   assert.ok(['claude', 'antigravity'].includes(selectHarness({ id: 'v1', kind: 'verify', effort: 'S' }, ['gemini', 'muse', 'claude'], ctx)?.harness))
 })
+
+test('disabled harness (enabled: false) is never dispatched even if available', () => {
+  const budgets = { codex: { ...openBudget, enabled: false }, claude: openBudget }
+  const capacities = { codex: 2, claude: 2 }
+  const ctx = { budgets, stats: {}, used: {}, capacities }
+  assert.equal(selectHarness({ id: 'c1', kind: 'code', effort: 'S' }, ['codex'], ctx), null)
+  assert.equal(selectHarness({ id: 'c2', kind: 'code', effort: 'S' }, ['codex', 'claude'], ctx)?.harness, 'claude')
+})

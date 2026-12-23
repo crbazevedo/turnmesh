@@ -167,19 +167,20 @@ export function evaluateOuterLoops({ mode = 'balanced', overrides = {}, lastRunA
  * and the current size/nature of the backlog.
  */
 export function recommendPreset({ budgets = {}, backlog = {} } = {}) {
+  const safeBacklog = backlog && typeof backlog === 'object' ? backlog : {}
   const entries = Object.values(budgets || {}).filter((b) => b && typeof b === 'object')
-  const available = entries.filter((b) => b.available !== false)
+  const available = entries.filter((b) => b.available !== false && b.enabled !== false)
   const measuredPcts = available
     .map((b) => b.window5h?.estimatedPct)
     .filter((v) => typeof v === 'number' && Number.isFinite(v))
   const avgPct = measuredPcts.length ? measuredPcts.reduce((a, b) => a + b, 0) / measuredPcts.length : null
   const maxPct = measuredPcts.length ? Math.max(...measuredPcts) : null
 
-  const total = Number(backlog.total ?? 0)
-  const ready = Number(backlog.ready ?? 0)
-  const urgent = Number(backlog.urgentCount ?? 0)
-  const releaseReady = Boolean(backlog.releaseReady)
-  const researchHeavy = Boolean(backlog.researchHeavy)
+  const total = Number(safeBacklog.total ?? 0)
+  const ready = Number(safeBacklog.ready ?? 0)
+  const urgent = Number(safeBacklog.urgentCount ?? 0)
+  const releaseReady = Boolean(safeBacklog.releaseReady)
+  const researchHeavy = Boolean(safeBacklog.researchHeavy)
 
   if (releaseReady || (urgent >= 2 && avgPct !== null && avgPct >= 65)) {
     return {

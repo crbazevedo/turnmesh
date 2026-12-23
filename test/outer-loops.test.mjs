@@ -71,4 +71,6 @@ test('recommendPreset adapts to harness usage and backlog shape', () => {
   assert.equal(recommendPreset({ budgets: { a: { available: true, window5h: { estimatedPct: 20 } }, b: { available: true, window5h: { estimatedPct: 30 } } }, backlog: { ready: 4, total: 4 } }).preset, 'max_throughput')
   assert.equal(recommendPreset({ budgets: { a: { available: true }, b: { available: true } }, backlog: { ready: 1, total: 2, releaseReady: true } }).preset, 'release_freeze')
   assert.equal(recommendPreset({ budgets: { a: { available: true }, b: { available: true } }, backlog: { ready: 1, total: 2 } }).preset, 'balanced')
+  assert.equal(recommendPreset({ budgets: { live: { available: true }, codex: { available: true, enabled: false } }, backlog: { ready: 4, total: 4 } }).preset, 'lean_conserve')
+  assert.equal(recommendPreset({ budgets: { a: { available: true }, b: { available: true } }, backlog: null }).preset, 'research_only')
 })
