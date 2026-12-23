@@ -1,8 +1,8 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (100% · 23/23)
+## Control Plane & Outer Loops (100% · 24/24)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
-- **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv[1]) in triage & budget _(migrated from BACKLOG.md)_
+- **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
 - **TM-005** `concluida` `P1` `code` `S` @antigravity — Add check-slice.mjs verifier for slices 0.1.30–0.1.33 _(migrated from BACKLOG.md)_
 - **TM-006** `concluida` `P2` `docs` `S` @antigravity — Consolidate README & CHANGELOG for ReCoTurn 0.1.48 _(migrated from BACKLOG.md)_
@@ -23,12 +23,13 @@
 - **TM-038** `concluida` `P1` `code` `S` @antigravity [deps: TM-035] — recommendPreset() advisor _(PR #9 merged)_
 - **TM-041** `concluida` `P1` `code` `M` @antigravity [deps: TM-038] — Persistent outer-loop driver with hysteresis _(PR #11 & PR #12 merged)_
 
-### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (5/5) · target 2026-12-26
+### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (6/6) · target 2026-12-26
 - **TM-050** `concluida` `P0` `code` `S` @antigravity [deps: TM-048] — Non-blocking await_gate in evaluateLoopPolicy() _(PR #20 merged (58719d0))_
 - **TM-052** `concluida` `P0` `sdlc` `M` @claude [deps: TM-050] — Upgrade release-check & loop-driver for drift & em_curso continuity _(PR #21 (Claude spec + Antigravity impl))_
 - **TM-055** `concluida` `P0` `research` `M` @gemini — Research model selection, thinking efforts & free credits across harnesses _(engine/artifacts/model-policy-audit.md)_
 - **TM-056** `concluida` `P0` `code` `M` @antigravity [deps: TM-055] — Implement resolveModelPolicy(), freeCredits & promoPreservePenalty in budget/router _(PR #22)_
 - **TM-057** `concluida` `P0` `code` `M` @antigravity [deps: TM-050] — Continuous event-driven work-stealing stepOnEvent() (default mode) _(PR #26)_
+- **TM-067** `concluida` `P1` `code` `S` @antigravity [deps: TM-064] — Weighted proportional fair-share project allocator (P1/P1/P2 parallel) _(PR #34)_
 
 ## Intake, Capabilities & SDLC (100% · 10/10)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (10/10) · target 2026-12-24
@@ -64,4 +65,4 @@
 - **TM-016** `concluida` `P0` `docs` `L` @antigravity — English TurnMesh docs, comparisons & field report _(migrated from BACKLOG.md)_
 - **TM-053** `concluida` `P1` `docs` `S` @gemini [deps: UI-PAGES] — Refresh GitHub Pages & CLI docs for v0.5.0 _(PR #25 (README CLI + v0.5/v0.6))_
 - **TM-054** `concluida` `P1` `code` `M` @antigravity [deps: UI-ROADMAP] — Surface parallelizable ready-queue & outer-loops preset in panel _(painel/index.html readyStrip + synced semantics)_
-- **TM-064** `concluida` `P0` `code` `M` @antigravity [deps: TM-054] — First-class projects[], per-project roadmap tabs, parallel research & Mesh color coding _(PR #32)_
+- **TM-064** `concluida` `P0` `code` `M` @antigravity [deps: TM-054] — First-class projects\[\], per-project roadmap tabs, parallel research & Mesh color coding _(PR #32)_

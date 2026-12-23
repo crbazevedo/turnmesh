@@ -67,3 +67,57 @@ export function selectHarness(task, harnesses, ctx) {
   }
   return best
 }
+
+const PROJECT_PRIORITY_WEIGHT = { P0: 3, P1: 2, P2: 1, P3: 1 }
+
+/**
+ * Weighted proportional fair-share slot allocator across active projects.
+ *
+ * Guarantees simultaneous progress across projects (at least 1 slot per active
+ * project whenever `totalSlots >= projects.length`), while awarding extra
+ * capacity proportionally to project priority weight (`P1:2, P1:2, P2:1`, etc.).
+ */
+export function allocateProjectSlots(projects = [], totalSlots = 4) {
+  const active = (Array.isArray(projects) ? projects : []).filter((p) => p?.id && p.active !== false)
+  const slots = Math.max(0, Math.floor(Number(totalSlots) || 0))
+  if (!active.length || slots === 0) return []
+
+  const weighted = active.map((p) => ({
+    id: p.id,
+    priority: p.priority || 'P2',
+    weight: Number.isFinite(p.weight) && p.weight > 0 ? p.weight : (PROJECT_PRIORITY_WEIGHT[p.priority] ?? 1),
+    slots: 0,
+    rem: 0
+  }))
+
+  let remaining = slots
+  // Anti-starvation floor: 1 slot per active project if capacity allows
+  if (slots >= weighted.length) {
+    for (const w of weighted) {
+      w.slots = 1
+      remaining -= 1
+    }
+  }
+
+  const totalWeight = weighted.reduce((sum, w) => sum + w.weight, 0)
+  if (remaining > 0 && totalWeight > 0) {
+    let assigned = 0
+    for (const w of weighted) {
+      const exact = (remaining * w.weight) / totalWeight
+      const extra = Math.floor(exact)
+      w.slots += extra
+      w.rem = exact - extra
+      assigned += extra
+    }
+    let leftover = remaining - assigned
+    const ranked = [...weighted].sort((a, b) => b.rem - a.rem || b.weight - a.weight || a.id.localeCompare(b.id))
+    let idx = 0
+    while (leftover > 0) {
+      ranked[idx % ranked.length].slots += 1
+      idx += 1
+      leftover -= 1
+    }
+  }
+
+  return weighted.map(({ id, priority, weight, slots: allocated }) => ({ id, priority, weight, slots: allocated }))
+}
