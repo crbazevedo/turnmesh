@@ -43,8 +43,36 @@ test('applyIntakeDecision propagates updated ETAs on accept, split, and defer', 
   const split = applyIntakeDecision(prop, roadmap, 'split_chunk')
   assert.equal(split.event.type, 'intake.accepted')
   assert.equal(split.event.decision, 'split_chunk')
+  assert.equal(split.event.remainderId, 'int-2-rest')
   assert.equal(split.roadmap.find((m) => m.id === 'int-2').etaDays, 0.5)
-  assert.equal(split.roadmap.find((m) => m.id === 'ms-1').etaDays, 2)
+  assert.equal(split.roadmap.find((m) => m.id === 'int-2-rest').effortDays, 2.5)
+})
+
+test('scheduleMilestones honors dependencies across priorities and rejects cycles/unknown deps', () => {
+  const roadmap = [{ id: 'dep-p2', title: 'Foundation', priority: 'P2', effort: 'L' }]
+  const prop = createIntakeProposal({ id: 'feat-p0', title: 'Feature', priority: 'P0', effort: 'L', dependsOn: ['dep-p2'] })
+  const impact = assessRoadmapImpact(prop, roadmap, { capacityPerDay: 1 })
+  assert.equal(impact.proposalEtaDays, 6)
+
+  const unknown = createIntakeProposal({ id: 'bad', title: 'Bad', dependsOn: ['ghost'] })
+  assert.throws(() => assessRoadmapImpact(unknown, roadmap), RangeError)
+
+  const cyclic = [
+    { id: 'a', title: 'A', priority: 'P1', effort: 'S', dependsOn: ['b'] },
+    { id: 'b', title: 'B', priority: 'P1', effort: 'S', dependsOn: ['a'] }
+  ]
+  assert.throws(() => assessRoadmapImpact(createIntakeProposal({ id: 'c', title: 'C' }), cyclic), RangeError)
+})
+
+test('assessRoadmapImpact checks proposal own deadline and rejects duplicate ids or bad deadlines', () => {
+  const now = Date.parse('2026-12-23T21:00:00.000Z')
+  const overdue = createIntakeProposal({ id: 'late', title: 'Late', effort: 'L', deadline: '2026-12-24T00:00:00.000Z' })
+  const impact = assessRoadmapImpact(overdue, [], { now })
+  assert.equal(impact.requiresGate, true)
+  assert.equal(impact.deadlineRisks[0].id, 'late')
+
+  assert.throws(() => applyIntakeDecision(overdue, [{ id: 'late', title: 'Dup', effort: 'S' }], 'accept_reestimate'), RangeError)
+  assert.throws(() => createIntakeProposal({ id: 'x', title: 'X', deadline: 'not-a-date' }), RangeError)
 })
 
 test('shouldTriggerProactive fires only when backlog is empty, triage is clean, and no gate awaits', () => {

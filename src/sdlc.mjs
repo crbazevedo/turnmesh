@@ -55,9 +55,12 @@ export function checkReleaseReadiness(repoDir, { extraPaths = [] } = {}) {
   const git = (args) => spawnSync('git', args, { cwd: repoDir, encoding: 'utf8', env, timeout: 5000 })
 
   const hasGit = existsSync(join(repoDir, '.git'))
-  const branch = hasGit ? (git(['rev-parse', '--abbrev-ref', 'HEAD']).stdout || '').trim() : null
-  const clean = hasGit ? (git(['status', '--porcelain']).stdout || '').trim() === '' : false
-  const remotes = hasGit ? (git(['remote']).stdout || '').trim().split(/\r?\n/).filter(Boolean) : []
+  const branchRes = hasGit ? git(['rev-parse', '--abbrev-ref', 'HEAD']) : null
+  const statusRes = hasGit ? git(['status', '--porcelain']) : null
+  const remoteRes = hasGit ? git(['remote']) : null
+  const branch = hasGit && branchRes?.status === 0 ? (branchRes.stdout || '').trim() : null
+  const clean = hasGit && statusRes?.status === 0 && (statusRes.stdout || '').trim() === ''
+  const remotes = hasGit && remoteRes?.status === 0 ? (remoteRes.stdout || '').trim().split(/\r?\n/).filter(Boolean) : []
 
   let version = null
   const pkgPath = join(repoDir, 'package.json')
