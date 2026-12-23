@@ -53,8 +53,8 @@
 - **TM-015** `concluida` `P0` `docs` `L` @antigravity — English ReCoTurn manifesto, 7 archetypes & 6 tutorials _(migrated from BACKLOG.md)_
 - **PROP-02** `concluida` `P1` `code` `S` @antigravity — Ship ReCoTurn bench.mjs (1k/10k replay & fairness) _(migrated from BACKLOG.md)_
 
-## Docs, Live UI & Observability (100% · 13/13)
-### Live UI & GitHub Pages — 100% (13/13) · target 2026-12-24
+## Docs, Live UI & Observability (100% · 14/14)
+### Live UI & GitHub Pages — 100% (14/14) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
 - **UI-ROADMAP** `concluida` `P0` `code` `S` @antigravity [deps: TM-044] — Roadmap drawer showing real user stories & assignments _(painel/server.mjs + index.html live on :8770)_
@@ -68,6 +68,7 @@
 - **TM-054** `concluida` `P1` `code` `M` @antigravity [deps: UI-ROADMAP] — Surface parallelizable ready-queue & outer-loops preset in panel _(painel/index.html readyStrip + synced semantics)_
 - **TM-064** `concluida` `P0` `code` `M` @antigravity [deps: TM-054] — First-class projects\[\], per-project roadmap tabs, parallel research & Mesh color coding _(PR #32)_
 - **TM-069** `concluida` `P1` `code` `S` @antigravity [deps: TM-064] — Fix Roadmap tab ReferenceError & instant renderRoadmapFast() _(painel/index.html syntax verified)_
+- **TM-070** `concluida` `P1` `code` `M` @antigravity [deps: TM-069] — DAG execution wave timeline per workstream (conceptual / topological / dispatch parallelism) _(PR #37 + painel/index.html DAG view)_
 
 ## Oficina Viva Audio & SDK Integration (0% · 0/1)
 ### Audio Attribution Safety & ReCoTurn Integration — 0% (0/1) · target 2026-12-28

@@ -271,6 +271,82 @@ export function projectRoadmap(doc) {
   }
 }
 
+/**
+ * Computes topological execution waves (`W0, W1, ...`) across the story DAG so
+ * the UI can distinguish the 3 kinds of parallelism explicitly:
+ *  - conceptual: distinct thematic workstreams
+ *  - topological: stories with zero mutual deps (same wave or parallel lanes)
+ *  - dispatch: ready / in-flight stories bounded by runtime harness capacity
+ */
+export function computeExecutionWaves(doc, { project = null } = {}) {
+  const workstreams = (Array.isArray(doc?.workstreams) ? doc.workstreams : [])
+    .filter((w) => isPlainObject(w) && (!project || project === 'all' || (w.project || 'turnmesh') === project))
+  const wsIds = new Set(workstreams.map((w) => w.id))
+  const stories = (Array.isArray(doc?.stories) ? doc.stories : [])
+    .filter((s) => isPlainObject(s) && wsIds.has(s.workstreamId) && s.status !== 'arquivada')
+  const stIds = new Set(stories.map((s) => s.id))
+  const storyMap = new Map(stories.map((s) => [s.id, s]))
+
+  const memo = new Map()
+  const visiting = new Set()
+  const waveOf = (id) => {
+    if (memo.has(id)) return memo.get(id)
+    if (visiting.has(id)) return 0
+    visiting.add(id)
+    const s = storyMap.get(id)
+    const deps = Array.isArray(s?.dependsOn) ? s.dependsOn.filter((d) => stIds.has(d)) : []
+    const w = deps.length ? Math.max(...deps.map((d) => waveOf(d) + 1)) : 0
+    visiting.delete(id)
+    memo.set(id, w)
+    return w
+  }
+
+  const edges = []
+  const byWave = new Map()
+  for (const s of stories) {
+    const wave = waveOf(s.id)
+    const openDeps = (Array.isArray(s.dependsOn) ? s.dependsOn : []).filter((d) => storyMap.get(d)?.status !== 'concluida')
+    const node = {
+      id: s.id,
+      title: s.title,
+      workstreamId: s.workstreamId,
+      status: s.status,
+      effort: s.effort || 'M',
+      priority: s.priority || 'P2',
+      criticality: s.criticality || 'normal',
+      harness: s.assignment?.harness || null,
+      dependsOn: Array.isArray(s.dependsOn) ? [...s.dependsOn] : [],
+      openDeps,
+      wave,
+      dispatchReady: s.status === 'pronta' && openDeps.length === 0
+    }
+    if (!byWave.has(wave)) byWave.set(wave, [])
+    byWave.get(wave).push(node)
+    for (const d of node.dependsOn) {
+      if (stIds.has(d)) edges.push({ from: d, to: s.id, crossWorkstream: storyMap.get(d)?.workstreamId !== s.workstreamId })
+    }
+  }
+
+  const maxWave = byWave.size ? Math.max(...byWave.keys()) : 0
+  const waves = Array.from({ length: maxWave + 1 }, (_, w) => byWave.get(w) || [])
+  const topologicalMaxWidth = waves.reduce((mx, list) => Math.max(mx, list.length), 0)
+  const inFlight = stories.filter((s) => s.status === 'em_curso' || s.status === 'revisao').length
+  const dispatchReady = [...byWave.values()].flat().filter((n) => n.dispatchReady).length
+
+  return {
+    workstreams: [...workstreams].sort((a, b) => (Number.isFinite(a.order) ? a.order : 0) - (Number.isFinite(b.order) ? b.order : 0)),
+    waves,
+    edges,
+    parallelism: {
+      conceptualStreams: workstreams.length,
+      topologicalMaxWidth,
+      totalWaves: byWave.size ? waves.length : 0,
+      dispatchReady,
+      inFlight
+    }
+  }
+}
+
 const PRIO_RANK = { P0: 0, P1: 1, P2: 2, P3: 3 }
 
 /**
