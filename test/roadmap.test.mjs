@@ -107,7 +107,7 @@ test('renderBacklogMarkdown escapes titles, includes priority/evidence, and flag
     ]
   }
   const md = renderBacklogMarkdown(doc)
-  assert.ok(md.includes('## Core Engine (25% · 1/4)'))
+  assert.ok(md.includes('## Core Engine (20% · 1/5)'))
   assert.ok(md.includes('**ST-2** `pronta` `P1`'))
   assert.ok(md.includes('_(PR #1)_'))
   assert.ok(md.includes('**ST-2**') && md.includes('[parallel]'))
