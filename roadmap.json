@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:41:40.784Z",
+  "updatedAt": "2026-12-23T23:44:58.548Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -976,7 +976,7 @@
       "effort": "S",
       "priority": "P1",
       "criticality": "high",
-      "status": "aguardando_externo",
+      "status": "concluida",
       "dependsOn": [
         "TM-070"
       ],
@@ -987,7 +987,32 @@
       "assignment": {
         "harness": "antigravity"
       },
-      "evidence": "PR #38"
+      "evidence": "PR #38 merged (4a16e9f)"
+    },
+    {
+      "id": "TM-072",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Clickable external-monitor sub-orbit (Airflow/SageMaker/GH CI) with statusUrl & context",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "criticality": "high",
+      "status": "aguardando_externo",
+      "dependsOn": [
+        "TM-071"
+      ],
+      "externalDep": {
+        "kind": "github_ci",
+        "target": "crbazevedo/turnmesh#39",
+        "statusUrl": "https://github.com/crbazevedo/turnmesh/pull/39/checks",
+        "waitingFor": "CI/verify green & GitGuardian pass",
+        "context": "First-class external monitoring schema (supports GitHub CI, Airflow, SageMaker, webhooks)"
+      },
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #39"
     }
   ],
   "projects": [
