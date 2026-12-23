@@ -7,10 +7,10 @@ import { effortFits } from './budget.mjs'
  * - muse handles personal offload & direct user communication only (email, calendar, comms).
  */
 export const DEFAULT_CAPABILITIES = Object.freeze({
-  antigravity: Object.freeze(['code', 'cli', 'fix', 'sdlc', 'release', 'review', 'docs', 'research', 'eval', 'retro', 'default']),
-  claude: Object.freeze(['code', 'cli', 'fix', 'sdlc', 'review', 'docs', 'research', 'eval', 'retro', 'default']),
-  grok: Object.freeze(['code', 'cli', 'fix', 'review', 'docs', 'default']),
-  codex: Object.freeze(['code', 'cli', 'fix', 'review', 'default']),
+  antigravity: Object.freeze(['code', 'cli', 'fix', 'sdlc', 'release', 'review', 'spec', 'impl', 'verify', 'docs', 'research', 'eval', 'retro', 'default']),
+  claude: Object.freeze(['code', 'cli', 'fix', 'sdlc', 'review', 'spec', 'impl', 'verify', 'docs', 'research', 'eval', 'retro', 'default']),
+  grok: Object.freeze(['code', 'cli', 'fix', 'review', 'spec', 'impl', 'verify', 'docs', 'default']),
+  codex: Object.freeze(['code', 'cli', 'fix', 'review', 'spec', 'impl', 'verify', 'default']),
   gemini: Object.freeze(['research', 'eval', 'image', 'review', 'investigation', 'docs_review']),
   muse: Object.freeze(['email', 'calendar', 'comms', 'user_notify', 'personal_web', 'reports'])
 })
@@ -24,7 +24,7 @@ export function scoreHarness(task, harness, { budget, stats = {}, used = 0, capa
   if (!budget?.available) return -Infinity
   if (used >= capacity) return -Infinity
   const allowed = capabilities?.[harness] ?? DEFAULT_CAPABILITIES[harness]
-  if (allowed && task.kind && !allowed.includes(task.kind)) return -Infinity
+  if (allowed && !allowed.includes(task.kind || 'default')) return -Infinity
   if (!effortFits(task.effort || 'M', budget.chunkPolicy)) return -Infinity
 
   const st = stats[`${harness}:${task.kind || 'default'}`]
