@@ -20,6 +20,7 @@ Registrado continuamente a partir da execução real multi-harness.
 - **TM-016 (docs / TurnMesh):** documentação completa em inglês com estudo comparativo público (Omnigent, Mosaic AI, LangGraph, CrewAI, OpenAI Agents SDK, AutoGen), field report com evidências reais, 3 screenshots da UI do TurnMesh, 6 tutoriais narrados com diagramas SVG e índice lateral fixo.
 - **TM-017 (sdlc):** `src/sdlc.mjs` + `test/sdlc.test.mjs` adicionados para checagem de toolchain (`node`, `git`, `gh`, `python3`, `gh auth`) e readiness local de release (`clean_worktree`, `version`, `README`, `docs/index.html`, `.gitignore`).
 - **TM-018 (cli):** comandos `turnmesh doctor` e `turnmesh release-check [dir]` integrados em `src/cli.mjs`.
+- **TM-009 (git / gh):** `gh v2.108.0` instalado e autenticado (`crbazevedo`); ambos os repositórios públicos publicados (`crbazevedo/ReCoTurn`, `crbazevedo/turnmesh`) com GitHub Pages (`main/docs`, HTTPS forçado) ativado.
 
 ## Abertos (próximos alvos)
-- **TM-009 (git / gh):** `gh v2.108.0` instalado em `~/.local/bin/gh`; falta apenas `gh auth login` interativo + autorização explícita de Carlos para push/publicação pública.
+- Nenhum gate bloqueante aberto no momento.
