@@ -1,0 +1,16 @@
+# TurnMesh Backlog (Inconsistências & Melhorias Reais)
+
+Registrado continuamente a partir da execução real multi-harness.
+
+## Corrigidos nesta sessão
+- **TM-001 (cli-adapter):** `engine/triage.mjs` e `engine/budget.mjs` lançavam `ERR_INVALID_ARG_TYPE` em `pathToFileURL(process.argv[1])` quando importados via `node -e`. **Fix:** guard `process.argv[1] && import.meta.url === ...`.
+- **TM-002 (control-plane):** `ReCoTurn/0.1.30/package.json` manteve versão `0.1.29` e omitiu `restore-from-incerta-granted.test.mjs` de `npm test`. **Fix:** versão atualizada e script corrigido em `0.1.30` e `0.1.31`.
+- **TM-003 (ui-panel):** `painel/index.html` contava apenas `EPHEMERALS.length` (demo) em vez de ponteiros reais `em_curso`/`despachada`. **Fix:** renderizar nós reais orbitando o harness pai + contagem `· real`.
+- **TM-004 (ui-panel):** `painel/index.html` lia `m.done`/`m.total` inexistentes em vez de calcular a partir de `m.gates`. **Fix:** `gateCounts(m)` corrigido (`67% · 12/18`).
+
+## Abertos (próximos alvos)
+- **TM-005 (verify / spec-runner):** adicionar check automático que falha se a versão da pasta (`0.1.X`) divergir de `package.json.version` ou se algum `test/*.test.mjs` ficar fora de `scripts.test`.
+- **TM-006 (docs):** atualizar cabeçalhos `README.md` de `ReCoTurn/0.1.30` e `0.1.31` para refletir cada fatia fechada.
+- **TM-007 (scheduler):** evoluir wakeups puramente reativos (fim de worker → próximo `planTick` imediato) com cron apenas como *safety watchdog*.
+- **TM-008 (ui-panel):** conectar a view `Comando` aos eventos reais de `events.jsonl` em tempo real quando `SIMULATE = false`.
+- **TM-009 (git / gh):** inicializar git local em `ReCoTurn/0.1.1` (ou versão canônica escolhida) e autenticar `gh` CLI para fechar os 2 gates restantes de `Engine de entrega`.
