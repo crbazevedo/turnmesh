@@ -96,23 +96,31 @@ function parseTimeMs(val, fallback) {
 
 /**
  * Resolves an effective outer-loop topology by layering user overrides on top
- * of a named preset mode (defaults to `balanced`).
+ * of a named preset mode (defaults to `balanced`). Throws on unknown modes so
+ * a typo can never silently loosen a freeze preset.
  */
 export function resolveOuterLoops(mode = 'balanced', overrides = {}) {
-  const base = Object.hasOwn(PRESET_MODES, mode) ? PRESET_MODES[mode] : PRESET_MODES.balanced
+  const name = mode == null ? 'balanced' : mode
+  if (!Object.hasOwn(PRESET_MODES, name)) {
+    throw new RangeError(`Unknown outer-loop mode: ${name}`)
+  }
+  const base = PRESET_MODES[name]
+  const safeOverrides = overrides && typeof overrides === 'object' ? overrides : {}
   const loops = {}
   for (const [id, def] of Object.entries(LOOP_DEFINITIONS)) {
     const presetCfg = base[id]
-    const custom = overrides && Object.hasOwn(overrides, id) ? overrides[id] : {}
-    loops[id] = {
-      ...def,
-      enabled: typeof custom.enabled === 'boolean' ? custom.enabled : presetCfg.enabled,
-      intervalSec: typeof custom.intervalSec === 'number' && Number.isFinite(custom.intervalSec) && custom.intervalSec >= 0
-        ? custom.intervalSec
-        : presetCfg.intervalSec
+    const rawCustom = Object.hasOwn(safeOverrides, id) ? safeOverrides[id] : null
+    const custom = rawCustom && typeof rawCustom === 'object' ? rawCustom : {}
+    const enabled = typeof custom.enabled === 'boolean' ? custom.enabled : presetCfg.enabled
+    let intervalSec = typeof custom.intervalSec === 'number' && Number.isFinite(custom.intervalSec) && custom.intervalSec >= 0
+      ? custom.intervalSec
+      : presetCfg.intervalSec
+    if (enabled && intervalSec === 0) {
+      intervalSec = PRESET_MODES.balanced[id].intervalSec
     }
+    loops[id] = { ...def, enabled, intervalSec }
   }
-  return { mode: Object.hasOwn(PRESET_MODES, mode) ? mode : 'balanced', loops }
+  return { mode: name, loops }
 }
 
 /**
@@ -121,6 +129,7 @@ export function resolveOuterLoops(mode = 'balanced', overrides = {}) {
  */
 export function evaluateOuterLoops({ mode = 'balanced', overrides = {}, lastRunAt = {}, now: rawNow = Date.now() } = {}) {
   const now = parseTimeMs(rawNow, Date.now())
+  const safeLast = lastRunAt && typeof lastRunAt === 'object' ? lastRunAt : {}
   const { mode: resolvedMode, loops } = resolveOuterLoops(mode, overrides)
 
   const due = []
@@ -129,8 +138,8 @@ export function evaluateOuterLoops({ mode = 'balanced', overrides = {}, lastRunA
   for (const [id, cfg] of Object.entries(loops)) {
     if (!cfg.enabled || cfg.intervalSec <= 0) continue
     const intervalMs = cfg.intervalSec * 1000
-    const lastMs = parseTimeMs(lastRunAt[id], 0)
-    const elapsed = now - lastMs
+    const lastMs = parseTimeMs(safeLast[id], 0)
+    const elapsed = lastMs > now ? 0 : (now - lastMs)
 
     if (elapsed >= intervalMs) {
       due.push({
