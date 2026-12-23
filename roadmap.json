@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:39:29.617Z",
+  "updatedAt": "2026-12-23T23:41:40.784Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -966,6 +966,28 @@
         "harness": "antigravity"
       },
       "evidence": "PR #37 + painel/index.html DAG view"
+    },
+    {
+      "id": "TM-071",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Add aguardando_externo state & sub-orbit satellite in Mesh UI",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "criticality": "high",
+      "status": "aguardando_externo",
+      "dependsOn": [
+        "TM-070"
+      ],
+      "externalDep": {
+        "kind": "github_ci",
+        "target": "crbazevedo/turnmesh#38"
+      },
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #38"
     }
   ],
   "projects": [
