@@ -48,6 +48,10 @@ export function stepOuterLoopDriver({
   budgets = {},
   backlog = {},
   overrides = {},
+  tasks = [],
+  pendingGates = [],
+  env = {},
+  requiredEnv = [],
   hysteresis = 2,
   now: rawNow = Date.now(),
   onLoopDue = null
@@ -56,6 +60,21 @@ export function stepOuterLoopDriver({
   const nowIso = new Date(now).toISOString()
   const state = loadDriverState(statePath)
   const advice = recommendPreset({ budgets, backlog })
+
+  // Non-blocking per-task gates + em_curso continuity: gated taskIds never stall other ready work
+  const gatedIds = new Set()
+  for (const g of Array.isArray(pendingGates) ? pendingGates : []) {
+    for (const id of Array.isArray(g?.taskIds) ? g.taskIds : []) gatedIds.add(id)
+  }
+  const safeTasks = Array.isArray(tasks) ? tasks : []
+  const continuing = safeTasks.filter((t) => t?.status === 'em_curso').map((t) => t.id)
+  const gated = safeTasks.filter((t) => gatedIds.has(t?.id) && t?.status !== 'em_curso').map((t) => t.id)
+  const ready = safeTasks
+    .filter((t) => t?.status === 'pronta' && !gatedIds.has(t?.id))
+    .map((t) => t.id)
+  const missingEnv = (Array.isArray(requiredEnv) ? requiredEnv : [])
+    .filter((name) => !env || !env[name])
+  const envStatus = { ok: missingEnv.length === 0, missing: missingEnv }
 
   // Enter release_freeze immediately (safety first); apply hysteresis otherwise
   let nextMode = state.mode
@@ -112,7 +131,7 @@ export function stepOuterLoopDriver({
     let ok = true
     if (typeof onLoopDue === 'function') {
       try {
-        const res = onLoopDue(loop)
+        const res = onLoopDue(loop, { ready, continuing, gated })
         if (res && typeof res.then === 'function') res.catch(() => {})
       } catch (err) {
         ok = false
@@ -151,6 +170,20 @@ export function stepOuterLoopDriver({
     now
   })
 
+  const watchdog = {
+    at: nowIso,
+    mode: nextMode,
+    fired: [...fired],
+    errors: errors.map((e) => e.loop),
+    nextDelayMs: postEval.nextDelayMs,
+    ready,
+    continuing,
+    gated,
+    env: envStatus
+  }
+  const finalState = { ...nextState, watchdog }
+  if (statePath) writeJsonAtomic(statePath, finalState)
+
   return {
     mode: nextMode,
     switched,
@@ -158,6 +191,7 @@ export function stepOuterLoopDriver({
     fired,
     errors,
     nextDelayMs: postEval.nextDelayMs,
-    state: nextState
+    watchdog,
+    state: finalState
   }
 }

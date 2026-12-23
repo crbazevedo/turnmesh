@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:00:57.096Z",
+  "updatedAt": "2026-12-23T23:03:01.979Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -704,14 +704,14 @@
       "kind": "code",
       "effort": "S",
       "priority": "P0",
-      "status": "em_curso",
+      "status": "concluida",
       "dependsOn": [
         "TM-048"
       ],
       "assignment": {
         "harness": "antigravity"
       },
-      "evidence": "PR #20"
+      "evidence": "PR #20 merged (58719d0)"
     },
     {
       "id": "TM-051",
@@ -738,14 +738,14 @@
       "kind": "sdlc",
       "effort": "M",
       "priority": "P0",
-      "status": "em_curso",
+      "status": "concluida",
       "dependsOn": [
         "TM-050"
       ],
       "assignment": {
         "harness": "claude"
       },
-      "evidence": "Claude spec complete (task-1848)"
+      "evidence": "PR #21 (Claude spec + Antigravity impl)"
     },
     {
       "id": "TM-053",
@@ -789,12 +789,12 @@
       "kind": "research",
       "effort": "M",
       "priority": "P0",
-      "status": "em_curso",
+      "status": "concluida",
       "dependsOn": [],
       "assignment": {
         "harness": "gemini"
       },
-      "evidence": "dispatched to research subagent"
+      "evidence": "engine/artifacts/model-policy-audit.md"
     }
   ]
 }

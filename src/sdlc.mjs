@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
 
 function defaultEnv(extraPaths = []) {
   const localBin = join(homedir(), '.local', 'bin')
@@ -84,6 +85,33 @@ export function checkReleaseReadiness(repoDir, { extraPaths = [] } = {}) {
     { id: 'gitignore', pass: artifacts.gitignore }
   ]
 
+  const roadmapPath = join(repoDir, 'roadmap.json')
+  const backlogPath = join(repoDir, 'BACKLOG.md')
+  const roadmap = { present: existsSync(roadmapPath), errors: [], drift: false }
+  if (roadmap.present) {
+    let doc = null
+    let valid = false
+    try {
+      doc = JSON.parse(readFileSync(roadmapPath, 'utf8'))
+      const v = validateRoadmap(doc)
+      valid = v.ok
+      roadmap.errors = v.errors
+    } catch (err) {
+      roadmap.errors = [`failed to parse roadmap.json: ${err.message}`]
+    }
+    checks.push({ id: 'roadmap_valid', pass: valid })
+    let inSync = false
+    if (valid && existsSync(backlogPath)) {
+      const expected = renderBacklogMarkdown(doc)
+      const actual = readFileSync(backlogPath, 'utf8')
+      inSync = actual === expected
+      roadmap.drift = !inSync
+    } else {
+      roadmap.drift = true
+    }
+    checks.push({ id: 'backlog_in_sync', pass: inSync })
+  }
+
   return {
     repoDir,
     branch,
@@ -91,6 +119,7 @@ export function checkReleaseReadiness(repoDir, { extraPaths = [] } = {}) {
     clean,
     remotes,
     artifacts,
+    roadmap,
     ok: checks.every((c) => c.pass),
     checks,
     publishBlocked: remotes.length === 0 ? 'no_remote_configured' : null
