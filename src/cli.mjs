@@ -11,6 +11,8 @@ import { applyIntakeDecision, assessRoadmapImpact, createIntakeProposal, shouldT
 import { evaluateLoopPolicy } from './loop-policy.mjs'
 import { stepOuterLoopDriver } from './loop-driver.mjs'
 import { evaluateOuterLoops, PRESET_MODES, recommendPreset, resolveOuterLoops } from './outer-loops.mjs'
+import { projectRoadmap, renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
+import { readFileSync } from 'node:fs'
 import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
 import { runLoop } from './runner.mjs'
 import { planTick, nextWakeup } from './scheduler.mjs'
@@ -211,9 +213,16 @@ if (cmd === 'demo') {
   } else {
     console.log(JSON.stringify(resolveOuterLoops(payload.mode, payload.overrides), null, 2))
   }
+} else if (cmd === 'roadmap') {
+  const sub = process.argv[3] || 'project'
+  const file = process.argv[4] || new URL('../roadmap.json', import.meta.url).pathname
+  const doc = JSON.parse(readFileSync(file, 'utf8'))
+  if (sub === 'validate') console.log(JSON.stringify(validateRoadmap(doc), null, 2))
+  else if (sub === 'export-md') console.log(renderBacklogMarkdown(doc))
+  else console.log(JSON.stringify(projectRoadmap(doc), null, 2))
 } else if (cmd === 'events') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }

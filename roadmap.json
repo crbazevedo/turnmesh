@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-23T22:05:00.000Z",
+  "workstreams": [
+    { "id": "ws-control-plane", "project": "turnmesh", "name": "Control Plane & Outer Loops", "order": 1 },
+    { "id": "ws-intake-sdlc", "project": "turnmesh", "name": "Intake, Capabilities & SDLC", "order": 2 },
+    { "id": "ws-recoturn-sdk", "project": "recoturn", "name": "ReCoTurn SDK & Benchmarks", "order": 3 },
+    { "id": "ws-docs-ui", "project": "turnmesh", "name": "Docs, Live UI & Observability", "order": 4 }
+  ],
+  "milestones": [
+    { "id": "ms-tm-loops", "workstreamId": "ws-control-plane", "title": "Feature Block 1: Deterministic Outer Loops", "targetDate": "2026-12-23" },
+    { "id": "ms-tm-sdlc", "workstreamId": "ws-intake-sdlc", "title": "Feature Block 2: Intake, Capabilities & CI", "targetDate": "2026-12-24" },
+    { "id": "ms-rc-v0149", "workstreamId": "ws-recoturn-sdk", "title": "ReCoTurn v0.1.49: Topic, Store & Bench", "targetDate": "2026-12-23" },
+    { "id": "ms-ui-v050", "workstreamId": "ws-docs-ui", "title": "Live UI & GitHub Pages", "targetDate": "2026-12-24" }
+  ],
+  "stories": [
+    { "id": "TM-007", "milestoneId": "ms-tm-loops", "workstreamId": "ws-control-plane", "title": "Reactive nextWakeup() planner", "kind": "code", "effort": "S", "priority": "P1", "status": "concluida", "dependsOn": [], "assignment": { "harness": "antigravity" }, "evidence": "commit 2da8902" },
+    { "id": "TM-028", "milestoneId": "ms-tm-loops", "workstreamId": "ws-control-plane", "title": "Deterministic loop-policy & RETROS.md", "kind": "sdlc", "effort": "M", "priority": "P0", "status": "concluida", "dependsOn": ["TM-007"], "assignment": { "harness": "antigravity" }, "evidence": "PR #1 merged" },
+    { "id": "TM-035", "milestoneId": "ms-tm-loops", "workstreamId": "ws-control-plane", "title": "5-clock outer-loop topology & preset menu", "kind": "code", "effort": "M", "priority": "P0", "status": "concluida", "dependsOn": ["TM-028"], "assignment": { "harness": "antigravity" }, "evidence": "PR #7 & PR #8 merged" },
+    { "id": "TM-038", "milestoneId": "ms-tm-loops", "workstreamId": "ws-control-plane", "title": "recommendPreset() advisor", "kind": "code", "effort": "S", "priority": "P1", "status": "concluida", "dependsOn": ["TM-035"], "assignment": { "harness": "antigravity" }, "evidence": "PR #9 merged" },
+    { "id": "TM-041", "milestoneId": "ms-tm-loops", "workstreamId": "ws-control-plane", "title": "Persistent outer-loop driver with hysteresis", "kind": "code", "effort": "M", "priority": "P1", "status": "concluida", "dependsOn": ["TM-038"], "assignment": { "harness": "antigravity" }, "evidence": "PR #11 & PR #12 merged" },
+    { "id": "TM-019", "milestoneId": "ms-tm-sdlc", "workstreamId": "ws-intake-sdlc", "title": "Intake module with causal ETA propagation", "kind": "code", "effort": "M", "priority": "P0", "status": "concluida", "dependsOn": [], "assignment": { "harness": "antigravity" }, "evidence": "PR #3 hardened" },
+    { "id": "TM-032", "milestoneId": "ms-tm-sdlc", "workstreamId": "ws-intake-sdlc", "title": "Explicit capabilities for gemini & muse", "kind": "code", "effort": "M", "priority": "P0", "status": "concluida", "dependsOn": ["TM-019"], "assignment": { "harness": "antigravity" }, "evidence": "PR #5 & PR #6 merged" },
+    { "id": "TM-040", "milestoneId": "ms-tm-sdlc", "workstreamId": "ws-intake-sdlc", "title": "Enforce enabled!==false end-to-end", "kind": "rca", "effort": "S", "priority": "P0", "status": "concluida", "dependsOn": ["TM-032"], "assignment": { "harness": "claude" }, "evidence": "PR #10 merged" },
+    { "id": "TM-044", "milestoneId": "ms-tm-sdlc", "workstreamId": "ws-intake-sdlc", "title": "First-class roadmap/backlog JSON model & CLI", "kind": "code", "effort": "M", "priority": "P0", "status": "em_curso", "dependsOn": ["TM-040"], "assignment": { "harness": "antigravity" }, "evidence": "PR #13" },
+    { "id": "TM-045", "milestoneId": "ms-tm-sdlc", "workstreamId": "ws-intake-sdlc", "title": "Adversarial review of roadmap.mjs", "kind": "review", "effort": "S", "priority": "P1", "status": "pronta", "dependsOn": ["TM-044"], "assignment": { "harness": "claude" }, "evidence": "" },
+    { "id": "RC-TOPIC", "milestoneId": "ms-rc-v0149", "workstreamId": "ws-recoturn-sdk", "title": "Native optional topic support in Room", "kind": "code", "effort": "S", "priority": "P0", "status": "concluida", "dependsOn": [], "assignment": { "harness": "antigravity" }, "evidence": "99/99 tests pass" },
+    { "id": "RC-BENCH", "milestoneId": "ms-rc-v0149", "workstreamId": "ws-recoturn-sdk", "title": "Zero-dep bench.mjs (10k replay in 2.32ms)", "kind": "code", "effort": "S", "priority": "P1", "status": "concluida", "dependsOn": ["RC-TOPIC"], "assignment": { "harness": "antigravity" }, "evidence": "commit 33aab7b" },
+    { "id": "RC-EVAL", "milestoneId": "ms-rc-v0149", "workstreamId": "ws-recoturn-sdk", "title": "Research voice-turn evaluation dataset", "kind": "research", "effort": "M", "priority": "P2", "status": "pronta", "dependsOn": ["RC-BENCH"], "assignment": { "harness": "gemini" }, "evidence": "" },
+    { "id": "UI-PAGES", "milestoneId": "ms-ui-v050", "workstreamId": "ws-docs-ui", "title": "English GitHub Pages for both repos", "kind": "docs", "effort": "M", "priority": "P0", "status": "concluida", "dependsOn": [], "assignment": { "harness": "antigravity" }, "evidence": "HTTP 200 live" },
+    { "id": "UI-FILTERS", "milestoneId": "ms-ui-v050", "workstreamId": "ws-docs-ui", "title": "Comando ritual filters (RCA/Retro/Wrap-up)", "kind": "code", "effort": "S", "priority": "P1", "status": "concluida", "dependsOn": ["UI-PAGES"], "assignment": { "harness": "antigravity" }, "evidence": "painel/index.html updated" },
+    { "id": "UI-ROADMAP", "milestoneId": "ms-ui-v050", "workstreamId": "ws-docs-ui", "title": "Roadmap drawer showing real user stories & assignments", "kind": "code", "effort": "S", "priority": "P0", "status": "em_curso", "dependsOn": ["TM-044"], "assignment": { "harness": "antigravity" }, "evidence": "painel/server.mjs + index.html" }
+  ]
+}
