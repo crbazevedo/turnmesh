@@ -16,3 +16,13 @@
 - Enforced **branch → PR → green CI → review → squash merge** starting with this exact change (`TM-028`).
 - Accelerated watchdog cadence to `*/1 * * * *` (fastest standard cron; paired with local 10s control-plane design).
 - Added `RETROS.md` to track structured retrospectives and action items across cycles.
+
+## Retro 002 — 2026-12-23 (Cross-Harness Review Loop)
+### What went well
+- Parallelized **Claude adversarial review** alongside **Antigravity PR #2**, both visible live as `em_curso` in `pointers.json`.
+- Claude caught **3 HIGH, 6 MEDIUM, 2 LOW** real bugs that unit tests had missed (`intake.mjs` dependency ordering & `split_chunk` effort drop, `sdlc.mjs` ignored `git` exit status, `loop-policy.mjs` invalid timestamps).
+- All fixes landed cleanly in **PR #3** (`main @ 38eaa76`) with regression tests (**27/27 pass**, `CI/verify ✓ 4s`, `GitGuardian ✓ 1s`).
+
+### Action items
+- Keep running Claude re-review after every bug-fix PR (`tm-031-claude-re-review` in progress).
+- Export `PANEL` properly before `node` in watchdog shell checks (caught when PR #3 tick printed `panel_down` falsely).
