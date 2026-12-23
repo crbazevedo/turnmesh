@@ -32,8 +32,11 @@ test('evaluateLoopPolicy runs retro when due, else dispatches, waits gate, or tr
     evaluateLoopPolicy({ panelOk: true, readyTasks: [{ id: 'r1' }], lastRetroAt: RECENT_RETRO, now: NOW }).action,
     'dispatch_ready'
   )
+  const gateRes = evaluateLoopPolicy({ panelOk: true, pendingGates: 1, lastRetroAt: RECENT_RETRO, now: NOW })
+  assert.equal(gateRes.action, 'trigger_proactive')
+  assert.equal(gateRes.pendingGates, 1)
   assert.equal(
-    evaluateLoopPolicy({ panelOk: true, pendingGates: 1, lastRetroAt: RECENT_RETRO, now: NOW }).action,
+    evaluateLoopPolicy({ panelOk: true, pendingGates: 1, allowProactive: false, lastRetroAt: RECENT_RETRO, now: NOW }).action,
     'await_gate'
   )
   assert.equal(
