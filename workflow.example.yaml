@@ -36,6 +36,20 @@ harnesses:
     reason: "conserve_credits"
     note: "Registered first-class harness; disabled to preserve low credits."
 
+offload_agents:
+  muse:
+    enabled: true
+    role: "agentic_offload"
+    transport: "desktop-app"
+    capabilities: ["email", "calendar", "web", "research", "reports"]
+    note: "General personal/operational offload, not a coding harness."
+
+knowledge_base:
+  provider: "obsidian"
+  role: "canonical_memory"
+  skills: ["obsidian-contexto", "atualizar-card-obsidian"]
+  note: "Durable notes, decisions, and handoff cards synchronized by harness skills."
+
 coordinator_handoff:
   skill: "skills/turnmesh-handoff/SKILL.md"
   source_of_truth:
