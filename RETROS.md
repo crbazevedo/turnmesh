@@ -40,3 +40,19 @@
 - Hardened `src/roadmap.mjs` and `src/cli.mjs` in **PR #15** (`TM-046`): cycle detection, strict schema/ref checks, exit code `1` on invalid docs/unknown subcommands, `fileURLToPath`, single `parallelizable` predicate (`status === 'pronta'`), `arquivada` excluded from denominator, 99% cap before `done === total`.
 - Keep handwritten `BACKLOG.md` untouched until legacy stories (`TM-001`–`TM-006`) are migrated into `roadmap.json`.
 - Always open the next `em_curso` pointer before closing or restarting the panel so the live Mesh accurately reflects active coordination work.
+
+## Retro 004 — 2026-12-23 (`v0.6.0` Sprint: Non-Blocking Loops, Model Policy & Work-Stealing)
+### What went well
+- Shipped **PR #19–#26** cleanly with green CI (`53/53` tests, `roadmap validate` CI gate, `49/49` stories completed across all 4 workstreams).
+- Parallelized **Claude** (`TM-052` spec in 22s), **Gemini/Research** (`TM-055` local model/effort/credits audit), and **Antigravity** (`PR #20`–`#26`) simultaneously with `em_curso` visibility.
+- Fixed our own blind spot where `pendingGates > 0` stalled `loop-policy` and `shouldTriggerProactive()`; both are now strictly non-blocking.
+- Delivered **`stepOnEvent()` continuous work-stealing** (default mode, no worst-case barrier wait) and first-class **`criticality` + push-back `ack` gate** (`TM-057`, `TM-058`).
+
+### What slipped
+1. **Stalled silently on `await_gate` for ~25 ticks** after `v0.5.0` before Carlos reinforced that pending approvals must never block the rest of the queue.
+2. **Invalid `kind: 'spec'` slipped into `roadmap.json` in PR #20** before running `validate` — caught immediately by our own CI gate and fixed in the next commit.
+
+### Preventive actions
+- Always treat pending human gates as scoped per item (`taskIds`), never global loop blockers.
+- Always inspect `validateRoadmap` output with non-zero exit before committing `roadmap.json`.
+- Keep Grok CLI login status flagged (`model-policy-audit.md`) so promo 3rd-party credits (`gpt-6.3-astra`, Claude, Gemini) are actually dispatchable during outages.
