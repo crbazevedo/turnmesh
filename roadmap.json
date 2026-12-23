@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:18:26.868Z",
+  "updatedAt": "2026-12-23T23:25:15.192Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -866,14 +866,33 @@
         "harness": "antigravity"
       },
       "evidence": "PR #32"
+    },
+    {
+      "id": "TM-067",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Weighted proportional fair-share project allocator (P1/P1/P2 parallel)",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "criticality": "critical",
+      "status": "concluida",
+      "dependsOn": [
+        "TM-064"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #34"
     }
   ],
   "projects": [
     {
       "id": "turnmesh",
       "name": "TurnMesh",
-      "priority": "P0",
+      "priority": "P1",
       "criticality": "critical",
+      "weight": 2,
       "color": "#57b89c",
       "repo": "crbazevedo/turnmesh"
     },
@@ -881,7 +900,8 @@
       "id": "recoturn",
       "name": "ReCoTurn",
       "priority": "P1",
-      "criticality": "high",
+      "criticality": "critical",
+      "weight": 2,
       "color": "#d9a441",
       "repo": "crbazevedo/ReCoTurn"
     },
@@ -890,6 +910,7 @@
       "name": "Oficina Viva",
       "priority": "P2",
       "criticality": "normal",
+      "weight": 1,
       "color": "#8c9eff",
       "repo": "crbazevedo/Oficina-Viva"
     }
