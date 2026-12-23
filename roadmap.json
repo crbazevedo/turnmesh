@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T22:12:38.509Z",
+  "updatedAt": "2026-12-23T23:00:57.096Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -57,6 +57,12 @@
       "workstreamId": "ws-docs-ui",
       "title": "Live UI & GitHub Pages",
       "targetDate": "2026-12-24"
+    },
+    {
+      "id": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync",
+      "targetDate": "2026-12-26"
     }
   ],
   "stories": [
@@ -689,6 +695,106 @@
         "harness": "antigravity"
       },
       "evidence": "PR #17"
+    },
+    {
+      "id": "TM-050",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Non-blocking await_gate in evaluateLoopPolicy()",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P0",
+      "status": "em_curso",
+      "dependsOn": [
+        "TM-048"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #20"
+    },
+    {
+      "id": "TM-051",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Close Intake -> roadmap.json + derived BACKLOG.md loop",
+      "kind": "code",
+      "effort": "M",
+      "priority": "P0",
+      "status": "pronta",
+      "dependsOn": [
+        "TM-048"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": ""
+    },
+    {
+      "id": "TM-052",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Upgrade release-check & loop-driver for drift & em_curso continuity",
+      "kind": "sdlc",
+      "effort": "M",
+      "priority": "P0",
+      "status": "em_curso",
+      "dependsOn": [
+        "TM-050"
+      ],
+      "assignment": {
+        "harness": "claude"
+      },
+      "evidence": "Claude spec complete (task-1848)"
+    },
+    {
+      "id": "TM-053",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Refresh GitHub Pages & CLI docs for v0.5.0",
+      "kind": "docs",
+      "effort": "S",
+      "priority": "P1",
+      "status": "pronta",
+      "dependsOn": [
+        "UI-PAGES"
+      ],
+      "assignment": {
+        "harness": "gemini"
+      },
+      "evidence": ""
+    },
+    {
+      "id": "TM-054",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Surface parallelizable ready-queue & outer-loops preset in panel",
+      "kind": "code",
+      "effort": "M",
+      "priority": "P1",
+      "status": "pronta",
+      "dependsOn": [
+        "UI-ROADMAP"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": ""
+    },
+    {
+      "id": "TM-055",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Research model selection, thinking efforts & free credits across harnesses",
+      "kind": "research",
+      "effort": "M",
+      "priority": "P0",
+      "status": "em_curso",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "gemini"
+      },
+      "evidence": "dispatched to research subagent"
     }
   ]
 }

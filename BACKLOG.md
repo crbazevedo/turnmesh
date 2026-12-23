@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (100% · 18/18)
+## Control Plane & Outer Loops (86% · 18/21)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv[1]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -23,8 +23,13 @@
 - **TM-038** `concluida` `P1` `code` `S` @antigravity [deps: TM-035] — recommendPreset() advisor _(PR #9 merged)_
 - **TM-041** `concluida` `P1` `code` `M` @antigravity [deps: TM-038] — Persistent outer-loop driver with hysteresis _(PR #11 & PR #12 merged)_
 
-## Intake, Capabilities & SDLC (100% · 8/8)
-### Feature Block 2: Intake, Capabilities & CI — 100% (8/8) · target 2026-12-24
+### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 0% (0/3) · target 2026-12-26
+- **TM-050** `em_curso` `P0` `code` `S` @antigravity [deps: TM-048] — Non-blocking await_gate in evaluateLoopPolicy() _(PR #20)_
+- **TM-052** `em_curso` `P0` `sdlc` `M` @claude [deps: TM-050] — Upgrade release-check & loop-driver for drift & em_curso continuity _(Claude spec complete (task-1848))_
+- **TM-055** `em_curso` `P0` `research` `M` @gemini — Research model selection, thinking efforts & free credits across harnesses _(dispatched to research subagent)_
+
+## Intake, Capabilities & SDLC (89% · 8/9)
+### Feature Block 2: Intake, Capabilities & CI — 89% (8/9) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -33,6 +38,7 @@
 - **TM-046** `concluida` `P0` `code` `M` @antigravity [deps: TM-045] — Harden roadmap.mjs, CLI exit codes & Retro 003 _(PR #15 merged (5cd9c4c), 45/45 tests)_
 - **TM-047** `concluida` `P1` `sdlc` `S` @antigravity [deps: TM-046] — Enforce roadmap validate in GitHub Actions CI _(PR #16 merged (db8d979))_
 - **TM-048** `concluida` `P1` `code` `S` @antigravity [deps: TM-047] — Migrate legacy BACKLOG.md history into roadmap.json & derive Markdown _(PR #17)_
+- **TM-051** `pronta` `P0` `code` `M` @antigravity [parallel] [deps: TM-048] — Close Intake -\> roadmap.json + derived BACKLOG.md loop
 
 ## ReCoTurn SDK & Benchmarks (100% · 5/5)
 ### ReCoTurn v0.1.49: Topic, Store & Bench — 100% (5/5) · target 2026-12-23
@@ -42,8 +48,8 @@
 - **TM-015** `concluida` `P0` `docs` `L` @antigravity — English ReCoTurn manifesto, 7 archetypes & 6 tutorials _(migrated from BACKLOG.md)_
 - **PROP-02** `concluida` `P1` `code` `S` @antigravity — Ship ReCoTurn bench.mjs (1k/10k replay & fairness) _(migrated from BACKLOG.md)_
 
-## Docs, Live UI & Observability (100% · 9/9)
-### Live UI & GitHub Pages — 100% (9/9) · target 2026-12-24
+## Docs, Live UI & Observability (82% · 9/11)
+### Live UI & GitHub Pages — 82% (9/11) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
 - **UI-ROADMAP** `concluida` `P0` `code` `S` @antigravity [deps: TM-044] — Roadmap drawer showing real user stories & assignments _(painel/server.mjs + index.html live on :8770)_
@@ -53,3 +59,5 @@
 - **TM-013** `concluida` `P1` `code` `S` @antigravity — Add clickable Next Cycle / Paused strip to Comando _(migrated from BACKLOG.md)_
 - **TM-014** `concluida` `P1` `code` `M` @antigravity — Expand Roadmap swimlane with milestones & release ETAs _(migrated from BACKLOG.md)_
 - **TM-016** `concluida` `P0` `docs` `L` @antigravity — English TurnMesh docs, comparisons & field report _(migrated from BACKLOG.md)_
+- **TM-053** `pronta` `P1` `docs` `S` @gemini [parallel] [deps: UI-PAGES] — Refresh GitHub Pages & CLI docs for v0.5.0
+- **TM-054** `pronta` `P1` `code` `M` @antigravity [parallel] [deps: UI-ROADMAP] — Surface parallelizable ready-queue & outer-loops preset in panel

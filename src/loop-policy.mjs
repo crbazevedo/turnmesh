@@ -48,8 +48,10 @@ export function evaluateLoopPolicy(input = {}) {
   if (now - lastRetroMs >= retroIntervalMs) {
     return { action: 'run_retro', reason: 'retro_due', priority: 7 }
   }
-  if (pendingGates > 0) {
+  if (pendingGates > 0 && input.allowProactive === false) {
     return { action: 'await_gate', reason: 'pending_gates', priority: 8, count: pendingGates }
   }
-  return { action: 'trigger_proactive', reason: 'idle_empty_backlog', priority: 9 }
+  return pendingGates > 0
+    ? { action: 'trigger_proactive', reason: 'idle_with_pending_gates', priority: 9, pendingGates }
+    : { action: 'trigger_proactive', reason: 'idle_empty_backlog', priority: 9 }
 }
