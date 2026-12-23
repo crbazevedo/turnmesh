@@ -21,6 +21,10 @@ Registrado continuamente a partir da execução real multi-harness.
 - **TM-017 (sdlc):** `src/sdlc.mjs` + `test/sdlc.test.mjs` adicionados para checagem de toolchain (`node`, `git`, `gh`, `python3`, `gh auth`) e readiness local de release (`clean_worktree`, `version`, `README`, `docs/index.html`, `.gitignore`).
 - **TM-018 (cli):** comandos `turnmesh doctor` e `turnmesh release-check [dir]` integrados em `src/cli.mjs`.
 - **TM-009 (git / gh):** `gh v2.108.0` instalado e autenticado (`crbazevedo`); ambos os repositórios públicos publicados (`crbazevedo/ReCoTurn`, `crbazevedo/turnmesh`) com GitHub Pages (`main/docs`, HTTPS forçado) ativado.
+- **TM-019 (intake):** módulo opcional `src/intake.mjs` + `test/intake.test.mjs` + skills `turnmesh-intake` e `turnmesh-roadmap-replan` para qualificação desacoplada, análise causal de impacto no roadmap, risco de deadline, priority gates e propagação de ETAs.
+- **TM-020 (proactive):** `shouldTriggerProactive()` + skill `turnmesh-proactive` para disparar agente de pesquisa/horizonte quando backlog e triagem estiverem vazios, em vez de ticks ociosos.
 
-## Abertos (próximos alvos)
-- Nenhum gate bloqueante aberto no momento.
+## Propostas Proativas (aguardando priority gate do usuário)
+- **PROP-01 (`source: proactive_agent`, `effort: S`, `P1`):** *GitHub Release automation & changelog* — adicionar `CHANGELOG.md` em `turnmesh` e tag/release `v0.4.0` (TurnMesh) + `v0.1.49` (ReCoTurn) via `gh release create`.
+- **PROP-02 (`source: proactive_agent`, `effort: M`, `P1`):** *ReCoTurn `0.2.0` live benchmark harness* — suíte de latência/revalidação medindo stale-grant rejection rate, fairness sob `revise()` e overhead de `apply()` com 1k–10k eventos.
+- **PROP-03 (`source: proactive_agent`, `effort: M`, `P2`):** *CI via GitHub Actions* — workflow mínimo `.github/workflows/ci.yml` em ambos os repos rodando `npm test` / `npm run verify` + `secret-scan` em cada push/PR.
