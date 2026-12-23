@@ -1,5 +1,8 @@
 # TurnMesh
 
+[![CI](https://github.com/crbazevedo/turnmesh/actions/workflows/ci.yml/badge.svg)](https://github.com/crbazevedo/turnmesh/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-106452)](https://crbazevedo.github.io/turnmesh/)
+
 Lean, **CLI-first**, **event-sourced**, **resource-aware**, and **fault-tolerant** **multi-harness AI agent orchestrator**.
 
 Zero external runtime dependencies. Pure Node.js ESM.
