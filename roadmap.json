@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:05:46.320Z",
+  "updatedAt": "2026-12-23T23:06:32.423Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -772,14 +772,14 @@
       "kind": "code",
       "effort": "M",
       "priority": "P1",
-      "status": "pronta",
+      "status": "concluida",
       "dependsOn": [
         "UI-ROADMAP"
       ],
       "assignment": {
         "harness": "antigravity"
       },
-      "evidence": ""
+      "evidence": "painel/index.html readyStrip + synced semantics"
     },
     {
       "id": "TM-055",
