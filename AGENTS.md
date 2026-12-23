@@ -7,7 +7,7 @@ Instructions for any AI harness (Claude, Antigravity, Grok, Gemini, Codex) opera
 2. **Never fabricate telemetry:** unmeasured harnesses stay `measured: false`.
 3. **Atomic writes only:** route every state JSON write through `src/atomic.mjs`.
 4. **Never dispatch disabled harnesses:** respect `enabled: false` (e.g. `codex` conserving credits).
-5. **No secrets or personal paths:** never commit `/Users/...`, emails, tokens, or live state (`jobs/`, `last-*.json`, `usage-ledger.jsonl`).
+5. **No secrets or personal paths:** never commit home directory paths, emails, tokens, or live state (`jobs/`, `last-*.json`, `usage-ledger.jsonl`).
 
 ## Verification Commands
 ```bash
