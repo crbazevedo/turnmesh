@@ -9,6 +9,7 @@ import { evaluateEvents } from './eval.mjs'
 import { appendEvent, projectState, readEvents } from './events.mjs'
 import { applyIntakeDecision, assessRoadmapImpact, createIntakeProposal, shouldTriggerProactive } from './intake.mjs'
 import { evaluateLoopPolicy } from './loop-policy.mjs'
+import { evaluateOuterLoops, PRESET_MODES, resolveOuterLoops } from './outer-loops.mjs'
 import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
 import { runLoop } from './runner.mjs'
 import { planTick, nextWakeup } from './scheduler.mjs'
@@ -195,9 +196,18 @@ if (cmd === 'demo') {
 } else if (cmd === 'loop-policy') {
   const payload = JSON.parse(process.argv[3] || '{}')
   console.log(JSON.stringify(evaluateLoopPolicy(payload), null, 2))
+} else if (cmd === 'outer-loops') {
+  const payload = JSON.parse(process.argv[3] || '{}')
+  if (payload.listPresets) {
+    console.log(JSON.stringify(PRESET_MODES, null, 2))
+  } else if (payload.lastRunAt) {
+    console.log(JSON.stringify(evaluateOuterLoops(payload), null, 2))
+  } else {
+    console.log(JSON.stringify(resolveOuterLoops(payload.mode, payload.overrides), null, 2))
+  }
 } else if (cmd === 'events') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }
