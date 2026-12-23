@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:33:45.877Z",
+  "updatedAt": "2026-12-23T23:35:45.044Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -25,6 +25,12 @@
       "project": "turnmesh",
       "name": "Docs, Live UI & Observability",
       "order": 4
+    },
+    {
+      "id": "ws-oficina",
+      "project": "oficina",
+      "name": "Oficina Viva Audio & SDK Integration",
+      "order": 5
     }
   ],
   "milestones": [
@@ -63,6 +69,12 @@
       "workstreamId": "ws-control-plane",
       "title": "TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync",
       "targetDate": "2026-12-26"
+    },
+    {
+      "id": "ms-oficina-safety",
+      "workstreamId": "ws-oficina",
+      "title": "Audio Attribution Safety & ReCoTurn Integration",
+      "targetDate": "2026-12-28"
     }
   ],
   "stories": [
@@ -902,6 +914,40 @@
         "harness": "antigravity"
       },
       "evidence": "PR #35"
+    },
+    {
+      "id": "TM-069",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Fix Roadmap tab ReferenceError & instant renderRoadmapFast()",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "criticality": "high",
+      "status": "concluida",
+      "dependsOn": [
+        "TM-064"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "painel/index.html syntax verified"
+    },
+    {
+      "id": "OV-01",
+      "milestoneId": "ms-oficina-safety",
+      "workstreamId": "ws-oficina",
+      "title": "Fix persistent audio attribution (turn nonce + seq dedup)",
+      "kind": "rca",
+      "effort": "M",
+      "priority": "P2",
+      "criticality": "high",
+      "status": "bloqueada",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "grok"
+      },
+      "evidence": "ov-001-decision-record.md"
     }
   ],
   "projects": [
