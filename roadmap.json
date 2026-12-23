@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:06:32.423Z",
+  "updatedAt": "2026-12-23T23:07:23.019Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -755,14 +755,14 @@
       "kind": "docs",
       "effort": "S",
       "priority": "P1",
-      "status": "pronta",
+      "status": "concluida",
       "dependsOn": [
         "UI-PAGES"
       ],
       "assignment": {
         "harness": "gemini"
       },
-      "evidence": ""
+      "evidence": "PR #25 (README CLI + v0.5/v0.6)"
     },
     {
       "id": "TM-054",
