@@ -16,8 +16,8 @@ Registrado continuamente a partir da execução real multi-harness.
 - **TM-013 (ui-panel):** faixa `Próximo ciclo` / `Pausado` clicável adicionada à view `Comando` (mostra ETA de início ou bloqueio/pendência humana).
 - **TM-014 (roadmap / release ETAs):** swimlane `Roadmap` expandida com marcos explícitos (`0.1.40`–`0.1.46`), itens planejados (`0.1.47`–`0.1.49`) e ETAs reais de release no GitHub (`v0.2.0` / `v0.5.0`) calculados a partir do ritmo medido da sessão.
 - **TM-015 (docs / ReCoTurn):** manifesto completo em inglês baseado na sessão ReCoTurn / Oficina Viva / Ñamandu (tríade `ReCoTurn · Convene · Continuum`), 9 invariantes, 5 diagramas canônicos SVG, 6 arquétipos de caso de uso, 5 tutoriais expandidos (`T1`–`T5`), literatura e índice lateral fixo.
-- **TM-016 (docs / TurnMesh):** documentação completa em inglês com estudo comparativo de `dfg-harness` e Noema, 3 screenshots reais da UI do TurnMesh (`Mesh`, `Comando`, `Roadmap`), 5 diagramas SVG, 5 tutoriais expandidos (`T1`–`T5`), literatura e índice lateral fixo.
+- **TM-007 (scheduler):** `nextWakeup(state, config, env)` implementado em `src/scheduler.mjs` com wakeup imediato (`delayMs: 0`) para tasks prontas, alinhamento exato ao menor backoff/cooldown e teto de *safety watchdog*. **Fix:** validado por `test/reactive-wakeup.test.mjs`.
+- **TM-016 (docs / TurnMesh):** documentação completa em inglês com estudo comparativo público (Omnigent, Mosaic AI, LangGraph, CrewAI, OpenAI Agents SDK, AutoGen), field report com evidências reais, 3 screenshots da UI do TurnMesh, 6 tutoriais narrados com diagramas SVG e índice lateral fixo.
 
 ## Abertos (próximos alvos)
-- **TM-007 (scheduler):** evoluir wakeups puramente reativos (fim de worker → próximo `planTick` imediato) com cron apenas como *safety watchdog*.
-- **TM-009 (git / gh):** inicializar git local em `ReCoTurn/0.1.1` (ou versão canônica escolhida) e autenticar `gh` CLI para fechar os 2 gates restantes de `Engine de entrega`.
+- **TM-009 (git / gh):** instalar e autenticar `gh` CLI neste Mac (`gh` ausente no ambiente atual) para publicar os repositórios após autorização final de release.

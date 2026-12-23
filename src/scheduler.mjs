@@ -93,3 +93,54 @@ export function planTick(state, config = {}, env = {}) {
 
   return { emitted, triage, launched, splits: splits.length }
 }
+
+/**
+ * Computes the next optimal wakeup time for an event-driven loop.
+ * Prefers immediate wakeup (delayMs: 0) when work is ready now, exact timer
+ * alignment to the earliest retry backoff or harness cooldown, and falls back
+ * to a safety watchdog ceiling when idle.
+ */
+export function nextWakeup(state, config = {}, env = {}) {
+  const now = env.now ?? Date.now()
+  const watchdogMs = config.watchdogMs ?? 60000
+  const budgets = env.budgets || {}
+  const taskMap = new Map((state.tasks || []).map((t) => [t.id, t]))
+
+  let earliestAt = null
+  let earliestReason = null
+
+  const consider = (ts, reason) => {
+    if (!Number.isFinite(ts)) return
+    if (ts <= now) {
+      earliestAt = now
+      earliestReason = reason
+      return
+    }
+    if (earliestAt === null || ts < earliestAt) {
+      earliestAt = ts
+      earliestReason = reason
+    }
+  }
+
+  for (const t of taskMap.values()) {
+    if (t.status === 'pronta' && depsDone(t, taskMap)) {
+      if (!t.nextRetryAt) {
+        return { reason: 'ready_task', at: now, delayMs: 0, taskId: t.id }
+      }
+      consider(Date.parse(t.nextRetryAt), 'retry_backoff')
+    }
+  }
+
+  for (const [harness, b] of Object.entries(budgets)) {
+    if (b?.cooldownUntil) consider(Date.parse(b.cooldownUntil), `cooldown:${harness}`)
+    if (b?.resetAt && b?.available === false) consider(Date.parse(b.resetAt), `quota_reset:${harness}`)
+  }
+
+  if (earliestAt !== null) {
+    const rawDelay = Math.max(0, earliestAt - now)
+    const delayMs = Math.min(rawDelay, watchdogMs)
+    return { reason: rawDelay <= watchdogMs ? earliestReason : 'watchdog', at: now + delayMs, delayMs }
+  }
+
+  return { reason: 'watchdog', at: now + watchdogMs, delayMs: watchdogMs }
+}
