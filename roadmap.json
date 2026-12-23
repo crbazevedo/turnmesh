@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:25:15.192Z",
+  "updatedAt": "2026-12-23T23:33:45.877Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -884,6 +884,24 @@
         "harness": "antigravity"
       },
       "evidence": "PR #34"
+    },
+    {
+      "id": "TM-068",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Add turnmesh-expert-unblock skill & src/expert.mjs self-unblock protocol",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "criticality": "critical",
+      "status": "concluida",
+      "dependsOn": [
+        "TM-067"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #35"
     }
   ],
   "projects": [
