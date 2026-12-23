@@ -9,7 +9,7 @@ import { evaluateEvents } from './eval.mjs'
 import { appendEvent, projectState, readEvents } from './events.mjs'
 import { applyIntakeDecision, assessRoadmapImpact, createIntakeProposal, shouldTriggerProactive } from './intake.mjs'
 import { evaluateLoopPolicy } from './loop-policy.mjs'
-import { evaluateOuterLoops, PRESET_MODES, resolveOuterLoops } from './outer-loops.mjs'
+import { evaluateOuterLoops, PRESET_MODES, recommendPreset, resolveOuterLoops } from './outer-loops.mjs'
 import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
 import { runLoop } from './runner.mjs'
 import { planTick, nextWakeup } from './scheduler.mjs'
@@ -200,6 +200,8 @@ if (cmd === 'demo') {
   const payload = JSON.parse(process.argv[3] || '{}')
   if (payload.listPresets) {
     console.log(JSON.stringify(PRESET_MODES, null, 2))
+  } else if (payload.advise) {
+    console.log(JSON.stringify(recommendPreset(payload), null, 2))
   } else if (payload.lastRunAt !== undefined || payload.now !== undefined || payload.eval === true) {
     console.log(JSON.stringify(evaluateOuterLoops(payload), null, 2))
   } else {

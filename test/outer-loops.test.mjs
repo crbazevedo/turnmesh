@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { evaluateOuterLoops, LOOP_DEFINITIONS, PRESET_MODES, resolveOuterLoops } from '../src/outer-loops.mjs'
+import { evaluateOuterLoops, LOOP_DEFINITIONS, PRESET_MODES, recommendPreset, resolveOuterLoops } from '../src/outer-loops.mjs'
 
 test('resolveOuterLoops exposes all 5 loops with sources, sinks, and user overrides', () => {
   const resolved = resolveOuterLoops('balanced', { proactive_horizon: { intervalSec: 600 } })
@@ -63,4 +63,12 @@ test('resolveOuterLoops and evaluateOuterLoops handle overrides, null safety, cl
   assert.equal(skewed.due.some((d) => d.id === 'job_shop'), false)
 
   assert.throws(() => resolveOuterLoops('release-freeze'), RangeError)
+})
+
+test('recommendPreset adapts to harness usage and backlog shape', () => {
+  assert.equal(recommendPreset({ budgets: { a: { available: true }, b: { available: true } }, backlog: { ready: 0, total: 0 } }).preset, 'research_only')
+  assert.equal(recommendPreset({ budgets: { a: { available: true, window5h: { estimatedPct: 80 } }, b: { available: true, window5h: { estimatedPct: 85 } } }, backlog: { ready: 4, total: 5 } }).preset, 'lean_conserve')
+  assert.equal(recommendPreset({ budgets: { a: { available: true, window5h: { estimatedPct: 20 } }, b: { available: true, window5h: { estimatedPct: 30 } } }, backlog: { ready: 4, total: 4 } }).preset, 'max_throughput')
+  assert.equal(recommendPreset({ budgets: { a: { available: true }, b: { available: true } }, backlog: { ready: 1, total: 2, releaseReady: true } }).preset, 'release_freeze')
+  assert.equal(recommendPreset({ budgets: { a: { available: true }, b: { available: true } }, backlog: { ready: 1, total: 2 } }).preset, 'balanced')
 })
