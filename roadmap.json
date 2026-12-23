@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:08:25.267Z",
+  "updatedAt": "2026-12-23T23:18:26.868Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -848,6 +848,50 @@
         "harness": "antigravity"
       },
       "evidence": "PR #26"
+    },
+    {
+      "id": "TM-064",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "First-class projects[], per-project roadmap tabs, parallel research & Mesh color coding",
+      "kind": "code",
+      "effort": "M",
+      "priority": "P0",
+      "criticality": "critical",
+      "status": "concluida",
+      "dependsOn": [
+        "TM-054"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #32"
+    }
+  ],
+  "projects": [
+    {
+      "id": "turnmesh",
+      "name": "TurnMesh",
+      "priority": "P0",
+      "criticality": "critical",
+      "color": "#57b89c",
+      "repo": "crbazevedo/turnmesh"
+    },
+    {
+      "id": "recoturn",
+      "name": "ReCoTurn",
+      "priority": "P1",
+      "criticality": "high",
+      "color": "#d9a441",
+      "repo": "crbazevedo/ReCoTurn"
+    },
+    {
+      "id": "oficina",
+      "name": "Oficina Viva",
+      "priority": "P2",
+      "criticality": "normal",
+      "color": "#8c9eff",
+      "repo": "crbazevedo/Oficina-Viva"
     }
   ]
 }

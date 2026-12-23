@@ -70,6 +70,27 @@ export function validateRoadmap(doc) {
 
   const { workstreams, milestones, stories } = doc
 
+  const projectIds = new Set()
+  if (doc.projects !== undefined) {
+    if (!Array.isArray(doc.projects)) {
+      errors.push('projects must be an array')
+    } else {
+      for (let i = 0; i < doc.projects.length; i++) {
+        const p = doc.projects[i]
+        if (!isPlainObject(p)) {
+          errors.push(`projects[${i}] must be an object`)
+          continue
+        }
+        if (!p.id || typeof p.id !== 'string') errors.push(`projects[${i}] missing valid id`)
+        else if (projectIds.has(p.id)) errors.push(`duplicate project id: ${p.id}`)
+        else projectIds.add(p.id)
+        if (!p.name || typeof p.name !== 'string') errors.push(`project ${p.id ?? `[${i}]`} missing valid name`)
+        if (p.priority !== undefined && !VALID_PRIORITY.has(p.priority)) errors.push(`project ${p.id ?? `[${i}]`} has invalid priority: ${p.priority}`)
+        if (p.criticality !== undefined && !VALID_CRITICALITY.has(p.criticality)) errors.push(`project ${p.id ?? `[${i}]`} has invalid criticality: ${p.criticality}`)
+      }
+    }
+  }
+
   const wsIds = new Set()
   for (let i = 0; i < workstreams.length; i++) {
     const w = workstreams[i]
@@ -241,9 +262,45 @@ export function projectRoadmap(doc) {
   return {
     version: doc?.version ?? 1,
     updatedAt: doc?.updatedAt || null,
+    projects: projectByProject(doc, projectedWorkstreams),
     workstreams: projectedWorkstreams,
     parallelizable: enrichedStories.filter((s) => s.parallelizable)
   }
+}
+
+const PRIO_RANK = { P0: 0, P1: 1, P2: 2, P3: 3 }
+
+/**
+ * Groups projected workstreams into first-class per-project roadmaps sorted by
+ * cross-project priority (`P0`..`P3`), with independent completion percentages.
+ */
+export function projectByProject(doc, projectedWorkstreams = null) {
+  const wsList = projectedWorkstreams || projectRoadmap({ ...doc, projects: undefined }).workstreams
+  const declared = Array.isArray(doc?.projects) ? doc.projects.filter(isPlainObject) : []
+  const byId = new Map(declared.map((p) => [p.id, p]))
+  const inferredIds = new Set([...byId.keys(), ...wsList.map((w) => w.project || 'general')])
+
+  return [...inferredIds]
+    .map((id) => {
+      const meta = byId.get(id) || { id, name: id, priority: 'P2', criticality: 'normal' }
+      const pWs = wsList.filter((w) => (w.project || 'general') === id)
+      const done = pWs.reduce((acc, w) => acc + w.done, 0)
+      const total = pWs.reduce((acc, w) => acc + w.total, 0)
+      const pct = calcPct(done, total)
+      return {
+        id,
+        name: meta.name || id,
+        priority: meta.priority || 'P2',
+        criticality: meta.criticality || 'normal',
+        color: meta.color || null,
+        repo: meta.repo || null,
+        done,
+        total,
+        pct,
+        workstreams: pWs
+      }
+    })
+    .sort((a, b) => (PRIO_RANK[a.priority] ?? 2) - (PRIO_RANK[b.priority] ?? 2) || a.name.localeCompare(b.name))
 }
 
 /**
