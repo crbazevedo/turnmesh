@@ -1,0 +1,49 @@
+/**
+ * Deterministic TurnMesh always-on loop policy.
+ *
+ * Eliminates ad-hoc reactions, stale active work, and silent idle loops by
+ * evaluating live signals in a strict, total priority order.
+ */
+export function evaluateLoopPolicy(input = {}) {
+  const now = input.now ?? Date.now()
+  const panelOk = input.panelOk !== false
+  const triageIssues = Number(input.triageIssues ?? 0)
+  const failedCi = Array.isArray(input.failedCi) ? input.failedCi : []
+  const activeTasks = Array.isArray(input.activeTasks) ? input.activeTasks : []
+  const readyTasks = Array.isArray(input.readyTasks) ? input.readyTasks : []
+  const pendingGates = Number(input.pendingGates ?? 0)
+  const staleTaskMs = input.staleTaskMs ?? 10 * 60 * 1000
+  const retroIntervalMs = input.retroIntervalMs ?? 60 * 60 * 1000
+  const lastRetroMs = input.lastRetroAt ? Date.parse(input.lastRetroAt) : 0
+
+  if (!panelOk) {
+    return { action: 'restart_panel', reason: 'panel_down', priority: 1 }
+  }
+  if (failedCi.length > 0) {
+    return { action: 'fix_ci', reason: 'failed_ci', priority: 2, targets: failedCi }
+  }
+  if (triageIssues > 0) {
+    return { action: 'run_triage', reason: 'triage_issues', priority: 3, count: triageIssues }
+  }
+
+  const stale = activeTasks.filter((t) => {
+    const started = t.started_at ? Date.parse(t.started_at) : now
+    return Number.isFinite(started) && (now - started) > staleTaskMs
+  })
+  if (stale.length > 0) {
+    return { action: 'diagnose_stale', reason: 'stale_active_task', priority: 4, taskIds: stale.map((t) => t.id) }
+  }
+  if (activeTasks.length > 0) {
+    return { action: 'monitor_active', reason: 'active_work', priority: 5, count: activeTasks.length }
+  }
+  if (readyTasks.length > 0) {
+    return { action: 'dispatch_ready', reason: 'ready_tasks', priority: 6, taskId: readyTasks[0].id }
+  }
+  if (now - lastRetroMs >= retroIntervalMs) {
+    return { action: 'run_retro', reason: 'retro_due', priority: 7 }
+  }
+  if (pendingGates > 0) {
+    return { action: 'await_gate', reason: 'pending_gates', priority: 8, count: pendingGates }
+  }
+  return { action: 'trigger_proactive', reason: 'idle_empty_backlog', priority: 9 }
+}
