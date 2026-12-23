@@ -24,7 +24,7 @@ Registrado continuamente a partir da execução real multi-harness.
 - **TM-019 (intake):** módulo opcional `src/intake.mjs` + `test/intake.test.mjs` + skills `turnmesh-intake` e `turnmesh-roadmap-replan` para qualificação desacoplada, análise causal de impacto no roadmap, risco de deadline, priority gates e propagação de ETAs.
 - **TM-020 (proactive):** `shouldTriggerProactive()` + skill `turnmesh-proactive` para disparar agente de pesquisa/horizonte quando backlog e triagem estiverem vazios, em vez de ticks ociosos.
 
-## Propostas Proativas (aguardando priority gate do usuário)
-- **PROP-01 (`source: proactive_agent`, `effort: S`, `P1`):** *GitHub Release automation & changelog* — adicionar `CHANGELOG.md` em `turnmesh` e tag/release `v0.4.0` (TurnMesh) + `v0.1.49` (ReCoTurn) via `gh release create`.
-- **PROP-02 (`source: proactive_agent`, `effort: M`, `P1`):** *ReCoTurn `0.2.0` live benchmark harness* — suíte de latência/revalidação medindo stale-grant rejection rate, fairness sob `revise()` e overhead de `apply()` com 1k–10k eventos.
-- **PROP-03 (`source: proactive_agent`, `effort: M`, `P2`):** *CI via GitHub Actions* — workflow mínimo `.github/workflows/ci.yml` em ambos os repos rodando `npm test` / `npm run verify` + `secret-scan` em cada push/PR.
+## Propostas Proativas (concluídas após aprovação)
+- **PROP-01 (`concluída`):** `CHANGELOG.md` em `turnmesh` + GitHub Releases `v0.4.0` (`turnmesh`) e `v0.1.49` (`ReCoTurn`).
+- **PROP-02 (`concluída`):** `bench.mjs` em `ReCoTurn` (replay 1k/10k, stale-grant rejection rate, revision fairness rate).
+- **PROP-03 (`concluída`):** GitHub Actions CI (`.github/workflows/ci.yml`) em ambos os repos.
