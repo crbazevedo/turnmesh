@@ -10,11 +10,12 @@ Registrado continuamente a partir da execução real multi-harness.
 - **TM-005 (verify / spec-runner):** `src/check-slice.mjs` criado e validado nas fatias `0.1.30`–`0.1.33`.
 - **TM-008 (ui-panel):** `Comando` conectado aos eventos reais de `pointers.json` quando `SIMULATE = false`.
 - **TM-010 (CS146S W4 — agent-ready repo):** `AGENTS.md` criado em `turnmesh/`.
+- **TM-011 (CS146S W5 — agent-readiness score):** `src/readiness.mjs` criado e validado (`100/100` em `turnmesh`).
+- **TM-012 (CS146S W7 — segurança & secret-scan):** `src/secret-scan.mjs` criado e validado (`0` achados em `turnmesh`).
 - **TM-013 (ui-panel):** faixa `Próximo ciclo` / `Pausado` clicável adicionada à view `Comando` (mostra ETA de início ou bloqueio/pendência humana).
+- **TM-014 (roadmap / release ETAs):** swimlane `Roadmap` expandida com marcos explícitos (`0.1.40`–`0.1.46`), itens planejados (`0.1.47`–`0.1.49`) e ETAs reais de release no GitHub (`v0.2.0` / `v0.5.0`) calculados a partir do ritmo medido da sessão.
 
 ## Abertos (próximos alvos)
 - **TM-006 (docs):** atualizar cabeçalhos `README.md` de `ReCoTurn/0.1.30+` para refletir cada fatia fechada.
 - **TM-007 (scheduler):** evoluir wakeups puramente reativos (fim de worker → próximo `planTick` imediato) com cron apenas como *safety watchdog*.
 - **TM-009 (git / gh):** inicializar git local em `ReCoTurn/0.1.1` (ou versão canônica escolhida) e autenticar `gh` CLI para fechar os 2 gates restantes de `Engine de entrega`.
-- **TM-011 (CS146S W5 — agent-readiness score):** adicionar auditoria rápida automática do repositório (lint/test/docs/config).
-- **TM-012 (CS146S W7 — segurança & secret-scan):** criar check CLI pré-commit/pré-publicação varrendo tokens, emails e paths absolutos pessoais antes de tornar `turnmesh` público.
