@@ -1,12 +1,30 @@
 import { effortFits } from './budget.mjs'
 
 /**
- * Skill-aware Pareto router: scores eligible harnesses for a task using empirical
- * approval rate, capacity headroom, homeHarness affinity, and budget chunkPolicy fit.
+ * Explicit capability matrix enforcing role separation across harnesses:
+ * - Coding/CLI harnesses (antigravity, claude, grok, codex) may execute code & CLI tasks.
+ * - gemini is restricted to non-code, non-CLI auxiliary tasks (research, eval, image, review).
+ * - muse handles personal offload & direct user communication only (email, calendar, comms).
  */
-export function scoreHarness(task, harness, { budget, stats = {}, used = 0, capacity = 1 } = {}) {
+export const DEFAULT_CAPABILITIES = Object.freeze({
+  antigravity: Object.freeze(['code', 'cli', 'fix', 'sdlc', 'release', 'review', 'docs', 'research', 'eval', 'retro', 'default']),
+  claude: Object.freeze(['code', 'cli', 'fix', 'sdlc', 'review', 'docs', 'research', 'eval', 'retro', 'default']),
+  grok: Object.freeze(['code', 'cli', 'fix', 'review', 'docs', 'default']),
+  codex: Object.freeze(['code', 'cli', 'fix', 'review', 'default']),
+  gemini: Object.freeze(['research', 'eval', 'image', 'review', 'investigation', 'docs_review']),
+  muse: Object.freeze(['email', 'calendar', 'comms', 'user_notify', 'personal_web', 'reports'])
+})
+
+/**
+ * Skill-aware Pareto router: scores eligible harnesses for a task using explicit
+ * capabilities, empirical approval rate, capacity headroom, homeHarness affinity,
+ * and budget chunkPolicy fit.
+ */
+export function scoreHarness(task, harness, { budget, stats = {}, used = 0, capacity = 1, capabilities = null } = {}) {
   if (!budget?.available) return -Infinity
   if (used >= capacity) return -Infinity
+  const allowed = capabilities?.[harness] ?? DEFAULT_CAPABILITIES[harness]
+  if (allowed && task.kind && !allowed.includes(task.kind)) return -Infinity
   if (!effortFits(task.effort || 'M', budget.chunkPolicy)) return -Infinity
 
   const st = stats[`${harness}:${task.kind || 'default'}`]
@@ -32,7 +50,8 @@ export function selectHarness(task, harnesses, ctx) {
       budget: ctx.budgets[h],
       stats: ctx.stats,
       used: ctx.used[h] || 0,
-      capacity: ctx.capacities[h] ?? 1
+      capacity: ctx.capacities[h] ?? 1,
+      capabilities: ctx.capabilities
     })
     if (!Number.isFinite(score)) continue
     if (!best || score > best.score) best = { harness: h, score }

@@ -5,7 +5,10 @@
  * evaluating live signals in a strict, total priority order.
  */
 export function evaluateLoopPolicy(input = {}) {
-  const now = input.now ?? Date.now()
+  const rawNow = input.now
+  const now = typeof rawNow === 'string'
+    ? (Number.isFinite(Date.parse(rawNow)) ? Date.parse(rawNow) : Date.now())
+    : (Number.isFinite(rawNow) ? rawNow : Date.now())
   const panelOk = input.panelOk !== false
   const triageIssues = Number(input.triageIssues ?? 0)
   const failedCi = Array.isArray(input.failedCi) ? input.failedCi : []
@@ -28,7 +31,8 @@ export function evaluateLoopPolicy(input = {}) {
   }
 
   const stale = activeTasks.filter((t) => {
-    const started = t.started_at ? Date.parse(t.started_at) : NaN
+    const rawStarted = t.started_at ?? t.dispatchedAt ?? t.startedAt
+    const started = typeof rawStarted === 'string' ? Date.parse(rawStarted) : rawStarted
     if (!Number.isFinite(started)) return true
     return (now - started) > staleTaskMs
   })
