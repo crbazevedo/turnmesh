@@ -1,0 +1,154 @@
+/**
+ * TurnMesh Outer-Loop Topology & Preset Modes.
+ *
+ * Separates five independent, parallel clocks with explicit sources and sinks:
+ *  - job_shop:          resource-aware execution keeping max occupancy
+ *  - proactive_horizon: expanding ambitions/roadmap via Intake proposals
+ *  - planning_rituals:  milestones, releases, refinement, and retros
+ *  - self_improve:      meta-evals, benchmarks, KB enrichment, skill tuning
+ *  - reporting:         concise digests & urgent human notifications
+ */
+
+export const LOOP_DEFINITIONS = Object.freeze({
+  job_shop: Object.freeze({
+    id: 'job_shop',
+    purpose: 'Resource-aware job-shop scheduling keeping max safe harness occupancy',
+    sources: Object.freeze(['ready_tasks', 'retry_backoff', 'failed_ci', 'triage_findings']),
+    sinks: Object.freeze(['events.jsonl', 'worktrees', 'pull_requests']),
+    preferredHarnesses: Object.freeze(['antigravity', 'claude', 'grok'])
+  }),
+  proactive_horizon: Object.freeze({
+    id: 'proactive_horizon',
+    purpose: 'Proactive research to expand ambitions, north stars, and roadmap',
+    sources: Object.freeze(['north_star', 'RETROS.md', 'kb/failure-modes.json', 'web_research']),
+    sinks: Object.freeze(['intake_proposals', 'priority_gates']),
+    preferredHarnesses: Object.freeze(['gemini', 'claude', 'antigravity'])
+  }),
+  planning_rituals: Object.freeze({
+    id: 'planning_rituals',
+    purpose: 'Milestone sequencing, release prep, backlog refinement, and retrospectives',
+    sources: Object.freeze(['events.jsonl', 'merged_prs', 'RETROS.md', 'roadmap']),
+    sinks: Object.freeze(['roadmap_etas', 'CHANGELOG.md', 'RETROS.md', 'BACKLOG.md']),
+    preferredHarnesses: Object.freeze(['antigravity', 'claude'])
+  }),
+  self_improve: Object.freeze({
+    id: 'self_improve',
+    purpose: 'Meta-evals, benchmarks, failure-mode KB enrichment, and skill tuning',
+    sources: Object.freeze(['eval_scorecard', 'bench_reports', 'review_findings']),
+    sinks: Object.freeze(['kb/failure-modes.json', 'skills', 'pull_requests']),
+    preferredHarnesses: Object.freeze(['claude', 'gemini', 'antigravity'])
+  }),
+  reporting: Object.freeze({
+    id: 'reporting',
+    purpose: 'Concise human digests, Obsidian sync, and urgent user notifications',
+    sources: Object.freeze(['pointers.json', 'events.jsonl', 'release_check']),
+    sinks: Object.freeze(['cli_report', 'obsidian_cards', 'muse_notify']),
+    preferredHarnesses: Object.freeze(['muse', 'antigravity'])
+  })
+})
+
+export const PRESET_MODES = Object.freeze({
+  max_throughput: Object.freeze({
+    job_shop: Object.freeze({ enabled: true, intervalSec: 10 }),
+    proactive_horizon: Object.freeze({ enabled: true, intervalSec: 900 }),
+    planning_rituals: Object.freeze({ enabled: true, intervalSec: 3600 }),
+    self_improve: Object.freeze({ enabled: true, intervalSec: 14400 }),
+    reporting: Object.freeze({ enabled: true, intervalSec: 1800 })
+  }),
+  balanced: Object.freeze({
+    job_shop: Object.freeze({ enabled: true, intervalSec: 30 }),
+    proactive_horizon: Object.freeze({ enabled: true, intervalSec: 1800 }),
+    planning_rituals: Object.freeze({ enabled: true, intervalSec: 7200 }),
+    self_improve: Object.freeze({ enabled: true, intervalSec: 86400 }),
+    reporting: Object.freeze({ enabled: true, intervalSec: 1800 })
+  }),
+  lean_conserve: Object.freeze({
+    job_shop: Object.freeze({ enabled: true, intervalSec: 120 }),
+    proactive_horizon: Object.freeze({ enabled: true, intervalSec: 7200 }),
+    planning_rituals: Object.freeze({ enabled: true, intervalSec: 86400 }),
+    self_improve: Object.freeze({ enabled: true, intervalSec: 604800 }),
+    reporting: Object.freeze({ enabled: true, intervalSec: 3600 })
+  }),
+  research_only: Object.freeze({
+    job_shop: Object.freeze({ enabled: false, intervalSec: 0 }),
+    proactive_horizon: Object.freeze({ enabled: true, intervalSec: 900 }),
+    planning_rituals: Object.freeze({ enabled: true, intervalSec: 7200 }),
+    self_improve: Object.freeze({ enabled: true, intervalSec: 14400 }),
+    reporting: Object.freeze({ enabled: true, intervalSec: 3600 })
+  }),
+  release_freeze: Object.freeze({
+    job_shop: Object.freeze({ enabled: true, intervalSec: 30 }),
+    proactive_horizon: Object.freeze({ enabled: false, intervalSec: 0 }),
+    planning_rituals: Object.freeze({ enabled: true, intervalSec: 1800 }),
+    self_improve: Object.freeze({ enabled: false, intervalSec: 0 }),
+    reporting: Object.freeze({ enabled: true, intervalSec: 900 })
+  })
+})
+
+function parseTimeMs(val, fallback) {
+  if (typeof val === 'number' && Number.isFinite(val)) return val
+  if (typeof val === 'string') {
+    const parsed = Date.parse(val)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return fallback
+}
+
+/**
+ * Resolves an effective outer-loop topology by layering user overrides on top
+ * of a named preset mode (defaults to `balanced`).
+ */
+export function resolveOuterLoops(mode = 'balanced', overrides = {}) {
+  const base = Object.hasOwn(PRESET_MODES, mode) ? PRESET_MODES[mode] : PRESET_MODES.balanced
+  const loops = {}
+  for (const [id, def] of Object.entries(LOOP_DEFINITIONS)) {
+    const presetCfg = base[id]
+    const custom = overrides && Object.hasOwn(overrides, id) ? overrides[id] : {}
+    loops[id] = {
+      ...def,
+      enabled: typeof custom.enabled === 'boolean' ? custom.enabled : presetCfg.enabled,
+      intervalSec: typeof custom.intervalSec === 'number' && Number.isFinite(custom.intervalSec) && custom.intervalSec >= 0
+        ? custom.intervalSec
+        : presetCfg.intervalSec
+    }
+  }
+  return { mode: Object.hasOwn(PRESET_MODES, mode) ? mode : 'balanced', loops }
+}
+
+/**
+ * Evaluates all five independent clocks in parallel and returns every loop
+ * that is due to fire right now, along with the earliest next wakeup delay.
+ */
+export function evaluateOuterLoops({ mode = 'balanced', overrides = {}, lastRunAt = {}, now: rawNow = Date.now() } = {}) {
+  const now = parseTimeMs(rawNow, Date.now())
+  const { mode: resolvedMode, loops } = resolveOuterLoops(mode, overrides)
+
+  const due = []
+  let nextDelayMs = null
+
+  for (const [id, cfg] of Object.entries(loops)) {
+    if (!cfg.enabled || cfg.intervalSec <= 0) continue
+    const intervalMs = cfg.intervalSec * 1000
+    const lastMs = parseTimeMs(lastRunAt[id], 0)
+    const elapsed = now - lastMs
+
+    if (elapsed >= intervalMs) {
+      due.push({
+        id,
+        overdueMs: Math.max(0, elapsed - intervalMs),
+        sources: cfg.sources,
+        sinks: cfg.sinks,
+        preferredHarnesses: cfg.preferredHarnesses
+      })
+    } else {
+      const remaining = intervalMs - elapsed
+      if (nextDelayMs === null || remaining < nextDelayMs) nextDelayMs = remaining
+    }
+  }
+
+  return {
+    mode: resolvedMode,
+    due,
+    nextDelayMs: due.length > 0 ? 0 : nextDelayMs
+  }
+}
