@@ -114,7 +114,10 @@ function scheduleMilestones(items, capacityPerDay = 1) {
     const item = byId.get(id)
     const depEnd = (item.dependsOn || []).reduce((max, dep) => Math.max(max, finishDay.get(dep) ?? 0), 0)
     const start = Math.max(cursor, depEnd)
-    const duration = (item.effortDays ?? (Object.hasOwn(EFFORT_DAYS, item.effort) ? EFFORT_DAYS[item.effort] : 1)) / cap
+    const isDone = item.status === 'concluida' || item.status === 'arquivada'
+    const duration = isDone
+      ? 0
+      : (item.effortDays ?? (Object.hasOwn(EFFORT_DAYS, item.effort) ? EFFORT_DAYS[item.effort] : 1)) / cap
     const end = Number((start + duration).toFixed(2))
     finishDay.set(id, end)
     cursor = end
@@ -138,7 +141,10 @@ function scheduleMilestones(items, capacityPerDay = 1) {
  * every causal ETA shift, deadline risk (including the proposal's own deadline),
  * and recommended priority gate.
  */
-export function assessRoadmapImpact(proposal, roadmap = [], { capacityPerDay = 1, now = Date.now() } = {}) {
+export function assessRoadmapImpact(proposal, roadmap = [], { capacityPerDay = 1, now: rawNow = Date.now() } = {}) {
+  const now = typeof rawNow === 'string'
+    ? (Number.isFinite(Date.parse(rawNow)) ? Date.parse(rawNow) : Date.now())
+    : (Number.isFinite(rawNow) ? rawNow : Date.now())
   const indexed = roadmap.map((m, i) => ({ ...m, order: Number.isFinite(m.order) ? m.order : i }))
   if (indexed.some((m) => m.id === proposal.id)) {
     throw new RangeError(`Duplicate milestone id: ${proposal.id}`)
@@ -246,6 +252,7 @@ export function applyIntakeDecision(proposal, roadmap = [], decision, { capacity
         priority: 'P2',
         source: proposal.source,
         dependsOn: [proposal.id],
+        deadline: proposal.deadline,
         status: 'qualified',
         order: baseOrder + 1
       })
