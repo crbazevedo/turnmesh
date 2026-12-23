@@ -1,0 +1,22 @@
+{
+  "name": "turnmesh",
+  "version": "0.1.0",
+  "description": "Lean, CLI-first, resource-aware, fault-tolerant multi-harness AI agent orchestrator.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "ai-agents",
+    "multi-harness",
+    "orchestrator",
+    "cli",
+    "fault-tolerance",
+    "resource-aware",
+    "event-sourcing"
+  ],
+  "license": "MIT"
+}

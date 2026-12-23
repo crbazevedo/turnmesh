@@ -1,0 +1,13 @@
+node_modules/
+.DS_Store
+.env
+*.tmp-*
+*.log
+*.pid
+jobs/
+last-*.json
+usage-ledger.jsonl
+pointers.json
+queue.json
+assignments.json
+reports/*.png

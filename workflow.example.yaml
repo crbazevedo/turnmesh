@@ -1,0 +1,51 @@
+version: 1
+name: turnmesh-example
+mode: cli-first
+preference_order:
+  - skills+cli
+  - workflow-yaml
+  - mcp
+  - cua
+
+harnesses:
+  primary:
+    capacity: 3
+    transport: cli
+    failover_priority: 1
+  secondary:
+    capacity: 2
+    transport: cli
+    failover_priority: 2
+
+loops:
+  fast_control:
+    interval_sec: 10
+    responsibilities:
+      - check_pids_and_heartbeats
+      - run_triage
+      - reconcile_completed_transcripts
+      - check_budget_and_chunk_policy
+      - dispatch_ready_tasks
+  verify_and_review:
+    interval_sec: 60
+    trigger: on_change_or_timer
+  report:
+    interval_min: 30
+    channel: cli-file
+    cua_required: false
+
+rca_policies:
+  reconciled_completed: reconcile_completed
+  superseded: archive_superseded
+  rate_limit: cooldown_failover
+  auth_required: escalate_human
+  sandbox_blocked: reconcile_or_escalate
+  command_not_found: fix_env_retry
+  timeout_unresponsive: diagnose_deep_rca
+  process_crash: retry_with_backoff
+  unknown: escalate_rca
+
+guardrails:
+  auto_resume_on_setup: false
+  atomic_state_writes: true
+  publish_without_approval: false
