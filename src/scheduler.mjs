@@ -89,7 +89,13 @@ export function planTick(state, config = {}, env = {}) {
     const choice = selectHarness(t, harnesses, { budgets, stats: state.stats || {}, used, capacities, capabilities: config.capabilities })
     if (!choice) continue
 
-    emitted.push({ type: 'task_dispatched', taskId: t.id, harness: choice.harness, score: choice.score })
+    emitted.push({
+      type: 'task_dispatched',
+      taskId: t.id,
+      harness: choice.harness,
+      score: choice.score,
+      ...(choice.modelPolicy ? { modelPolicy: choice.modelPolicy } : {})
+    })
     used[choice.harness] = (used[choice.harness] || 0) + 1
     launched += 1
   }
