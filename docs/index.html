@@ -442,8 +442,8 @@ for (const action of plan.actions) {
         <li><strong>Quota headroom honesty:</strong> share of active harnesses with <code>measured: true</code> vs. conservatively budgeted <code>measured: false</code>.</li>
         <li><strong>Hygiene pass rate:</strong> percentage of slices passing <code>check-slice</code>, <code>secret-scan</code>, and <code>readiness</code> on first run.</li>
       </ul>
-      <h3>Intake, causal replan &amp; proactive horizon (added in v0.4.0)</h3>
-      <p>New initiatives run in a decoupled pre-discovery loop (<code>skills/turnmesh-intake</code>) and enter TurnMesh Core via <code>turnmesh intake-assess</code> (<code>src/intake.mjs</code>), which computes shifted milestone ETAs and deadline risks before opening a priority gate. When backlog and triage are both empty, <code>shouldTriggerProactive()</code> signals <code>skills/turnmesh-proactive</code> to propose grounded next milestones rather than idling on empty ticks. The master dogfooding protocol lives in <code>skills/turnmesh/SKILL.md</code>.</p>
+      <h3>Intake, deterministic loop policy &amp; PR workflow (v0.4.0)</h3>
+      <p>New initiatives run in a decoupled pre-discovery loop (<code>skills/turnmesh-intake</code>) and enter TurnMesh Core via <code>turnmesh intake-assess</code> / <code>turnmesh intake-apply</code> (<code>src/intake.mjs</code>), computing shifted milestone ETAs and deadline risks before opening a priority gate. On every tick, <code>turnmesh loop-policy</code> (<code>src/loop-policy.mjs</code>) chooses one strict deterministic action: <code>restart_panel → fix_ci → run_triage → diagnose_stale → monitor_active → dispatch_ready → run_retro → await_gate → trigger_proactive</code>. Changes flow through <strong>feature branch → PR → green CI → cross-harness review → squash merge</strong>, with retrospectives recorded in <code>RETROS.md</code> (see <a href="https://github.com/crbazevedo/turnmesh/pull/1">PR #1</a>). The master dogfooding protocol lives in <code>skills/turnmesh/SKILL.md</code>.</p>
     </section>
 
     <section id="boundaries">
