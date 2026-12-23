@@ -35,6 +35,7 @@ export function projectState(events) {
   const availability = {}
   const stats = {} // key: `${harness}:${kind}` -> { done, failed, totalLatencyMs, totalTokens }
   const limits = []
+  let coordinator = null
 
   const ensureStat = (harness, kind) => {
     const key = `${harness || 'unknown'}:${kind || 'default'}`
@@ -143,6 +144,9 @@ export function projectState(events) {
       case 'harness_available':
         availability[e.harness] = { available: true, until: null, reason: null, at: e.at }
         break
+      case 'coordinator_handoff':
+        coordinator = { current: e.to, from: e.from || null, reason: e.reason || null, at: e.at }
+        break
       default:
         break
     }
@@ -150,6 +154,7 @@ export function projectState(events) {
 
   return {
     lastSeq: events.length ? events[events.length - 1].seq : 0,
+    coordinator,
     tasks: [...tasks.values()],
     availability,
     stats,

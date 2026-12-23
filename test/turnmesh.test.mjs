@@ -9,6 +9,7 @@ import { evaluateHarnessBudget } from '../src/budget.mjs'
 import { planAdaptiveChunks } from '../src/chunker.mjs'
 import { evaluateEvents } from '../src/eval.mjs'
 import { appendEvent, projectState, readEvents } from '../src/events.mjs'
+import { addFailureMode, diagnoseSymptom, TOPOLOGY } from '../src/rca.mjs'
 import { selectHarness } from '../src/router.mjs'
 import { runLoop } from '../src/runner.mjs'
 import { planTick } from '../src/scheduler.mjs'
@@ -186,6 +187,53 @@ test('runLoop executa tarefas reais, recupera falha via triage/failover e gera s
     assert.equal(score.tasksFailedNow, 0)
     assert.ok(score.triageActions >= 1)
     assert.ok(out.totalDispatched >= 3)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('codex desabilitado para conservar créditos nunca recebe despacho', () => {
+  const choice = selectHarness(
+    { id: 'c1', kind: 'code', effort: 'S' },
+    ['codex', 'antigravity'],
+    {
+      budgets: {
+        codex: { available: false, chunkPolicy: 'none' },
+        antigravity: { available: true, chunkPolicy: 'M', window5h: { estimatedPct: null } }
+      },
+      used: {},
+      capacities: { codex: 1, antigravity: 3 },
+      stats: {}
+    }
+  )
+  assert.equal(choice.harness, 'antigravity')
+})
+
+test('coordinator_handoff transfere coordenação via events.jsonl', () => {
+  const state = projectState([
+    { seq: 1, at: '2026-12-23T13:00:00Z', type: 'coordinator_handoff', from: 'grok', to: 'antigravity', reason: 'rate_limit' }
+  ])
+  assert.equal(state.coordinator.current, 'antigravity')
+  assert.equal(state.coordinator.from, 'grok')
+})
+
+test('rca auto-consciente diagnostica pelo KB, expõe topologia e permite expandir KB', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tm-rca-'))
+  const kbPath = join(dir, 'kb.json')
+  try {
+    addFailureMode(kbPath, {
+      id: 'FM-TEST-1',
+      archetype: 'cli-adapter',
+      pattern: 'custom boom',
+      title: 'Custom boom',
+      rootCause: 'test root cause',
+      remediation: 'restart adapter'
+    })
+    const diag = diagnoseSymptom({ symptom: 'got custom boom on worker', kbPath })
+    assert.equal(diag.method, 'kb_match')
+    assert.equal(diag.matchedModes[0].id, 'FM-TEST-1')
+    assert.ok(diag.affectedComponents.some((c) => c.name === 'adapters'))
+    assert.ok(TOPOLOGY.scheduler.dependsOn.includes('triage'))
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

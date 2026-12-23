@@ -1,5 +1,5 @@
 version: 1
-name: turnmesh-example
+name: turnmesh-fleet
 mode: cli-first
 preference_order:
   - skills+cli
@@ -8,14 +8,54 @@ preference_order:
   - cua
 
 harnesses:
-  primary:
+  antigravity:
+    enabled: true
     capacity: 3
-    transport: cli
+    transport: cli+agentapi
     failover_priority: 1
-  secondary:
+  grok:
+    enabled: true
+    capacity: 2
+    transport: local-cli
+    failover_priority: 2
+  claude:
+    enabled: true
     capacity: 2
     transport: cli
-    failover_priority: 2
+    command_flags: ["-p", "--output-format", "text"]
+    failover_priority: 3
+  gemini:
+    enabled: true
+    capacity: 1
+    transport: read-only-review
+    failover_priority: 4
+  codex:
+    enabled: false
+    capacity: 1
+    transport: cli
+    reason: "conserve_credits"
+    note: "Registered first-class harness; disabled to preserve low credits."
+
+coordinator_handoff:
+  skill: "skills/turnmesh-handoff/SKILL.md"
+  source_of_truth:
+    - "events.jsonl"
+    - "snapshot.json"
+    - "workflow.yaml"
+    - "kb/failure-modes.json"
+  allowed_coordinators: ["claude", "antigravity", "grok", "gemini", "codex"]
+
+rca:
+  skill: "skills/turnmesh-rca/SKILL.md"
+  kb_path: "kb/failure-modes.json"
+  archetypes:
+    - "control-plane"
+    - "event-store"
+    - "cli-adapter"
+    - "budget-meter"
+    - "worktree-git"
+    - "agent-session"
+    - "ui-panel"
 
 loops:
   fast_control:
@@ -34,18 +74,8 @@ loops:
     channel: cli-file
     cua_required: false
 
-rca_policies:
-  reconciled_completed: reconcile_completed
-  superseded: archive_superseded
-  rate_limit: cooldown_failover
-  auth_required: escalate_human
-  sandbox_blocked: reconcile_or_escalate
-  command_not_found: fix_env_retry
-  timeout_unresponsive: diagnose_deep_rca
-  process_crash: retry_with_backoff
-  unknown: escalate_rca
-
 guardrails:
   auto_resume_on_setup: false
   atomic_state_writes: true
+  never_dispatch_disabled_harnesses: true
   publish_without_approval: false

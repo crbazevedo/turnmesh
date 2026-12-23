@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-23T13:42:00.000Z",
+  "modes": [
+    {
+      "id": "FM-CLI-127",
+      "archetype": "cli-adapter",
+      "pattern": "c[oó]digo 127|exit code 127|command not found|enoent",
+      "title": "Binary missing from headless PATH",
+      "rootCause": "Subprocess launched without configured binary directories (e.g. node, claude, codex) in PATH.",
+      "checks": [
+        "Verify binary exists at configured absolute path",
+        "Inspect enrichedEnv() output in src/adapters.mjs"
+      ],
+      "remediation": "Inject configured binary directories via enrichedEnv() and retry.",
+      "autoRecover": true,
+      "hits": 1
+    },
+    {
+      "id": "FM-QUOTA-5H",
+      "archetype": "budget-meter",
+      "pattern": "5-hour limit|rate limit|quota|429|out of usage credits|out of credits",
+      "title": "Rolling window quota or credits exhausted",
+      "rootCause": "Harness exceeded rolling 5h/7d limit or depleted credits.",
+      "checks": [
+        "Check reset timestamp from CLI output",
+        "Record hit_limit snapshot into events.jsonl / usage ledger",
+        "Verify failover harness capacity and chunkPolicy"
+      ],
+      "remediation": "Mark harness unavailable with resetAt cooldown, apply failover, and downsize pending tasks to S/M.",
+      "autoRecover": true,
+      "hits": 2
+    },
+    {
+      "id": "FM-SANDBOX-BLOCK",
+      "archetype": "agent-session",
+      "pattern": "bypasssandbox|sandbox|operation not permitted|permission denied",
+      "title": "Execution stalled at sandbox boundary",
+      "rootCause": "Task attempted I/O outside allowed workspace without pre-granted permission.",
+      "checks": [
+        "Inspect whether transcript already reached a final answer after approval",
+        "Check workspace root vs target path"
+      ],
+      "remediation": "Reconcile if completed; otherwise narrow scope or route to a harness with required workspace access.",
+      "autoRecover": false,
+      "hits": 1
+    },
+    {
+      "id": "FM-STALE-FAILED",
+      "archetype": "control-plane",
+      "pattern": "reconciled_completed|stale failure|transcript.*conclu",
+      "title": "Stale failure status despite completed transcript",
+      "rootCause": "Snapshot recorded an interim failure and never re-polled the completed run transcript.",
+      "checks": [
+        "Read latest final response from run transcript",
+        "Compare completed timestamp vs failed event timestamp"
+      ],
+      "remediation": "Emit task_triaged (reconciled_completed -> concluida) to keep projection truthful.",
+      "autoRecover": true,
+      "hits": 2
+    },
+    {
+      "id": "FM-SUPERSEDED-NOISE",
+      "archetype": "ui-panel",
+      "pattern": "substitu[ií]da|superseded|replaced by",
+      "title": "Superseded retry displayed as real error",
+      "rootCause": "Control plane collapsed replaced attempts into generic failed status.",
+      "checks": [
+        "Confirm replacement task exists in events.jsonl"
+      ],
+      "remediation": "Archive as arquivada/superseded rather than failed.",
+      "autoRecover": true,
+      "hits": 1
+    },
+    {
+      "id": "FM-WT-LOCK",
+      "archetype": "worktree-git",
+      "pattern": "already exists|is already checked out|worktree.*lock",
+      "title": "Stale git worktree or locked branch",
+      "rootCause": "Previous task crashed before worktree cleanup removed branch/folder.",
+      "checks": [
+        "Run git worktree list",
+        "Check whether branch turnmesh/<id> is still active"
+      ],
+      "remediation": "Prune stale worktrees safely (git worktree prune) before retrying.",
+      "autoRecover": true,
+      "hits": 0
+    },
+    {
+      "id": "FM-EVENT-CORRUPT",
+      "archetype": "event-store",
+      "pattern": "unexpected end of json|json parse|corrupt",
+      "title": "Truncated or non-atomic state/event write",
+      "rootCause": "Concurrent write or crash interrupted non-atomic writeFileSync.",
+      "checks": [
+        "Verify all state writes route through src/atomic.mjs (tmp + rename)",
+        "Inspect last line of events.jsonl"
+      ],
+      "remediation": "Rebuild snapshot via projectState(readEvents()) and ensure atomic writes.",
+      "autoRecover": false,
+      "hits": 0
+    },
+    {
+      "id": "FM-AUTH-EXPIRED",
+      "archetype": "cli-adapter",
+      "pattern": "auth|login|unauthorized|401|not logged in|token expired",
+      "title": "Harness authentication missing or expired",
+      "rootCause": "CLI token expired or user signed out.",
+      "checks": [
+        "Run harness auth status CLI check"
+      ],
+      "remediation": "Pause harness, failover open work, and escalate login to human.",
+      "autoRecover": false,
+      "hits": 0
+    }
+  ]
+}

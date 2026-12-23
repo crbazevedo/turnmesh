@@ -7,8 +7,11 @@ import { runCliAdapter } from './adapters.mjs'
 import { evaluateHarnessBudget } from './budget.mjs'
 import { evaluateEvents } from './eval.mjs'
 import { appendEvent, projectState, readEvents } from './events.mjs'
+import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
 import { runLoop } from './runner.mjs'
 import { planTick } from './scheduler.mjs'
+
+const DEFAULT_KB = new URL('../kb/failure-modes.json', import.meta.url).pathname
 
 function runDemo() {
   const dir = mkdtempSync(join(tmpdir(), 'turnmesh-demo-'))
@@ -150,6 +153,16 @@ if (cmd === 'demo') {
 } else if (cmd === 'run-eval') {
   const log = process.argv[3]
   console.log(JSON.stringify(evaluateEvents(readEvents(log)), null, 2))
+} else if (cmd === 'topology') {
+  console.log(JSON.stringify(TOPOLOGY, null, 2))
+} else if (cmd === 'rca') {
+  const archIdx = process.argv.indexOf('--archetype')
+  const archetype = archIdx !== -1 ? process.argv[archIdx + 1] : null
+  const symptom = process.argv.slice(3).filter((a, i, arr) => a !== '--archetype' && arr[i - 1] !== '--archetype').join(' ')
+  console.log(JSON.stringify(diagnoseSymptom({ symptom, archetype, kbPath: DEFAULT_KB }), null, 2))
+} else if (cmd === 'kb-add') {
+  const raw = process.argv.slice(3).join(' ')
+  console.log(JSON.stringify(addFailureMode(DEFAULT_KB, JSON.parse(raw)), null, 2))
 } else if (cmd === 'replay') {
   const log = process.argv[3]
   const atIdx = process.argv.indexOf('--at')
@@ -159,5 +172,5 @@ if (cmd === 'demo') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | soak | run-eval <events.jsonl> | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }
