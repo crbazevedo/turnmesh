@@ -40,4 +40,12 @@ test('evaluateLoopPolicy runs retro when due, else dispatches, waits gate, or tr
     evaluateLoopPolicy({ panelOk: true, lastRetroAt: RECENT_RETRO, now: NOW }).action,
     'trigger_proactive'
   )
+  assert.equal(
+    evaluateLoopPolicy({ panelOk: true, lastRetroAt: 'not-a-date', now: NOW }).action,
+    'run_retro'
+  )
+  assert.equal(
+    evaluateLoopPolicy({ panelOk: true, activeTasks: [{ id: 'no-ts' }], lastRetroAt: RECENT_RETRO, now: NOW }).action,
+    'diagnose_stale'
+  )
 })

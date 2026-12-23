@@ -14,7 +14,8 @@ export function evaluateLoopPolicy(input = {}) {
   const pendingGates = Number(input.pendingGates ?? 0)
   const staleTaskMs = input.staleTaskMs ?? 10 * 60 * 1000
   const retroIntervalMs = input.retroIntervalMs ?? 60 * 60 * 1000
-  const lastRetroMs = input.lastRetroAt ? Date.parse(input.lastRetroAt) : 0
+  const parsedRetro = input.lastRetroAt ? Date.parse(input.lastRetroAt) : 0
+  const lastRetroMs = Number.isFinite(parsedRetro) ? parsedRetro : 0
 
   if (!panelOk) {
     return { action: 'restart_panel', reason: 'panel_down', priority: 1 }
@@ -27,8 +28,9 @@ export function evaluateLoopPolicy(input = {}) {
   }
 
   const stale = activeTasks.filter((t) => {
-    const started = t.started_at ? Date.parse(t.started_at) : now
-    return Number.isFinite(started) && (now - started) > staleTaskMs
+    const started = t.started_at ? Date.parse(t.started_at) : NaN
+    if (!Number.isFinite(started)) return true
+    return (now - started) > staleTaskMs
   })
   if (stale.length > 0) {
     return { action: 'diagnose_stale', reason: 'stale_active_task', priority: 4, taskIds: stale.map((t) => t.id) }

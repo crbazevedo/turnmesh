@@ -3,10 +3,10 @@
  *
  * Runs decoupled from the fast execution loop:
  *  1. Pre-discovery qualifies an initiative into a structured IntakeProposal.
- *  2. TurnMesh Core calls assessRoadmapImpact() to compute capacity pressure,
- *     dependency ripples, and honest ETA/deadline shifts BEFORE committing.
+ *  2. TurnMesh Core calls assessRoadmapImpact() to compute topological ETAs,
+ *     dependency ripples, and honest deadline risks BEFORE committing.
  *  3. An explicit priority gate captures the user's decision and propagates
- *     changes causally across the roadmap.
+ *     changes causally across the roadmap (preserving total effort on split).
  *  4. When the backlog is empty and triage is clean, shouldTriggerProactive()
  *     signals a proactive research agent to propose next-horizon initiatives.
  */
@@ -19,15 +19,32 @@ function assertNonEmptyString(val, name) {
   return val.trim()
 }
 
+function nextOrder(items) {
+  let max = -1
+  for (const item of items) {
+    if (Number.isFinite(item.order) && item.order > max) max = item.order
+  }
+  return max + 1
+}
+
+function parseDeadlineMs(value) {
+  if (value == null) return null
+  const ms = Date.parse(value)
+  if (!Number.isFinite(ms)) throw new RangeError(`Invalid deadline timestamp: ${value}`)
+  return ms
+}
+
 export function createIntakeProposal(input = {}) {
   const id = assertNonEmptyString(input.id, 'id')
   const title = assertNonEmptyString(input.title, 'title')
   const workstream = assertNonEmptyString(input.workstream || 'general', 'workstream')
-  const effort = EFFORT_DAYS[input.effort] ? input.effort : 'M'
+  const effort = Object.hasOwn(EFFORT_DAYS, input.effort) ? input.effort : 'M'
   const priority = Object.hasOwn(PRIORITY_RANK, input.priority) ? input.priority : 'P1'
   const source = input.source === 'proactive_agent' ? 'proactive_agent' : 'user'
   const dependsOn = Array.isArray(input.dependsOn) ? [...new Set(input.dependsOn.filter(Boolean))] : []
   const acceptanceCriteria = Array.isArray(input.acceptanceCriteria) ? input.acceptanceCriteria.filter(Boolean) : []
+  const deadline = typeof input.deadline === 'string' && input.deadline.trim() ? input.deadline.trim() : null
+  if (deadline !== null) parseDeadlineMs(deadline)
 
   return Object.freeze({
     id,
@@ -41,44 +58,94 @@ export function createIntakeProposal(input = {}) {
     specRef: typeof input.specRef === 'string' ? input.specRef.trim() : null,
     dependsOn,
     acceptanceCriteria,
-    deadline: typeof input.deadline === 'string' ? input.deadline : null,
+    deadline,
     status: 'qualified',
     createdAt: input.createdAt || new Date().toISOString()
   })
 }
 
 /**
- * Computes sequential ETAs per workstream (honoring capacityPerDay and DAG deps).
+ * Computes sequential global-capacity ETAs respecting DAG dependencies via
+ * Kahn's topological sort with priority + order tie-breaking. Rejects unknown
+ * dependency ids and dependency cycles explicitly.
  */
 function scheduleMilestones(items, capacityPerDay = 1) {
   const cap = Math.max(0.1, Number(capacityPerDay) || 1)
-  const sorted = [...items].sort((a, b) =>
-    (PRIORITY_RANK[a.priority] ?? 2) - (PRIORITY_RANK[b.priority] ?? 2) ||
-    (a.order ?? 0) - (b.order ?? 0)
-  )
+  const byId = new Map()
+  for (const item of items) {
+    if (byId.has(item.id)) throw new RangeError(`Duplicate milestone id: ${item.id}`)
+    byId.set(item.id, item)
+  }
+
+  const inDegree = new Map()
+  const dependents = new Map()
+  for (const item of items) {
+    inDegree.set(item.id, 0)
+    dependents.set(item.id, [])
+  }
+
+  for (const item of items) {
+    for (const dep of item.dependsOn || []) {
+      if (!byId.has(dep)) throw new RangeError(`Unknown dependency '${dep}' referenced by '${item.id}'`)
+      inDegree.set(item.id, inDegree.get(item.id) + 1)
+      dependents.get(dep).push(item.id)
+    }
+  }
+
+  const cmp = (aId, bId) => {
+    const a = byId.get(aId)
+    const b = byId.get(bId)
+    return (PRIORITY_RANK[a.priority] ?? 2) - (PRIORITY_RANK[b.priority] ?? 2) ||
+      (a.order ?? 0) - (b.order ?? 0)
+  }
+
+  const ready = []
+  for (const [id, deg] of inDegree.entries()) {
+    if (deg === 0) ready.push(id)
+  }
 
   const finishDay = new Map()
   let cursor = 0
-  for (const item of sorted) {
+  let visited = 0
+
+  while (ready.length > 0) {
+    ready.sort(cmp)
+    const id = ready.shift()
+    const item = byId.get(id)
     const depEnd = (item.dependsOn || []).reduce((max, dep) => Math.max(max, finishDay.get(dep) ?? 0), 0)
     const start = Math.max(cursor, depEnd)
-    const duration = (EFFORT_DAYS[item.effort] ?? item.effortDays ?? 1) / cap
+    const duration = (item.effortDays ?? (Object.hasOwn(EFFORT_DAYS, item.effort) ? EFFORT_DAYS[item.effort] : 1)) / cap
     const end = Number((start + duration).toFixed(2))
-    finishDay.set(item.id, end)
+    finishDay.set(id, end)
     cursor = end
+    visited += 1
+
+    for (const child of dependents.get(id)) {
+      const nextDeg = inDegree.get(child) - 1
+      inDegree.set(child, nextDeg)
+      if (nextDeg === 0) ready.push(child)
+    }
+  }
+
+  if (visited !== items.length) {
+    throw new RangeError('Cyclic dependency detected in roadmap')
   }
   return finishDay
 }
 
 /**
  * Simulates injecting a qualified proposal into the current roadmap and reports
- * every causal ETA shift, deadline risk, and recommended priority gate.
+ * every causal ETA shift, deadline risk (including the proposal's own deadline),
+ * and recommended priority gate.
  */
 export function assessRoadmapImpact(proposal, roadmap = [], { capacityPerDay = 1, now = Date.now() } = {}) {
-  const indexed = roadmap.map((m, i) => ({ ...m, order: m.order ?? i }))
+  const indexed = roadmap.map((m, i) => ({ ...m, order: Number.isFinite(m.order) ? m.order : i }))
+  if (indexed.some((m) => m.id === proposal.id)) {
+    throw new RangeError(`Duplicate milestone id: ${proposal.id}`)
+  }
   const before = scheduleMilestones(indexed, capacityPerDay)
 
-  const injected = { ...proposal, order: indexed.length }
+  const injected = { ...proposal, order: nextOrder(indexed) }
   const after = scheduleMilestones([...indexed, injected], capacityPerDay)
 
   const shifted = []
@@ -98,7 +165,7 @@ export function assessRoadmapImpact(proposal, roadmap = [], { capacityPerDay = 1
       })
     }
     if (item.deadline && deltaDays > 0) {
-      const deadlineDays = (Date.parse(item.deadline) - now) / 86400000
+      const deadlineDays = (parseDeadlineMs(item.deadline) - now) / 86400000
       if (nextDays > deadlineDays) {
         deadlineRisks.push({
           id: item.id,
@@ -108,6 +175,20 @@ export function assessRoadmapImpact(proposal, roadmap = [], { capacityPerDay = 1
           slipDays: Number((nextDays - deadlineDays).toFixed(2))
         })
       }
+    }
+  }
+
+  if (proposal.deadline) {
+    const propEta = after.get(proposal.id)
+    const propDeadlineDays = (parseDeadlineMs(proposal.deadline) - now) / 86400000
+    if (propEta > propDeadlineDays) {
+      deadlineRisks.push({
+        id: proposal.id,
+        title: proposal.title,
+        deadline: proposal.deadline,
+        projectedEtaDays: propEta,
+        slipDays: Number((propEta - propDeadlineDays).toFixed(2))
+      })
     }
   }
 
@@ -126,25 +207,54 @@ export function assessRoadmapImpact(proposal, roadmap = [], { capacityPerDay = 1
 
 /**
  * Applies an explicit gate decision and causally propagates updated ETAs.
+ * On split_chunk, preserves total effort by emitting a remainder chunk.
  */
 export function applyIntakeDecision(proposal, roadmap = [], decision, { capacityPerDay = 1 } = {}) {
   if (!['accept_reestimate', 'swap_priority', 'split_chunk', 'defer'].includes(decision)) {
     throw new RangeError(`Invalid intake decision: ${decision}`)
   }
+  const indexed = roadmap.map((m, i) => ({ ...m, order: Number.isFinite(m.order) ? m.order : i }))
   if (decision === 'defer') {
     return {
-      roadmap: roadmap.map((m) => ({ ...m })),
+      roadmap: indexed.map((m) => ({ ...m })),
       event: { type: 'intake.deferred', proposalId: proposal.id, source: proposal.source }
     }
   }
+  if (indexed.some((m) => m.id === proposal.id)) {
+    throw new RangeError(`Duplicate milestone id: ${proposal.id}`)
+  }
 
-  const effective = decision === 'swap_priority'
-    ? { ...proposal, priority: 'P0' }
-    : decision === 'split_chunk'
-      ? { ...proposal, effort: 'S', effortDays: EFFORT_DAYS.S }
-      : proposal
+  const baseOrder = nextOrder(indexed)
+  const added = []
+  let remainderId = null
 
-  const nextItems = [...roadmap.map((m, i) => ({ ...m, order: m.order ?? i })), { ...effective, order: roadmap.length }]
+  if (decision === 'swap_priority') {
+    added.push({ ...proposal, priority: 'P0', order: baseOrder })
+  } else if (decision === 'split_chunk') {
+    const totalDays = proposal.effortDays ?? (Object.hasOwn(EFFORT_DAYS, proposal.effort) ? EFFORT_DAYS[proposal.effort] : EFFORT_DAYS.M)
+    const headDays = Math.min(totalDays, EFFORT_DAYS.S)
+    added.push({ ...proposal, effort: 'S', effortDays: headDays, order: baseOrder })
+    const remDays = Number((totalDays - headDays).toFixed(2))
+    if (remDays > 0) {
+      remainderId = `${proposal.id}-rest`
+      added.push({
+        id: remainderId,
+        title: `${proposal.title} (remainder)`,
+        workstream: proposal.workstream,
+        effort: remDays <= 0.5 ? 'S' : remDays <= 1.5 ? 'M' : 'L',
+        effortDays: remDays,
+        priority: 'P2',
+        source: proposal.source,
+        dependsOn: [proposal.id],
+        status: 'qualified',
+        order: baseOrder + 1
+      })
+    }
+  } else {
+    added.push({ ...proposal, order: baseOrder })
+  }
+
+  const nextItems = [...indexed, ...added]
   const etas = scheduleMilestones(nextItems, capacityPerDay)
   const propagated = nextItems.map((m) => ({ ...m, etaDays: etas.get(m.id) }))
 
@@ -155,7 +265,8 @@ export function applyIntakeDecision(proposal, roadmap = [], decision, { capacity
       proposalId: proposal.id,
       decision,
       source: proposal.source,
-      proposalEtaDays: etas.get(proposal.id)
+      proposalEtaDays: etas.get(proposal.id),
+      ...(remainderId ? { remainderId, remainderEtaDays: etas.get(remainderId) } : {})
     }
   }
 }
