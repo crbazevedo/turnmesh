@@ -34,11 +34,11 @@
 - **TM-047** `concluida` `P1` `sdlc` `S` @antigravity [deps: TM-046] — Enforce roadmap validate in GitHub Actions CI _(PR #16 merged (db8d979))_
 - **TM-048** `concluida` `P1` `code` `S` @antigravity [deps: TM-047] — Migrate legacy BACKLOG.md history into roadmap.json & derive Markdown _(PR #17)_
 
-## ReCoTurn SDK & Benchmarks (80% · 4/5)
-### ReCoTurn v0.1.49: Topic, Store & Bench — 80% (4/5) · target 2026-12-23
+## ReCoTurn SDK & Benchmarks (100% · 5/5)
+### ReCoTurn v0.1.49: Topic, Store & Bench — 100% (5/5) · target 2026-12-23
 - **RC-TOPIC** `concluida` `P0` `code` `S` @antigravity — Native optional topic support in Room _(99/99 tests pass)_
 - **RC-BENCH** `concluida` `P1` `code` `S` @antigravity [deps: RC-TOPIC] — Zero-dep bench.mjs (10k replay in 2.32ms) _(commit 33aab7b)_
-- **RC-EVAL** `pronta` `P2` `research` `M` @gemini [parallel] [deps: RC-BENCH] — Research voice-turn evaluation dataset
+- **RC-EVAL** `concluida` `P2` `research` `M` @gemini [deps: RC-BENCH] — Research voice-turn evaluation dataset _(engine/artifacts/rc-eval-voice-dataset.md)_
 - **TM-015** `concluida` `P0` `docs` `L` @antigravity — English ReCoTurn manifesto, 7 archetypes & 6 tutorials _(migrated from BACKLOG.md)_
 - **PROP-02** `concluida` `P1` `code` `S` @antigravity — Ship ReCoTurn bench.mjs (1k/10k replay & fairness) _(migrated from BACKLOG.md)_
 
