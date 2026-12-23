@@ -161,3 +161,57 @@ export function evaluateOuterLoops({ mode = 'balanced', overrides = {}, lastRunA
     nextDelayMs: due.length > 0 ? 0 : nextDelayMs
   }
 }
+
+/**
+ * Recommends an outer-loop preset mode based on live harness budgets/availability
+ * and the current size/nature of the backlog.
+ */
+export function recommendPreset({ budgets = {}, backlog = {} } = {}) {
+  const entries = Object.values(budgets || {}).filter((b) => b && typeof b === 'object')
+  const available = entries.filter((b) => b.available !== false)
+  const measuredPcts = available
+    .map((b) => b.window5h?.estimatedPct)
+    .filter((v) => typeof v === 'number' && Number.isFinite(v))
+  const avgPct = measuredPcts.length ? measuredPcts.reduce((a, b) => a + b, 0) / measuredPcts.length : null
+  const maxPct = measuredPcts.length ? Math.max(...measuredPcts) : null
+
+  const total = Number(backlog.total ?? 0)
+  const ready = Number(backlog.ready ?? 0)
+  const urgent = Number(backlog.urgentCount ?? 0)
+  const releaseReady = Boolean(backlog.releaseReady)
+  const researchHeavy = Boolean(backlog.researchHeavy)
+
+  if (releaseReady || (urgent >= 2 && avgPct !== null && avgPct >= 65)) {
+    return {
+      preset: 'release_freeze',
+      reasons: [releaseReady ? 'release_ready_gate' : `urgent=${urgent} with avgPct=${Math.round(avgPct)}%`],
+      metrics: { availableHarnesses: available.length, avgPct, maxPct, total, ready }
+    }
+  }
+  if (available.length <= 1 || (avgPct !== null && avgPct >= 75)) {
+    return {
+      preset: 'lean_conserve',
+      reasons: [available.length <= 1 ? `only_${available.length}_available` : `avgPct=${Math.round(avgPct)}% >= 75%`],
+      metrics: { availableHarnesses: available.length, avgPct, maxPct, total, ready }
+    }
+  }
+  if (researchHeavy || (ready === 0 && total === 0)) {
+    return {
+      preset: 'research_only',
+      reasons: [researchHeavy ? 'backlog_research_heavy' : 'empty_coding_backlog'],
+      metrics: { availableHarnesses: available.length, avgPct, maxPct, total, ready }
+    }
+  }
+  if (available.length >= 2 && ready >= 3 && (maxPct === null || maxPct < 50)) {
+    return {
+      preset: 'max_throughput',
+      reasons: [`available=${available.length}`, `ready=${ready}`, maxPct == null ? 'headroom_unbounded' : `maxPct=${Math.round(maxPct)}% < 50%`],
+      metrics: { availableHarnesses: available.length, avgPct, maxPct, total, ready }
+    }
+  }
+  return {
+    preset: 'balanced',
+    reasons: ['healthy_mixed_workload'],
+    metrics: { availableHarnesses: available.length, avgPct, maxPct, total, ready }
+  }
+}
