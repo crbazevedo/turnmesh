@@ -163,6 +163,26 @@ export function validateRoadmap(doc) {
         errors.push(`story ${s.id} externalDep.context must be a string`)
       }
     }
+    if (s.execution !== undefined) {
+      if (!isPlainObject(s.execution)) {
+        errors.push(`story ${s.id} execution must be an object`)
+      } else {
+        const ex = s.execution
+        for (const urlKey of ['commitUrl', 'prUrl']) {
+          if (ex[urlKey] !== undefined && (typeof ex[urlKey] !== 'string' || !/^https?:\/\//i.test(ex[urlKey]))) {
+            errors.push(`story ${s.id} execution.${urlKey} must be an http(s) URL`)
+          }
+        }
+        if (ex.tokensUsed !== undefined && (typeof ex.tokensUsed !== 'number' || !Number.isFinite(ex.tokensUsed) || ex.tokensUsed < 0)) {
+          errors.push(`story ${s.id} execution.tokensUsed must be a non-negative finite number`)
+        }
+        for (const arrKey of ['contextArtifacts', 'outputArtifacts']) {
+          if (ex[arrKey] !== undefined && (!Array.isArray(ex[arrKey]) || ex[arrKey].some((v) => typeof v !== 'string'))) {
+            errors.push(`story ${s.id} execution.${arrKey} must be an array of strings`)
+          }
+        }
+      }
+    }
 
     if (!s.milestoneId || typeof s.milestoneId !== 'string') {
       errors.push(`story ${s.id} missing milestoneId`)
