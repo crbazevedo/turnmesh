@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:44:58.548Z",
+  "updatedAt": "2026-12-23T23:47:56.921Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -998,7 +998,7 @@
       "effort": "S",
       "priority": "P1",
       "criticality": "high",
-      "status": "aguardando_externo",
+      "status": "concluida",
       "dependsOn": [
         "TM-071"
       ],
@@ -1012,7 +1012,39 @@
       "assignment": {
         "harness": "antigravity"
       },
-      "evidence": "PR #39"
+      "evidence": "PR #39 merged (c2a4a21)"
+    },
+    {
+      "id": "TM-073",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Clickable story execution telemetry drawer (commit/PR links, prompt, tokens, artifacts)",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "criticality": "high",
+      "status": "concluida",
+      "dependsOn": [
+        "TM-072"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #40",
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/40",
+        "model": "antigravity",
+        "promptSummary": "Make every story card clickable in both DAG timeline and Milestones drawer with commit/PR links and harness telemetry (no backfill).",
+        "contextArtifacts": [
+          "src/roadmap.mjs",
+          "painel/index.html"
+        ],
+        "outputArtifacts": [
+          "test/execution-telemetry.test.mjs",
+          "src/roadmap.mjs",
+          "painel/index.html"
+        ]
+      }
     }
   ],
   "projects": [
