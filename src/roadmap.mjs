@@ -6,43 +6,170 @@
  */
 
 const VALID_STATUS = new Set(['backlog', 'pronta', 'em_curso', 'revisao', 'bloqueada', 'concluida', 'arquivada'])
-const DONE_STATUS = new Set(['concluida', 'arquivada'])
+const VALID_EFFORT = new Set(['S', 'M', 'L'])
+const VALID_PRIORITY = new Set(['P0', 'P1', 'P2', 'P3'])
+const VALID_KINDS = new Set(['code', 'sdlc', 'rca', 'review', 'research', 'docs', 'eval', 'image', 'investigation', 'docs_review', 'ops', 'default'])
+const DELIVERED_STATUS = new Set(['concluida'])
+
+function isPlainObject(v) {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v)
+}
+
+function escapeMd(text) {
+  return String(text ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/([<>*`\\])/g, '\\$1')
+}
+
+function calcPct(done, total) {
+  if (!total) return 0
+  if (done >= total) return 100
+  return Math.min(99, Math.round((done / total) * 100))
+}
+
+function findCycle(storyIds, depsById) {
+  // 0 = unvisited, 1 = visiting, 2 = visited
+  const state = new Map()
+  const stack = []
+  for (const id of storyIds) {
+    if (state.get(id)) continue
+    const dfs = (cur) => {
+      state.set(cur, 1)
+      stack.push(cur)
+      for (const dep of depsById.get(cur) || []) {
+        if (!depsById.has(dep)) continue
+        const st = state.get(dep) || 0
+        if (st === 1) {
+          const idx = stack.indexOf(dep)
+          return [...stack.slice(idx), dep]
+        }
+        if (st === 0) {
+          const found = dfs(dep)
+          if (found) return found
+        }
+      }
+      stack.pop()
+      state.set(cur, 2)
+      return null
+    }
+    const found = dfs(id)
+    if (found) return found
+  }
+  return null
+}
 
 export function validateRoadmap(doc) {
   const errors = []
-  if (!doc || typeof doc !== 'object') return { ok: false, errors: ['roadmap must be an object'] }
-  const workstreams = Array.isArray(doc.workstreams) ? doc.workstreams : []
-  const milestones = Array.isArray(doc.milestones) ? doc.milestones : []
-  const stories = Array.isArray(doc.stories) ? doc.stories : []
+  if (!isPlainObject(doc)) return { ok: false, errors: ['roadmap must be a plain object'] }
+  if (!Array.isArray(doc.workstreams)) errors.push('workstreams must be an array')
+  if (!Array.isArray(doc.milestones)) errors.push('milestones must be an array')
+  if (!Array.isArray(doc.stories)) errors.push('stories must be an array')
+  if (errors.length) return { ok: false, errors }
+
+  const { workstreams, milestones, stories } = doc
 
   const wsIds = new Set()
-  for (const w of workstreams) {
-    if (!w?.id || wsIds.has(w.id)) errors.push(`duplicate or missing workstream id: ${w?.id}`)
+  for (let i = 0; i < workstreams.length; i++) {
+    const w = workstreams[i]
+    if (!isPlainObject(w)) {
+      errors.push(`workstreams[${i}] must be an object`)
+      continue
+    }
+    if (!w.id || typeof w.id !== 'string') errors.push(`workstreams[${i}] missing valid id`)
+    else if (wsIds.has(w.id)) errors.push(`duplicate workstream id: ${w.id}`)
     else wsIds.add(w.id)
-  }
-
-  const msIds = new Set()
-  for (const m of milestones) {
-    if (!m?.id || msIds.has(m.id)) errors.push(`duplicate or missing milestone id: ${m?.id}`)
-    else msIds.add(m.id)
-    if (m?.workstreamId && !wsIds.has(m.workstreamId)) errors.push(`milestone ${m.id} references unknown workstream ${m.workstreamId}`)
-  }
-
-  const stIds = new Set()
-  for (const s of stories) {
-    if (!s?.id || stIds.has(s.id)) errors.push(`duplicate or missing story id: ${s?.id}`)
-    else stIds.add(s.id)
-    if (s?.milestoneId && !msIds.has(s.milestoneId)) errors.push(`story ${s.id} references unknown milestone ${s.milestoneId}`)
-    if (s?.workstreamId && !wsIds.has(s.workstreamId)) errors.push(`story ${s.id} references unknown workstream ${s.workstreamId}`)
-    if (s?.status && !VALID_STATUS.has(s.status)) errors.push(`story ${s.id} has invalid status: ${s.status}`)
-  }
-
-  for (const s of stories) {
-    for (const dep of s.dependsOn || []) {
-      if (!stIds.has(dep)) errors.push(`story ${s.id} depends on unknown story ${dep}`)
-      if (dep === s.id) errors.push(`story ${s.id} cannot depend on itself`)
+    if (!w.name || typeof w.name !== 'string') errors.push(`workstream ${w.id ?? `[${i}]`} missing valid name`)
+    if (w.order !== undefined && (typeof w.order !== 'number' || !Number.isFinite(w.order))) {
+      errors.push(`workstream ${w.id ?? `[${i}]`} order must be a finite number`)
     }
   }
+
+  const msMap = new Map()
+  for (let i = 0; i < milestones.length; i++) {
+    const m = milestones[i]
+    if (!isPlainObject(m)) {
+      errors.push(`milestones[${i}] must be an object`)
+      continue
+    }
+    if (!m.id || typeof m.id !== 'string') errors.push(`milestones[${i}] missing valid id`)
+    else if (msMap.has(m.id)) errors.push(`duplicate milestone id: ${m.id}`)
+    else msMap.set(m.id, m)
+    if (!m.title || typeof m.title !== 'string') errors.push(`milestone ${m.id ?? `[${i}]`} missing valid title`)
+    if (!m.workstreamId || typeof m.workstreamId !== 'string') {
+      errors.push(`milestone ${m.id ?? `[${i}]`} missing workstreamId`)
+    } else if (!wsIds.has(m.workstreamId)) {
+      errors.push(`milestone ${m.id ?? `[${i}]`} references unknown workstream ${m.workstreamId}`)
+    }
+  }
+
+  const stMap = new Map()
+  const depsById = new Map()
+  for (let i = 0; i < stories.length; i++) {
+    const s = stories[i]
+    if (!isPlainObject(s)) {
+      errors.push(`stories[${i}] must be an object`)
+      continue
+    }
+    if (!s.id || typeof s.id !== 'string') {
+      errors.push(`stories[${i}] missing valid id`)
+      continue
+    }
+    if (stMap.has(s.id)) errors.push(`duplicate story id: ${s.id}`)
+    else stMap.set(s.id, s)
+
+    if (!s.title || typeof s.title !== 'string') errors.push(`story ${s.id} missing valid title`)
+    if (!s.status || !VALID_STATUS.has(s.status)) errors.push(`story ${s.id} has invalid or missing status: ${s.status}`)
+    if (s.effort !== undefined && !VALID_EFFORT.has(s.effort)) errors.push(`story ${s.id} has invalid effort: ${s.effort}`)
+    if (s.priority !== undefined && !VALID_PRIORITY.has(s.priority)) errors.push(`story ${s.id} has invalid priority: ${s.priority}`)
+    if (s.kind !== undefined && !VALID_KINDS.has(s.kind)) errors.push(`story ${s.id} has invalid kind: ${s.kind}`)
+
+    if (!s.milestoneId || typeof s.milestoneId !== 'string') {
+      errors.push(`story ${s.id} missing milestoneId`)
+    } else if (!msMap.has(s.milestoneId)) {
+      errors.push(`story ${s.id} references unknown milestone ${s.milestoneId}`)
+    }
+
+    if (!s.workstreamId || typeof s.workstreamId !== 'string') {
+      errors.push(`story ${s.id} missing workstreamId`)
+    } else if (!wsIds.has(s.workstreamId)) {
+      errors.push(`story ${s.id} references unknown workstream ${s.workstreamId}`)
+    } else if (msMap.has(s.milestoneId) && msMap.get(s.milestoneId).workstreamId !== s.workstreamId) {
+      errors.push(`story ${s.id} workstreamId (${s.workstreamId}) does not match milestone ${s.milestoneId} workstreamId (${msMap.get(s.milestoneId).workstreamId})`)
+    }
+
+    if (s.dependsOn !== undefined) {
+      if (!Array.isArray(s.dependsOn)) {
+        errors.push(`story ${s.id} dependsOn must be an array of strings`)
+      } else {
+        const clean = []
+        for (const dep of s.dependsOn) {
+          if (typeof dep !== 'string' || !dep) {
+            errors.push(`story ${s.id} has non-string dependency: ${String(dep)}`)
+          } else {
+            clean.push(dep)
+          }
+        }
+        depsById.set(s.id, clean)
+      }
+    } else {
+      depsById.set(s.id, [])
+    }
+  }
+
+  for (const [id, deps] of depsById.entries()) {
+    const s = stMap.get(id)
+    for (const dep of deps) {
+      if (!stMap.has(dep)) errors.push(`story ${id} depends on unknown story ${dep}`)
+      else if (dep === id) errors.push(`story ${id} cannot depend on itself`)
+      else if (s?.status === 'concluida' && !DELIVERED_STATUS.has(stMap.get(dep)?.status)) {
+        errors.push(`completed story ${id} depends on non-completed story ${dep} (${stMap.get(dep)?.status})`)
+      }
+    }
+  }
+
+  const cycle = findCycle([...stMap.keys()], depsById)
+  if (cycle) errors.push(`dependency cycle detected: ${cycle.join(' -> ')}`)
 
   return { ok: errors.length === 0, errors }
 }
@@ -50,48 +177,57 @@ export function validateRoadmap(doc) {
 /**
  * Projects live percentages, parallelizable user stories, dependencies, and
  * harness assignments per workstream and milestone.
+ * Excludes `arquivada` stories from progress denominator/numerator.
  */
 export function projectRoadmap(doc) {
-  const workstreams = Array.isArray(doc?.workstreams) ? doc.workstreams : []
-  const milestones = Array.isArray(doc?.milestones) ? doc.milestones : []
-  const stories = Array.isArray(doc?.stories) ? doc.stories : []
+  const workstreams = Array.isArray(doc?.workstreams) ? doc.workstreams.filter(isPlainObject) : []
+  const milestones = Array.isArray(doc?.milestones) ? doc.milestones.filter(isPlainObject) : []
+  const stories = Array.isArray(doc?.stories) ? doc.stories.filter(isPlainObject) : []
   const storyMap = new Map(stories.map((s) => [s.id, s]))
 
   const enrichedStories = stories.map((s) => {
-    const openDeps = (s.dependsOn || []).filter((id) => !DONE_STATUS.has(storyMap.get(id)?.status))
-    const parallelizable = !DONE_STATUS.has(s.status) && s.status !== 'bloqueada' && openDeps.length === 0
+    const deps = Array.isArray(s.dependsOn) ? s.dependsOn.filter((id) => typeof id === 'string') : []
+    const openDeps = deps.filter((id) => !DELIVERED_STATUS.has(storyMap.get(id)?.status))
+    const parallelizable = s.status === 'pronta' && openDeps.length === 0
     return { ...s, openDeps, parallelizable }
   })
 
   const projectedMilestones = milestones.map((m) => {
     const msStories = enrichedStories.filter((s) => s.milestoneId === m.id)
-    const done = msStories.filter((s) => DONE_STATUS.has(s.status)).length
-    const active = msStories.filter((s) => s.status === 'em_curso' || s.status === 'revisao').length
-    const pct = msStories.length ? Math.round((done / msStories.length) * 100) : 0
-    const status = pct === 100 && msStories.length > 0 ? 'done' : (done > 0 || active > 0) ? 'cur' : 'future'
+    const activeScope = msStories.filter((s) => s.status !== 'arquivada')
+    const done = activeScope.filter((s) => DELIVERED_STATUS.has(s.status)).length
+    const active = activeScope.filter((s) => s.status === 'em_curso' || s.status === 'revisao').length
+    const total = activeScope.length
+    const pct = calcPct(done, total)
+    const status = done === total && total > 0 ? 'done' : (done > 0 || active > 0) ? 'cur' : 'future'
     return {
       ...m,
       done,
       active,
-      total: msStories.length,
+      total,
       pct,
       status,
-      parallelReady: msStories.filter((s) => s.parallelizable && s.status !== 'em_curso').map((s) => s.id),
+      parallelReady: msStories.filter((s) => s.parallelizable).map((s) => s.id),
       stories: msStories
     }
   })
 
   const projectedWorkstreams = [...workstreams]
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .sort((a, b) => {
+      const ao = Number.isFinite(a.order) ? a.order : 0
+      const bo = Number.isFinite(b.order) ? b.order : 0
+      return ao - bo
+    })
     .map((w) => {
       const wsMilestones = projectedMilestones.filter((m) => m.workstreamId === w.id)
-      const wsStories = enrichedStories.filter((s) => s.workstreamId === w.id)
-      const done = wsStories.filter((s) => DONE_STATUS.has(s.status)).length
-      const pct = wsStories.length ? Math.round((done / wsStories.length) * 100) : 0
+      const wsStories = enrichedStories.filter((s) => s.workstreamId === w.id && s.status !== 'arquivada')
+      const done = wsStories.filter((s) => DELIVERED_STATUS.has(s.status)).length
+      const total = wsStories.length
+      const pct = calcPct(done, total)
       return {
         ...w,
         done,
-        total: wsStories.length,
+        total,
         pct,
         milestones: wsMilestones
       }
@@ -99,9 +235,9 @@ export function projectRoadmap(doc) {
 
   return {
     version: doc?.version ?? 1,
-    updatedAt: doc?.updatedAt || new Date().toISOString(),
+    updatedAt: doc?.updatedAt || null,
     workstreams: projectedWorkstreams,
-    parallelizable: enrichedStories.filter((s) => s.parallelizable && s.status !== 'em_curso')
+    parallelizable: enrichedStories.filter((s) => s.parallelizable)
   }
 }
 
@@ -112,14 +248,22 @@ export function renderBacklogMarkdown(doc) {
   const proj = projectRoadmap(doc)
   const lines = ['# TurnMesh Backlog (derived from roadmap.json)', '']
   for (const w of proj.workstreams) {
-    lines.push(`## ${w.name} (${w.pct}% · ${w.done}/${w.total})`)
+    lines.push(`## ${escapeMd(w.name)} (${w.pct}% · ${w.done}/${w.total})`)
+    if (!w.milestones.length) {
+      lines.push('')
+      continue
+    }
     for (const m of w.milestones) {
-      lines.push(`### ${m.title} — ${m.pct}% (${m.done}/${m.total})${m.targetDate ? ` · target ${m.targetDate}` : ''}`)
+      lines.push(`### ${escapeMd(m.title)} — ${m.pct}% (${m.done}/${m.total})${m.targetDate ? ` · target ${escapeMd(m.targetDate)}` : ''}`)
       for (const s of m.stories) {
-        const who = s.assignment?.harness ? ` @${s.assignment.harness}${s.assignment.subagent ? `/${s.assignment.subagent}` : ''}` : ''
-        const deps = s.dependsOn?.length ? ` [deps: ${s.dependsOn.join(', ')}]` : ''
+        const who = s.assignment?.harness
+          ? ` @${escapeMd(s.assignment.harness)}${s.assignment.subagent ? `/${escapeMd(s.assignment.subagent)}` : ''}`
+          : ''
+        const deps = Array.isArray(s.dependsOn) && s.dependsOn.length ? ` [deps: ${s.dependsOn.map(escapeMd).join(', ')}]` : ''
         const par = s.parallelizable ? ' [parallel]' : ''
-        lines.push(`- **${s.id}** \`${s.status}\` \`${s.kind || 'default'}\` \`${s.effort || 'M'}\`${who}${par}${deps} — ${s.title}`)
+        const prio = s.priority ? ` \`${escapeMd(s.priority)}\`` : ''
+        const ev = s.evidence ? ` _(${escapeMd(s.evidence)})_` : ''
+        lines.push(`- **${escapeMd(s.id)}** \`${escapeMd(s.status)}\`${prio} \`${escapeMd(s.kind || 'default')}\` \`${escapeMd(s.effort || 'M')}\`${who}${par}${deps} — ${escapeMd(s.title)}${ev}`)
       }
       lines.push('')
     }
