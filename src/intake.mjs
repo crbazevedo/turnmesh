@@ -387,3 +387,34 @@ export function shouldTriggerProactive(state = {}, options = {}) {
     ? { trigger: true, reason: 'idle_with_pending_gates', pendingGates }
     : { trigger: true, reason: 'idle_empty_backlog' }
 }
+
+/**
+ * Selects which projects should receive proactive `research_only` runs in
+ * parallel, ranked by cross-project priority (`P0`..`P3`). Projects that still
+ * have ready/active work are skipped unless `includeActive: true`.
+ */
+export function selectNextResearchProjects(projects = [], stories = [], { maxParallel = 2, includeActive = false } = {}) {
+  const safeProjects = Array.isArray(projects) ? projects : []
+  const safeStories = Array.isArray(stories) ? stories : []
+  const candidates = []
+
+  for (const p of safeProjects) {
+    if (!p?.id) continue
+    const pStories = safeStories.filter((s) => (s.project || s.workstreamProject) === p.id)
+    const active = pStories.filter((s) => ['despachada', 'em_curso', 'revisao', 'integracao'].includes(s.status)).length
+    const ready = pStories.filter((s) => s.status === 'pronta').length
+    if (!includeActive && (active > 0 || ready > 0)) continue
+    candidates.push({
+      id: p.id,
+      name: p.name || p.id,
+      priority: p.priority || 'P2',
+      criticality: p.criticality || 'normal',
+      active,
+      ready,
+      reason: active === 0 && ready === 0 ? 'empty_project_backlog' : 'parallel_horizon_refresh'
+    })
+  }
+
+  candidates.sort((a, b) => (PRIORITY_RANK[a.priority] ?? 2) - (PRIORITY_RANK[b.priority] ?? 2) || a.name.localeCompare(b.name))
+  return candidates.slice(0, Math.max(1, maxParallel))
+}
