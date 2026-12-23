@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:47:56.921Z",
+  "updatedAt": "2026-12-23T23:49:48.472Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1043,6 +1043,40 @@
           "test/execution-telemetry.test.mjs",
           "src/roadmap.mjs",
           "painel/index.html"
+        ]
+      }
+    },
+    {
+      "id": "TM-074",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Add semantic epic-to-story decomposition engine & turnmesh-decompose skill",
+      "kind": "code",
+      "effort": "M",
+      "priority": "P1",
+      "criticality": "high",
+      "status": "concluida",
+      "dependsOn": [
+        "TM-068",
+        "TM-070"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #41",
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/41",
+        "model": "antigravity",
+        "promptSummary": "Build semantic decomposition (EPIC/L -> parallelizable S/M user stories across workstreams & DAG waves) distinct from quota chunker.mjs.",
+        "contextArtifacts": [
+          "src/chunker.mjs",
+          "src/intake.mjs",
+          "src/roadmap.mjs"
+        ],
+        "outputArtifacts": [
+          "src/decompose.mjs",
+          "test/decompose.test.mjs",
+          "skills/turnmesh-decompose/SKILL.md"
         ]
       }
     }

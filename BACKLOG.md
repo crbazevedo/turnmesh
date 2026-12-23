@@ -31,8 +31,8 @@
 - **TM-057** `concluida` `P0` `code` `M` @antigravity [deps: TM-050] — Continuous event-driven work-stealing stepOnEvent() (default mode) _(PR #26)_
 - **TM-067** `concluida` `P1` `code` `S` @antigravity [deps: TM-064] — Weighted proportional fair-share project allocator (P1/P1/P2 parallel) _(PR #34)_
 
-## Intake, Capabilities & SDLC (100% · 11/11)
-### Feature Block 2: Intake, Capabilities & CI — 100% (11/11) · target 2026-12-24
+## Intake, Capabilities & SDLC (100% · 12/12)
+### Feature Block 2: Intake, Capabilities & CI — 100% (12/12) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -44,6 +44,7 @@
 - **TM-051** `concluida` `P0` `code` `M` @antigravity [deps: TM-048] — Close Intake -\> roadmap.json + derived BACKLOG.md loop _(PR #23)_
 - **TM-058** `concluida` `P0` `code` `M` @antigravity [deps: TM-051] — First-class criticality attribute & push-back ack gate in intake/roadmap _(PR #26)_
 - **TM-068** `concluida` `P1` `code` `S` @antigravity [deps: TM-067] — Add turnmesh-expert-unblock skill & src/expert.mjs self-unblock protocol _(PR #35)_
+- **TM-074** `concluida` `P1` `code` `M` @antigravity [deps: TM-068, TM-070] — Add semantic epic-to-story decomposition engine & turnmesh-decompose skill _(PR #41)_
 
 ## ReCoTurn SDK & Benchmarks (100% · 5/5)
 ### ReCoTurn v0.1.49: Topic, Store & Bench — 100% (5/5) · target 2026-12-23
