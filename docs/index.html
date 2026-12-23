@@ -442,6 +442,8 @@ for (const action of plan.actions) {
         <li><strong>Quota headroom honesty:</strong> share of active harnesses with <code>measured: true</code> vs. conservatively budgeted <code>measured: false</code>.</li>
         <li><strong>Hygiene pass rate:</strong> percentage of slices passing <code>check-slice</code>, <code>secret-scan</code>, and <code>readiness</code> on first run.</li>
       </ul>
+      <h3>Intake, causal replan &amp; proactive horizon (added in v0.4.0)</h3>
+      <p>New initiatives run in a decoupled pre-discovery loop (<code>skills/turnmesh-intake</code>) and enter TurnMesh Core via <code>turnmesh intake-assess</code> (<code>src/intake.mjs</code>), which computes shifted milestone ETAs and deadline risks before opening a priority gate. When backlog and triage are both empty, <code>shouldTriggerProactive()</code> signals <code>skills/turnmesh-proactive</code> to propose grounded next milestones rather than idling on empty ticks. The master dogfooding protocol lives in <code>skills/turnmesh/SKILL.md</code>.</p>
     </section>
 
     <section id="boundaries">
