@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.6.0 (2026-12-23)
+- **Continuous work-stealing default (`src/scheduler.mjs`):** added `stepOnEvent(state, event, config, env)` and `DEFAULT_SCHEDULER_MODE = 'continuous_work_stealing'` so fast harnesses are immediately refilled when tasks complete/fail without waiting for worst-case slow harnesses (`TM-057`, PR #26). Opt-in `batch_turn` preserved.
+- **First-class `criticality` & push-back `ack` gate (`src/roadmap.mjs`, `src/intake.mjs`):** validated `criticality` (`critical|high|normal|low`) on milestones/stories; `assessRoadmapImpact()` computes `criticalImpacts`, `pushback`, `requiresAck`, and `pushbackReason`; `applyIntakeDecision(..., 'swap_priority')` pushes back unless explicit `ack: true` (`TM-058`, PR #26).
+- **Non-blocking pending gates (`src/loop-policy.mjs`, `src/intake.mjs`, `src/loop-driver.mjs`):** pending human approvals never stall the rest of the queue or proactive horizon work (PR #20, #21, #23).
+- **Resource-aware model & credit policy (`src/budget.mjs`, `src/router.mjs`):** added `HARNESS_MODEL_TIERS`, `resolveModelPolicy()`, non-fabricated `freeCredits`, and `promoPreservePenalty` (`-0.12`) reserving third-party promo credits for `L/review` or primary outages (`TM-055`, `TM-056`, PR #22).
+- **SDLC drift, Intake→Roadmap & live UI (`src/sdlc.mjs`, `src/intake.mjs`, `README.md`):** `release-check` verifies `roadmap_valid` and `backlog_in_sync` (`exitCode = 1` on fail); `applyProposalToRoadmap()` closes the Intake→`roadmap.json` loop; `painel/` surfaces live `Fila paralelizável` and `outer-loops preset`; README refreshed and Retro 004 recorded (PR #21, #23, #24, #25, #27).
+- **53/53 tests passing**, **49/49 roadmap stories (`100%`)**, `readiness 100/100`, `secret-scan 0 findings`.
+
 ## v0.5.0 (2026-12-23)
 - **First-class Roadmap & Backlog (`src/roadmap.mjs`, `roadmap.json`):** structured workstreams, milestones, user stories, dependencies, assignments, parallelizable calculation, and derived `BACKLOG.md` export via `turnmesh roadmap <validate|project|export-md>` (PR #13, #14, #17, #18).
 - **Adversarial hardening & CI gate (`TM-045`–`TM-047`):** cycle detection, strict schema/ref validation, non-zero exit codes, `pronta`-only `parallelizable` predicate, `arquivada` excluded from `%`, 99% rounding cap, Markdown escaping, `fileURLToPath`, and mandatory `roadmap validate` in GitHub Actions CI (PR #15, #16).

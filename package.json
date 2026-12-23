@@ -1,6 +1,6 @@
 {
   "name": "turnmesh",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Lean, CLI-first, event-sourced, resource-aware, fault-tolerant multi-harness AI agent orchestrator.",
   "type": "module",
   "bin": {
