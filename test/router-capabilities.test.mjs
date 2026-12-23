@@ -36,3 +36,14 @@ test('evaluateLoopPolicy accepts dispatchedAt and ISO string now', () => {
   })
   assert.equal(res.action, 'monitor_active')
 })
+
+test('spec/impl/verify chunks route to coding harnesses and missing kind never leaks to gemini/muse', () => {
+  const budgets = { gemini: openBudget, muse: openBudget, claude: openBudget, antigravity: openBudget }
+  const capacities = { gemini: 2, muse: 2, claude: 2, antigravity: 2 }
+  const ctx = { budgets, stats: {}, used: {}, capacities }
+
+  assert.equal(selectHarness({ id: 'no-kind', effort: 'S' }, ['gemini', 'muse'], ctx), null)
+  assert.ok(['claude', 'antigravity'].includes(selectHarness({ id: 's1', kind: 'spec', effort: 'S' }, ['gemini', 'muse', 'claude'], ctx)?.harness))
+  assert.ok(['claude', 'antigravity'].includes(selectHarness({ id: 'i1', kind: 'impl', effort: 'S' }, ['gemini', 'muse', 'antigravity'], ctx)?.harness))
+  assert.ok(['claude', 'antigravity'].includes(selectHarness({ id: 'v1', kind: 'verify', effort: 'S' }, ['gemini', 'muse', 'claude'], ctx)?.harness))
+})

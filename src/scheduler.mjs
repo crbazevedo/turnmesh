@@ -83,7 +83,7 @@ export function planTick(state, config = {}, env = {}) {
     if (!depsDone(t, taskMap)) continue
     if (t.nextRetryAt && Date.parse(t.nextRetryAt) > now) continue
 
-    const choice = selectHarness(t, harnesses, { budgets, stats: state.stats || {}, used, capacities })
+    const choice = selectHarness(t, harnesses, { budgets, stats: state.stats || {}, used, capacities, capabilities: config.capabilities })
     if (!choice) continue
 
     emitted.push({ type: 'task_dispatched', taskId: t.id, harness: choice.harness, score: choice.score })
