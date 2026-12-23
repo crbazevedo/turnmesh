@@ -11,6 +11,8 @@
  *     signals a proactive research agent to propose next-horizon initiatives.
  */
 
+import { renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
+
 const EFFORT_DAYS = { S: 0.5, M: 1.5, L: 3 }
 const PRIORITY_RANK = { P0: 0, P1: 1, P2: 2, P3: 3 }
 
@@ -279,8 +281,64 @@ export function applyIntakeDecision(proposal, roadmap = [], decision, { capacity
 }
 
 /**
+ * Applies an approved IntakeProposal directly to a first-class roadmap.json
+ * document, validates invariants, and returns the derived BACKLOG.md view.
+ */
+export function applyProposalToRoadmap(doc, proposal, decision = 'accept', { milestoneId = null, workstreamId = null, harness = 'antigravity', kind = 'code', now = new Date().toISOString() } = {}) {
+  const valid = validateRoadmap(doc)
+  if (!valid.ok) throw new RangeError(`Invalid roadmap: ${valid.errors.join('; ')}`)
+  if (!proposal?.id || !proposal?.title) throw new TypeError('proposal must have id and title')
+  if (decision === 'defer') {
+    return { doc, markdown: renderBacklogMarkdown(doc), event: { type: 'intake.deferred', proposalId: proposal.id } }
+  }
+  const wsId = workstreamId || doc.workstreams.find((w) => w.id === proposal.workstream)?.id || doc.workstreams[0]?.id
+  const msId = milestoneId || doc.milestones.find((m) => m.workstreamId === wsId)?.id
+  if (!wsId || !msId) throw new RangeError('No target workstream/milestone found in roadmap')
+  if (doc.stories.some((s) => s.id === proposal.id)) {
+    throw new RangeError(`Duplicate story id in roadmap: ${proposal.id}`)
+  }
+
+  const base = {
+    milestoneId: msId,
+    workstreamId: wsId,
+    kind,
+    priority: decision === 'swap_priority' ? 'P0' : (proposal.priority || 'P1'),
+    status: 'pronta',
+    dependsOn: Array.isArray(proposal.dependsOn) ? proposal.dependsOn.filter((d) => doc.stories.some((s) => s.id === d)) : [],
+    assignment: { harness },
+    evidence: proposal.specRef || ''
+  }
+
+  const added = []
+  if (decision === 'split_chunk' && (proposal.effort === 'M' || proposal.effort === 'L')) {
+    added.push({ ...base, id: proposal.id, title: proposal.title, effort: 'S' })
+    added.push({
+      ...base,
+      id: `${proposal.id}-rest`,
+      title: `${proposal.title} (remainder)`,
+      effort: proposal.effort === 'L' ? 'M' : 'S',
+      priority: 'P2',
+      dependsOn: [proposal.id]
+    })
+  } else {
+    added.push({ ...base, id: proposal.id, title: proposal.title, effort: proposal.effort || 'M' })
+  }
+
+  const nextDoc = { ...doc, updatedAt: now, stories: [...doc.stories, ...added] }
+  const nextValid = validateRoadmap(nextDoc)
+  if (!nextValid.ok) throw new RangeError(`Resulting roadmap invalid: ${nextValid.errors.join('; ')}`)
+
+  return {
+    doc: nextDoc,
+    markdown: renderBacklogMarkdown(nextDoc),
+    event: { type: 'intake.applied_to_roadmap', proposalId: proposal.id, addedIds: added.map((s) => s.id), decision }
+  }
+}
+
+/**
  * Decides whether TurnMesh should wake a proactive horizon/research agent
  * instead of sitting idle with an empty backlog and clean triage.
+ * Pending user gates never block the rest of the queue or proactive work.
  */
 export function shouldTriggerProactive(state = {}, options = {}) {
   const tasks = state.tasks || []
@@ -291,6 +349,7 @@ export function shouldTriggerProactive(state = {}, options = {}) {
 
   if (triageIssues > 0) return { trigger: false, reason: 'triage_active' }
   if (ready > 0 || active > 0) return { trigger: false, reason: 'work_in_progress' }
-  if (pendingGates > 0) return { trigger: false, reason: 'awaiting_user_gate' }
-  return { trigger: true, reason: 'idle_empty_backlog' }
+  return pendingGates > 0
+    ? { trigger: true, reason: 'idle_with_pending_gates', pendingGates }
+    : { trigger: true, reason: 'idle_empty_backlog' }
 }

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:04:26.744Z",
+  "updatedAt": "2026-12-23T23:05:46.320Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -721,14 +721,14 @@
       "kind": "code",
       "effort": "M",
       "priority": "P0",
-      "status": "pronta",
+      "status": "concluida",
       "dependsOn": [
         "TM-048"
       ],
       "assignment": {
         "harness": "antigravity"
       },
-      "evidence": ""
+      "evidence": "PR #23"
     },
     {
       "id": "TM-052",
