@@ -50,3 +50,17 @@ test('evaluateOuterLoops fires multiple independent clocks in parallel and compu
   assert.equal(idle.due.length, 0)
   assert.equal(idle.nextDelayMs, 8_000)
 })
+
+test('resolveOuterLoops and evaluateOuterLoops handle overrides, null safety, clock skew, and unknown modes', () => {
+  const reenabled = resolveOuterLoops('research_only', { job_shop: { enabled: true } })
+  assert.equal(reenabled.loops.job_shop.enabled, true)
+  assert.equal(reenabled.loops.job_shop.intervalSec, PRESET_MODES.balanced.job_shop.intervalSec)
+
+  const nullSafe = evaluateOuterLoops({ mode: 'balanced', overrides: { job_shop: null }, lastRunAt: null, now: 100_000 })
+  assert.ok(nullSafe.due.length > 0)
+
+  const skewed = evaluateOuterLoops({ mode: 'balanced', now: 100_000, lastRunAt: { job_shop: 999_999 } })
+  assert.equal(skewed.due.some((d) => d.id === 'job_shop'), false)
+
+  assert.throws(() => resolveOuterLoops('release-freeze'), RangeError)
+})

@@ -200,7 +200,7 @@ if (cmd === 'demo') {
   const payload = JSON.parse(process.argv[3] || '{}')
   if (payload.listPresets) {
     console.log(JSON.stringify(PRESET_MODES, null, 2))
-  } else if (payload.lastRunAt) {
+  } else if (payload.lastRunAt !== undefined || payload.now !== undefined || payload.eval === true) {
     console.log(JSON.stringify(evaluateOuterLoops(payload), null, 2))
   } else {
     console.log(JSON.stringify(resolveOuterLoops(payload.mode, payload.overrides), null, 2))
