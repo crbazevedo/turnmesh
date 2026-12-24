@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T01:23:25.175Z",
+  "updatedAt": "2026-12-24T01:25:21.613Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1673,10 +1673,14 @@
       "milestoneId": "ms-tm-v060",
       "workstreamId": "ws-control-plane",
       "title": "Zero-dep proactive-cascade.yaml loader & dry-run DAG runner (turnmesh cascade-plan)",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
-      "dependsOn": []
+      "dependsOn": [],
+      "execution": {
+        "harness": "grok",
+        "completedAt": "2026-12-24T01:25:21.613Z"
+      }
     },
     {
       "id": "TM-102",
@@ -1693,10 +1697,14 @@
       "milestoneId": "ms-qa-v070",
       "workstreamId": "ws-qa",
       "title": "Playwright-first CLI runner & failure-digest bug-report emitter (turnmesh qa run)",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
-      "dependsOn": []
+      "dependsOn": [],
+      "execution": {
+        "harness": "claude",
+        "completedAt": "2026-12-24T01:25:21.613Z"
+      }
     },
     {
       "id": "TM-104",
@@ -1713,10 +1721,14 @@
       "milestoneId": "ms-staging-v070",
       "workstreamId": "ws-staging",
       "title": "OficinaRoom + loadOficinaRoom() crash-replay soak suite for all 4 SYN-01 personas",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
-      "dependsOn": []
+      "dependsOn": [],
+      "execution": {
+        "harness": "antigravity",
+        "completedAt": "2026-12-24T01:25:21.613Z"
+      }
     },
     {
       "id": "RCT-08",

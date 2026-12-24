@@ -110,3 +110,22 @@ test('resolveOuterLoopFsms supports YAML dual-run parity and safe compiled fallb
   assert.equal(fb.source, 'fallback')
   assert.deepEqual(Object.keys(fb.fsms).sort(), Object.keys(OUTER_LOOP_FSMS).sort())
 })
+
+test('planProactiveCascade validates workflows/proactive-cascade.yaml and rejects cycles/missing deps (TM-101)', async () => {
+  const { planProactiveCascade } = await import('../src/workflow-loader.mjs')
+  const { readFileSync } = await import('node:fs')
+  const { fileURLToPath } = await import('node:url')
+  const yaml = readFileSync(fileURLToPath(new URL('../workflows/proactive-cascade.yaml', import.meta.url)), 'utf8')
+  const ok = planProactiveCascade(yaml)
+  assert.equal(ok.ok, true)
+  assert.equal(ok.order.length, 9)
+  assert.equal(ok.waves.length, 9)
+
+  const cyc = planProactiveCascade('nodes:\n  - id: a\n    kind: deterministic\n    needs: [b]\n  - id: b\n    kind: agentic\n    needs: [a]\n')
+  assert.equal(cyc.ok, false)
+  assert.equal(cyc.code, 'CYCLE')
+
+  const miss = planProactiveCascade('nodes:\n  - id: a\n    kind: deterministic\n    needs: [ghost]\n')
+  assert.equal(miss.ok, false)
+  assert.equal(miss.code, 'MISSING_DEP')
+})

@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (97% · 34/35)
+## Control Plane & Outer Loops (100% · 35/35)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -23,7 +23,7 @@
 - **TM-038** `concluida` `P1` `code` `S` @antigravity [deps: TM-035] — recommendPreset() advisor _(PR #9 merged)_
 - **TM-041** `concluida` `P1` `code` `M` @antigravity [deps: TM-038] — Persistent outer-loop driver with hysteresis _(PR #11 & PR #12 merged)_
 
-### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 94% (16/17) · target 2026-12-26
+### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (17/17) · target 2026-12-26
 - **TM-050** `concluida` `P0` `code` `S` @antigravity [deps: TM-048] — Non-blocking await_gate in evaluateLoopPolicy() _(PR #20 merged (58719d0))_
 - **TM-052** `concluida` `P0` `sdlc` `M` @claude [deps: TM-050] — Upgrade release-check & loop-driver for drift & em_curso continuity _(PR #21 (Claude spec + Antigravity impl))_
 - **TM-055** `concluida` `P0` `research` `M` @gemini — Research model selection, thinking efforts & free credits across harnesses _(engine/artifacts/model-policy-audit.md)_
@@ -40,7 +40,7 @@
 - **TM-093** `concluida` `P1` `default` `M` [deps: TM-091] — User Story Archetypes & Adjustable Treatment Playbooks (src/story-archetypes.mjs, reviewed by Claude + Grok)
 - **TM-094** `concluida` `P1` `default` `S` [deps: TM-093] — \[Layered Refactor\] Dual-run parity: wire loadOuterLoopFsms() as default loader with fallback in loop-fsm.mjs
 - **TM-096** `concluida` `P1` `default` `S` [deps: TM-094, TM-095] — \[Layered Refactor\] Minor release v0.7.0 & Retro 006 (prescribed by architecture_refactor playbook)
-- **TM-101** `pronta` `P0` `default` `M` [parallel] — Zero-dep proactive-cascade.yaml loader & dry-run DAG runner (turnmesh cascade-plan)
+- **TM-101** `concluida` `P0` `default` `M` — Zero-dep proactive-cascade.yaml loader & dry-run DAG runner (turnmesh cascade-plan)
 
 ## Intake, Capabilities & SDLC (94% · 17/18)
 ### Feature Block 2: Intake, Capabilities & CI — 94% (17/18) · target 2026-12-24
@@ -102,21 +102,21 @@
 ### Audio Attribution Safety & ReCoTurn Integration — 0% (0/1) · target 2026-12-28
 - **OV-01** `bloqueada` `P2` `rca` `M` @grok — Fix persistent audio attribution (turn nonce + seq dedup) _(ov-001-decision-record.md)_
 
-## QA, Usability & Playwright (83% · 5/6)
-### QA & Usability Module (Playwright-first) — 83% (5/6) · target 2026-12-27
+## QA, Usability & Playwright (100% · 6/6)
+### QA & Usability Module (Playwright-first) — 100% (6/6) · target 2026-12-27
 - **QA-01** `concluida` `P1` `research` `S` @gemini — Research Playwright-first usability QA workflow & evidence schema _(subagent aabe7e9d)_
 - **QA-02** `concluida` `P1` `ops` `S` @antigravity — File GitHub issue for future multi-harness CUA support (#45) _(https://github.com/crbazevedo/turnmesh/issues/45)_
 - **QA-03** `concluida` `P1` `feature` `M` @antigravity [deps: TM-076] — Add turnmesh-qa skill (Playwright scenarios, evidence, bug filing) _(PR #46)_
 - **TM-078** `concluida` `P1` `default` `S` [deps: QA-01, STG-01] — Implement qa-scenario.v1 & stagingEnv/SYNTHETIC_QA validators
 - **TM-079** `concluida` `P1` `default` `S` [deps: TM-078] — Wire qa validate, staging validate & meta create into src/cli.mjs
-- **TM-103** `pronta` `P0` `default` `M` [parallel] — Playwright-first CLI runner & failure-digest bug-report emitter (turnmesh qa run)
+- **TM-103** `concluida` `P0` `default` `M` — Playwright-first CLI runner & failure-digest bug-report emitter (turnmesh qa run)
 
-## Staging & Synthetic Users (71% · 5/7)
-### Staging Environments & Conversational Synthetic Users — 71% (5/7) · target 2026-12-28
+## Staging & Synthetic Users (86% · 6/7)
+### Staging Environments & Conversational Synthetic Users — 86% (6/7) · target 2026-12-28
 - **STG-01** `concluida` `P1` `research` `M` @gemini — Research first-class staging environments & prod synthetic users _(subagent aabe7e9d)_
 - **SYN-01** `concluida` `P1` `synthetic_eval` `M` @gemini — Research synthetic users for conversational journeys (ReCoTurn/Oficina) _(subagent aabe7e9d)_
 - **RCT-03** `concluida` `P1` `default` `S` [deps: SYN-01] — Implement 4 SYN-01 synthetic voice personas in ReCoTurn & wire into CI
 - **RCT-04** `concluida` `P1` `default` `S` [deps: RCT-03] — Wire omitted oficina-viva.test.mjs & topic.test.mjs into ReCoTurn CI (113/113)
 - **RCT-05** `concluida` `P1` `default` `S` [deps: RCT-04] — Grok-reviewed selective case-insensitive withdrawal after replay in OficinaRoom (114/114)
-- **RCT-07** `pronta` `P0` `default` `M` [parallel] — OficinaRoom + loadOficinaRoom() crash-replay soak suite for all 4 SYN-01 personas
+- **RCT-07** `concluida` `P0` `default` `M` — OficinaRoom + loadOficinaRoom() crash-replay soak suite for all 4 SYN-01 personas
 - **RCT-08** `pronta` `P1` `default` `S` [parallel] — Complete ReCoTurn v0.2.0 staging contract: sync oficina-adapter.d.ts & CI typecheck
