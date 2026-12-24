@@ -61,3 +61,18 @@ test('rotation counts errands by project, and says how many runs named none', ()
   assert.deepEqual([r.errands[1].runs, r.errands[1].lastAt], [0, null])
   assert.deepEqual(r.next.find((n) => n.loop === 'bug_hunt'), { loop: 'bug_hunt', project: 'web', routine: 'b' })
 })
+
+test('with no sign of life for over 10 minutes, a late loop is offline, not overdue', () => {
+  const events = [found('bug_hunt', 180), found('self_improve', 1)]
+  const eligibleSince = { bug_hunt: ago(9999) }
+  const state = (o) => health({ events, eligibleSince, ...o }).bug_hunt
+  assert.equal(state({}).state, 'overdue', 'without aliveAt nothing changes')
+  assert.equal('aliveAt' in state({}), false)
+  assert.equal(state({ aliveAt: ago(10) }).state, 'overdue')
+  assert.deepEqual([state({ aliveAt: ago(11) }).state, state({ aliveAt: ago(11) }).aliveAt], ['offline', ago(11)])
+  assert.deepEqual([state({ aliveAt: null }).state, state({ aliveAt: null }).aliveAt], ['offline', null])
+  assert.equal(health({ events, aliveAt: null }).bug_hunt.state, 'offline', 'late too')
+  const h = health({ events, aliveAt: null, mode: 'max_throughput' })
+  assert.deepEqual([h.self_improve.state, h.reporting.state], ['on_time', 'no_record'])
+  assert.equal(state({ aliveAt: null, priorityReady: true, outerShare: 0.3 }).state, 'holding')
+})
