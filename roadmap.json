@@ -1391,7 +1391,7 @@
     },
     {
       "id": "TM-082",
-      "milestoneId": "ms-tm-v060",
+      "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "Agent Archetypes (9 roles) & Specialist Experts (7 domains) catalog (src/archetypes.mjs)",
       "status": "concluida",
@@ -1405,7 +1405,7 @@
     },
     {
       "id": "TM-083",
-      "milestoneId": "ms-tm-v060",
+      "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "Task <-> Archetype/Skills/Experts Matchmaking engine & CLI (turnmesh match)",
       "status": "concluida",
