@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createBugReport, prioritizeBugs } from '../src/intake.mjs'
+import { createBugReport, prioritizeBugs, shouldTriggerProactive } from '../src/intake.mjs'
 
 test('createBugReport and prioritizeBugs rank severities and flag immediate escalation', () => {
   const b2 = createBugReport({ id: 'BUG-2', title: 'Minor alignment', severity: 'sev3', project: 'turnmesh' })
