@@ -28,6 +28,12 @@ function tail(file, count) {
 /** How many times each value came up, most first. */
 const tally = (rows, of) => Object.entries(rows.reduce((n, r) => ({ ...n, [of(r)]: (n[of(r)] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1])
 
+/** The lease token is taken out of everything sent, whichever file or event carried it. */
+const scrub = (state, token) => JSON.parse(JSON.stringify(state, (key, value) => {
+  if (/token$/i.test(key) && typeof value === 'string') return undefined
+  return token && typeof value === 'string' ? value.replaceAll(token, '[lease]') : value
+}))
+
 /** Reads one state folder. Every number the folder cannot support is null, never a guess. */
 export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now = Date.now }) {
   const at = (name) => join(dir, name)
@@ -68,12 +74,12 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
   }
 
   function decisions() {
-    const rows = tail(at('decisions.jsonl'), 5000)
+    const rows = tail(at('decisions.jsonl'), Infinity)
     const today = rows.filter((r) => Date.parse(r.at) >= new Date(now()).setHours(0, 0, 0, 0))
     const compared = rows.filter((r) => typeof r.agrees === 'boolean')
     return {
       total: rows.length, today: today.length,
-      costToday: today.reduce((sum, r) => sum + (r.cost_usd || 0), 0), unpriced: today.filter((r) => typeof r.cost_usd !== 'number').length,
+      costToday: today.some((r) => typeof r.cost_usd === 'number') ? today.reduce((sum, r) => sum + (r.cost_usd || 0), 0) : null, unpriced: today.filter((r) => typeof r.cost_usd !== 'number').length,
       byAsker: tally(rows, (r) => r.asked_by ?? 'not recorded'), byQuestion: tally(rows, (r) => r.question),
       compared: compared.length, agreed: compared.filter((r) => r.agrees).length,
       recent: rows.slice(-6).reverse().map(({ input_sha256, probabilities, ...r }) => r)
@@ -109,10 +115,10 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
       return settings()
     },
     rituals: () => { const r = rituals(); return { ...r, rituals: [...r.rituals].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) } },
-    state: () => ({
+    state: () => scrub({
       at: new Date(now()).toISOString(), sample, roadmap: roadmap(), pointers: tasks(), events: events().slice(-40).reverse(),
       availability: availability(), decisions: decisions(), outer: outer(), handoff: readJsonSafe(at('last-handoff.json'), null)
-    }),
+    }, readJsonSafe(statePaths(dir).availability, {}).coordinator?.token),
     stats() {
       const history = readJsonSafe(at('gh-history.json'), null)
       return {
@@ -148,7 +154,10 @@ export function createPanel(options) {
     req.on('data', (c) => { body += c; if (body.length > 4096) { json(res, 413, { error: 'too large' }); req.destroy() } })
     req.on('end', () => {
       if (res.writableEnded) return
-      try { json(res, 200, reader.setMode(JSON.parse(body)?.usageMode)) } catch (err) { json(res, err.statusCode ?? (err instanceof SyntaxError ? 400 : 500), { error: err.message }) }
+      try { json(res, 200, reader.setMode(JSON.parse(body)?.usageMode)) } catch (err) {
+        const status = err.statusCode ?? (err instanceof SyntaxError ? 400 : 500)
+        json(res, status, { error: status < 500 ? err.message : 'could not save the setting' })
+      }
     })
   }
 
@@ -170,7 +179,7 @@ export function createPanel(options) {
         return req.on('close', () => clients.delete(res))
       }
       if (path !== '/' && path !== '/index.html') return json(res, 404, { error: 'not found' })
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'DENY' })
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'" })
       res.end(readFileSync(PAGE))
     } catch {
       if (!res.headersSent) json(res, 500, { error: 'the state could not be read; run turnmesh doctor or try again' })

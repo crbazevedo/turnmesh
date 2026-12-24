@@ -680,6 +680,8 @@
 <script>
 const $ = (id) => document.getElementById(id)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]))
+// A value passed to an inline handler: esc alone is not enough there, because the browser decodes it before running it.
+const arg = (v) => esc(JSON.stringify(String(v ?? '')))
 
 let STATE = null
 let FILTER = 'all'
@@ -722,7 +724,7 @@ function renderCrumbs() {
   const parts = [`<button class="${ZOOM_LEVEL === 0 ? 'cur' : ''}" onclick="triggerZoom(0)">Mesh</button>`]
   if (ZOOM_LEVEL >= 1 && FOCUS_HARNESS) {
     const label = getNodeById(FOCUS_HARNESS)?.label || FOCUS_HARNESS
-    parts.push(`<span class="sep">/</span><button class="${ZOOM_LEVEL === 1 ? 'cur' : ''}" onclick="triggerZoom(1,'${esc(FOCUS_HARNESS)}')">${esc(label)}</button>`)
+    parts.push(`<span class="sep">/</span><button class="${ZOOM_LEVEL === 1 ? 'cur' : ''}" onclick="triggerZoom(1,${arg(FOCUS_HARNESS)})">${esc(label)}</button>`)
   }
   if (ZOOM_LEVEL >= 2 && FOCUS_TASK) {
     parts.push(`<span class="sep">/</span><button class="cur">${esc((FOCUS_TASK.id || '').slice(0, 22))}</button>`)
@@ -813,12 +815,12 @@ function renderRituals() {
   const list = RIT.rituals.filter((r) => RIT_FILTER === 'all' || r.type === RIT_FILTER)
   const count = (t) => RIT.rituals.filter((r) => r.type === t).length
   $('ritSummary').textContent = `${count('retro')} retros · ${count('planning')} plannings`
-  $('ritFilters').innerHTML = [['all', 'All'], ['retro', 'Retros'], ['planning', 'Plannings']].map(([id, l]) => `<button class="cmd-proj-btn ${RIT_FILTER === id ? 'active' : ''}" aria-pressed="${RIT_FILTER === id}" onclick="filterRituals('${id}')">${l}</button>`).join('')
+  $('ritFilters').innerHTML = [['all', 'All'], ['retro', 'Retros'], ['planning', 'Plannings']].map(([id, l]) => `<button class="cmd-proj-btn ${RIT_FILTER === id ? 'active' : ''}" aria-pressed="${RIT_FILTER === id}" onclick="filterRituals(${arg(id)})">${l}</button>`).join('')
   const cur = list.find((r) => r.id === RIT_ID) || list[0]
   $('ritList').innerHTML = list.map((r) => {
     const open = r.actions.filter((a) => a.status === 'open').length
     const note = r.type === 'planning' ? `${plannedVsActual(r).done} of ${r.committed.length} done` : `${r.actions.length} actions${open ? ` · ${open} open` : ''}`
-    return `<button class="rit-row ${r === cur ? 'on' : ''}" aria-current="${r === cur}" onclick="selectRitual('${esc(r.id)}')"><strong>${esc(r.title)}</strong><span>${esc(fmtDay(r.at))} · ${esc(note)}</span></button>`
+    return `<button class="rit-row ${r === cur ? 'on' : ''}" aria-current="${r === cur}" onclick="selectRitual(${arg(r.id)})"><strong>${esc(r.title)}</strong><span>${esc(fmtDay(r.at))} · ${esc(note)}</span></button>`
   }).join('') || '<div class="d-val" style="color:var(--muted);padding:16px 0">No records.</div>'
   if (!cur) { $('ritDetail').innerHTML = ''; return }
   const block = (label, items) => items?.length ? `<div class="d-sec"><div class="d-label">${label}</div><ul class="rit-ul">${items.map((i) => `<li>${mdLite(i)}</li>`).join('')}</ul></div>` : ''
@@ -998,7 +1000,7 @@ async function loadSettingsView() {
       const [name, text] = MODE_TEXT[m.id] || [m.id, '']
       const on = m.id === d.usageMode
       const facts = [Number.isFinite(m.maxActive) ? `Up to ${m.maxActive} task${m.maxActive === 1 ? '' : 's'} at once` : '', Number.isFinite(m.discoveryShare) ? `up to ${Math.round(m.discoveryShare * 100)}% of time on finding new work` : ''].filter(Boolean).join(', ')
-      return `<button class="set-mode" aria-pressed="${on}" onclick="setUsageMode('${esc(m.id)}')"><strong>${esc(name)}${on ? ' · active' : ''}</strong><span>${esc(text)}</span>${facts ? `<span style="margin-top:7px">${esc(facts)}.</span>` : ''}</button>`
+      return `<button class="set-mode" aria-pressed="${on}" onclick="setUsageMode(${arg(m.id)})"><strong>${esc(name)}${on ? ' · active' : ''}</strong><span>${esc(text)}</span>${facts ? `<span style="margin-top:7px">${esc(facts)}.</span>` : ''}</button>`
     }).join('')
     const out = Object.entries(STATE?.availability?.harnesses || {})
     $('settingsHarnesses').innerHTML = out.map(([id, a]) => {
@@ -1888,7 +1890,7 @@ function openDecisionsNode() {
     <div class="d-sec"><div class="d-label">Who can ask</div><div class="d-val">${DECISION_POINTS.map((p) => `${esc(p.label)} · for ${esc(p.serves)}`).join('<br>')}</div></div>
     <div class="d-sec"><div class="d-label">State</div><div class="d-val">${d.total ? `${d.today} question(s) today · ${d.total} in total` : 'No question asked yet.'}</div></div>
     ${d.total ? `<div class="d-sec"><div class="d-label">Who asked</div><div class="d-val">${rankBars(d.byAsker.map(([k, v]) => ({ label: ASKER[k] || k, value: v })), 'questions')}</div></div><div class="d-sec"><div class="d-label">What they asked</div><div class="d-val">${rankBars(d.byQuestion.map(([k, v]) => ({ label: DECISION_POINTS.find((p) => p.id === k)?.label || k, value: v })), 'questions')}</div></div>` : ''}
-    <div class="d-sec"><div class="d-label">Estimated cost</div><div class="d-val">US$ ${(d.costToday || 0).toFixed(5)} today${d.unpriced ? ` · ${d.unpriced} call(s) without a known price` : ''}</div></div>
+    <div class="d-sec"><div class="d-label">Estimated cost</div><div class="d-val">${typeof d.costToday === 'number' ? `US$ ${d.costToday.toFixed(5)}` : 'Not measured'} today${d.unpriced ? ` · ${d.unpriced} call(s) without a known price` : ''}</div></div>
     ${d.compared ? `<div class="d-sec"><div class="d-label">Agreement with the current rules</div><div class="d-val">${d.agreed} of ${d.compared}</div></div>` : ''}
     ${rows.map((r) => `<div class="d-sec"><div class="d-label">${esc(r.question.replaceAll('_', ' '))} · ${esc(fmtLocalTime(r.at))}${r.latency_ms ? ` · ${r.latency_ms} ms` : ''}</div><div class="d-val">${esc(String(said(r)))} · confidence ${pctText(r.confidence)}${r.rule != null ? ` · rule: ${esc(String(r.rule))}` : ''}</div></div>`).join('')}
   `)
@@ -1969,7 +1971,7 @@ window.openDecision = function(uid) {
     ${d.artifact ? `<div class="d-sec"><div class="d-label">Source</div><div class="d-val mono" style="font-size:12px">${esc(d.artifact)}</div></div>` : ''}
     <div class="d-sec">
       <div class="d-label">Go to</div>
-      <button class="d-jump" onclick="closeDrawer(); setView('mesh'); triggerZoom(1, '${esc(d.target)}')">See ${esc(d.targetLabel || d.target)} in Mesh →</button>
+      <button class="d-jump" onclick="closeDrawer(); setView('mesh'); triggerZoom(1, ${arg(d.target)})">See ${esc(d.targetLabel || d.target)} in Mesh →</button>
     </div>
   `)
 }
@@ -2054,13 +2056,13 @@ function renderComando({ resetFeed = false } = {}) {
   $('cmdCoordLabel').textContent = `Coordinator · ${coordName} · Live state`
 
   $('cmdProjectTabs').innerHTML = CMD_PROJECTS.map((p) => `
-    <button class="cmd-proj-btn ${CMD_PROJECT === p.id ? 'active' : ''}" onclick="selectCmdProject('${p.id}')">${esc(p.label)}</button>
+    <button class="cmd-proj-btn ${CMD_PROJECT === p.id ? 'active' : ''}" onclick="selectCmdProject(${arg(p.id)})">${esc(p.label)}</button>
   `).join('')
 
   const rf = $('cmdRitualFilters')
   if (rf) {
     rf.innerHTML = CMD_RITUAL_FILTERS.map((f) => `
-      <button class="cmd-proj-btn ${CMD_RITUAL === f.id ? 'active' : ''}" style="font-size:11px;padding:4px 10px" onclick="selectCmdRitual('${f.id}')">${esc(f.label)}</button>
+      <button class="cmd-proj-btn ${CMD_RITUAL === f.id ? 'active' : ''}" style="font-size:11px;padding:4px 10px" onclick="selectCmdRitual(${arg(f.id)})">${esc(f.label)}</button>
     `).join('')
   }
 
@@ -2186,10 +2188,10 @@ function renderRoadmap() {
   $('rmProjects').innerHTML = [{ id: 'all', name: 'All projects' }, ...(doc.projects || [])].map((p) => {
     const mine = stories.filter((s) => p.id === 'all' || s.project === p.id)
     const pct = pctOf(mine.filter((s) => s.state === 'done').length, mine.length)
-    return `<button class="rm-chip ${RM.project === p.id ? 'on' : ''}" aria-pressed="${RM.project === p.id}" onclick="setRm({ project: '${esc(p.id)}' })">${p.color ? `<i style="background:${esc(p.color)}"></i>` : ''}${esc(p.name)} <span>${pct}%</span></button>`
+    return `<button class="rm-chip ${RM.project === p.id ? 'on' : ''}" aria-pressed="${RM.project === p.id}" onclick="setRm({ project: ${arg(p.id)} })">${p.color ? `<i style="background:${esc(p.color)}"></i>` : ''}${esc(p.name)} <span>${pct}%</span></button>`
   }).join('')
   const count = (id) => { const was = RM.filter; RM.filter = id; const n = scope.filter(matchesRm).length; RM.filter = was; return n }
-  $('rmFilters').innerHTML = RM_FILTERS.map(([id, label]) => `<button class="rm-chip ${RM.filter === id ? 'on' : ''}" aria-pressed="${RM.filter === id}" onclick="setRm({ filter: '${id}' })">${label} <span>${count(id)}</span></button>`).join('')
+  $('rmFilters').innerHTML = RM_FILTERS.map(([id, label]) => `<button class="rm-chip ${RM.filter === id ? 'on' : ''}" aria-pressed="${RM.filter === id}" onclick="setRm({ filter: ${arg(id)} })">${label} <span>${count(id)}</span></button>`).join('')
 
   const focus = RM.focus && stories.find((s) => s.id === RM.focus)
   const linked = new Set(focus ? [...(focus.dependsOn || []), ...stories.filter((s) => (s.dependsOn || []).includes(focus.id)).map((s) => s.id)] : [])
@@ -2211,14 +2213,14 @@ function renderRoadmap() {
     const rows = [...g.hits].sort((a, b) => order[a.state] - order[b.state])
     const note = g.done === g.all.length ? 'Complete' : ['active', 'ready', 'waiting', 'blocked'].map((k) => [g.all.filter((s) => s.state === k).length, RM_STATE[k].toLowerCase()]).filter(([n]) => n).map(([n, l]) => `${n} ${l}`).join(' · ')
     return `<section class="rm-ms ${g.hits.length ? '' : 'dim'}">
-      <button class="rm-ms-head" aria-expanded="${open}" onclick="toggleMs('${esc(g.m.id)}')">
+      <button class="rm-ms-head" aria-expanded="${open}" onclick="toggleMs(${arg(g.m.id)})">
         <span class="rm-caret">${open ? '▾' : '▸'}</span>
         <span class="rm-ms-t"><strong>${esc(g.m.title)}</strong><em>${p ? `<i style="background:${esc(p.color)}"></i>${esc(p.name)} · ` : ''}${esc(note)}</em></span>
         <span class="rm-ms-n mono">${g.done}/${g.all.length}</span>
       </button>
-      <div class="rm-strip">${g.all.map((s) => `<button class="rm-sq ${s.state} ${matchesRm(s) ? '' : 'off'} ${RM.focus === s.id ? 'focus' : linked.has(s.id) ? 'linked' : ''}" data-story="${esc(s.id)}" data-tip="${esc(`${s.id} · ${RM_STATE[s.state]} · ${s.title}`)}" aria-label="${esc(`${s.id}, ${RM_STATE[s.state]}: ${s.title}`)}" onclick="openStory('${esc(s.id)}')"></button>`).join('')}</div>
-      ${open ? `<div class="rm-rows">${rows.slice(0, limit).map((s) => `<button class="rm-story ${RM.focus === s.id ? 'on' : ''}" onclick="openStory('${esc(s.id)}')"><i class="rm-sq ${s.state}"></i><b class="mono">${esc(s.id)}</b><span>${esc(s.title)}</span><em>${s.waits.length && s.state !== 'done' ? `Waits for ${esc(s.waits.join(', '))}` : RM_STATE[s.state]}</em></button>`).join('') || '<div class="rm-empty">No stories match this filter. <button onclick="setRm({ filter: \'all\' })">Show all</button></div>'}
-        ${rows.length > limit ? `<button class="rm-more" onclick="RM.all.add('${esc(g.m.id)}'); renderRoadmap()">Show ${rows.length - limit} more</button>` : ''}</div>` : ''}
+      <div class="rm-strip">${g.all.map((s) => `<button class="rm-sq ${s.state} ${matchesRm(s) ? '' : 'off'} ${RM.focus === s.id ? 'focus' : linked.has(s.id) ? 'linked' : ''}" data-story="${esc(s.id)}" data-tip="${esc(`${s.id} · ${RM_STATE[s.state]} · ${s.title}`)}" aria-label="${esc(`${s.id}, ${RM_STATE[s.state]}: ${s.title}`)}" onclick="openStory(${arg(s.id)})"></button>`).join('')}</div>
+      ${open ? `<div class="rm-rows">${rows.slice(0, limit).map((s) => `<button class="rm-story ${RM.focus === s.id ? 'on' : ''}" onclick="openStory(${arg(s.id)})"><i class="rm-sq ${s.state}"></i><b class="mono">${esc(s.id)}</b><span>${esc(s.title)}</span><em>${s.waits.length && s.state !== 'done' ? `Waits for ${esc(s.waits.join(', '))}` : RM_STATE[s.state]}</em></button>`).join('') || '<div class="rm-empty">No stories match this filter. <button onclick="setRm({ filter: \'all\' })">Show all</button></div>'}
+        ${rows.length > limit ? `<button class="rm-more" onclick="RM.all.add(${arg(g.m.id)}); renderRoadmap()">Show ${rows.length - limit} more</button>` : ''}</div>` : ''}
     </section>`
   }).join('') || `<div class="rm-empty">${RM.query ? `Nothing matches "${esc(RM.query)}".` : 'This project has no stories yet.'}</div>`
 }
@@ -2241,7 +2243,7 @@ function openStory(id) {
     [web(ex.prUrl) || (pr && proj?.repo ? `https://github.com/${proj.repo}/pull/${pr[1]}` : null), 'View PR'],
     [web(s.externalDep?.statusUrl), 'External status']
   ].filter(([u]) => u)
-  const chips = (ids) => ids.length ? ids.map((d) => { const x = stories.find((y) => y.id === d); return x ? `<button class="rm-dep" onclick="openStory('${esc(d)}')"><i class="rm-sq ${x.state}"></i><b class="mono">${esc(d)}</b> ${esc(x.title)}</button>` : `<div class="d-val mono">${esc(d)}</div>` }).join('') : '<div class="d-val">None</div>'
+  const chips = (ids) => ids.length ? ids.map((d) => { const x = stories.find((y) => y.id === d); return x ? `<button class="rm-dep" onclick="openStory(${arg(d)})"><i class="rm-sq ${x.state}"></i><b class="mono">${esc(d)}</b> ${esc(x.title)}</button>` : `<div class="d-val mono">${esc(d)}</div>` }).join('') : '<div class="d-val">None</div>'
   const list = (a) => Array.isArray(a) && a.length ? a.map((x) => `· ${esc(x)}`).join('\n') : 'Not recorded'
   const sec = (label, html) => `<div class="d-sec"><div class="d-label">${label}</div>${html}</div>`
   openDrawer(`
@@ -2288,7 +2290,7 @@ function renderAll(s) {
     const mine = stories.filter((x) => x.project === p.id)
     const d = mine.filter((x) => x.state === 'done').length
     return `
-      <div class="hp-row" role="button" tabindex="0" onclick="setRm({ project: '${esc(p.id)}' }); setView('roadmap')">
+      <div class="hp-row" role="button" tabindex="0" onclick="setRm({ project: ${arg(p.id)} }); setView('roadmap')">
         <strong>${esc(p.name)}</strong>
         <span>${pctOf(d, mine.length)}% · ${d}/${mine.length} stories</span>
         <div class="hp-bar"><i style="width:${pctOf(d, mine.length)}%"></i></div>
@@ -2314,7 +2316,7 @@ function renderAll(s) {
   // Lanes view
   const ptrs = s.pointers || []
   const filters = ['all', 'antigravity', 'claude', 'grok', 'gemini']
-  $('filterStrip').innerHTML = filters.map((f) => `<button class="f-btn ${FILTER === f ? 'active' : ''}" onclick="setFilter('${f}')">${f === 'all' ? 'All' : f}</button>`).join('')
+  $('filterStrip').innerHTML = filters.map((f) => `<button class="f-btn ${FILTER === f ? 'active' : ''}" onclick="setFilter(${arg(f)})">${f === 'all' ? 'All' : f}</button>`).join('')
   const filtered = FILTER === 'all' ? ptrs : ptrs.filter((p) => p.harness === FILTER)
   $('lanesSummary').textContent = `${filtered.length} tasks`
   const defs = [
@@ -2333,7 +2335,7 @@ function renderAll(s) {
           ${shown.map((t) => {
             const col = getNodeById(t.harness)?.color || '#5b635e'
             return `
-              <div class="t-row" ondblclick="openTask('${esc(t.id)}')">
+              <div class="t-row" ondblclick="openTask(${arg(t.id)})">
                 <div class="t-name">${esc(t.title || t.id)}</div>
                 <div class="t-who"><span class="dot-sm" style="background:${col}"></span>${esc(t.harness || 'mesh')}</div>
               </div>

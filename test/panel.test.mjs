@@ -97,3 +97,28 @@ test('the page loads nothing from outside and carries no personal path', () => {
   assert.doesNotMatch(page, /<(script|link|img|iframe)[^>]+(src|href)=["']?https?:/i)
   assert.doesNotMatch(page, /\/Users\/|\/home\/|[\w.+-]+@[\w-]+\.\w{2,}/)
 })
+
+test('the lease token is taken out of the handoff record and the events too', async (t) => {
+  const o = setup(t)
+  writeSample(o.dir)
+  writeFileSync(join(o.dir, 'last-availability.json'), JSON.stringify({ coordinator: { current: 'claude', token: 'HO-secret' }, harnesses: {} }))
+  writeFileSync(join(o.dir, 'last-handoff.json'), JSON.stringify({ id: 'h', token: 'HO-secret', resume: 'use HO-secret' }))
+  const state = createReader(o).state()
+  assert.ok(!JSON.stringify(state).includes('HO-secret'))
+  assert.equal(state.handoff.id, 'h')
+})
+
+test('no id from a file is pasted into an inline handler, and the page cannot call out', async (t) => {
+  assert.doesNotMatch(page, /click="[^"]*'\$\{/)
+  const arg = new Function(`${page.match(/const esc = [^\n]*\n/)[0]}${page.match(/const arg = [^\n]*\n/)[0]}; return arg`)()
+  const hostile = `X');alert(1)//"<`
+  const decoded = arg(hostile).replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+  assert.equal(new Function(`return ${decoded}`)(), hostile)
+  const o = setup(t)
+  writeSample(o.dir)
+  const server = createPanel(o)
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok))
+  t.after(() => { server.closeAllConnections(); server.close() })
+  const res = await fetch(`http://127.0.0.1:${server.address().port}/`)
+  assert.match(res.headers.get('content-security-policy'), /connect-src 'self'/)
+})
