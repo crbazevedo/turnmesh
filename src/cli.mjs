@@ -265,7 +265,18 @@ if (cmd === 'demo') {
   } else {
     const scenario = JSON.parse(readFileSync(file, 'utf8'))
     if (sub === 'report') {
-      console.log(JSON.stringify(summarizeQaResults(Array.isArray(scenario) ? scenario : [scenario]), null, 2))
+      const summary = summarizeQaResults(Array.isArray(scenario) ? scenario : [scenario])
+      if (process.argv.includes('--md')) {
+        const lines = [
+          `## QA Report`,
+          `- **Total:** ${summary.total} · **Passed:** ${summary.passed} · **Failed:** ${summary.failed} · **Pass Rate:** ${summary.passRate === null ? 'n/a' : `${Math.round(summary.passRate * 100)}%`}`,
+          `- **Unique failure digests:** ${summary.uniqueDigests}`,
+          ...summary.digests.map((d) => `  - \`${d.digest}\` (${d.count}x, ${d.scenarioId || 'unknown'}): ${d.sampleError}`)
+        ]
+        process.stdout.write(lines.join('\n') + '\n')
+      } else {
+        console.log(JSON.stringify(summary, null, 2))
+      }
     } else if (sub === 'validate') {
       const res = validateQaScenario(scenario)
       console.log(JSON.stringify(res, null, 2))
@@ -403,8 +414,13 @@ if (cmd === 'demo') {
     const arg4 = process.argv[4]
     if (arg4 === '--envelope') {
       const nodeId = process.argv[5]
-      const node = fsm.nodes.find((n) => n.id === nodeId)
-      console.log(JSON.stringify(resolveNodeDispatchEnvelope(node), null, 2))
+      const node = nodeId ? fsm.nodes.find((n) => n.id === nodeId) : null
+      if (!node || node.kind !== 'agentic') {
+        console.error(`Expected an agentic nodeId in "${loopId}". Valid agentic nodes: ${fsm.nodes.filter((n) => n.kind === 'agentic').map((n) => n.id).join(', ')}`)
+        process.exitCode = 1
+      } else {
+        console.log(JSON.stringify(resolveNodeDispatchEnvelope(node), null, 2))
+      }
     } else {
       const payload = arg4 ? JSON.parse(arg4) : null
       console.log(JSON.stringify(payload ? { ...stepLoopFsm(fsm, payload), source } : { ...fsm, source, validation }, null, 2))
@@ -464,12 +480,15 @@ if (cmd === 'demo') {
   console.log(JSON.stringify(res, null, 2))
   if (!res.ok) process.exitCode = 1
 } else if (cmd === 'retro-sync') {
-  const file = process.argv[3] || fileURLToPath(new URL('../roadmap.json', import.meta.url))
-  const label = process.argv[4] || 'Wave Digest'
-  console.log(JSON.stringify(computeWaveDigest(JSON.parse(readFileSync(file, 'utf8')), { label }), null, 2))
+  const args = process.argv.slice(3).filter((a) => a !== '--md')
+  const file = args[0] || fileURLToPath(new URL('../roadmap.json', import.meta.url))
+  const label = args[1] || 'Wave Digest'
+  const digest = computeWaveDigest(JSON.parse(readFileSync(file, 'utf8')), { label })
+  if (process.argv.includes('--md')) process.stdout.write(digest.markdown + '\n')
+  else console.log(JSON.stringify(digest, null, 2))
 } else if (cmd === 'events') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run> <file> [--emit-bug <out.json>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | cascade-plan [workflow.yaml] | readme-check [README.md] | loop-fsm [loopId] [\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }
