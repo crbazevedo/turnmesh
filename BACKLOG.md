@@ -39,7 +39,7 @@
 - **TM-091** `concluida` `P1` `default` `M` [deps: TM-090] — Declarative workflows/outer-loops.yaml, zero-dep loader & Rule 3 layered SKILL.md
 - **TM-093** `concluida` `P1` `default` `M` [deps: TM-091] — User Story Archetypes & Adjustable Treatment Playbooks (src/story-archetypes.mjs, reviewed by Claude + Grok)
 - **TM-094** `concluida` `P1` `default` `S` [deps: TM-093] — \[Layered Refactor\] Dual-run parity: wire loadOuterLoopFsms() as default loader with fallback in loop-fsm.mjs
-- **TM-096** `pronta` `P1` `default` `S` [deps: TM-094, TM-095] — \[Layered Refactor\] Minor release v0.7.0 & Retro 006 (prescribed by architecture_refactor playbook)
+- **TM-096** `pronta` `P1` `default` `S` [parallel] [deps: TM-094, TM-095] — \[Layered Refactor\] Minor release v0.7.0 & Retro 006 (prescribed by architecture_refactor playbook)
 
 ## Intake, Capabilities & SDLC (100% · 17/17)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (17/17) · target 2026-12-24
@@ -69,8 +69,8 @@
 - **TM-015** `concluida` `P0` `docs` `L` @antigravity — English ReCoTurn manifesto, 7 archetypes & 6 tutorials _(migrated from BACKLOG.md)_
 - **PROP-02** `concluida` `P1` `code` `S` @antigravity — Ship ReCoTurn bench.mjs (1k/10k replay & fairness) _(migrated from BACKLOG.md)_
 
-## Docs, Live UI & Observability (95% · 20/21)
-### Live UI & GitHub Pages — 95% (20/21) · target 2026-12-24
+## Docs, Live UI & Observability (100% · 21/21)
+### Live UI & GitHub Pages — 100% (21/21) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
 - **UI-ROADMAP** `concluida` `P0` `code` `S` @antigravity [deps: TM-044] — Roadmap drawer showing real user stories & assignments _(painel/server.mjs + index.html live on :8770)_
@@ -91,7 +91,7 @@
 - **TM-075** `concluida` `P1` `code` `S` @antigravity [deps: TM-073] — Add Roadmap search bar with auto-focus, scrollIntoView & highlight pulse _(PR #42)_
 - **TM-080** `concluida` `P1` `default` `S` — Usage Mode Settings API & UI switcher (max_throughput, balanced, lean_conserve, research_only, release_freeze)
 - **TM-081** `concluida` `P1` `default` `M` [deps: TM-080] — Analytics & Stats dashboard tab (KPIs, project/taskType/harness/archetype breakdowns, honest measured flags)
-- **TM-095** `pronta` `P1` `default` `S` [parallel] [deps: TM-094] — \[Layered Refactor\] Cutover & docs: update workflow.example.yaml & docs/index.html for layered control plane
+- **TM-095** `concluida` `P1` `default` `S` [deps: TM-094] — \[Layered Refactor\] Cutover & docs: update workflow.example.yaml & docs/index.html for layered control plane
 
 ## Oficina Viva Audio & SDK Integration (0% · 0/1)
 ### Audio Attribution Safety & ReCoTurn Integration — 0% (0/1) · target 2026-12-28

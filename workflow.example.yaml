@@ -1,9 +1,10 @@
 version: 1
 name: turnmesh-fleet
-mode: cli-first
+mode: layered-cli-first
+control_plane: workflows/outer-loops.yaml
 preference_order:
-  - skills+cli
-  - workflow-yaml
+  - workflow-yaml-control-plane
+  - skills+cli-agentic-leaves
   - mcp
   - cua
 
