@@ -170,8 +170,9 @@ export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, n
       continue
     }
 
-    const rawTs = item.updatedAt ?? item.updated_at ?? item.started_at
-    const tsMs = typeof rawTs === 'number' ? rawTs : (rawTs ? Date.parse(rawTs) : NaN)
+    // The latest sign of life: a task started again keeps its older updatedAt.
+    const tsMs = Math.max(...[item.updatedAt, item.updated_at, item.startedAt, item.started_at, item.dispatchedAt]
+      .map((at) => (typeof at === 'number' ? at : Date.parse(at))).filter(Number.isFinite))
     if (!Number.isFinite(tsMs)) {
       warnings.push({ id: item.id, reason: 'no_timestamp' })
       initialLoad[harness] = (initialLoad[harness] || 0) + 1
