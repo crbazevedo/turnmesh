@@ -53,6 +53,7 @@ export function planTick(state, config = {}, env = {}) {
     if (f.category === 'rate_limit' && f.harness) {
       emitted.push({
         type: 'harness_unavailable',
+        measured: false, // seen in an error message, which carries no usage numbers
         harness: f.harness,
         reason: 'rate_limit',
         until: new Date(now + (config.defaultCooldownMs ?? 15 * 60000)).toISOString()

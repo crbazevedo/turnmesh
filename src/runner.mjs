@@ -1,4 +1,4 @@
-import { appendEvent, projectState, readEvents } from './events.mjs'
+import { appendEvent, knownCount, projectState, readEvents } from './events.mjs'
 import { writeJsonAtomic } from './atomic.mjs'
 import { DEFAULT_SCHEDULER_MODE, planTick } from './scheduler.mjs'
 import { createWorktree, releaseWorktree } from './worktree.mjs'
@@ -61,22 +61,27 @@ export async function runLoop({
           cwd: wt?.ok ? wt.path : repoDir
         })
         const latencyMs = Date.now() - startedAt
+        const tokens = knownCount(res?.tokens)
+        const usage = tokens === null ? { tokens, measured: false } : { tokens }
         if (res?.ok) {
           close({
             type: 'task_completed',
             latencyMs,
-            tokens: Number(res.tokens || 0),
+            ...usage,
             evidence: res.evidence || (res.stdout ? String(res.stdout).slice(0, 180) : `exit 0 on ${d.harness}`)
           })
         } else {
           close({
             type: 'task_failed',
+            ...usage,
             reason: res?.error || res?.stderr || `exit code ${res?.exitCode ?? 1}`
           })
         }
       } catch (err) {
         close({
           type: 'task_failed',
+          tokens: null,
+          measured: false,
           reason: String(err?.message || err)
         })
       } finally {

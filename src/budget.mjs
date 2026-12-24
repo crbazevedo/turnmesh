@@ -1,3 +1,5 @@
+import { knownCount } from './events.mjs'
+
 const FIVE_H_MS = 5 * 60 * 60 * 1000
 const SEVEN_D_MS = 7 * 24 * 60 * 60 * 1000
 const EFFORT_RANK = { S: 1, M: 2, L: 3 }
@@ -24,9 +26,10 @@ export function empiricalCap(limits, harness) {
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
   if (!hits.length) return null
   const recent = hits.slice(0, 5)
+  const messages = recent.map((e) => knownCount(e.window5hMessages)).filter((n) => n !== null)
   return {
     tokens: Math.round(recent.reduce((s, e) => s + Number(e.window5hTokens), 0) / recent.length),
-    messages: Math.round(recent.reduce((s, e) => s + Number(e.window5hMessages || 0), 0) / recent.length),
+    messages: messages.length ? Math.round(messages.reduce((s, n) => s + n, 0) / messages.length) : null,
     samples: recent.length,
     lastAt: recent[0].at
   }

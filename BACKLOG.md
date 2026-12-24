@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (89% · 42/47)
+## Control Plane & Outer Loops (91% · 43/47)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -16,7 +16,7 @@
 - **PROP-01** `concluida` `P0` `ops` `S` @antigravity — Ship CHANGELOG.md and GitHub Releases v0.4.0 / v0.1.49 _(migrated from BACKLOG.md)_
 - **PROP-03** `concluida` `P0` `sdlc` `S` @antigravity — Enable GitHub Actions CI in both repositories _(migrated from BACKLOG.md)_
 
-### Feature Block 1: Deterministic Outer Loops — 58% (7/12) · target 2026-12-23
+### Feature Block 1: Deterministic Outer Loops — 67% (8/12) · target 2026-12-23
 - **TM-007** `concluida` `P1` `code` `S` @antigravity — Reactive nextWakeup() planner _(commit 2da8902)_
 - **TM-028** `concluida` `P0` `sdlc` `M` @antigravity [deps: TM-007] — Deterministic loop-policy & RETROS.md _(PR #1 merged)_
 - **TM-035** `concluida` `P0` `code` `M` @antigravity [deps: TM-028] — 5-clock outer-loop topology & preset menu _(PR #7 & PR #8 merged)_
@@ -25,7 +25,7 @@
 - **TM-146** `concluida` `P2` `default` `M` [deps: TM-144, TM-142] — Suggest the next stories from recorded gaps when the queue is empty
 - **TM-147** `bloqueada` `P1` `default` `S` [deps: TM-135] — Rehearse a real switch of coordinator between two harnesses
 - **TM-148** `concluida` `P0` `default` `S` — Keep finished work when the runner cleans up a task folder
-- **TM-149** `pronta` `P1` `default` `S` [parallel] — Record unknown usage as unknown, not as zero
+- **TM-149** `concluida` `P1` `default` `S` — Record unknown usage as unknown, not as zero
 - **TM-150** `pronta` `P1` `default` `M` [parallel] — Scheduler: respect new outages, cancelled dependencies and exhausted harnesses
 - **TM-151** `pronta` `P2` `default` `S` [parallel] — Accept long output from CLI harnesses
 - **TM-152** `pronta` `P2` `default` `S` [parallel] [deps: TM-148] — Give a task folder to ids git does not accept as branch names
