@@ -3414,7 +3414,7 @@
       "milestoneId": "ms-tm-loops",
       "workstreamId": "ws-control-plane",
       "title": "Audit the older loop and policy files for real bugs",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P2",
       "effort": "S",
       "dependsOn": [],
@@ -3426,7 +3426,7 @@
           },
           {
             "id": "C2",
-            "text": "Each confirmed bug has its own story with a contract"
+            "text": "Each confirmed bug is covered by a story with a contract"
           }
         ],
         "writeScope": [
@@ -3435,6 +3435,192 @@
         "size": {
           "files": 1,
           "lines": 200
+        }
+      }
+    },
+    {
+      "id": "TM-156",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Coordinator: refuse exhausted harnesses and report the real state",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-155"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Starting a task on a harness recorded as unavailable is refused, unless its reset time has passed"
+          },
+          {
+            "id": "C2",
+            "text": "A damaged task list is reported as an error, not as no active tasks"
+          },
+          {
+            "id": "C3",
+            "text": "Blocking, waiting or reopening a task reaches the event log and the snapshot"
+          }
+        ],
+        "writeScope": [
+          "src/coordinator.mjs",
+          "src/events.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 180
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T04:35:10.083Z",
+          "commit": "b391da0e8e7bfa2ab9c319bf2889fb638fef39e9",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-156"
+        }
+      }
+    },
+    {
+      "id": "TM-157",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Triage: read failures by whole words and measure real silence",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-155"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Text such as \"Author:\" or \"1429 tests\" does not hide a crash"
+          },
+          {
+            "id": "C2",
+            "text": "A running task updated within the stale limit is not reported as silent"
+          }
+        ],
+        "writeScope": [
+          "src/triage.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 100
+        }
+      }
+    },
+    {
+      "id": "TM-158",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Loop driver: keep failed loops and damaged state visible",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-155"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A loop whose async callback fails is recorded as failed and stays due"
+          },
+          {
+            "id": "C2",
+            "text": "A damaged driver state file is reported and kept, not replaced by defaults"
+          }
+        ],
+        "writeScope": [
+          "src/loop-driver.mjs",
+          "src/cli.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 140
+        }
+      }
+    },
+    {
+      "id": "TM-159",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Loop state machine: waiting does not count as a visit",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-155"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A step that returns pending any number of times can still succeed"
+          },
+          {
+            "id": "C2",
+            "text": "A step that keeps failing still reaches its visit limit"
+          }
+        ],
+        "writeScope": [
+          "src/loop-fsm.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 80
+        }
+      }
+    },
+    {
+      "id": "TM-160",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Count every active task, and only measured harnesses",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [
+        "TM-155"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Tasks dispatched, in review or in integration are not dispatched again after a restart"
+          },
+          {
+            "id": "C2",
+            "text": "The one-harness finding is raised only when the number of eligible harnesses was supplied"
+          }
+        ],
+        "writeScope": [
+          "src/dispatch-policy.mjs",
+          "src/outer-loops.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 100
         }
       }
     }

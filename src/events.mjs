@@ -139,6 +139,16 @@ export function projectState(events) {
         t.updatedAt = e.at
         break
       }
+      case 'task_status': {
+        // A change the coordinator made by hand: blocked, waiting, reopened.
+        const t = tasks.get(e.taskId)
+        if (!t) break
+        t.status = e.status
+        t.block = e.reason || null
+        if (e.harness) t.harness = e.harness
+        t.updatedAt = e.at
+        break
+      }
       case 'harness_unavailable':
         availability[e.harness] = {
           available: false,

@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { createJsonExclusive, ensureParent, readJsonSafe, writeJsonAtomic } from './atomic.mjs'
+import { createJsonExclusive, ensureParent, writeJsonAtomic } from './atomic.mjs'
 import { appendEvent, projectState, readEvents } from './events.mjs'
 import { assertLease } from './handoff.mjs'
 
@@ -133,15 +133,22 @@ const need = (value, message) => {
   return value
 }
 
+/** The task list. Damage must stop the caller, never read as an empty list. */
+const readTaskList = (dir) => {
+  const { pointers } = statePaths(dir)
+  const doc = JSON.parse(readFileSync(pointers, 'utf8'))
+  if (!Array.isArray(doc?.items)) throw new Error('pointers.json needs an items array')
+  return doc
+}
+
 /** Changes tasks as the coordinator. `token` is the lease token this session was given, if any. */
 export function changeTasks(dir, { action, ids = [], item = null, harness = null, note = null, link = null }, { token = null, now = () => new Date().toISOString() } = {}) {
   const { log, pointers } = statePaths(dir)
   return withStateLock(dir, () => {
     const available = readAvailability(dir)
     try { assertLease(available.coordinator, token) } catch (err) { throw new LeaseError(err.message) }
-    // A damaged task list must stop the change, never be replaced by an empty one.
-    const doc = JSON.parse(readFileSync(pointers, 'utf8'))
-    if (!Array.isArray(doc.items)) throw new Error('pointers.json needs an items array')
+    const doc = readTaskList(dir)
+    const logged = new Map(projectState(readEvents(log)).tasks.map((t) => [t.id, t]))
     if (action === 'add') {
       need(item?.id, 'add needs an item with an id')
       const i = doc.items.findIndex((x) => x.id === item.id)
@@ -159,7 +166,9 @@ export function changeTasks(dir, { action, ids = [], item = null, harness = null
     const events = []
     if (action === 'start') {
       need(harness, 'start needs a harness')
-      if (available.harnesses?.[harness]?.enabled === false) throw new Error(`${harness} is disabled`)
+      const entry = available.harnesses?.[harness]
+      if (entry?.enabled === false) throw new Error(`${harness} is disabled`)
+      if (entry?.available === false && !(Date.parse(entry.until) <= Date.parse(at))) throw new Error(`${harness} is unavailable${entry.until ? ` until ${entry.until}` : ''}`)
       for (const t of tasks) {
         Object.assign(t, { status: 'em_curso', harness, startedAt: at, started_at: at })
         events.push({ type: 'task_dispatched', taskId: t.id, harness, at })
@@ -172,22 +181,36 @@ export function changeTasks(dir, { action, ids = [], item = null, harness = null
       }
     } else if (action === 'block') {
       need(note, 'block needs a reason')
-      for (const t of tasks) Object.assign(t, { status: 'bloqueada', block: note })
+      for (const t of tasks) {
+        Object.assign(t, { status: 'bloqueada', block: note })
+        events.push({ type: 'task_status', taskId: t.id, status: t.status, reason: note, at })
+      }
     } else if (action === 'wait') {
       need(note, 'wait needs a label')
-      for (const t of tasks) Object.assign(t, { status: 'aguardando_externo', externalDep: { kind: 'github', label: note, url: link } })
+      for (const t of tasks) {
+        Object.assign(t, { status: 'aguardando_externo', externalDep: { kind: 'github', label: note, url: link } })
+        events.push({ type: 'task_status', taskId: t.id, status: t.status, reason: note, at })
+      }
     } else if (action === 'ready') {
       for (const t of tasks) {
         t.status = 'pronta'
         delete t.startedAt
         delete t.started_at
         if (harness) t.harness = harness
+        events.push({ type: 'task_status', taskId: t.id, status: t.status, harness, at })
       }
-    } else if (action !== 'add') {
+    } else if (action === 'add') {
+      const [t] = tasks
+      const seen = logged.get(t.id) ?? { status: 'pronta', harness: t.harness }
+      const status = t.status ?? seen.status
+      const reason = status === 'bloqueada' ? t.block : status === 'aguardando_externo' ? t.externalDep?.label : null
+      const harness = t.harness ?? seen.harness
+      if (status !== seen.status || (reason ?? null) !== (seen.block ?? null) || (harness ?? null) !== (seen.harness ?? null)) events.push({ type: 'task_status', taskId: t.id, status, reason, harness, at })
+    } else {
       throw new Error(`unknown action: ${action}`)
     }
-    const known = new Set(projectState(readEvents(log)).tasks.map((t) => t.id))
-    const added = tasks.filter((t) => !known.has(t.id)).map((t) => ({ type: 'task_added', at, task: { id: t.id, title: t.title, kind: t.kind, harness: t.harness, project: t.project } }))
+    if (['start', 'close', 'wait', 'ready'].includes(action)) for (const t of tasks) delete t.block // resolved
+    const added = tasks.filter((t) => !logged.has(t.id)).map((t) => ({ type: 'task_added', at, task: { id: t.id, title: t.title, kind: t.kind, harness: t.harness, project: t.project } }))
     doc.updated_at = at
     recordEvents(dir, [...added, ...events])
     writeJsonAtomic(pointers, doc)
@@ -198,7 +221,7 @@ export function changeTasks(dir, { action, ids = [], item = null, harness = null
 export function coordinatorStatus(dir) {
   const { log, pointers } = statePaths(dir)
   const lease = currentLease(dir)
-  const items = readJsonSafe(pointers, { items: [] }).items || []
+  const items = existsSync(pointers) ? readTaskList(dir).items : []
   const events = readEvents(log)
   return {
     coordinator: lease.current ?? null,

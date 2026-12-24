@@ -26,6 +26,7 @@
 - **Long output (`src/adapters.mjs`):** a successful run with more than 1 MiB of output is no longer reported as failed. The limit is now 256 MiB, set with `maxOutputBytes`. Too much output, a timeout (exit code 124) and a missing program (now 127) are each reported as such.
 - **Task names (`src/worktree.mjs`):** any task id now gets its own folder and branch, including ones git refuses as branch names, such as "v1..v2" or ".env". A second folder for the same task ends in `+2` instead of `-2`.
 - **Tasks that never answer (`src/runner.mjs`):** `runLoop` now times out a task after `staleActiveSec` (default 600 seconds) and goes on. Its folder is kept, and a later answer is only logged, as `task_late_result`. Raise the limit for tasks that need longer than 10 minutes.
+- **Coordinator commands (`src/coordinator.mjs`):** `start` refuses a harness recorded as unavailable until its reset time passes. `status` reports a damaged task list as an error instead of as no tasks. Blocking, waiting and reopening now reach the event log, as `task_status`.
 - **Known limits:**
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
   - The loop policy uses contracts and review results only when the host passes them in. Review triage and `land-gate` trust the recorded results, and a pull request whose title names no story skips `land-gate`. The default size limits are starting points, not measured thresholds.
