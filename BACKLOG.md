@@ -47,8 +47,8 @@
 - **TM-118** `concluida` `P0` `default` `S` [deps: TM-112] — Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes _(turnmesh#82)_
 - **TM-119** `concluida` `P0` `default` `S` [deps: TM-118] — Wire resolveNodeDispatchEnvelope() into stepOuterLoopDriver() & harden CLI _(turnmesh#83)_
 
-## Intake, Capabilities & SDLC (93% · 37/40)
-### Feature Block 2: Intake, Capabilities & CI — 93% (37/40) · target 2026-12-24
+## Intake, Capabilities & SDLC (95% · 38/40)
+### Feature Block 2: Intake, Capabilities & CI — 95% (38/40) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -86,7 +86,7 @@
 - **TM-137** `concluida` `P2` `default` `S` [deps: TM-124] — Fetch GitHub history from the CLI for analytics
 - **TM-138** `concluida` `P1` `default` `S` [deps: TM-136] — Compare the real change with the task contract before landing
 - **TM-139** `concluida` `P2` `default` `S` [deps: TM-134] — Record a review outcome from the CLI instead of editing the roadmap by hand
-- **TM-140** `pronta` `P2` `default` `S` [parallel] [deps: TM-135] — Recover the state lock when a crashed holder's pid was reused
+- **TM-140** `concluida` `P2` `default` `S` [deps: TM-135] — Recover the state lock when a crashed holder's pid was reused
 - **TM-141** `pronta` `P1` `default` `S` [parallel] [deps: TM-138, TM-139] — One merge check: contract respected, findings closed, fixes reviewed again
 - **TM-142** `pronta` `P2` `default` `S` [parallel] [deps: TM-139] — List the tasks still owed a review by another vendor
 
