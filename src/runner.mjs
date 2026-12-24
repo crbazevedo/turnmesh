@@ -1,6 +1,7 @@
 import { appendEvent, knownCount, projectState, readEvents } from './events.mjs'
 import { writeJsonAtomic } from './atomic.mjs'
 import { DEFAULT_SCHEDULER_MODE, planTick } from './scheduler.mjs'
+import { POLICIES } from './triage.mjs'
 import { createWorktree, releaseWorktree } from './worktree.mjs'
 
 const NO_ANSWER = Symbol('no answer')
@@ -88,6 +89,9 @@ export async function runLoop({
         const res = await within(answer, staleSec * 1000)
         if (res === NO_ANSWER) {
           close({ type: 'task_failed', tokens: null, measured: false, reason: `timeout: no answer after ${staleSec} seconds` }, { keep: true })
+          // Known to be a timeout, so triage must not guess from the task's text and start it again.
+          const { action, toStatus } = POLICIES.timeout_unresponsive
+          appendEvent(logPath, { type: 'task_triaged', taskId: task.id, category: 'timeout_unresponsive', action, toStatus, nextRetryAt: null })
           answer.catch((err) => ({ ok: false, error: err })).then(logLate).catch(() => {})
           return { taskId: d.taskId }
         }

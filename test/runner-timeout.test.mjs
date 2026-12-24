@@ -18,7 +18,7 @@ function setup(t, ...ids) {
     logPath, executeTask, config: { harnesses: ['a'], capacity: { a: 1 }, wip: 1, staleActiveSec: 0.2, ...config },
     budgetsProvider: () => ({ a: { available: true, chunkPolicy: 'L', window5h: { estimatedPct: 1 } } }), ...extra
   })
-  return { dir, run, events: (type) => readEvents(logPath).filter((e) => e.type === type), task: (id) => projectState(readEvents(logPath)).tasks.find((x) => x.id === id) }
+  return { dir, logPath, run, events: (type) => readEvents(logPath).filter((e) => e.type === type), task: (id) => projectState(readEvents(logPath)).tasks.find((x) => x.id === id) }
 }
 
 test('a task that never answers is timed out and the loop goes on', async (t) => {
@@ -27,6 +27,11 @@ test('a task that never answers is timed out and the loop goes on', async (t) =>
     await s.run((task) => task.id === 'hung' ? never() : Promise.resolve({ ok: true }), config)
     assert.deepEqual([s.task('hung').status, s.task('hung').lastTriage.category, s.task('next').status], ['bloqueada', 'timeout_unresponsive', 'concluida'])
   }
+  const wordy = setup(t)
+  appendEvent(wordy.logPath, { type: 'task_added', task: { id: 'x', kind: 'code', effort: 'S', note: 'Return HTTP 429 over quota' } })
+  let calls = 0
+  await wordy.run(() => { calls += 1; return never() })
+  assert.deepEqual([calls, wordy.task('x').status, wordy.events('harness_unavailable').length], [1, 'bloqueada', 0], 'its notes are not mistaken for an outage')
   const last = setup(t, 'hung')
   await last.run(never, {}, { maxTicks: 1 })
   assert.match(last.events('task_failed')[0].reason, /^timeout/, 'also when no ticks are left')
