@@ -152,13 +152,44 @@ export function assertLease(lease, token) {
  * Runs the phases in order, emitting one event per transition. `steps[phase]`
  * may return { detail, sessionId, resume, waiting }. `waiting` pauses for the
  * user; call again with `resumeAt: 'verify'` once a session accepts.
+ * `record({ id })`, such as panelRecorder(), films a real handoff (TM-189): it resolves to
+ * { stop() -> path }. One clip per call, so a wait for the user ends one and resuming starts
+ * another. No video never stops the handoff; a `handoff_video` event says why there is none.
  */
-export async function runHandoff({ id, from, to, reason, rehearsal = false, resumeAt = null, emit, steps }) {
+export async function runHandoff({ id, from, to, reason, rehearsal = false, resumeAt = null, emit, steps, record = null, recordTimeoutMs = RECORD_DEFAULTS.timeoutMs }) {
   const startAt = resumeAt === null ? 0 : HANDOFF_PHASES.indexOf(resumeAt)
   if (startAt < 0 || (resumeAt !== null && startAt === 0)) throw new Error(`cannot resume at: ${resumeAt}`)
   for (const phase of HANDOFF_PHASES) if (typeof steps[phase] !== 'function') throw new Error(`missing step: ${phase}`)
-  if (resumeAt === null) emit({ type: 'handoff_started', id, from, to, reason, rehearsal })
-  else emit({ type: 'handoff_step', id, phase: HANDOFF_PHASES[startAt - 1], status: 'done', detail: 'accepted' })
+  // Recording starts first, so the clip shows the handoff from its beginning.
+  const camera = record && !rehearsal ? await startRecording(record, id, recordTimeoutMs) : null
+  let video = null
+  const say = (path, why = null) => {
+    video = { path, reason: why }
+    try { emit({ type: 'handoff_video', id, ...video }) } catch { /* the video never stops the handoff */ }
+  }
+  // After the last event, so a failure or a returned role is on film too.
+  const finish = async () => {
+    if (!camera?.recorder || video) return
+    try {
+      const path = await bounded(recordTimeoutMs, 'the recorder', () => camera.recorder.stop())
+      say(path || null, path ? null : 'the recorder saved no file')
+    } catch (err) {
+      say(null, firstLine(err))
+    }
+  }
+  try {
+    if (resumeAt === null) emit({ type: 'handoff_started', id, from, to, reason, rehearsal })
+    else emit({ type: 'handoff_step', id, phase: HANDOFF_PHASES[startAt - 1], status: 'done', detail: 'accepted' })
+    if (camera?.reason) say(null, camera.reason)
+    const result = await runPhases({ id, from, to, rehearsal, startAt, emit, steps })
+    await finish()
+    return camera ? { ...result, video } : result
+  } finally {
+    await finish() // also when emit throws
+  }
+}
+
+async function runPhases({ id, from, to, rehearsal, startAt, emit, steps }) {
   const facts = {}
   const warnings = []
   for (const phase of HANDOFF_PHASES.slice(startAt)) {
@@ -201,7 +232,68 @@ export function projectHandoff(events) {
     silent: start.silent ?? null, // { harness, since }: who stopped showing signs of life
     status, steps, pct: Math.round((100 * steps.filter((s) => s.status === 'done').length) / steps.length),
     startedAt: start.at, endedAt: end?.at ?? null, error: end?.error ?? null, warnings: end?.warnings ?? [],
-    sessionId: withSession?.sessionId ?? null, resume: withSession?.resume ?? null
+    sessionId: withSession?.sessionId ?? null, resume: withSession?.resume ?? null,
+    videos: mine.filter((e) => e.type === 'handoff_video').map((e) => ({ path: e.path, reason: e.reason }))
+  }
+}
+
+/* ---- Recording of the panel (TM-189) ---- */
+export const RECORD_DEFAULTS = Object.freeze({ holdMs: 4000, deadlineMs: 15000, timeoutMs: 20000 })
+
+const firstLine = (err) => String(err?.message || err).split('\n')[0]
+
+/**
+ * A `record` for runHandoff that films the Mesh view of a running panel, using Playwright
+ * only if it is installed. `holdMs` keeps filming at the end, as the panel refreshes every 2 s.
+ * `deadlineMs` bounds opening the page, and again holding and saving, so that a hung browser is
+ * closed. It is shorter than runHandoff's default `recordTimeoutMs`.
+ */
+export function panelRecorder({ url, dir, load = () => import('playwright'), holdMs = RECORD_DEFAULTS.holdMs, deadlineMs = RECORD_DEFAULTS.deadlineMs, size = { width: 1280, height: 720 } }) {
+  return async () => {
+    const pw = await load()
+    const browser = await (pw.chromium ?? pw.default.chromium).launch()
+    try {
+      const { context, page } = await bounded(deadlineMs, 'the browser', async () => {
+        const context = await browser.newContext({ viewport: size, recordVideo: { dir, size } })
+        const page = await context.newPage()
+        const res = await page.goto(url).catch((err) => { throw openError(err) }) // the page opens on the Mesh view
+        if (res && !res.ok()) throw new Error(`the panel answered ${res.status()}`)
+        return { context, page }
+      })
+      const video = page.video()
+      return {
+        async stop() {
+          try {
+            return await bounded(deadlineMs, 'the browser', async () => {
+              await page.waitForTimeout(holdMs)
+              await context.close() // this writes the file
+              return video.path()
+            })
+          } finally {
+            await browser.close().catch(() => {})
+          }
+        }
+      }
+    } catch (err) {
+      await browser.close().catch(() => {})
+      throw err
+    }
+  }
+}
+
+// Playwright's message quotes the URL, which may hold a token or a password: keep only the code.
+function openError(err) {
+  const code = /net::ERR_[A-Z0-9_]+/.exec(String(err?.message))?.[0]
+  return new Error(`the panel could not be opened${code ? ` (${code})` : ''}`)
+}
+
+async function startRecording(record, id, timeoutMs) {
+  const starting = Promise.resolve().then(() => record({ id }))
+  try {
+    return { recorder: await bounded(timeoutMs, 'the recorder', () => starting) }
+  } catch (err) {
+    starting.then((late) => late.stop()).catch(() => {}) // one that starts too late is closed
+    return { reason: firstLine(err) }
   }
 }
 

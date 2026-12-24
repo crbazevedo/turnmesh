@@ -4786,7 +4786,7 @@
       "workstreamId": "ws-control-plane",
       "title": "Each real handoff leaves a short recording of the panel",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P2",
       "effort": "M",
       "dependsOn": [
@@ -4816,7 +4816,26 @@
         ],
         "size": {
           "files": 5,
-          "lines": 300
+          "lines": 420
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T19:10:41.747Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "8ae733d9d0c94a37eced0916f1685a80772a1f47",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-189"
         }
       }
     },
