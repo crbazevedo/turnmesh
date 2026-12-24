@@ -26,8 +26,8 @@ function isWorktreeOn(repoDir, target, branch) {
     git(target, 'symbolic-ref', '--short', 'HEAD').out === branch
 }
 
-/** Earlier work kept under the same name is never touched: the next free name is used instead. */
-export function createWorktree(repoDir, taskId, baseDir) {
+/** Earlier work kept under the same name is never touched: the next free name is used instead. A new folder starts from `baseRef`. */
+export function createWorktree(repoDir, taskId, baseDir, baseRef = 'HEAD') {
   baseDir = resolve(baseDir)
   mkdirSync(baseDir, { recursive: true })
   const sid = safeId(taskId)
@@ -41,7 +41,7 @@ export function createWorktree(repoDir, taskId, baseDir) {
       return { ok: false, path: null, branch, error: `${target} exists but is not a worktree on ${branch}` }
     }
     if (git(repoDir, 'show-ref', '--verify', '--quiet', `refs/heads/${branch}`).ok) continue
-    const r = git(repoDir, 'worktree', 'add', '-b', branch, target, 'HEAD')
+    const r = git(repoDir, 'worktree', 'add', '-b', branch, target, baseRef)
     return r.ok ? { ok: true, path: target, branch, reused: false } : { ok: false, path: null, branch, error: r.error }
   }
 }

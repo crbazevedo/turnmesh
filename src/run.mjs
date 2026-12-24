@@ -15,7 +15,7 @@ const MAX_MINUTES = 24 * 60
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
 function findProgram(bin) {
-  const found = bin.includes('/') ? [resolve(bin)] : (process.env.PATH || '').split(delimiter).filter(Boolean).map((dir) => join(dir, bin))
+  const found = bin.includes('/') ? [resolve(bin)] : (process.env.PATH || '').split(delimiter).filter(Boolean).map((dir) => resolve(dir, bin))
   return found.find((file) => {
     try { accessSync(file, constants.X_OK); return statSync(file).isFile() } catch { return false }
   }) ?? null
@@ -86,7 +86,7 @@ const git = (cwd, ...args) => {
 export function inspectProject(dir) {
   const top = git(dir, 'rev-parse', '--show-toplevel')
   if (!top.ok || !top.out) return { ok: false, error: `${resolve(dir)} is not inside a git project` }
-  const head = git(top.out, 'rev-parse', '--verify', '--short', 'HEAD')
+  const head = git(top.out, 'rev-parse', '--verify', 'HEAD')
   if (!head.ok) return { ok: false, error: 'the project has no commit yet, and every task starts from the last commit' }
   return { ok: true, top: top.out, head: head.out, dirty: git(top.out, 'status', '--porcelain').out !== '' }
 }
@@ -141,6 +141,7 @@ export async function runTasks(plan, project, { onStart = () => {}, onEnd = () =
     snapshotPath: join(dir, 'snapshot.json'),
     executeTask,
     repoDir: project.top,
+    baseRef: project.head,
     worktreeBaseDir: join(dir, 'work'),
     maxTicks: plan.tasks.length * 4 + 4,
     config: {

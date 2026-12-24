@@ -74,6 +74,20 @@ test('tasks run at once, each in its own copy, and the project stays as it was',
   assert.equal(p.git('status', '--porcelain'), '?? mine.txt\n')
 })
 
+test('every task gets the planned commit and an environment that names its own folder', (t) => {
+  // The first task moves the project on, as a user would; the second must not notice.
+  const p = project(t, '[ "$1" = a ] && (cd ../../../../app && git commit -q --allow-empty -m later); git rev-parse HEAD; printenv PWD GIT_DIR', [{ id: 'one', prompt: 'a' }, { id: 'two', prompt: 'b' }], { capacity: 1 })
+  const start = p.git('rev-parse', 'HEAD').trim()
+  const input = JSON.parse(readFileSync(p.file, 'utf8'))
+  writeFileSync(p.file, JSON.stringify({ ...input, tools: { claude: { ...input.tools.claude, bin: 'tool' } } }))
+  const r = spawnSync(process.execPath, [CLI, 'run', p.file, '--yes'], { cwd: p.repo, encoding: 'utf8', env: { ...process.env, PATH: `..:${process.env.PATH}`, PWD: p.repo } })
+  assert.notEqual(p.git('rev-parse', 'HEAD').trim(), start)
+  const said = [...r.stdout.matchAll(/what it said: (.+)/g)].map((m) => readFileSync(m[1], 'utf8').trim().split('\n'))
+  assert.deepEqual(said.map((s) => s[0]), [start, start], r.stdout + r.stderr)
+  assert.deepEqual(said.map((s) => s[1].split('/').at(-1)), ['one-a1', 'two-a1'])
+  assert.deepEqual(said.map((s) => s.length), [2, 2])
+})
+
 test('a failure says why, does not stop the others, and is not repeated', (t) => {
   const p = project(t, 'echo x >> ../../calls; [ "$1" = bad ] && { echo "no such model"; exit 2; }; exit 0', [{ id: 'bad', prompt: 'bad' }, { id: 'good', prompt: 'good' }])
   const r = p.run('--yes')
@@ -92,7 +106,7 @@ test('a tool out of quota gets no more work', (t) => {
   assert.equal(readFileSync(join(r.stdout.match(/Log: (.+)\/events\.jsonl/)[1], 'calls'), 'utf8'), 'x\n')
 })
 
-test('stopping it also stops the tools it started', async (t) => {
+for (const signal of ['SIGINT', 'SIGHUP']) test(`stopping it also stops the tools it started: ${signal}`, async (t) => {
   const p = project(t, 'sleep 60 & echo $! > ../../pid; wait', [{ id: 'a', prompt: 'x' }, { id: 'b', prompt: 'x' }], { capacity: 1 })
   const child = spawn(process.execPath, [CLI, 'run', p.file, '--yes'], { cwd: p.repo })
   let out = ''
@@ -101,7 +115,7 @@ test('stopping it also stops the tools it started', async (t) => {
   const pid = () => { const r = spawnSync('sh', ['-c', `cat ${p.runs}/*/pid`], { encoding: 'utf8' }); return Number(r.stdout) }
   for (let i = 0; i < 200 && !pid(); i++) await new Promise((r) => setTimeout(r, 25))
   const sleeper = pid()
-  child.kill('SIGINT')
+  child.kill(signal)
   assert.equal(await ended, 1)
   assert.match(out, /FAILED a: stopped by you/)
   assert.doesNotMatch(out, /started {2}b/)

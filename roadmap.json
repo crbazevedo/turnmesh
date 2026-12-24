@@ -4437,13 +4437,15 @@
         "writeScope": [
           "src/run.mjs",
           "src/adapters.mjs",
+          "src/runner.mjs",
+          "src/worktree.mjs",
           "src/cli.mjs",
           "test/",
           "README.md"
         ],
         "size": {
-          "files": 6,
-          "lines": 420
+          "files": 8,
+          "lines": 480
         }
       }
     },

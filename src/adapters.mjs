@@ -75,6 +75,13 @@ export function runCliAdapter({ bin, args = [], harness = null, modelPolicy = nu
   }
 }
 
+/** The environment for work in `cwd`. Inherited values that name another folder would send edits there. */
+function envFor(cwd, envPaths) {
+  const env = enrichedEnv(envPaths)
+  for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'OLDPWD', 'INIT_CWD']) delete env[name]
+  return { ...env, PWD: cwd }
+}
+
 /** The end of an open file, without reading the rest. */
 function tail(fd, bytes = 2000) {
   const { size } = fstatSync(fd)
@@ -91,7 +98,7 @@ function tail(fd, bytes = 2000) {
  */
 export function startCliAdapter({ bin, args = [], envPaths = [], timeoutMs, cwd, logPath }) {
   const fd = openSync(logPath, 'wx+')
-  const child = spawn(bin, args, { cwd, env: enrichedEnv(envPaths), detached: true, stdio: ['ignore', fd, fd] })
+  const child = spawn(bin, args, { cwd, env: envFor(cwd, envPaths), detached: true, stdio: ['ignore', fd, fd] })
   const stop = () => { try { process.kill(-child.pid, 'SIGKILL') } catch { /* already gone */ } }
   let timedOut = false
   const timer = setTimeout(() => { timedOut = true; stop() }, timeoutMs)

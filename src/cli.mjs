@@ -247,7 +247,7 @@ async function runUserTasks(args) {
   const project = inspectProject(process.cwd())
   if (!project.ok) fail(`Cannot run here: ${project.error}`)
 
-  console.log(`Project: ${project.top} at commit ${project.head}`)
+  console.log(`Project: ${project.top} at commit ${project.head.slice(0, 7)}`)
   if (project.dirty) console.log('Your uncommitted changes are not included: every task starts from the last commit.')
   for (const t of plan.tools) console.log(`Tool: ${t.name}, up to ${t.capacity} at once: ${t.bin} ${t.args.join(' ')}`)
   for (const t of plan.tasks) console.log(`Task: ${t.id}: ${t.title}`)
@@ -258,16 +258,16 @@ async function runUserTasks(args) {
 
   const stop = new AbortController()
   const onSignal = () => stop.abort()
-  process.on('SIGINT', onSignal)
-  process.on('SIGTERM', onSignal)
+  // Closing the terminal sends SIGHUP.
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP']
+  for (const s of signals) process.on(s, onSignal)
   console.log('')
   const { dir, results } = await runTasks(plan, project, {
     signal: stop.signal,
     onStart: (task, tool) => console.log(`started  ${task.id} (${tool})`),
     onEnd: (task, tool, res) => console.log(`${res.ok ? 'finished' : 'stopped '} ${task.id} (${tool})`)
   })
-  process.off('SIGINT', onSignal)
-  process.off('SIGTERM', onSignal)
+  for (const s of signals) process.off(s, onSignal)
   console.log('')
   for (const r of results) {
     console.log(`${r.ok ? 'DONE  ' : 'FAILED'} ${r.id}${r.ok ? '' : `: ${r.reason.split('\n').at(-1).slice(0, 300)}`}`)
