@@ -1,0 +1,176 @@
+import { spawnSync } from 'node:child_process'
+import { accessSync, constants, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
+import { basename, delimiter, dirname, join, resolve } from 'node:path'
+import { envFor, startCliAdapter } from './adapters.mjs'
+import { appendEvent } from './events.mjs'
+import { selectHarness } from './router.mjs'
+import { runLoop } from './runner.mjs'
+
+/** Tools whose command line is known. Any other needs its own `bin` and `args`. */
+export const TOOL_PRESETS = Object.freeze({
+  claude: Object.freeze({ bin: 'claude', args: Object.freeze(['-p', '--permission-mode', 'acceptEdits', '--', '{prompt}']) })
+})
+const TASK_FIELDS = ['id', 'title', 'prompt', 'kind', 'effort']
+const MAX_MINUTES = 24 * 60
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+
+function findProgram(bin) {
+  const found = bin.includes('/') ? [resolve(bin)] : (process.env.PATH || '').split(delimiter).filter(Boolean).map((dir) => resolve(dir, bin))
+  return found.find((file) => {
+    try { accessSync(file, constants.X_OK); return statSync(file).isFile() } catch { return false }
+  }) ?? null
+}
+
+/**
+ * Reads a task file: `{ tools: { claude: {} }, tasks: [{ id, prompt }], minutes }`.
+ * Returns what would run, or every reason it cannot. Starts nothing.
+ */
+export function planRun(input, { find = findProgram } = {}) {
+  const errors = []
+  if (!isObject(input)) return { ok: false, errors: ['the task file must hold one JSON object'] }
+  const minutes = input.minutes ?? 30
+  if (!(typeof minutes === 'number' && minutes > 0 && minutes <= MAX_MINUTES)) errors.push(`minutes must be a number from 0 to ${MAX_MINUTES}`)
+  if (!isObject(input.tools) || !Object.keys(input.tools).length) errors.push('tools must name at least one AI tool, for example {"claude": {}}')
+
+  const tools = []
+  for (const [name, given] of Object.entries(isObject(input.tools) ? input.tools : {})) {
+    if (!isObject(given)) { errors.push(`${name}: must be an object, for example {}`); continue }
+    if (given.enabled === false) continue
+    const { bin, args, capacity = 2 } = { ...(Object.hasOwn(TOOL_PRESETS, name) && TOOL_PRESETS[name]), ...given }
+    if (typeof bin !== 'string' || !bin || !Array.isArray(args) || !args.every((a) => typeof a === 'string') || !args.some((a) => a.includes('{prompt}'))) {
+      errors.push(`${name}: needs "bin" and "args", with {prompt} where the task text goes`)
+      continue
+    }
+    if (!Number.isInteger(capacity) || capacity < 1) errors.push(`${name}: capacity must be a whole number from 1`)
+    const path = find(bin)
+    if (path) tools.push({ name, bin: path, args: [...args], capacity })
+    else errors.push(`${name}: the program "${bin}" was not found`)
+  }
+  if (!errors.length && !tools.length) errors.push('every tool is disabled')
+
+  const tasks = []
+  const seen = new Set()
+  if (!Array.isArray(input.tasks) || !input.tasks.length) errors.push('tasks must list at least one task')
+  for (const [i, given] of (Array.isArray(input.tasks) ? input.tasks : []).entries()) {
+    const task = isObject(given) ? given : {}
+    const at = typeof task.id === 'string' && task.id ? task.id : `task ${i + 1}`
+    // The id names a folder, a branch and a log file, on disks that may ignore case.
+    if (typeof task.id !== 'string' || !/^[a-z\d][\w-]{0,60}$/i.test(task.id)) errors.push(`${at}: id must be letters, digits, "-" or "_", up to 61`)
+    else if (seen.has(task.id.toLowerCase())) errors.push(`${at}: this id is used twice`)
+    else seen.add(task.id.toLowerCase())
+    if (typeof task.prompt !== 'string' || !task.prompt.trim()) errors.push(`${at}: prompt is missing`)
+    if ('dependsOn' in task) errors.push(`${at}: dependsOn is not supported yet, because every task starts from your last commit`)
+    const unknown = Object.keys(task).filter((key) => key !== 'dependsOn' && !TASK_FIELDS.includes(key))
+    if (unknown.length) errors.push(`${at}: unknown field ${unknown.join(', ')}`)
+    const effort = task.effort ?? 'M'
+    if (!['S', 'M', 'L'].includes(effort)) errors.push(`${at}: effort must be S, M or L`)
+    const ready = { id: task.id, title: task.title ?? task.id, prompt: task.prompt, kind: task.kind ?? 'code', effort }
+    const open = Object.fromEntries(tools.map((t) => [t.name, OPEN]))
+    if (!errors.length && !selectHarness(ready, tools.map((t) => t.name), { budgets: open, stats: {}, used: {}, capacities: {} })) {
+      errors.push(`${at}: none of the tools takes "${ready.kind}" tasks`)
+    }
+    tasks.push(ready)
+  }
+  return errors.length ? { ok: false, errors } : { ok: true, errors: [], minutes, tools, tasks }
+}
+
+// Usage is not measured here, so nothing is claimed about it: a tool is open until it says otherwise.
+const OPEN = Object.freeze({ available: true, chunkPolicy: 'L', measured: false })
+
+const git = (cwd, ...args) => {
+  const r = spawnSync('git', args, { cwd, env: envFor(cwd), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  return { ok: r.status === 0, out: (r.stdout || '').trim() }
+}
+
+/** The project a run would work on, or why it cannot. */
+export function inspectProject(dir) {
+  const top = git(dir, 'rev-parse', '--show-toplevel')
+  if (!top.ok || !top.out) return { ok: false, error: `${resolve(dir)} is not inside a git project` }
+  const head = git(top.out, 'rev-parse', '--verify', 'HEAD')
+  if (!head.ok) return { ok: false, error: 'the project has no commit yet, and every task starts from the last commit' }
+  return { ok: true, top: top.out, head: head.out, dirty: git(top.out, 'status', '--porcelain').out !== '' }
+}
+
+function newRunDir(top, now) {
+  const base = join(dirname(top), `${basename(top)}-turnmesh`)
+  mkdirSync(base, { recursive: true })
+  const stamp = new Date(now).toISOString().slice(0, 19).replace(/[:T]/g, '-')
+  for (let n = 1; ; n++) {
+    const dir = join(base, n === 1 ? stamp : `${stamp}-${n}`)
+    if (!existsSync(dir)) { mkdirSync(dir); return dir }
+  }
+}
+
+/**
+ * Runs a plan from `planRun`, several tasks at once, each in its own git worktree
+ * beside the project. Returns `{ dir, results }`; a result says whether the task is
+ * done and where its work is, or why it failed. `signal` stops everything.
+ */
+export async function runTasks(plan, project, { onStart = () => {}, onEnd = () => {}, signal = null } = {}) {
+  const dir = newRunDir(project.top, Date.now())
+  const logPath = join(dir, 'events.jsonl')
+  for (const task of plan.tasks) appendEvent(logPath, { type: 'task_added', task })
+  const byName = new Map(plan.tools.map((t) => [t.name, t]))
+  const running = new Set()
+  const outputs = Object.create(null)
+  signal?.addEventListener('abort', () => { for (const run of running) run.stop() })
+  const timeoutMs = plan.minutes * 60000
+
+  const executeTask = async (task, { harness, cwd }) => {
+    if (signal?.aborted) return { ok: false, error: 'stopped by you' }
+    const tool = byName.get(harness)
+    const output = join(dir, `${task.id}-${task.attempts || 1}.log`)
+    outputs[task.id] = output
+    onStart(task, harness)
+    // A function, so that "$&" in a prompt stays as written.
+    const args = tool.args.map((a) => a.replaceAll('{prompt}', () => task.prompt))
+    const run = startCliAdapter({ bin: tool.bin, args, timeoutMs, cwd, logPath: output })
+    running.add(run)
+    const res = await run.done
+    running.delete(run)
+    const answer = signal?.aborted ? { ok: false, error: 'stopped by you' }
+      // What the tool printed last says whether it ran out of quota or needs a login.
+      : res.ok || res.failureKind ? res : { ...res, error: `${res.error}${res.stdout ? `: ${res.stdout.slice(-600)}` : ''}` }
+    onEnd(task, harness, answer)
+    return answer
+  }
+
+  const capacity = Object.fromEntries(plan.tools.map((t) => [t.name, t.capacity]))
+  const { finalState } = await runLoop({
+    logPath,
+    snapshotPath: join(dir, 'snapshot.json'),
+    executeTask,
+    repoDir: project.top,
+    baseRef: project.head,
+    worktreeBaseDir: join(dir, 'work'),
+    maxTicks: plan.tasks.length * 4 + 4,
+    config: {
+      harnesses: [...byName.keys()],
+      capacity,
+      wip: plan.tools.reduce((sum, t) => sum + t.capacity, 0),
+      adaptiveChunking: false,
+      // The program is stopped first, so the loop never gives up on one still running.
+      staleActiveSec: plan.minutes * 60 + 60
+    },
+    budgetsProvider: (state, now) => Object.fromEntries([...byName.keys()].map((name) => {
+      const out = state.availability?.[name]
+      const closed = out?.available === false && !(Date.parse(out.until) <= now)
+      return [name, closed ? { ...OPEN, available: false, resetAt: out.until } : OPEN]
+    }))
+  })
+
+  const work = Object.create(null)
+  for (const line of readFileSync(logPath, 'utf8').split('\n').filter(Boolean)) {
+    const event = JSON.parse(line)
+    if (event.work) (work[event.taskId] ??= []).push(event.work)
+  }
+  const results = finalState.tasks.map((t) => ({
+    id: t.id,
+    ok: t.status === 'concluida',
+    tool: t.harness ?? null,
+    reason: t.status === 'concluida' ? null : t.block || 'it was never started',
+    work: work[t.id] ?? [],
+    output: outputs[t.id] ?? null
+  }))
+  return { dir, results }
+}

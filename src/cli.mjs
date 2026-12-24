@@ -37,6 +37,7 @@ import { prescribeStoryPlan } from './story-archetypes.mjs'
 import { readFileSync } from 'node:fs'
 import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
 import { refillCandidates } from './refill.mjs'
+import { inspectProject, planRun, runTasks } from './run.mjs'
 import { runLoop } from './runner.mjs'
 import { planTick, nextWakeup } from './scheduler.mjs'
 import { checkReleaseReadiness, runDoctor } from './sdlc.mjs'
@@ -235,6 +236,52 @@ function runRituals(args) {
   }
 }
 
+/** `turnmesh run <tasks.json> [--yes]`: the user's own tasks, on the project in the current folder. */
+async function runUserTasks(args) {
+  const file = args.find((a) => !a.startsWith('-'))
+  if (!file || args.some((a) => a !== file && a !== '--yes')) fail('Usage: turnmesh run <tasks.json> [--yes]')
+  let input
+  try { input = JSON.parse(readFileSync(file, 'utf8')) } catch (err) { fail(`Could not read ${file}: ${err.message}`) }
+  const plan = planRun(input)
+  if (!plan.ok) fail(`${file} cannot run:\n${plan.errors.map((e) => `- ${e}`).join('\n')}`)
+  const project = inspectProject(process.cwd())
+  if (!project.ok) fail(`Cannot run here: ${project.error}`)
+
+  console.log(`Project: ${project.top} at commit ${project.head.slice(0, 7)}`)
+  if (project.dirty) console.log('Your uncommitted changes are not included: every task starts from the last commit.')
+  for (const t of plan.tools) console.log(`Tool: ${t.name}, up to ${t.capacity} at once: ${t.bin} ${t.args.join(' ')}`)
+  for (const t of plan.tasks) console.log(`Task: ${t.id}: ${t.title}`)
+  if (!args.includes('--yes')) {
+    console.log(`\nNothing was started. Each task would run in its own copy of the project, for up to ${plan.minutes} minutes, on your own accounts for these tools.\nTo start: turnmesh run ${file} --yes`)
+    return
+  }
+
+  const stop = new AbortController()
+  const onSignal = () => stop.abort()
+  // Closing the terminal sends SIGHUP.
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP']
+  for (const s of signals) process.on(s, onSignal)
+  console.log('')
+  const { dir, results } = await runTasks(plan, project, {
+    signal: stop.signal,
+    onStart: (task, tool) => console.log(`started  ${task.id} (${tool})`),
+    onEnd: (task, tool, res) => console.log(`${res.ok ? 'finished' : 'stopped '} ${task.id} (${tool})`)
+  })
+  for (const s of signals) process.off(s, onSignal)
+  console.log('')
+  for (const r of results) {
+    console.log(`${r.ok ? 'DONE  ' : 'FAILED'} ${r.id}${r.ok ? '' : `: ${r.reason.split('\n').at(-1).slice(0, 300)}`}`)
+    for (const w of r.work) {
+      if (w.path) console.log(`       changes in ${w.path}`)
+      if (w.branches.length) console.log(`       branch ${w.branches.join(', ')}`)
+    }
+    if (r.ok && !r.work.length) console.log('       changed no files')
+    if (r.output) console.log(`       what it said: ${r.output}`)
+  }
+  console.log(`\nYour own files were not touched. Log: ${join(dir, 'events.jsonl')}`)
+  if (results.some((r) => !r.ok)) process.exitCode = 1
+}
+
 async function runSoak() {
   const dir = mkdtempSync(join(tmpdir(), 'turnmesh-soak-'))
   const repo = join(dir, 'repo')
@@ -320,6 +367,8 @@ if (cmd === 'demo') {
   const at = optValue('--at')
   if (at !== null && !/^\d+$/.test(at)) fail(`--at needs an event number, not "${at}"`)
   console.log(JSON.stringify(projectState(readLog(process.argv[3], { upToSeq: at === null ? null : Number(at) })), null, 2))
+} else if (cmd === 'run') {
+  await runUserTasks(process.argv.slice(3))
 } else if (cmd === 'doctor') {
   console.log(JSON.stringify(runDoctor(), null, 2))
 } else if (cmd === 'release-check') {
@@ -803,5 +852,5 @@ if (cmd === 'demo') {
     console.error(`Unknown command: ${cmd}`)
     process.exitCode = 1
   }
-  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <run <tasks.json> [--yes] | demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }

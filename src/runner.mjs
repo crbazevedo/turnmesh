@@ -39,6 +39,7 @@ export async function runLoop({
   readTranscript = null,
   repoDir = null,
   worktreeBaseDir = null,
+  baseRef = 'HEAD',
   maxTicks = 10
 }) {
   let ticks = 0
@@ -72,7 +73,7 @@ export async function runLoop({
     const promise = (async () => {
       try {
         if (useWorktree && task.isolated !== false) {
-          wt = createWorktree(repoDir, `${d.taskId}-a${task.attempts || 1}`, worktreeBaseDir)
+          wt = createWorktree(repoDir, `${d.taskId}-a${task.attempts || 1}`, worktreeBaseDir, baseRef)
           if (!wt?.ok) {
             appendEvent(logPath, {
               type: 'task_failed',

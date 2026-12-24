@@ -1,6 +1,6 @@
-import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { spawn, spawnSync } from 'node:child_process'
+import { closeSync, existsSync, fstatSync, openSync, readSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 
 /**
  * Enriches PATH with explicitly configured CLI binary directories
@@ -73,4 +73,48 @@ export function runCliAdapter({ bin, args = [], harness = null, modelPolicy = nu
     error: r.error ? STOPPED[code] ?? String(r.error.message || r.error) : killed ? `killed by ${killed}` : null,
     failureKind: r.error ? KIND_BY_ERROR[code] ?? null : killed ? 'process_crash' : null
   }
+}
+
+/** The environment for work in `cwd`. Inherited values that name another folder would send edits there. */
+export function envFor(cwd, envPaths = []) {
+  const env = enrichedEnv(envPaths)
+  for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_NAMESPACE', 'GIT_PREFIX', 'OLDPWD', 'INIT_CWD']) delete env[name]
+  return { ...env, PWD: resolve(cwd) }
+}
+
+/** The end of an open file, without reading the rest. */
+function tail(fd, bytes = 2000) {
+  const { size } = fstatSync(fd)
+  const buffer = Buffer.alloc(Math.min(size, bytes))
+  readSync(fd, buffer, 0, buffer.length, size - buffer.length)
+  return buffer.toString('utf8').trim()
+}
+
+/**
+ * Starts a program without waiting for it, so several can run at once. Its output
+ * goes to `logPath`. `done` settles with the same kind of result as `runCliAdapter`.
+ * The program leads its own process group: `stop()`, the time limit and
+ * its own end also end whatever it started.
+ */
+export function startCliAdapter({ bin, args = [], envPaths = [], timeoutMs, cwd, logPath }) {
+  const fd = openSync(logPath, 'wx+')
+  const child = spawn(bin, args, { cwd, env: envFor(cwd, envPaths), detached: true, stdio: ['ignore', fd, fd] })
+  const stop = () => { try { process.kill(-child.pid, 'SIGKILL') } catch { /* already gone */ } }
+  let timedOut = false
+  const timer = setTimeout(() => { timedOut = true; stop() }, timeoutMs)
+  const done = new Promise((resolve) => {
+    const settle = (result) => {
+      clearTimeout(timer)
+      const stdout = tail(fd)
+      closeSync(fd)
+      resolve({ stdout, exitCode: null, failureKind: null, ...result })
+    }
+    child.once('error', (err) => settle({ ok: false, error: `could not start ${bin}: ${err.message}` }))
+    child.once('exit', (code, signal) => {
+      stop() // what it left in the background would go on in a folder nobody watches
+      if (timedOut) return settle({ ok: false, error: `timeout: stopped after ${Math.round(timeoutMs / 1000)} seconds`, failureKind: 'timeout_unresponsive' })
+      settle({ ok: code === 0, exitCode: code, error: code === 0 ? null : signal ? `killed by ${signal}` : `ended with status ${code}` })
+    })
+  })
+  return { done, stop }
 }
