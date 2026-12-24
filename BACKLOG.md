@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (97% · 33/34)
+## Control Plane & Outer Loops (100% · 34/34)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -23,7 +23,7 @@
 - **TM-038** `concluida` `P1` `code` `S` @antigravity [deps: TM-035] — recommendPreset() advisor _(PR #9 merged)_
 - **TM-041** `concluida` `P1` `code` `M` @antigravity [deps: TM-038] — Persistent outer-loop driver with hysteresis _(PR #11 & PR #12 merged)_
 
-### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 94% (15/16) · target 2026-12-26
+### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (16/16) · target 2026-12-26
 - **TM-050** `concluida` `P0` `code` `S` @antigravity [deps: TM-048] — Non-blocking await_gate in evaluateLoopPolicy() _(PR #20 merged (58719d0))_
 - **TM-052** `concluida` `P0` `sdlc` `M` @claude [deps: TM-050] — Upgrade release-check & loop-driver for drift & em_curso continuity _(PR #21 (Claude spec + Antigravity impl))_
 - **TM-055** `concluida` `P0` `research` `M` @gemini — Research model selection, thinking efforts & free credits across harnesses _(engine/artifacts/model-policy-audit.md)_
@@ -39,7 +39,7 @@
 - **TM-091** `concluida` `P1` `default` `M` [deps: TM-090] — Declarative workflows/outer-loops.yaml, zero-dep loader & Rule 3 layered SKILL.md
 - **TM-093** `concluida` `P1` `default` `M` [deps: TM-091] — User Story Archetypes & Adjustable Treatment Playbooks (src/story-archetypes.mjs, reviewed by Claude + Grok)
 - **TM-094** `concluida` `P1` `default` `S` [deps: TM-093] — \[Layered Refactor\] Dual-run parity: wire loadOuterLoopFsms() as default loader with fallback in loop-fsm.mjs
-- **TM-096** `pronta` `P1` `default` `S` [parallel] [deps: TM-094, TM-095] — \[Layered Refactor\] Minor release v0.7.0 & Retro 006 (prescribed by architecture_refactor playbook)
+- **TM-096** `concluida` `P1` `default` `S` [deps: TM-094, TM-095] — \[Layered Refactor\] Minor release v0.7.0 & Retro 006 (prescribed by architecture_refactor playbook)
 
 ## Intake, Capabilities & SDLC (100% · 17/17)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (17/17) · target 2026-12-24

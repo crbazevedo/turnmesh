@@ -72,3 +72,21 @@
 - Always guard merges with `gh pr checks N && gh pr merge N --squash --delete-branch`.
 - Always run `node --check` on extracted `<script>` after editing `painel/index.html`.
 - Keep using `turnmesh-expert-unblock` and `turnmesh-decompose` so technical ambiguity never stalls the loop.
+
+
+## Retro 006 (2026-12-24)
+- **Window:** `v0.6.0` → **`v0.7.0`** (`PR #46`–`#65` in `TurnMesh`, `PR #5`–`#8` in `ReCoTurn`; **91/91** + **114/114** tests green).
+- **What went well:**
+  - Parallel independent reviews by **Claude** and **Grok (`gpt-6.3-astra`)** caught real subtle defects on *every* PR (`collab-test`→`ab-test`, self-review on 3 `L` reviews, fail-open promo credits, unbounded FSM retry cycle, `pending` failing open, snake_case `taskType`, `2:2:1` project starvation, `OficinaRoom` case-insensitive replay withdrawal).
+  - Cross-project **`META`** violet orbits kept horizon research & semantic RCA visible in the live Mesh without cluttering project roadmaps.
+  - Dogfooded `turnmesh story-plan` on `EPIC-LAYERED` to derive and execute `TM-094` → `TM-095` → `TM-096` (`v0.7.0`).
+  - Live panel `Usage Mode` (`Settings`) detected `max_throughput` change in real time and `loop-policy` caught a real panel outage (`restart_panel`, P1).
+- **What hurt / bugs caught:**
+  - **`BUG-001` (`Issue #44`):** Watchdog ticks drifted into passive `panel=200` heartbeats instead of calling `loop-policy` — fixed in `PR #46` + formalized in `self_reflection`.
+  - Post-compaction delegation drift & brief silent edits (e.g. `TM-084`) — fixed structurally via `src/dispatch-policy.mjs`, `deriveDispatchState()`, and Rule 2/12 updates.
+  - Naive slogan `skills + CLI > workflow.yaml` — replaced by layered architecture (`workflows/outer-loops.yaml` control plane → `skills + CLI` leaves).
+  - `SEC-PATH` caught absolute home paths in `roadmap.json` before merge (`PR #47`); fixed to repo-relative paths.
+- **Preventive actions:**
+  - Keep running `self_reflection` semantic RCA periodically with expert agents (`claude` + `grok`).
+  - Keep `codex` disabled until credits replenish, and enforce `PROMO_EFFORTS = {'S','M'}` + `allowPromoOverride` guard on Grok promo credits.
+  - Always mark `em_curso` in `pointers.json` *before* editing **any** file and keep `gh pr checks N && gh pr merge N` mandatory.
