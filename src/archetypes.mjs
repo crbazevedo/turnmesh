@@ -90,6 +90,8 @@ export const AGENT_ARCHETYPES = Object.freeze([
   }
 ])
 
+export const CATALOG_VERSION = '1.1.0'
+
 export const SPECIALIST_EXPERTS = Object.freeze([
   {
     id: 'expert_event_sourcing',
@@ -153,23 +155,76 @@ export const SPECIALIST_EXPERTS = Object.freeze([
     tools: ['node', 'read_file'],
     tags: ['observability', 'rca', 'telemetry', 'trace', 'metrics', 'watchdog', 'monitoring', 'debug', 'retro', 'log'],
     promptFocus: 'Instrument causal telemetry and root-cause diagnostics so regressions surface immediately without silent drift.'
+  },
+  {
+    id: 'expert_sre_performance',
+    label: 'SRE & Performance Specialist',
+    domain: 'systems',
+    skills: ['diagnostico-de-falhas', 'turnmesh'],
+    tools: ['node', 'shell'],
+    tags: ['sre', 'slo', 'latency', 'profiling', 'capacity', 'load-test', 'incident', 'rollback', 'throughput', 'reliability'],
+    promptFocus: 'Protect SLOs, tail latency, memory/CPU headroom, capacity scaling, and safe rollback playbooks.'
+  },
+  {
+    id: 'expert_data_governance',
+    label: 'Data Governance & Privacy Specialist',
+    domain: 'modeling',
+    skills: ['turnmesh'],
+    tools: ['read_file'],
+    tags: ['governance', 'lineage', 'retention', 'consent', 'gdpr', 'lgpd', 'data-quality', 'access-policy', 'compliance'],
+    promptFocus: 'Enforce data lineage, retention limits, consent boundaries, LGPD/GDPR compliance, and quality contracts.'
   }
 ])
 
 function tokenize(text) {
-  return String(text || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, ' ')
-    .split(/\s+/)
-    .filter(Boolean)
+  const cleaned = String(text || '').toLowerCase().replace(/[^a-z0-9_-]+/g, ' ').trim()
+  if (!cleaned) return new Set()
+  const out = new Set()
+  for (const raw of cleaned.split(/\s+/)) {
+    out.add(raw)
+    if (raw.length > 3 && raw.endsWith('s')) out.add(raw.slice(0, -1))
+    if (raw.includes('-') || raw.includes('_')) {
+      for (const part of raw.split(/[-_]+/)) {
+        if (part) {
+          out.add(part)
+          if (part.length > 3 && part.endsWith('s')) out.add(part.slice(0, -1))
+        }
+      }
+    }
+  }
+  return out
 }
 
-function scoreEntry(entry, haystackTokens, rawText) {
+function normalizePhrase(text) {
+  return ` ${String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `
+}
+
+function hasTagMatch(tag, fieldTokens, fieldPhrase) {
+  if (fieldTokens.has(tag)) return true
+  if (tag.includes('-') || tag.includes('_')) {
+    const phrase = ` ${tag.replace(/[-_]+/g, ' ')} `
+    return fieldPhrase.includes(phrase)
+  }
+  return false
+}
+
+function scoreEntry(entry, fields) {
   let score = 0
   const matchedTags = []
+  const weights = [
+    { name: 'tags', weight: 3, tokens: fields.tagsTokens, phrase: fields.tagsPhrase },
+    { name: 'title', weight: 2, tokens: fields.titleTokens, phrase: fields.titlePhrase },
+    { name: 'desc', weight: 1, tokens: fields.descTokens, phrase: fields.descPhrase }
+  ]
   for (const tag of entry.tags) {
-    if (haystackTokens.has(tag) || (tag.includes('-') && rawText.includes(tag))) {
-      score += 2
+    let best = 0
+    for (const f of weights) {
+      if (hasTagMatch(tag, f.tokens, f.phrase)) {
+        best = Math.max(best, f.weight)
+      }
+    }
+    if (best > 0) {
+      score += best
       matchedTags.push(tag)
     }
   }
@@ -178,31 +233,35 @@ function scoreEntry(entry, haystackTokens, rawText) {
 
 /**
  * Deterministic Task <-> Archetype / Specialist Experts / Skills matchmaking.
- * Returns primary archetype, ranked specialist experts, merged skills/tools,
- * and explainable match reasons.
+ * Weights: explicit tags (3) > title (2) > description (1). Drops `project`
+ * to prevent project-name keyword leakage, uses token-bounded phrase matching,
+ * and exposes `ties` and `catalogVersion` for deterministic event persistence.
  */
 export function matchTaskToAgents(task = {}, { maxExperts = 3 } = {}) {
-  const rawText = [
-    task.title,
-    task.description,
-    task.taskType,
-    task.kind,
-    task.project,
-    ...(Array.isArray(task.tags) ? task.tags : [])
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase()
+  const tagsRaw = Array.isArray(task.tags) ? task.tags.join(' ') : ''
+  const titleRaw = [task.title, task.taskType, task.kind].filter(Boolean).join(' ')
+  const descRaw = String(task.description || '')
 
-  const tokens = new Set(tokenize(rawText))
+  const fields = {
+    tagsTokens: tokenize(tagsRaw),
+    tagsPhrase: normalizePhrase(tagsRaw),
+    titleTokens: tokenize(titleRaw),
+    titlePhrase: normalizePhrase(titleRaw),
+    descTokens: tokenize(descRaw),
+    descPhrase: normalizePhrase(descRaw)
+  }
 
   const rankedRoles = AGENT_ARCHETYPES
-    .map((e) => scoreEntry(e, tokens, rawText))
+    .map((e) => scoreEntry(e, fields))
     .sort((a, b) => b.score - a.score)
 
   const primary = rankedRoles[0].score > 0
     ? rankedRoles[0]
     : { entry: AGENT_ARCHETYPES.find((a) => a.id === 'backend_engineer'), score: 0, matchedTags: ['default'] }
+
+  const ties = primary.score > 0
+    ? rankedRoles.slice(1).filter((r) => r.score === primary.score).map((r) => r.entry.id)
+    : []
 
   const secondaryRoles = rankedRoles
     .slice(1)
@@ -210,7 +269,7 @@ export function matchTaskToAgents(task = {}, { maxExperts = 3 } = {}) {
     .slice(0, 2)
 
   const experts = SPECIALIST_EXPERTS
-    .map((e) => scoreEntry(e, tokens, rawText))
+    .map((e) => scoreEntry(e, fields))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, maxExperts)
@@ -223,8 +282,10 @@ export function matchTaskToAgents(task = {}, { maxExperts = 3 } = {}) {
   }
 
   return {
+    catalogVersion: CATALOG_VERSION,
     archetype: primary.entry,
     secondaryArchetypes: secondaryRoles.map((r) => r.entry),
+    ties,
     experts: experts.map((e) => e.entry),
     skills: [...skills],
     tools: [...tools],
@@ -238,6 +299,7 @@ export function matchTaskToAgents(task = {}, { maxExperts = 3 } = {}) {
 
 export function listCatalog() {
   return {
+    catalogVersion: CATALOG_VERSION,
     archetypes: AGENT_ARCHETYPES,
     experts: SPECIALIST_EXPERTS
   }
