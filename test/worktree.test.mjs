@@ -28,7 +28,7 @@ test('releaseWorktree keeps commits, edits and new files, and removes the rest',
   commit(committed.path, 'work.txt')
   assert.deepEqual(releaseWorktree(repo, committed), { path: null, branches: ['turnmesh/committed'] })
   assert.equal(git(repo, 'show', 'turnmesh/committed:work.txt'), 'work.txt')
-  assert.equal(make('committed').branch, 'turnmesh/committed-2', 'kept work is not reused or overwritten')
+  assert.equal(make('committed').branch, 'turnmesh/committed+2', 'kept work is not reused or overwritten')
 
   // A personal setting that hides new files must not get them deleted.
   git(repo, 'config', 'status.showUntrackedFiles', 'no')
@@ -117,4 +117,17 @@ test('runLoop logs where the work of successful and failed tasks was kept', asyn
   assert.equal(end('bad').type, 'task_failed')
   assert.ok(existsSync(join(end('bad').work.path, 'half.txt')))
   assert.equal(end('idle').work, undefined)
+})
+
+test('every task name gets a folder and branch of its own', (t) => {
+  const { repo, base, commit } = setup(t)
+  const ids = ['v1..v2', 'v1.v2', 'v1-v2', 'v1...v2', '.env', 'env', 'env.', 'a.lock', 'a.LOCK', 'a-lock', 'x.lock.', '..', '.', '-', '', '@', 'a@{1}', 'feat/x', 'ação', 'a b~^:?*[\\', 'z'.repeat(300), 'z'.repeat(301), 'v1..v2-a1']
+  const made = ids.map((id) => { const wt = createWorktree(repo, id, base); assert.equal(wt.ok, true, `${id}: ${wt.error}`); return wt })
+  assert.equal(new Set(made.map((wt) => wt.path)).size, ids.length)
+  assert.equal(new Set(made.map((wt) => wt.branch)).size, ids.length)
+  assert.equal(made[1].branch, 'turnmesh/v1.v2', 'a name git accepts is kept as it is')
+
+  const first = createWorktree(repo, 'n', base)
+  commit(first.path, 'n.txt'); releaseWorktree(repo, first)
+  assert.notEqual(createWorktree(repo, 'n', base).path, createWorktree(repo, 'n-2', base).path)
 })
