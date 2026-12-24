@@ -1,0 +1,55 @@
+{
+  "schema": "ritual.v1",
+  "id": "retro-004",
+  "type": "retro",
+  "title": "Retro 004: `v0.6.0` Sprint: Non-Blocking Loops, Model Policy & Work-Stealing",
+  "at": "2026-12-23T23:10:08.000Z",
+  "window": {
+    "from": null,
+    "to": null,
+    "prs": []
+  },
+  "projects": [],
+  "participants": [],
+  "summary": "4 went well, 2 slipped, 3 actions",
+  "actions": [
+    {
+      "id": "A1",
+      "text": "Always treat pending human gates as scoped per item (`taskIds`), never global loop blockers.",
+      "status": "open",
+      "owner": null,
+      "storyId": null
+    },
+    {
+      "id": "A2",
+      "text": "Always inspect `validateRoadmap` output with non-zero exit before committing `roadmap.json`.",
+      "status": "open",
+      "owner": null,
+      "storyId": null
+    },
+    {
+      "id": "A3",
+      "text": "Keep Grok CLI login status flagged (`model-policy-audit.md`) so promo 3rd-party credits (`gpt-6.3-astra`, Claude, Gemini) are actually dispatchable during outages.",
+      "status": "open",
+      "owner": null,
+      "storyId": null
+    }
+  ],
+  "committed": [],
+  "risks": [],
+  "metrics": null,
+  "links": [],
+  "sections": {
+    "wentWell": [
+      "Shipped **PR #19–#26** cleanly with green CI (`53/53` tests, `roadmap validate` CI gate, `49/49` stories completed across all 4 workstreams).",
+      "Parallelized **Claude** (`TM-052` spec in 22s), **Gemini/Research** (`TM-055` local model/effort/credits audit), and **Antigravity** (`PR #20`–`#26`) simultaneously with `em_curso` visibility.",
+      "Fixed our own blind spot where `pendingGates > 0` stalled `loop-policy` and `shouldTriggerProactive()`; both are now strictly non-blocking.",
+      "Delivered **`stepOnEvent()` continuous work-stealing** (default mode, no worst-case barrier wait) and first-class **`criticality` + push-back `ack` gate** (`TM-057`, `TM-058`)."
+    ],
+    "slipped": [
+      "**Stalled silently on `await_gate` for ~25 ticks** after `v0.5.0` before Carlos reinforced that pending approvals must never block the rest of the queue.",
+      "**Invalid `kind: 'spec'` slipped into `roadmap.json` in PR #20** before running `validate` — caught immediately by our own CI gate and fixed in the next commit."
+    ],
+    "decisions": []
+  }
+}

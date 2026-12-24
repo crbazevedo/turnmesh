@@ -90,3 +90,26 @@
   - Keep running `self_reflection` semantic RCA periodically with expert agents (`claude` + `grok`).
   - Keep `codex` disabled until credits replenish, and enforce `PROMO_EFFORTS = {'S','M'}` + `allowPromoOverride` guard on Grok promo credits.
   - Always mark `em_curso` in `pointers.json` *before* editing **any** file and keep `gh pr checks N && gh pr merge N` mandatory.
+
+## Retro 007 — 2026-12-24 (Coordinator outage and handoff)
+30 PRs merged since retro-006
+
+### What went well
+- Both in-flight PRs (turnmesh#85, ReCoTurn#17) were merged green before the outage, so no code was lost.
+- The written plan and the session transcript were enough for another harness to resume at the exact step.
+
+### What slipped
+- The live engine had no events.jsonl or snapshot.json, so the handoff procedure could not run as documented.
+- Six stories were marked in progress at once although only one had started.
+- Watchdog ticks passed triage and CI status as typed constants instead of measured values.
+- The panel had the coordinator hardcoded and filed new TurnMesh tasks under ReCoTurn.
+- The outgoing coordinator could not be told to stand down: its watchdog kept firing after the outage.
+
+### Preventive actions (implemented now)
+- Keep an event log, snapshot and coordinator lease for the live engine.
+- Derive loop-policy signals from live state.
+- Show the lease holder and quota outages in the panel.
+
+### Action items
+- Mark a story in progress only when work on it starts.
+- Move the lease and split-brain check from the local engine into TurnMesh.

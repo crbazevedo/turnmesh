@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T01:42:22.593Z",
+  "updatedAt": "2026-12-24T02:11:08.099Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1986,6 +1986,148 @@
         "RCT-12"
       ],
       "evidence": "ReCoTurn#16"
+    },
+    {
+      "id": "TM-121",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Cover stepOuterLoopDriver envelopes & --md CLI output with tests",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-119",
+        "TM-120"
+      ],
+      "evidence": "turnmesh#85"
+    },
+    {
+      "id": "RCT-14",
+      "milestoneId": "ms-rc-v0149",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "Verify openOficinaRoom persistence & crash recovery in verify.mjs",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "RCT-13"
+      ],
+      "evidence": "ReCoTurn#17"
+    },
+    {
+      "id": "TM-122",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Prepare v0.8.0 CHANGELOG, version bump & release-check (no tag or publish)",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-121"
+      ]
+    },
+    {
+      "id": "TM-123",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "First-class retros & plannings: ritual.v1 records, CLI & backfill",
+      "status": "em_curso",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": []
+    },
+    {
+      "id": "TM-124",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Analytics module with sample sizes & GitHub history cache",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": []
+    },
+    {
+      "id": "TM-125",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Panel APIs for rituals & analytics",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "S",
+      "dependsOn": [
+        "TM-123",
+        "TM-124"
+      ]
+    },
+    {
+      "id": "TM-126",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Rituals tab: browse retros & plannings, planned vs actual",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [
+        "TM-125"
+      ]
+    },
+    {
+      "id": "TM-127",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Stats overhaul: flow, quality, harness & forecast charts",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [
+        "TM-125"
+      ]
+    },
+    {
+      "id": "TM-128",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "planning_rituals loop writes ritual records; document Rituals & Stats",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-123",
+        "TM-126",
+        "TM-127"
+      ]
+    },
+    {
+      "id": "TM-129",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Record raw (pre-review) vs corrected outcome per task",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-124"
+      ]
+    },
+    {
+      "id": "TM-130",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Task contract with done-criteria, write scope & size-based admission",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": []
+    },
+    {
+      "id": "TM-131",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Reviews must return runnable evidence before auto-fix",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": []
     }
   ],
   "projects": [
