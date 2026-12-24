@@ -22,3 +22,10 @@ test('createBugReport and prioritizeBugs rank severities and flag immediate esca
   const ordered = prioritizeBugs([b2, b1, b0])
   assert.deepEqual(ordered.map((b) => b.id), ['BUG-0', 'BUG-1', 'BUG-2'])
 })
+
+test('createBugReport normalizes S0..S3 aliases into sev0..sev3 (TM-108)', () => {
+  assert.equal(createBugReport({ id: 'B0', title: 'Outage', severity: 'S0' }).severity, 'sev0')
+  assert.equal(createBugReport({ id: 'B1', title: 'High', severity: 's1' }).severity, 'sev1')
+  assert.equal(createBugReport({ id: 'B3', title: 'Low', severity: 'S3' }).severity, 'sev3')
+  assert.equal(createBugReport({ id: 'BX', title: 'Unknown', severity: 'weird' }).severity, 'sev2')
+})

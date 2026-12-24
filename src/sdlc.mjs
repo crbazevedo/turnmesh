@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { checkReadme } from './readme-check.mjs'
 import { renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
 
 function defaultEnv(extraPaths = []) {
@@ -81,6 +82,7 @@ export function checkReleaseReadiness(repoDir, { extraPaths = [] } = {}) {
     { id: 'clean_worktree', pass: clean },
     { id: 'version_declared', pass: Boolean(version) },
     { id: 'readme', pass: artifacts.readme },
+    { id: 'readme_standard', pass: artifacts.readme ? checkReadme(readFileSync(join(repoDir, 'README.md'), 'utf8')).ok : false },
     { id: 'docs_index', pass: artifacts.docsIndex },
     { id: 'gitignore', pass: artifacts.gitignore }
   ]
