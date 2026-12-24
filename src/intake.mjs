@@ -426,6 +426,14 @@ const BUG_SEVERITY = {
   sev3: { priority: 'P2', criticality: 'low', rank: 3 }
 }
 
+function normalizeBugSeverity(raw) {
+  const s = String(raw || '').trim().toLowerCase()
+  if (Object.hasOwn(BUG_SEVERITY, s)) return s
+  const m = s.match(/^s([0-3])$/)
+  if (m) return `sev${m[1]}`
+  return 'sev2'
+}
+
 /**
  * Creates a structured, first-class Bug Report for TurnMesh bug intake & triage.
  */
@@ -433,7 +441,7 @@ export function createBugReport(input = {}) {
   const id = assertNonEmptyString(input.id, 'id')
   const title = assertNonEmptyString(input.title, 'title')
   const project = assertNonEmptyString(input.project || 'turnmesh', 'project')
-  const severity = Object.hasOwn(BUG_SEVERITY, input.severity) ? input.severity : 'sev2'
+  const severity = normalizeBugSeverity(input.severity)
   const meta = BUG_SEVERITY[severity]
   const githubIssueUrl = typeof input.githubIssueUrl === 'string' && /^https?:\/\//i.test(input.githubIssueUrl)
     ? input.githubIssueUrl

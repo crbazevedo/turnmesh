@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T01:29:10.435Z",
+  "updatedAt": "2026-12-24T01:33:23.620Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1782,22 +1782,30 @@
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "Wire checkReadme() into checkReleaseReadiness() & turnmesh readme-check CLI",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
         "TM-102"
-      ]
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "completedAt": "2026-12-24T01:33:23.620Z"
+      }
     },
     {
       "id": "TM-108",
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "BUG: createBugReport() should normalize S0..S3 aliases to sev0..sev3 (caught in live smoke test)",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
-      "dependsOn": []
+      "dependsOn": [],
+      "execution": {
+        "harness": "antigravity",
+        "completedAt": "2026-12-24T01:33:23.620Z"
+      }
     },
     {
       "id": "RCT-09",

@@ -12,6 +12,7 @@ import { applyIntakeDecision, assessRoadmapImpact, createBugReport, createIntake
 import { evaluateLoopPolicy } from './loop-policy.mjs'
 import { stepOuterLoopDriver } from './loop-driver.mjs'
 import { evaluateOuterLoops, PRESET_MODES, recommendPreset, resolveOuterLoops } from './outer-loops.mjs'
+import { checkReadme } from './readme-check.mjs'
 import { projectRoadmap, renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
 import { validateQaScenario } from './qa.mjs'
 import { validateStagingEnv, validateSyntheticUserPolicy } from './staging.mjs'
@@ -356,6 +357,11 @@ if (cmd === 'demo') {
 } else if (cmd === 'cascade-plan') {
   const file = process.argv[3] || fileURLToPath(new URL('../workflows/proactive-cascade.yaml', import.meta.url))
   const res = planProactiveCascade(readFileSync(file, 'utf8'))
+  console.log(JSON.stringify(res, null, 2))
+  if (!res.ok) process.exitCode = 1
+} else if (cmd === 'readme-check') {
+  const file = process.argv[3] || 'README.md'
+  const res = checkReadme(readFileSync(file, 'utf8'))
   console.log(JSON.stringify(res, null, 2))
   if (!res.ok) process.exitCode = 1
 } else if (cmd === 'events') {

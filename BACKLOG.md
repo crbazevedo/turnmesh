@@ -43,8 +43,8 @@
 - **TM-101** `concluida` `P0` `default` `M` — Zero-dep proactive-cascade.yaml loader & dry-run DAG runner (turnmesh cascade-plan)
 - **TM-105** `pronta` `P0` `default` `M` [parallel] [deps: TM-101] — Low-watermark speculative cascade pre-refill in shouldTriggerProactive()
 
-## Intake, Capabilities & SDLC (90% · 18/20)
-### Feature Block 2: Intake, Capabilities & CI — 90% (18/20) · target 2026-12-24
+## Intake, Capabilities & SDLC (100% · 20/20)
+### Feature Block 2: Intake, Capabilities & CI — 100% (20/20) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -63,8 +63,8 @@
 - **TM-083** `concluida` `P1` `default` `S` [deps: TM-082] — Task \<-\> Archetype/Skills/Experts Matchmaking engine & CLI (turnmesh match)
 - **TM-084** `concluida` `P1` `default` `S` [deps: TM-083] — Attach deterministic archetypeMatch on task_dispatched (scheduler.mjs)
 - **TM-102** `concluida` `P1` `default` `S` — CLI bug-intake & story-archetype prescription bridge into roadmap.json (turnmesh bug-intake)
-- **TM-107** `pronta` `P1` `default` `S` [parallel] [deps: TM-102] — Wire checkReadme() into checkReleaseReadiness() & turnmesh readme-check CLI
-- **TM-108** `pronta` `P1` `default` `S` [parallel] — BUG: createBugReport() should normalize S0..S3 aliases to sev0..sev3 (caught in live smoke test)
+- **TM-107** `concluida` `P1` `default` `S` [deps: TM-102] — Wire checkReadme() into checkReleaseReadiness() & turnmesh readme-check CLI
+- **TM-108** `concluida` `P1` `default` `S` — BUG: createBugReport() should normalize S0..S3 aliases to sev0..sev3 (caught in live smoke test)
 
 ## ReCoTurn SDK & Benchmarks (83% · 5/6)
 ### ReCoTurn v0.1.49: Topic, Store & Bench — 83% (5/6) · target 2026-12-23
