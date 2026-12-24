@@ -94,6 +94,7 @@ export const HARNESS_MODEL_TIERS = Object.freeze({
 
 /**
  * Selects model + reasoning effort for a task given harness quota pressure (`chunkPolicy`).
+ * Free credits count only for the models they cover.
  * Caps effort downward under mid/high pressure and never selects `max` reasoning effort.
  */
 export function resolveModelPolicy(task = {}, budget = {}) {
@@ -104,9 +105,10 @@ export function resolveModelPolicy(task = {}, budget = {}) {
   const isReview = task.kind === 'review'
   const baseKey = isReview ? 'review' : effort
   const base = tiers[baseKey] || tiers.M
+  const covered = (model) => Boolean(budget.freeCredits?.active && budget.freeCredits.models?.includes(model))
 
   if (chunkPolicy === 'S') {
-    const usePromo = Boolean(budget.freeCredits?.active && (isReview || effort === 'L'))
+    const usePromo = covered(base.model) && (isReview || effort === 'L')
     return {
       harness,
       model: usePromo ? base.model : tiers.S.model,
@@ -117,12 +119,13 @@ export function resolveModelPolicy(task = {}, budget = {}) {
   }
   if (chunkPolicy === 'M') {
     const downgraded = base.reasoningEffort === 'high' ? 'medium' : base.reasoningEffort
+    const model = !isReview && effort === 'L' ? tiers.M.model : base.model
     return {
       harness,
-      model: !isReview && effort === 'L' ? tiers.M.model : base.model,
+      model,
       reasoningEffort: downgraded,
       tier: !isReview && effort === 'L' ? 'M' : baseKey,
-      usingFreeCredits: Boolean(budget.freeCredits?.active && budget.freeCredits?.models?.includes(base.model))
+      usingFreeCredits: covered(model)
     }
   }
   return {
@@ -130,7 +133,7 @@ export function resolveModelPolicy(task = {}, budget = {}) {
     model: base.model,
     reasoningEffort: base.reasoningEffort,
     tier: baseKey,
-    usingFreeCredits: Boolean(budget.freeCredits?.active && budget.freeCredits?.models?.includes(base.model))
+    usingFreeCredits: covered(base.model)
   }
 }
 
@@ -144,17 +147,13 @@ export function evaluateHarnessBudget({
 }) {
   let available = true
   let etaToAvailableMin = 0
-  let resetAt = availability?.until || null
-  if (availability?.available === false) {
-    if (availability.until) {
-      const leftMs = Date.parse(availability.until) - now
-      if (Number.isFinite(leftMs) && leftMs > 0) {
-        available = false
-        etaToAvailableMin = Math.ceil(leftMs / 60000)
-      }
-    } else {
-      available = false
-    }
+  // `new Date` also reads the epoch milliseconds that some sources send.
+  const until = availability?.until ? new Date(availability.until).getTime() : NaN
+  const resetAt = Number.isFinite(until) ? new Date(until).toISOString() : null
+  // Only a reset time that has passed makes it available again. One that is missing or unreadable does not.
+  if (availability?.available === false && !(until <= now)) {
+    available = false
+    etaToAvailableMin = resetAt ? Math.ceil((until - now) / 60000) : null
   }
 
   const measured = Array.isArray(samples)
