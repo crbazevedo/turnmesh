@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T01:06:12.399Z",
+  "updatedAt": "2026-12-24T01:07:28.570Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1592,12 +1592,16 @@
       "milestoneId": "ms-tm-v060",
       "workstreamId": "ws-control-plane",
       "title": "[Layered Refactor] Dual-run parity: wire loadOuterLoopFsms() as default loader with fallback in loop-fsm.mjs",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
         "TM-093"
-      ]
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "completedAt": "2026-12-24T01:07:28.570Z"
+      }
     },
     {
       "id": "TM-095",

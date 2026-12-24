@@ -96,3 +96,17 @@ test('workflows/outer-loops.yaml loads cleanly with zero deps and matches OUTER_
     assert.equal(loaded[id].nodes.length, fsm.nodes.length)
   }
 })
+
+test('resolveOuterLoopFsms supports YAML dual-run parity and safe compiled fallback (TM-094)', async () => {
+  const { resolveOuterLoopFsms } = await import('../src/loop-fsm.mjs')
+  const { loadOuterLoopFsms } = await import('../src/workflow-loader.mjs')
+  const { fileURLToPath } = await import('node:url')
+  const yamlPath = fileURLToPath(new URL('../workflows/outer-loops.yaml', import.meta.url))
+  const ok = resolveOuterLoopFsms({ yamlPath, loadFn: loadOuterLoopFsms })
+  assert.equal(ok.source, 'yaml')
+  assert.equal(Object.keys(ok.fsms).length, 6)
+
+  const fb = resolveOuterLoopFsms({ yamlPath: '/nonexistent/outer-loops.yaml', loadFn: loadOuterLoopFsms })
+  assert.equal(fb.source, 'fallback')
+  assert.deepEqual(Object.keys(fb.fsms).sort(), Object.keys(OUTER_LOOP_FSMS).sort())
+})
