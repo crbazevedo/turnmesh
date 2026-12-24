@@ -43,6 +43,11 @@ function scoreHarnessForTask(harnessId, meta, task, activeLoad) {
   }
   if (harnessId === 'gemini') return -Infinity
 
+  // Hard promo-credit guard: never drain promotional credits on L/XL unless explicitly overridden (outage)
+  if (meta.promoCredits && isHighEffort && !task.allowPromoOverride) {
+    return -Infinity
+  }
+
   // Coding / review / spec / audit harnesses
   let score = 50
   if (meta.roles.includes(kind)) score += 20

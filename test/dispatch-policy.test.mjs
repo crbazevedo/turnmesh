@@ -69,3 +69,18 @@ test('deriveDispatchState derives load/assignedIds and warns on stale, missing t
   assert.deepEqual(res.warnings.map((w) => w.reason).sort(), ['no_timestamp', 'stale', 'unknown_harness'])
   assert.throws(() => deriveDispatchState({}), /items: Array/)
 })
+
+test('promo harnesses never drain credits on L/XL tasks without explicit allowPromoOverride', () => {
+  const plan = planMultiHarnessDispatch(
+    [{ id: 'big-L', kind: 'code', effort: 'L' }],
+    { initialLoad: { claude: 2, antigravity: 3 } }
+  )
+  assert.equal(plan.assignments.length, 0)
+  assert.equal(plan.unassigned[0].taskId, 'big-L')
+
+  const overridden = planMultiHarnessDispatch(
+    [{ id: 'big-L', kind: 'code', effort: 'L', allowPromoOverride: true }],
+    { initialLoad: { claude: 2, antigravity: 3 } }
+  )
+  assert.equal(overridden.assignments[0].harness, 'grok')
+})

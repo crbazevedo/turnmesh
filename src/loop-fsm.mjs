@@ -273,3 +273,46 @@ export function auditOuterLoops({
     findings
   }
 }
+
+/**
+ * Canonical evidence sources inspected during semantic self-reflection RCA.
+ */
+export const SEMANTIC_REFLECTION_SOURCES = Object.freeze([
+  'user_prompts',
+  'specs_and_artifacts',
+  'docs_and_skills',
+  'session_transcripts',
+  'outer_loop_events',
+  'roadmap_and_pointers'
+])
+
+/**
+ * Builds a grounded expert-agent prompt for semantic self-reflection RCA:
+ * compares declared intent/contracts against observed outer-loop decisions
+ * and events to surface semantic drift before silent bugs accumulate.
+ */
+export function buildSemanticReflectionPrompt({
+  userPrompts = [],
+  specsSummary = '',
+  docsSummary = '',
+  observedEvents = [],
+  transcriptExcerpt = '',
+  sources = SEMANTIC_REFLECTION_SOURCES
+} = {}) {
+  if (!Array.isArray(userPrompts) || userPrompts.length === 0) {
+    throw new Error('buildSemanticReflectionPrompt requires non-empty userPrompts[]')
+  }
+  return [
+    'You are a TurnMesh Semantic Self-Reflection RCA Expert.',
+    `Evidence sources: ${sources.join(', ')}.`,
+    'Compare DECLARED INTENT (user prompts, specs, docs) against OBSERVED EXECUTION (outer-loop events, transcripts).',
+    'Output concise, actionable findings ONLY for real semantic inconsistencies (severity S1/S2, root cause, exact file/rule mismatch, minimal fix).',
+    '',
+    '=== DECLARED USER INTENT ===',
+    userPrompts.map((p, i) => `${i + 1}. ${p}`).join('\n'),
+    specsSummary ? `\n=== SPECS & ARTIFACTS ===\n${specsSummary}` : '',
+    docsSummary ? `\n=== DOCS & SKILLS ===\n${docsSummary}` : '',
+    observedEvents.length ? `\n=== OBSERVED OUTER-LOOP EVENTS ===\n${JSON.stringify(observedEvents, null, 2)}` : '',
+    transcriptExcerpt ? `\n=== TRANSCRIPT EXCERPT ===\n${transcriptExcerpt}` : ''
+  ].filter(Boolean).join('\n')
+}
