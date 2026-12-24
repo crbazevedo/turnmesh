@@ -55,6 +55,16 @@ node ../turnmesh/src/cli.mjs run tasks.json --yes   # starts it
 - `{ "story": "<id>" }` takes the prompt and the files from the contract in your committed `roadmap.json`. The story's status must be `pronta` (ready).
 - Other tools work too: give each one its `bin` and its `args`, with `{prompt}` where the text goes.
 
+### Antigravity
+
+`run` does not know Antigravity's own API. It assumes that **you run a local program (a bridge) that speaks the protocol below** and passes each task to Antigravity. TurnMesh does not include one. Add `"antigravity": {}` to `tools`, set `TURNMESH_ANTIGRAVITY_URL` to the bridge's `http` address on this computer and, if it wants one, `TURNMESH_ANTIGRAVITY_TOKEN` (8 characters or more).
+
+- Each task is one `POST` of `{ "taskId", "prompt", "folder" }`, with `Authorization: Bearer <token>` if set. The bridge edits files in `folder` and answers only when the work has ended.
+- The answer is HTTP 200 with `{ "status": "done" | "failed" | "quota", "output": "text" }`. HTTP 429 also means out of quota, and 401 or 403 a wrong token.
+- A closed address, no quota or no answer in time fails the task with that reason. Changes already in its folder are kept.
+- Stopping or timing out only closes the connection. Antigravity may still be writing in the folder.
+- TurnMesh reads these two variables from its own environment and does not pass them on to tools or checks.
+
 ## How it works
 
 <figure>
@@ -82,7 +92,7 @@ node ../turnmesh/src/cli.mjs run tasks.json --yes   # starts it
 | Tool | Role in the planner | Started by `run` | Usage |
 |---|---|---|---|
 | Claude Code | Review, specs, complex code | Built in | `unmeasured` |
-| Antigravity | Code, interface, review | With your `bin` and `args` | `unmeasured` |
+| Antigravity | Code, interface, review | [Through a local address you set](#antigravity) | `unmeasured` |
 | Grok | Code, review | With your `bin` and `args` | `unmeasured` |
 | Gemini | Research, evaluations | With your `bin` and `args` | `unmeasured` |
 | Codex | Off by default | With your `bin` and `args` | `unmeasured` |

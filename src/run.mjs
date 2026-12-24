@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { accessSync, constants, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { envFor, startCliAdapter } from './adapters.mjs'
+import { antigravityTool } from './antigravity.mjs'
 import { admitTask, contractGaps, outOfScope } from './contract.mjs'
 import { appendEvent } from './events.mjs'
 import { selectHarness } from './router.mjs'
@@ -89,7 +90,7 @@ function inOrder(tasks) {
  * A task may instead be `{ story, check, notes }`. `roadmap` then gives the `stories`, or the `error` that kept them from being read.
  * Returns what would run, each task after those it depends on, or every reason it cannot. Starts nothing.
  */
-export function planRun(input, { find = findProgram, roadmap = () => ({ error: 'there is no roadmap to read stories from' }) } = {}) {
+export function planRun(input, { find = findProgram, antigravity = {}, roadmap = () => ({ error: 'there is no roadmap to read stories from' }) } = {}) {
   const errors = []
   if (!isObject(input)) return { ok: false, errors: ['the task file must hold one JSON object'] }
   const minutes = input.minutes ?? 30
@@ -100,6 +101,15 @@ export function planRun(input, { find = findProgram, roadmap = () => ({ error: '
   for (const [name, given] of Object.entries(isObject(input.tools) ? input.tools : {})) {
     if (!isObject(given)) { errors.push(`${name}: must be an object, for example {}`); continue }
     if (given.enabled === false) continue
+    // With its own `bin` or `args`, it is a command-line tool like any other.
+    if (name === 'antigravity' && !('bin' in given || 'args' in given)) {
+      const { capacity = 1 } = given
+      if (!Number.isInteger(capacity) || capacity < 1) errors.push(`${name}: capacity must be a whole number from 1`)
+      const { start, error } = antigravityTool(antigravity)
+      if (error) errors.push(`${name}: ${error}`)
+      else tools.push({ name, start, capacity })
+      continue
+    }
     const { bin, args, capacity = 2 } = { ...(Object.hasOwn(TOOL_PRESETS, name) && TOOL_PRESETS[name]), ...given }
     if (typeof bin !== 'string' || !bin || !Array.isArray(args) || !args.every((a) => typeof a === 'string') || !args.some((a) => a.includes('{prompt}'))) {
       errors.push(`${name}: needs "bin" and "args", with {prompt} where the task text goes`)
@@ -293,9 +303,10 @@ export async function runTasks(plan, project, { onStart = () => {}, onEnd = () =
     const output = join(dir, `${task.id}-${task.attempts || 1}.log`)
     outputs[task.id] = output
     onStart(task, harness)
-    // A function, so that "$&" in a prompt stays as written.
-    const args = tool.args.map((a) => a.replaceAll('{prompt}', () => task.prompt))
-    const res = await finish(startCliAdapter({ bin: tool.bin, args, timeoutMs, cwd, logPath: output }))
+    const res = await finish(tool.start
+      ? tool.start({ taskId: task.id, prompt: task.prompt, folder: cwd, timeoutMs, logPath: output })
+      // A function, so that "$&" in a prompt stays as written.
+      : startCliAdapter({ bin: tool.bin, args: tool.args.map((a) => a.replaceAll('{prompt}', () => task.prompt)), timeoutMs, cwd, logPath: output }))
     const answer = signal?.aborted ? { ok: false, error: 'stopped by you' }
       // What the tool printed last says whether it ran out of quota or needs a login.
       : res.ok || res.failureKind ? res : { ...res, error: `${res.error}${res.stdout ? `: ${res.stdout.slice(-600)}` : ''}` }
@@ -346,11 +357,14 @@ export async function runTasks(plan, project, { onStart = () => {}, onEnd = () =
   const byId = new Map(finalState.tasks.map((t) => [t.id, t]))
   const unmet = (t) => t.attempts ? [] : t.dependsOn.map((id) => byId.get(id)).filter((dep) => dep.status !== 'concluida')
     .map((dep) => `${dep.id} ${dep.block === 'stopped by you' ? 'was stopped' : dep.attempts ? 'failed' : 'was not started'}`)
+  // A task no tool could take says why, rather than only that it never started.
+  const closed = [...byName.keys()].every((name) => finalState.availability?.[name]?.available === false)
+  const idle = `it was never started${closed ? `, because ${[...byName.keys()].join(' and ')} ran out of quota` : ''}`
   const results = finalState.tasks.map((t) => ({
     id: t.id,
     ok: t.status === 'concluida',
     tool: t.harness ?? null,
-    reason: t.status === 'concluida' ? null : t.block || (unmet(t).length ? `it was not started, because ${unmet(t).join(' and ')}` : 'it was never started'),
+    reason: t.status === 'concluida' ? null : t.block || (unmet(t).length ? `it was not started, because ${unmet(t).join(' and ')}` : idle),
     work: work[t.id] ?? [],
     output: outputs[t.id] ?? null,
     verdict: verdicts[t.id] ?? null
