@@ -38,19 +38,28 @@ export function buildModelArgs(harness, modelPolicy = null) {
   return []
 }
 
-export function runCliAdapter({ bin, args = [], harness = null, modelPolicy = null, envPaths = [], timeoutMs = 60000, cwd }) {
+const EXIT_BY_ERROR = { ETIMEDOUT: 124, ENOENT: 127 }
+
+/**
+ * Runs a harness CLI and waits for it. A run stopped by `timeoutMs` or by
+ * `maxOutputBytes` (per stream) is never ok, and `error` says which it was.
+ */
+export function runCliAdapter({ bin, args = [], harness = null, modelPolicy = null, envPaths = [], timeoutMs = 60000, maxOutputBytes = 256 * 1024 * 1024, cwd }) {
   const fullArgs = [...buildModelArgs(harness, modelPolicy), ...args]
   const r = spawnSync(bin, fullArgs, {
     encoding: 'utf8',
     env: enrichedEnv(envPaths),
     timeout: timeoutMs,
+    maxBuffer: maxOutputBytes,
     cwd
   })
   return {
-    ok: r.status === 0,
-    exitCode: r.status ?? (r.error ? 124 : 1),
+    ok: r.status === 0 && !r.error,
+    exitCode: r.error ? EXIT_BY_ERROR[r.error.code] ?? 1 : r.status ?? 1,
     stdout: (r.stdout || '').trim(),
     stderr: (r.stderr || '').trim(),
-    error: r.error ? String(r.error.message || r.error) : null
+    error: r.error?.code === 'ENOBUFS'
+      ? 'output too large: the run was stopped at maxOutputBytes and its output is incomplete'
+      : r.error ? String(r.error.message || r.error) : null
   }
 }
