@@ -16,9 +16,13 @@ defaults:
 nodes:
   - id: research_horizon
     kind: agentic
+    archetype: product_manager
+    experts: [product_designer, ux_researcher]
     out: opportunities         # each requires evidence links
   - id: assess_alternatives
     kind: agentic
+    archetype: product_manager
+    experts: [product_designer]
     needs: [research_horizon]
     out: assessed_options      # value, effort, risk, do-nothing option
   - id: prioritize_and_intake
@@ -34,6 +38,8 @@ nodes:
     on_cycle: fail
   - id: decompose_stories
     kind: agentic
+    archetype: product_owner
+    experts: [expert_ddd_modeling]
     needs: [propagate_deps_etas]
     out: stories               # acceptance criteria, deps, and estimate required
   - id: classify_story_archetype
@@ -50,6 +56,8 @@ nodes:
     out: wave
   - id: execute_wave
     kind: agentic
+    archetype: from_matchmaking
+    experts: []
     needs: [plan_dispatch]
     foreach: wave
     idempotency_key: "{run_id}:{story_id}"

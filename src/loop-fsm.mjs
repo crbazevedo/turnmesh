@@ -29,10 +29,10 @@ export const OUTER_LOOP_FSMS = Object.freeze({
       { id: 'derive_state', kind: 'deterministic', policy: 'deriveDispatchState', onOk: 'plan_dispatch' },
       { id: 'plan_dispatch', kind: 'deterministic', policy: 'planMultiHarnessDispatch', onOk: 'mark_orbits' },
       { id: 'mark_orbits', kind: 'deterministic', policy: 'upsertPointersEmCurso', onOk: 'execute_wave' },
-      { id: 'execute_wave', kind: 'agentic', skill: 'turnmesh', harnessPolicy: 'from_dispatch_plan', onOk: 'verify_ci', onFail: 'escalate_rca' },
+      { id: 'execute_wave', kind: 'agentic', skill: 'turnmesh', archetype: 'from_matchmaking', experts: [], harnessPolicy: 'from_dispatch_plan', onOk: 'verify_ci', onFail: 'escalate_rca' },
       { id: 'verify_ci', kind: 'deterministic', policy: 'ghPrChecksAndTests', onOk: 'merge_and_close', onFail: 'escalate_rca' },
       { id: 'merge_and_close', kind: 'deterministic', policy: 'guardedSquashMerge', onOk: 'done' },
-      { id: 'escalate_rca', kind: 'agentic', skill: 'diagnostico-de-falhas', harnessPolicy: 'independent_review', onOk: 'done' }
+      { id: 'escalate_rca', kind: 'agentic', skill: 'diagnostico-de-falhas', archetype: 'backend_engineer', experts: ['expert_observability', 'expert_distributed_systems'], harnessPolicy: 'independent_review', onOk: 'done' }
     ]
   },
   proactive_horizon: {
@@ -41,7 +41,7 @@ export const OUTER_LOOP_FSMS = Object.freeze({
     initial: 'check_idle',
     nodes: [
       { id: 'check_idle', kind: 'deterministic', policy: 'shouldTriggerProactive', onOk: 'research_horizon', onFail: 'done' },
-      { id: 'research_horizon', kind: 'agentic', skill: 'turnmesh-decompose', harnessPolicy: 'gemini_or_meta', onOk: 'intake_proposals' },
+      { id: 'research_horizon', kind: 'agentic', skill: 'turnmesh-decompose', archetype: 'product_manager', experts: ['product_designer', 'ux_researcher'], harnessPolicy: 'gemini_or_meta', onOk: 'intake_proposals' },
       { id: 'intake_proposals', kind: 'deterministic', policy: 'applyProposalToRoadmap', onOk: 'done' }
     ]
   },
@@ -51,7 +51,7 @@ export const OUTER_LOOP_FSMS = Object.freeze({
     initial: 'check_due',
     nodes: [
       { id: 'check_due', kind: 'deterministic', policy: 'isRetroOrRefinementDue', onOk: 'run_ritual', onFail: 'done' },
-      { id: 'run_ritual', kind: 'agentic', skill: 'engine-meta', harnessPolicy: 'claude_or_antigravity', onOk: 'record_artifacts' },
+      { id: 'run_ritual', kind: 'agentic', skill: 'engine-meta', archetype: 'product_owner', experts: ['expert_observability'], harnessPolicy: 'claude_or_antigravity', onOk: 'record_artifacts' },
       { id: 'record_artifacts', kind: 'deterministic', policy: 'validateRoadmapAndBacklog', onOk: 'done' }
     ]
   },
@@ -61,7 +61,7 @@ export const OUTER_LOOP_FSMS = Object.freeze({
     initial: 'collect_metrics',
     nodes: [
       { id: 'collect_metrics', kind: 'deterministic', policy: 'computeAnalyticsStats', onOk: 'propose_upgrade' },
-      { id: 'propose_upgrade', kind: 'agentic', skill: 'engine-meta', harnessPolicy: 'independent_review', onOk: 'open_pr' },
+      { id: 'propose_upgrade', kind: 'agentic', skill: 'engine-meta', archetype: 'ai_engineer', experts: ['expert_ddd_modeling'], harnessPolicy: 'independent_review', onOk: 'open_pr' },
       { id: 'open_pr', kind: 'deterministic', policy: 'branchPrCiGuard', onOk: 'done' }
     ]
   },
@@ -71,7 +71,7 @@ export const OUTER_LOOP_FSMS = Object.freeze({
     initial: 'snapshot',
     nodes: [
       { id: 'snapshot', kind: 'deterministic', policy: 'collectStatsAndHealth', onOk: 'notify_human' },
-      { id: 'notify_human', kind: 'agentic', skill: 'turnmesh', harnessPolicy: 'muse_or_chat', onOk: 'done' }
+      { id: 'notify_human', kind: 'agentic', skill: 'turnmesh', archetype: 'product_manager', experts: [], harnessPolicy: 'muse_or_chat', onOk: 'done' }
     ]
   },
   self_reflection: {
@@ -81,7 +81,7 @@ export const OUTER_LOOP_FSMS = Object.freeze({
     nodes: [
       { id: 'audit_loops', kind: 'deterministic', policy: 'auditOuterLoops', onOk: 'triage_findings' },
       { id: 'triage_findings', kind: 'deterministic', policy: 'prioritizeBugs', onOk: 'rca_and_file', onFail: 'done' },
-      { id: 'rca_and_file', kind: 'agentic', skill: 'diagnostico-de-falhas', harnessPolicy: 'independent_review', onOk: 'enqueue_fix' },
+      { id: 'rca_and_file', kind: 'agentic', skill: 'diagnostico-de-falhas', archetype: 'ai_engineer', experts: ['expert_observability', 'expert_distributed_systems'], harnessPolicy: 'independent_review', onOk: 'enqueue_fix' },
       { id: 'enqueue_fix', kind: 'deterministic', policy: 'createBugCardsAndCommit', onOk: 'done' }
     ]
   }

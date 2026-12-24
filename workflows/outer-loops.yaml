@@ -32,6 +32,8 @@ loops:
       - id: execute_wave
         kind: agentic
         skill: turnmesh
+        archetype: from_matchmaking
+        experts: []
         harnessPolicy: from_dispatch_plan
         onOk: verify_ci
         onFail: escalate_rca
@@ -49,6 +51,8 @@ loops:
       - id: escalate_rca
         kind: agentic
         skill: diagnostico-de-falhas
+        archetype: backend_engineer
+        experts: [expert_observability, expert_distributed_systems]
         harnessPolicy: independent_review
         onOk: done
 
@@ -64,6 +68,8 @@ loops:
       - id: research_horizon
         kind: agentic
         skill: turnmesh-decompose
+        archetype: product_manager
+        experts: [product_designer, ux_researcher]
         harnessPolicy: gemini_or_meta
         onOk: intake_proposals
       - id: intake_proposals
@@ -83,6 +89,8 @@ loops:
       - id: run_ritual
         kind: agentic
         skill: engine-meta
+        archetype: product_owner
+        experts: [expert_observability]
         harnessPolicy: claude_or_antigravity
         onOk: record_artifacts
       - id: record_artifacts
@@ -101,6 +109,8 @@ loops:
       - id: propose_upgrade
         kind: agentic
         skill: engine-meta
+        archetype: ai_engineer
+        experts: [expert_ddd_modeling]
         harnessPolicy: independent_review
         onOk: open_pr
       - id: open_pr
@@ -120,6 +130,8 @@ loops:
       - id: notify_human
         kind: agentic
         skill: turnmesh
+        archetype: product_manager
+        experts: []
         harnessPolicy: muse_or_chat
         onOk: done
 
@@ -139,6 +151,8 @@ loops:
       - id: rca_and_file
         kind: agentic
         skill: diagnostico-de-falhas
+        archetype: ai_engineer
+        experts: [expert_observability, expert_distributed_systems]
         harnessPolicy: independent_review
         onOk: enqueue_fix
       - id: enqueue_fix
