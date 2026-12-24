@@ -114,6 +114,11 @@
       "id": "ms-tm-first-run",
       "workstreamId": "ws-docs-ui",
       "title": "A newcomer runs the demo and their own tasks in ten minutes, from the README alone"
+    },
+    {
+      "id": "ms-tm-us-english",
+      "workstreamId": "ws-docs-ui",
+      "title": "The panel and the repository read well in US English"
     }
   ],
   "stories": [
@@ -5594,7 +5599,7 @@
       "priority": "P1",
       "effort": "L",
       "dependsOn": [],
-      "evidence": "Carlos asked for it on 2026-12-24: today the handoff stops at asking him to paste a message. Antigravity's local command can open a session and message one already open, and its sessions can keep their own schedule. An improvised version runs in the live engine first",
+      "evidence": "Carlos asked for it on 2026-12-24: today the handoff stops at asking him to paste a message. Antigravity's local command can open a session and message one already open, and its sessions can keep their own schedule. An improvised version runs in the live engine first. Size raised from 480 lines after two reviews added rollback fixes and tests",
       "contract": {
         "doneCriteria": [
           {
@@ -5629,7 +5634,7 @@
         ],
         "size": {
           "files": 8,
-          "lines": 480
+          "lines": 560
         }
       }
     },
@@ -5794,8 +5799,8 @@
           "CHANGELOG.md"
         ],
         "size": {
-          "files": 6,
-          "lines": 450
+          "files": 7,
+          "lines": 600
         }
       }
     },
@@ -5997,6 +6002,216 @@
         ],
         "size": {
           "files": 6,
+          "lines": 120
+        }
+      }
+    },
+    {
+      "id": "TM-196",
+      "milestoneId": "ms-tm-us-english",
+      "workstreamId": "ws-docs-ui",
+      "title": "All repository text is in US English",
+      "kind": "docs",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [],
+      "evidence": "Asked by Carlos on 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Docs, skills, messages, rituals and roadmap text are in US English, with facts, ids and dates unchanged"
+          },
+          {
+            "id": "C2",
+            "text": "Words matched in Portuguese input keep working"
+          },
+          {
+            "id": "C3",
+            "text": "A test fails when new Portuguese text appears outside a short, explained list"
+          }
+        ],
+        "writeScope": [
+          "skills/",
+          "rituals/",
+          "EDITORIAL.md",
+          "BACKLOG.md",
+          "CHANGELOG.md",
+          "roadmap.json",
+          "src/",
+          "test/",
+          "kb/"
+        ],
+        "size": {
+          "files": 30,
+          "lines": 700
+        }
+      }
+    },
+    {
+      "id": "TM-197",
+      "milestoneId": "ms-tm-us-english",
+      "workstreamId": "ws-docs-ui",
+      "title": "The local panel works in US English with live numbers and a one-page roadmap",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [],
+      "evidence": "Asked by Carlos on 2026-12-24. Settings listed no modes; Mesh read a file last edited on 2026-12-23; the timeline had 14 columns and over 6,000 pixels of rows",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Settings lists every mode with the limits the engine applies, and each tool's live availability"
+          },
+          {
+            "id": "C2",
+            "text": "Mesh, Roadmap and Stats count stories the same way, from the live roadmap"
+          },
+          {
+            "id": "C3",
+            "text": "The roadmap has no sideways scroll, and every story is reachable by search, filter, milestone or dependency"
+          },
+          {
+            "id": "C4",
+            "text": "No tab shows data from a file that nothing updates"
+          }
+        ],
+        "writeScope": [
+          "(local panel, outside this repository)"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 900
+        }
+      }
+    },
+    {
+      "id": "OV-07",
+      "milestoneId": "ms-oficina-safety",
+      "workstreamId": "ws-oficina",
+      "title": "A meeting too large to archive is still saved",
+      "kind": "bug",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [],
+      "evidence": "Reproduced on 2026-12-24 in the bug hunt",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Past 6,000 events, what was received is kept in a rescue file before the limit refuses it"
+          },
+          {
+            "id": "C2",
+            "text": "A test covers the case, and the existing suite passes"
+          }
+        ],
+        "writeScope": [
+          "live/",
+          "tests/"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 120
+        }
+      }
+    },
+    {
+      "id": "OV-08",
+      "milestoneId": "ms-oficina-safety",
+      "workstreamId": "ws-oficina",
+      "title": "An interrupted audio upload is refused and can be sent again",
+      "kind": "bug",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [],
+      "evidence": "Reproduced on 2026-12-24 in the bug hunt",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A body shorter than announced is refused, and a full retry succeeds"
+          },
+          {
+            "id": "C2",
+            "text": "A test covers the case, and the existing suite passes"
+          }
+        ],
+        "writeScope": [
+          "live/",
+          "tests/"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 120
+        }
+      }
+    },
+    {
+      "id": "OV-09",
+      "milestoneId": "ms-oficina-safety",
+      "workstreamId": "ws-oficina",
+      "title": "An oversized provider reply does not end the room",
+      "kind": "bug",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [],
+      "evidence": "Reproduced on 2026-12-24 in the bug hunt",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A reply over 256 KiB marks only that query as inconclusive"
+          },
+          {
+            "id": "C2",
+            "text": "A test covers the case, and the existing suite passes"
+          }
+        ],
+        "writeScope": [
+          "previa/",
+          "tests/"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 120
+        }
+      }
+    },
+    {
+      "id": "OV-10",
+      "milestoneId": "ms-oficina-safety",
+      "workstreamId": "ws-oficina",
+      "title": "A damaged or refused journal entry does not make the rest unrecoverable",
+      "kind": "bug",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [],
+      "evidence": "Reproduced on 2026-12-24 in the bug hunt",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Recovery returns everything saved before the fault, and a truncated state file counts as incomplete"
+          },
+          {
+            "id": "C2",
+            "text": "A test covers the case, and the existing suite passes"
+          }
+        ],
+        "writeScope": [
+          "previa/",
+          "tests/"
+        ],
+        "size": {
+          "files": 3,
           "lines": 120
         }
       }
