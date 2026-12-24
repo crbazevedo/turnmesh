@@ -74,3 +74,21 @@ export function summarizeOutcomes(list) {
     independentPct: pct(tasks.filter((o) => o.independent).length, n)
   }
 }
+
+/**
+ * Returns a copy of the roadmap with the outcome stored on one story, or throws.
+ * Only bookkeeping (schema, taskId, at) is filled in: a missing fact about the
+ * review is an error, never a default.
+ */
+export function recordOutcome(doc, storyId, input, now = new Date().toISOString()) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('outcome must be an object')
+  const stories = Array.isArray(doc?.stories) ? doc.stories : []
+  const index = stories.findIndex((s) => s?.id === storyId)
+  if (index === -1) throw new Error(`no story ${storyId} in the roadmap`)
+  if (input.taskId !== undefined && input.taskId !== storyId) throw new Error(`outcome is for ${input.taskId}, not ${storyId}`)
+  const outcome = { schema: 'outcome.v1', at: now, ...input, taskId: storyId }
+  const { ok, errors } = validateOutcome(outcome)
+  if (!ok) throw new Error(errors.join('; '))
+  const story = { ...stories[index], execution: { ...stories[index].execution, outcome } }
+  return { ...doc, stories: stories.with(index, story) }
+}

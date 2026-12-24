@@ -113,3 +113,30 @@
 ### Action items
 - Mark a story in progress only when work on it starts.
 - Move the lease and split-brain check from the local engine into TurnMesh.
+
+## Retro 008 — 2026-12-24 (Reviews find real problems, but rarely see the fixes)
+15 PRs merged since retro-007
+
+### What went well
+- 15 TurnMesh pull requests merged in 67 minutes, and all 34 CI runs in that time passed.
+- Review found at least one real problem in each of the 9 tasks with a recorded outcome, 32 in total. 31 are fixed.
+- The RCT-15 spec was refused before any code existed, which caught a gap that would have mixed two sessions in one log.
+
+### What slipped
+- Only 3 of those 9 tasks had their fixes reviewed again.
+- Only 2 of the 9 reviews came from another vendor, because Grok ran out of its weekly quota.
+- The automated handoff has only been rehearsed; no real switch has happened.
+- ReCoTurn had no merges. RCT-15 is ready as ReCoTurn#18 and needs the user's approval.
+- The command that drafts a retro could not read the file the new GitHub history command writes. Found and fixed while writing this one.
+
+### Decisions
+- Specs for ReCoTurn are judged by a separate session against the written criteria, because the old review script only matches keywords.
+
+### Preventive actions (implemented now)
+- Move the lease and split-brain check into TurnMesh (retro-007 A5).
+- Mark a story in progress only when work on it starts (retro-007 A4).
+
+### Action items
+- Block a merge until the landing check passes and fixes were reviewed again.
+- List the tasks still owed a review by another vendor, and work through them when Grok is back.
+- Rehearse a real switch of coordinator, not only one on a copy.

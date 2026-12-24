@@ -100,7 +100,7 @@ export function outOfScope(contract, changedFiles) {
 }
 
 /** Files the coordinator updates when landing any task; never charged to the task. */
-export const BOOKKEEPING = Object.freeze(['roadmap.json', 'BACKLOG.md', 'CHANGELOG.md', 'rituals/'])
+export const BOOKKEEPING = Object.freeze(['roadmap.json', 'BACKLOG.md', 'CHANGELOG.md', 'RETROS.md', 'rituals/'])
 
 /** Parses `git diff --numstat -z --no-renames`. Binary files have no line count (null). */
 export function parseNumstat(text) {
