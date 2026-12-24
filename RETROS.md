@@ -60,8 +60,8 @@
 ## Retro 005 — 2026-12-24 (`v0.6.0` Release, Multi-Project Mesh, Grok `gpt-6.3-astra` & Self-Unblock)
 ### What went well
 - Published **`TurnMesh v0.6.0`** (`PR #28`) and shipped **PRs #29–#42** with green CI (**65/65 tests**): `Promise.race` work-stealing + `buildModelArgs()`, first-class `projects[]` (`P1/P1/P2`), proportional `allocateProjectSlots()`, `turnmesh-expert-unblock`, `computeExecutionWaves()` DAG timeline, `aguardando_externo` sub-orbit satellite + clickable `externalDep` monitor drawer, `story.execution` telemetry drawer, `turnmesh-decompose` skill, and Roadmap search bar.
-- Authenticated **Grok CLI (`2.0.25`)** and empirically proved `freeCredits`: `grok-4.7` hit weekly limit (resets in 4d), while **`grok --model gpt-6.3-astra`** ran live and delivered adversarial reviews (`tm-066`) and the `OV-01` Decision Record.
-- Shipped **Another project's PRs #1–#4** (**98/98 tests**): `RC-EVAL-01` 9-scenario suite, root cleaned (`47 → 4 .mjs`), `.d.ts` + `tsconfig.json` + an extra export, and `a room's `fromEvents()`` token hydration.
+- Authenticated **Grok CLI (`2.0.25`)** and empirically proved `freeCredits`: `grok-4.7` hit weekly limit (resets in 4d), while **`grok --model gpt-6.3-astra`** ran live and delivered adversarial reviews (`tm-066`) and the `another project's Decision Record` Decision Record.
+- Shipped **Another project's PRs #1–#4** (**98/98 tests**): an evaluation suite of 9 scenarios, root cleaned (`47 → 4 .mjs`), `.d.ts` + `tsconfig.json` + an extra export, and `a room's `fromEvents()`` token hydration.
 
 ### What slipped
 1. **PR #29 merged before `gh pr checks` exit code was checked** (failed on `task_created` vs `task_added`); fixed in PR #30. Always chain `gh pr checks N && gh pr merge N`.
