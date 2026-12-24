@@ -6,6 +6,8 @@
  * current state. Until the switch step succeeds the old coordinator stays in
  * charge, so a failed handoff never leaves the mesh without one.
  */
+import { randomUUID } from 'node:crypto'
+
 export const HANDOFF_PHASES = Object.freeze(['prepare', 'start', 'verify', 'switch', 'drain'])
 export const HANDOFF_DEFAULTS = Object.freeze({ leadMinutes: 30, hardPct: 92, maxAgeMs: 15 * 60000, lookbackMs: 90 * 60000, minHeadroomPct: 15, shortOutageMin: 15, retryMs: 15 * 60000, passOverMs: 60 * 60000, recoveredPct: 30, stalledMs: 15 * 60000 })
 
@@ -109,6 +111,25 @@ export function guardStep({ forecast, handoff = null, ranked = [], failedAt = {}
   return { state: 'due', withdraw: replace ? 'automatic_successor' : null, tryInOrder: act ? (usable.length ? usable : ranked).map((r) => r.harness) : null }
 }
 
+/**
+ * Whether to hand the role back because its holder ran out right after taking it.
+ * `outage` is the holder's known outage, { until: ms|null }, or null. `previous`
+ * is { harness, headroomPct: number|null, outage? }. It decides only: the caller
+ * moves the lease with compare-and-swap and a fresh token, and restarts that tick.
+ */
+export function guardReturn({ lease, outage = null, previous = null, now, ...opts }) {
+  const o = { ...HANDOFF_DEFAULTS, ...opts }
+  const out = (x) => Boolean(x) && !(Number.isFinite(x.until) && x.until <= now)
+  const stay = (reason) => ({ return: false, to: null, reason })
+  if (!out(outage)) return stay('no_outage')
+  if (!previous?.harness || previous.harness === lease?.current) return stay('no_previous_holder')
+  if (out(previous.outage)) return stay('previous_out')
+  // Unknown quota is not healthy: returning would be a guess.
+  if (!isPct(previous.headroomPct)) return stay('previous_unmeasured')
+  if (previous.headroomPct < o.minHeadroomPct) return stay('previous_out')
+  return { return: true, to: previous.harness, reason: 'coordinator_out' }
+}
+
 /** The successor must repeat facts from the brief; any mismatch blocks the switch. */
 export function verifyAck(ack, expected) {
   const problems = []
@@ -142,9 +163,11 @@ export async function runHandoff({ id, from, to, reason, rehearsal = false, resu
   const warnings = []
   for (const phase of HANDOFF_PHASES.slice(startAt)) {
     emit({ type: 'handoff_step', id, phase, status: 'running' })
+    // A long step reports that it is alive, or guardStep takes it for a crashed one.
+    const beat = (detail) => emit({ type: 'handoff_step', id, phase, status: 'running', detail })
     let out
     try {
-      out = (await steps[phase](facts)) || {}
+      out = (await steps[phase](facts, beat)) || {}
     } catch (err) {
       const error = String(err?.message || err)
       emit({ type: 'handoff_step', id, phase, status: 'failed', detail: error })
@@ -178,5 +201,214 @@ export function projectHandoff(events) {
     status, steps, pct: Math.round((100 * steps.filter((s) => s.status === 'done').length) / steps.length),
     startedAt: start.at, endedAt: end?.at ?? null, error: end?.error ?? null, warnings: end?.warnings ?? [],
     sessionId: withSession?.sessionId ?? null, resume: withSession?.resume ?? null
+  }
+}
+
+/* ---- Self-driving handoff (TM-187): pure decisions + injected side effects ---- */
+export const AUTO_DEFAULTS = Object.freeze({ stallMs: 5 * 60000, maxNudges: 3, trialMs: 15 * 60000, pollMs: 15000, readMs: 60000 })
+
+/** What the new session is told when opened. It carries facts only, no paths. */
+export function buildBrief({ id, from, to, expected }) {
+  return [
+    `You are taking over as TurnMesh coordinator from ${from} (handoff ${id}). You are ${to}.`,
+    '1. Reply with the current state as one JSON object: {"handoffId","lastSeq","nextAction","openTasks"}, copied from this brief.',
+    `State: ${JSON.stringify({ handoffId: id, lastSeq: expected.lastSeq, nextAction: expected.nextAction, openTasks: expected.openTasks })}`,
+    '2. Create your own recurring tick. Until the coordinator role is yours it prints STANDBY; once it is yours it runs one coordination cycle.',
+    '3. Do not act as coordinator until the role moves to you.'
+  ].join('\n')
+}
+
+/** Index of the brace that closes the one at `start`, skipping strings, or -1. */
+function closingBrace(text, start) {
+  let depth = 0
+  let quoted = false
+  for (let i = start; i < text.length; i += 1) {
+    const ch = text[i]
+    if (quoted) {
+      if (ch === '\\') i += 1
+      else if (ch === '"') quoted = false
+    } else if (ch === '"') quoted = true
+    else if (ch === '{') depth += 1
+    else if (ch === '}' && (depth -= 1) === 0) return i
+  }
+  return -1
+}
+
+/** Pulls the first JSON object out of a free-text reply, or null. */
+export function parseAck(text) {
+  const t = String(text ?? '')
+  for (let a = t.indexOf('{'); a >= 0; a = t.indexOf('{', a + 1)) {
+    const b = closingBrace(t, a)
+    if (b < 0) continue
+    try { return JSON.parse(t.slice(a, b + 1)) } catch { a = b }
+  }
+  return null
+}
+
+/**
+ * Checklist for the new session. reply: { at, text?, ack?, tick: { registered, firedAt, own } } or null.
+ * `since` is when we last spoke to it. Returns { status: 'passed'|'wait'|'nudge', missing, message }.
+ * Drift (an answer that is wrong or incomplete) is nudged at once; silence only after stallMs.
+ */
+export function assessSession({ reply, expected, since, now, ...opts }) {
+  const o = { ...AUTO_DEFAULTS, ...opts }
+  const missing = []
+  const ack = reply?.ack ?? parseAck(reply?.text)
+  const v = verifyAck(ack, expected)
+  if (!v.ok) missing.push(...(ack ? v.problems : ['state: reply the state as JSON']))
+  const tick = reply?.tick
+  if (!tick?.registered) missing.push('tick: create your own recurring tick')
+  else if (!(tick.own === true && Number.isFinite(tick.firedAt) && tick.firedAt >= (opts.startedAt ?? 0))) missing.push('tick: it has not fired by itself yet')
+  if (!missing.length) return { status: 'passed', missing, message: null }
+  const answered = reply && reply.at > since
+  const drift = answered && missing.some((m) => !m.startsWith('tick: it has not fired'))
+  const stalled = now - since >= o.stallMs
+  if (!drift && !stalled) return { status: 'wait', missing, message: null }
+  return { status: 'nudge', missing, message: `${drift ? 'Your answer drifted' : 'No progress'}; still missing: ${missing.join('; ')}` }
+}
+
+/** The trial: the role moved, so the new coordinator must finish one cycle after `movedAt`. */
+export function assessCycle({ reply, movedAt, now, trialMs = AUTO_DEFAULTS.trialMs }) {
+  const c = reply?.cycle
+  if (c && Number.isFinite(c.at) && c.at >= movedAt) {
+    if (c.ok === true) return { status: 'done', detail: 'cycle completed' }
+    if (c.ok === false) return { status: 'failed', detail: 'cycle reported errors' }
+  }
+  return now - movedAt >= trialMs ? { status: 'failed', detail: `no cycle within ${Math.round(trialMs / 60000)} min` } : { status: 'wait', detail: null }
+}
+
+/** Plain words for the user, once the role has really moved. */
+export function userNotice({ to, sessionId, resume, stopped, problem = null }) {
+  const old = problem ? `Old ticks and watchers NOT stopped (${problem}): stop them by hand.` : `Old ticks stopped: ${stopped?.ticks ?? 0}, watchers: ${stopped?.watchers ?? 0}.`
+  return `Coordinator is now ${to}. Open session ${sessionId}${resume ? ` (${resume})` : ''}. ${old}`
+}
+
+/** Rejects when an injected call does not settle in time, so a hung one cannot hold the handoff. */
+const bounded = (ms, what, work) => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error(`${what} did not answer in ${ms} ms`)), ms)
+  Promise.resolve().then(work).then(resolve, reject).finally(() => clearTimeout(timer))
+})
+
+/**
+ * Builds the runHandoff steps. deps (all injected, none real here):
+ *   readState() -> { lastSeq, nextAction, openTasks }
+ *   openSession({ harness, handoffId, prompt }) -> { sessionId, resume }
+ *   sendMessage(sessionId, text)   readReply(sessionId) -> reply|null
+ *   readLease() -> { current, token }
+ *   moveLease({ current, token }, expected)  compare-and-swap: must throw, writing nothing,
+ *     unless the lease still has the `current` and `token` of `expected`
+ *   adoptToken(token)  gives the old coordinator its new fencing token after a rollback
+ *   stopOld(handoffId) -> { ticks, watchers }  safe to repeat
+ *   now()   sleep(ms)
+ * Until the switch step the old coordinator holds the lease; a rolled-back trial returns it.
+ */
+export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
+  const o = { ...AUTO_DEFAULTS, ...opts }
+  let expected, session
+  const call = (what, work) => bounded(o.readMs, what, work)
+  // A reply that cannot be read is no reply yet; the step's own limits decide.
+  const readReply = () => call('readReply', () => deps.readReply(session.sessionId)).catch(() => null)
+  const readLease = async () => (await call('readLease', () => deps.readLease())) || {}
+  const moveLease = (next, held) => call('moveLease', () => deps.moveLease(next, held))
+  const heartbeat = (beat) => {
+    let last = deps.now()
+    return (detail, force = false) => {
+      if (!force && deps.now() - last < HANDOFF_DEFAULTS.stalledMs / 3) return
+      last = deps.now()
+      beat(detail)
+    }
+  }
+  const pause = () => deps.sleep(o.pollMs).catch(() => {})
+
+  /** Undoes the move under a fresh token, so neither the successor nor a late write of the move can act. */
+  async function giveBack(before) {
+    const token = randomUUID()
+    let problem
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const lease = await readLease()
+        if (lease.token !== token) {
+          const moved = lease.current === to && lease.token === id
+          const untouched = lease.current === before.current && lease.token === before.token
+          if (!moved && !untouched) return `the role is with ${lease.current}, left as is`
+          await moveLease({ current: from, token }, lease)
+        }
+        await call('adoptToken', () => deps.adoptToken(token))
+        return `${from} is back in charge`
+      } catch (err) {
+        problem = err
+        await pause()
+      }
+    }
+    return `rollback failed: ${problem.message}`
+  }
+
+  return {
+    async prepare() {
+      const st = await deps.readState()
+      expected = { handoffId: id, lastSeq: st.lastSeq, nextAction: st.nextAction, openTasks: st.openTasks ?? [] }
+      return { detail: `state at seq ${expected.lastSeq}` }
+    },
+    async start() {
+      const s = await deps.openSession({ harness: to, handoffId: id, prompt: buildBrief({ id, from, to, expected }) })
+      if (!s?.sessionId) throw new Error('session opened without an id')
+      session = s
+      return { sessionId: s.sessionId, resume: s.resume, detail: `opened in ${to}` }
+    },
+    async verify(_, beat = () => {}) {
+      const alive = heartbeat(beat)
+      const startedAt = deps.now()
+      let since = startedAt
+      let nudges = 0
+      for (;;) {
+        const a = assessSession({ reply: await readReply(), expected, since, now: deps.now(), startedAt, ...o })
+        if (a.status === 'passed') return { detail: `checked after ${nudges} message(s)` }
+        if (a.status === 'wait') { alive('waiting for the new session'); await deps.sleep(o.pollMs); continue }
+        if (nudges >= o.maxNudges) throw new Error(`gave up after ${nudges} message(s); ${from} stays in charge; missing: ${a.missing.join('; ')}`)
+        await call('sendMessage', () => deps.sendMessage(session.sessionId, a.message))
+        nudges += 1
+        since = deps.now()
+        alive(`sent message ${nudges}`, true)
+      }
+    },
+    async switch(_, beat = () => {}) {
+      const alive = heartbeat(beat)
+      const before = await readLease()
+      if (before.current && before.current !== from) throw new Error(`the role is with ${before.current}, not ${from}; nothing moved`)
+      try {
+        await moveLease({ current: to, token: id }, before)
+        const movedAt = deps.now() // after the write, so an earlier cycle cannot count
+        for (;;) {
+          let c = assessCycle({ reply: await readReply(), movedAt, now: deps.now(), trialMs: o.trialMs })
+          if (c.status === 'done') {
+            const lease = await readLease().catch(() => null)
+            if (lease?.current === to && lease.token === id) return { detail: c.detail }
+            if (lease) throw new Error('the role was taken away during the trial')
+            c = assessCycle({ reply: null, movedAt, now: deps.now(), trialMs: o.trialMs })
+          }
+          if (c.status === 'failed') throw new Error(c.detail)
+          alive('waiting for the first cycle')
+          await deps.sleep(o.pollMs)
+        }
+      } catch (err) {
+        throw new Error(`${err.message}; ${await giveBack(before)}`)
+      }
+    },
+    async drain() {
+      let stopped, problem
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          stopped = await call('stopOld', () => deps.stopOld(id))
+          problem = null
+          break
+        } catch (err) {
+          problem = String(err?.message || err)
+          await pause()
+        }
+      }
+      const notice = userNotice({ to, sessionId: session.sessionId, resume: session.resume, stopped, problem })
+      if (problem) throw new Error(notice)
+      return { detail: notice }
+    }
   }
 }

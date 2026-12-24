@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { assertLease, forecastOutage, forecastWindow, guardStep, HANDOFF_PHASES, projectHandoff, rankSuccessors, runHandoff, verifyAck } from '../src/handoff.mjs'
+import { readFileSync } from 'node:fs'
+import { assertLease, forecastOutage, forecastWindow, guardReturn, guardStep,HANDOFF_PHASES, projectHandoff, rankSuccessors, runHandoff, verifyAck } from '../src/handoff.mjs'
 
 const MIN = 60000
 const now = 1_000 * MIN
@@ -159,4 +160,241 @@ test('guard never starts a second handoff beside one still moving, but not forev
   const verifying = (minAgo) => projectHandoff([started, { type: 'handoff_step', id: 'H1', phase: 'verify', status: 'running', at: new Date(at - minAgo * 60000).toISOString() }])
   assert.equal(step({ forecast: due, handoff: verifying(1) }).tryInOrder, null, 'accepted two hours after it started')
   assert.deepEqual(step({ forecast: due, handoff: verifying(16) }).tryInOrder, ['grok', 'antigravity'], 'stalled')
+})
+
+// ---- TM-187 self-driving handoff, all side effects faked ----
+import { assessCycle, assessSession, autoHandoffSteps, buildBrief, parseAck } from '../src/handoff.mjs'
+
+const st = { lastSeq: 7, nextAction: 'dispatch_ready', openTasks: ['T1', 'T2'] }
+function autoRig({ replies, cycleAfter = 0, openFail = false } = {}) {
+  const log = []
+  let t = 0
+  const lease = { current: 'claude' }
+  const adopted = []
+  const deps = {
+    now: () => t, sleep: async (ms) => { t += ms },
+    readState: async () => st,
+    openSession: async (a) => { if (openFail) throw new Error('no harness'); log.push(['open', a.harness]); return { sessionId: 'S9', resume: 'open S9' } },
+    sendMessage: async (id, text) => { log.push(['send', text]) },
+    readReply: async () => replies(t, lease.current, log),
+    readLease: async () => ({ ...lease }),
+    adoptToken: async (token) => { adopted.push(token) },
+    // Compare-and-swap: refuses unless the lease is still what the caller read.
+    moveLease: async (next, expected) => {
+      if (lease.current !== expected.current || lease.token !== expected.token) throw new Error('lease changed')
+      Object.assign(lease, next)
+      log.push(['lease', next.current])
+    },
+    stopOld: async () => { log.push(['stop']); return { ticks: 2, watchers: 1 } }
+  }
+  const events = []
+  const run = (opts = {}) => runHandoff({ id: 'H1', from: 'claude', to: 'antigravity', reason: 'quota', emit: (e) => events.push({ at: String(events.length), ...e }), steps: autoHandoffSteps({ id: 'H1', from: 'claude', to: 'antigravity', deps, ...opts }) })
+  return { log, events, lease, adopted, deps, run }
+}
+const good = (t, holder) => ({ at: t, ack: { handoffId: 'H1', ...st }, tick: { registered: true, own: true, firedAt: t }, cycle: holder === 'antigravity' ? { at: t, ok: true } : null })
+
+test('brief carries the state and no home paths', () => {
+  const b = buildBrief({ id: 'H1', from: 'claude', to: 'antigravity', expected: st })
+  assert.match(b, /STANDBY/)
+  assert.match(b, /"lastSeq":7/)
+  assert.doesNotMatch(b, /\/Users\//)
+  assert.deepEqual(parseAck('here: {"a":1} ok'), { a: 1 })
+  assert.equal(parseAck('nope'), null)
+})
+
+test('happy path: opens, checks, moves after a cycle, then stops the old one', async () => {
+  const r = autoRig({ replies: good })
+  const res = await r.run()
+  assert.equal(res.status, 'concluded')
+  assert.deepEqual(r.log.map((x) => x[0]), ['open', 'lease', 'stop'])
+  const p = projectHandoff(r.events)
+  assert.deepEqual([p.status, p.pct, p.sessionId], ['concluded', 100, 'S9'])
+  assert.match(p.steps[4].detail, /Open session S9/)
+})
+
+test('drift gets a message naming what is missing, then passes', async () => {
+  let n = 0
+  const r = autoRig({ replies: (t, h) => (n++ < 1 ? { at: t + 1, ack: { handoffId: 'H1', lastSeq: 3, nextAction: 'x', openTasks: [] }, tick: null } : good(t + 1, h)) })
+  assert.equal((await r.run()).status, 'concluded')
+  const sent = r.log.filter((x) => x[0] === 'send')
+  assert.equal(sent.length, 1)
+  assert.match(sent[0][1], /lastSeq.*tick: create your own/s)
+})
+
+test('a tick that has not fired waits quietly, then nudges after the stall limit', async () => {
+  const quiet = { stallMs: 1000, pollMs: 400 }
+  const a = (now) => assessSession({ reply: { at: 0, ack: { handoffId: 'H1', ...st }, tick: { registered: true, own: false } }, expected: { handoffId: 'H1', ...st }, since: 0, now, startedAt: 0, ...quiet })
+  assert.equal(a(500).status, 'wait')
+  assert.match(a(1000).message, /not fired/)
+  assert.equal(assessSession({ reply: null, expected: { handoffId: 'H1', ...st }, since: 0, now: 1000, ...quiet }).status, 'nudge')
+})
+
+test('a session that never recovers is dropped after the limit and the old one stays in charge', async () => {
+  const r = autoRig({ replies: () => null })
+  const res = await r.run({ maxNudges: 2, stallMs: 1000, pollMs: 500 })
+  assert.deepEqual([res.status, res.phase], ['failed', 'verify'])
+  assert.equal(r.log.filter((x) => x[0] === 'send').length, 2)
+  assert.deepEqual(r.log.filter((x) => x[0] === 'lease' || x[0] === 'stop'), [])
+  assert.equal(r.lease.current, 'claude')
+  assert.match(projectHandoff(r.events).error, /claude stays in charge/)
+})
+
+test('no cycle after the role moves puts the role back and stops nothing', async () => {
+  const r = autoRig({ replies: (t, h) => ({ ...good(t, 'claude') }) })
+  const res = await r.run({ trialMs: 2000, pollMs: 500 })
+  assert.deepEqual([res.status, res.phase, r.lease.current], ['failed', 'switch', 'claude'])
+  assert.deepEqual(r.log.filter((x) => x[0] !== 'open').map((x) => x.join(':')), ['lease:antigravity', 'lease:claude'])
+  assert.equal(assessCycle({ reply: { cycle: { at: 5, ok: false } }, movedAt: 1, now: 6 }).status, 'failed')
+  assert.equal(assessCycle({ reply: { cycle: { at: 0, ok: true } }, movedAt: 1, now: 2 }).status, 'wait')
+})
+
+test('a session that cannot open fails before anything moves', async () => {
+  const r = autoRig({ replies: good, openFail: true })
+  const res = await r.run()
+  assert.deepEqual([res.status, res.phase, r.log.length], ['failed', 'start', 0])
+})
+
+// ---- review of TM-187 ----
+const fast = { trialMs: 2000, pollMs: 500, readMs: 20 }
+const idle = (t) => good(t, 'claude') // passes the checklist, never completes a cycle
+/** Replaces readReply once the successor holds the role. */
+const onTrial = (r, fn) => {
+  const read = r.deps.readReply
+  r.deps.readReply = async (id) => (r.lease.current === 'antigravity' ? fn(() => read(id)) : read(id))
+}
+const failsBack = async (r) => assert.deepEqual([(await r.run(fast)).status, r.lease.current], ['failed', 'claude'])
+
+test('F1: a read that keeps throwing in the trial returns the role', async () => {
+  const r = autoRig({ replies: good })
+  onTrial(r, async () => { throw new Error('read failed') })
+  await failsBack(r)
+})
+
+test('F1: one transient read error in the trial is tolerated', async () => {
+  const r = autoRig({ replies: good })
+  let n = 0
+  onTrial(r, async (read) => { if (n++ === 0) throw new Error('blip'); return read() })
+  assert.equal((await r.run(fast)).status, 'concluded')
+})
+
+test('F1: a sleep that rejects in the trial returns the role', async () => {
+  const r = autoRig({ replies: idle })
+  r.deps.sleep = async () => { throw new Error('interrupted') }
+  await failsBack(r)
+})
+
+test('F1: a move that commits and then throws is undone', async () => {
+  const r = autoRig({ replies: good })
+  const move = r.deps.moveLease
+  r.deps.moveLease = async (next, expected) => {
+    await move(next, expected)
+    if (r.lease.current === 'antigravity') throw new Error('timeout after write')
+  }
+  await failsBack(r)
+})
+
+test('F1: a read that never settles does not outlive the trial', { timeout: 3000 }, async () => {
+  const r = autoRig({ replies: good })
+  onTrial(r, () => { r.deps.sleep(500); return new Promise(() => {}) })
+  await failsBack(r)
+})
+
+test('F2: rollback fences off the successor and hands the old coordinator the new token', async () => {
+  const r = autoRig({ replies: idle })
+  await failsBack(r)
+  assert.throws(() => assertLease(r.lease, 'H1'), /lease held by claude/)
+  assert.doesNotThrow(() => assertLease(r.lease, r.adopted.at(-1)))
+})
+
+test('F3: a long verify keeps reporting, so the guard sees it running', async () => {
+  const r = autoRig({ replies: () => null })
+  const events = []
+  const emit = (e) => events.push({ at: new Date(at + r.deps.now()).toISOString(), ...e })
+  await runHandoff({ id: 'H1', from: 'claude', to: 'antigravity', reason: 'quota', emit, steps: autoHandoffSteps({ id: 'H1', from: 'claude', to: 'antigravity', deps: r.deps }) })
+  const times = events.map((e) => Date.parse(e.at))
+  assert.ok(times.at(-1) - times[0] > 15 * MIN)
+  assert.ok(Math.max(...times.slice(1).map((t, i) => t - times[i])) < 15 * MIN)
+})
+
+test('F3: a late failing handoff does not take the role from another successor', async () => {
+  const r = autoRig({ replies: idle })
+  onTrial(r, async () => { Object.assign(r.lease, { current: 'grok', token: 'H2' }); return null })
+  assert.equal((await r.run(fast)).status, 'failed')
+  assert.deepEqual(r.lease, { current: 'grok', token: 'H2' })
+})
+
+test('F3: the role is not moved when the old coordinator no longer holds it', async () => {
+  const r = autoRig({ replies: good })
+  Object.assign(r.lease, { current: 'grok', token: 'H0' })
+  assert.deepEqual([(await r.run(fast)).status, r.lease.current], ['failed', 'grok'])
+})
+
+test('F3: a role taken away during the trial stops nothing', async () => {
+  const r = autoRig({ replies: good })
+  onTrial(r, async (read) => {
+    const reply = await read()
+    Object.assign(r.lease, { current: 'grok', token: 'H2' })
+    return reply
+  })
+  assert.equal((await r.run(fast)).status, 'failed')
+  assert.ok(!r.log.some((x) => x[0] === 'stop'))
+})
+
+test('F4: a cycle without a success result is not a completed cycle', () => {
+  for (const ok of [null, undefined]) {
+    assert.equal(assessCycle({ reply: { cycle: { at: 101, ok } }, movedAt: 100, now: 102 }).status, 'wait')
+    assert.equal(assessCycle({ reply: { cycle: { at: 101, ok } }, movedAt: 100, now: 100 + 15 * MIN }).status, 'failed')
+  }
+})
+
+test('F5: a failing stop is retried, and the user is still told what to open', async () => {
+  const r = autoRig({ replies: good })
+  let calls = 0
+  r.deps.stopOld = async () => { calls += 1; throw new Error('loop still up') }
+  const res = await r.run(fast)
+  assert.equal(res.status, 'concluded')
+  assert.ok(calls > 1)
+  for (const text of [res.warnings[0], projectHandoff(r.events).steps[4].detail]) assert.match(text, /Open session S9.*NOT stopped.*loop still up/)
+})
+
+test('F6: a cycle from before the role moved does not pass the trial', async () => {
+  const r = autoRig({ replies: good })
+  const move = r.deps.moveLease
+  r.deps.moveLease = async (next, expected) => { await r.deps.sleep(500); await move(next, expected) }
+  onTrial(r, async () => ({ cycle: { at: 300, ok: true } }))
+  await failsBack(r)
+})
+
+test('F7: the first JSON object is read, whatever follows it', () => {
+  assert.deepEqual(parseAck('{"a":"}{\\"","b":{"c":1}}\nTick created: {"every":"5m"}'), { a: '}{"', b: { c: 1 } })
+  assert.deepEqual(parseAck('use {braces} or a lone { then {"a":1}'), { a: 1 })
+})
+
+// ---- the successor runs out of quota just after taking over ----
+const roleLease = { current: 'antigravity', token: 'H1' }
+const spentNow = { until: at + 60 * MIN }
+const back = (x) => guardReturn({ lease: roleLease, outage: spentNow, previous: { harness: 'claude', headroomPct: 80 }, now: at, ...x })
+
+test('guard returns the role when the coordinator is out and the previous holder is healthy', () => {
+  assert.deepEqual(back(), { return: true, to: 'claude', reason: 'coordinator_out' })
+  assert.equal(back({ outage: { until: null } }).return, true, 'no known reset time')
+})
+
+test('guard keeps the role where it is when the previous holder cannot take it', () => {
+  const why = (previous) => back({ previous })
+  assert.deepEqual(why({ harness: 'claude', headroomPct: 80, outage: spentNow }), { return: false, to: null, reason: 'previous_out' })
+  assert.equal(why({ harness: 'claude', headroomPct: 3 }).reason, 'previous_out')
+  assert.equal(why({ harness: 'claude', headroomPct: null }).reason, 'previous_unmeasured')
+  assert.equal(why(null).reason, 'no_previous_holder')
+  assert.equal(why({ harness: 'antigravity', headroomPct: 80 }).reason, 'no_previous_holder')
+})
+
+test('guard does nothing without a current outage', () => {
+  for (const outage of [null, { until: at - MIN }]) assert.deepEqual(back({ outage }), { return: false, to: null, reason: 'no_outage' })
+})
+
+test('the knowledge base recognises a role that was never returned', () => {
+  const { modes } = JSON.parse(readFileSync(new URL('../kb/failure-modes.json', import.meta.url), 'utf8'))
+  const mode = modes.find((m) => m.id === 'FM-COORDINATOR-QUOTA')
+  assert.match('coordinator ran out of quota and nobody returned the role', new RegExp(mode.pattern, 'i'))
 })
