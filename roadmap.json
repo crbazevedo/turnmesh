@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T00:52:01.350Z",
+  "updatedAt": "2026-12-24T01:04:00.595Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1515,6 +1515,60 @@
         "prUrl": "https://github.com/crbazevedo/ReCoTurn/pull/8",
         "commitUrl": "https://github.com/crbazevedo/ReCoTurn/commit/0e3c2b1",
         "completedAt": "2026-12-24T00:52:01.350Z"
+      }
+    },
+    {
+      "id": "TM-089",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Semantic self_reflection RCA prompt builder + live Claude/Grok RCA fixes",
+      "status": "concluida",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [
+        "TM-087"
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/58",
+        "commitUrl": "https://github.com/crbazevedo/turnmesh/commit/e2579d4",
+        "completedAt": "2026-12-24T01:04:00.595Z"
+      }
+    },
+    {
+      "id": "TM-090",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Weighted proportional project fairness 2:2:1 in dispatch-policy.mjs (Grok RCA fix)",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-089"
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/59",
+        "commitUrl": "https://github.com/crbazevedo/turnmesh/commit/a11d0b8",
+        "completedAt": "2026-12-24T01:04:00.595Z"
+      }
+    },
+    {
+      "id": "TM-091",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Declarative workflows/outer-loops.yaml, zero-dep loader & Rule 3 layered SKILL.md",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-090"
+      ],
+      "execution": {
+        "harness": "gemini",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/60",
+        "commitUrl": "https://github.com/crbazevedo/turnmesh/commit/41f327d",
+        "completedAt": "2026-12-24T01:04:00.595Z"
       }
     }
   ],
