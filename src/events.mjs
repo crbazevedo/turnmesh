@@ -91,6 +91,7 @@ export function projectState(events) {
         const t = tasks.get(e.taskId)
         if (!t) break
         t.status = 'em_curso'
+        t.block = null // the earlier failure, if any, is not this attempt's
         t.harness = e.harness
         t.borrowed = Boolean(t.homeHarness && e.harness !== t.homeHarness)
         t.attempts = (t.attempts || 0) + 1
