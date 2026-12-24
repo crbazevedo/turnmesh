@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T00:25:50.998Z",
+  "updatedAt": "2026-12-24T00:32:59.482Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1292,6 +1292,79 @@
           "engine/artifacts/qa-staging-synthetic-spec.md"
         ],
         "completedAt": "2026-12-24T00:25:50.998Z"
+      }
+    },
+    {
+      "id": "TM-078",
+      "milestoneId": "ms-qa-v070",
+      "workstreamId": "ws-qa",
+      "title": "Implement qa-scenario.v1 & stagingEnv/SYNTHETIC_QA validators",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "QA-01",
+        "STG-01"
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/48",
+        "commitUrl": "https://github.com/crbazevedo/turnmesh/commit/0b17505",
+        "completedAt": "2026-12-24T00:32:59.482Z"
+      }
+    },
+    {
+      "id": "TM-079",
+      "milestoneId": "ms-qa-v070",
+      "workstreamId": "ws-qa",
+      "title": "Wire qa validate, staging validate & meta create into src/cli.mjs",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-078"
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/49",
+        "commitUrl": "https://github.com/crbazevedo/turnmesh/commit/fcfe5af",
+        "completedAt": "2026-12-24T00:32:59.482Z"
+      }
+    },
+    {
+      "id": "RCT-03",
+      "milestoneId": "ms-staging-v070",
+      "workstreamId": "ws-staging",
+      "title": "Implement 4 SYN-01 synthetic voice personas in ReCoTurn & wire into CI",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "SYN-01"
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "prUrl": "https://github.com/crbazevedo/ReCoTurn/pull/5",
+        "commitUrl": "https://github.com/crbazevedo/ReCoTurn/commit/58d607b",
+        "completedAt": "2026-12-24T00:32:59.482Z"
+      }
+    },
+    {
+      "id": "RCT-04",
+      "milestoneId": "ms-staging-v070",
+      "workstreamId": "ws-staging",
+      "title": "Wire omitted oficina-viva.test.mjs & topic.test.mjs into ReCoTurn CI (113/113)",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "RCT-03"
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "prUrl": "https://github.com/crbazevedo/ReCoTurn/pull/7",
+        "commitUrl": "https://github.com/crbazevedo/ReCoTurn/commit/be03044",
+        "completedAt": "2026-12-24T00:32:59.482Z"
       }
     }
   ],
