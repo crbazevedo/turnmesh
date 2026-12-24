@@ -31,7 +31,8 @@ flowchart LR
   P --> V
   V -- allowed --> A["Act and record who decided"]
   V -- not allowed --> H["Hold, with a time limit"]
-  H -- expired --> P
+  H -- expired --> E["Person"]
+  E --> V
 ```
 
 - **Every path ends in the same rules**, on facts read again: another worker may have taken the task while the model answered.
@@ -39,18 +40,18 @@ flowchart LR
 - **Each question names its fallback:** a rule, an agent or a person. For anything that guards a gate, the fallback is to hold. A review nobody can parse blocks the merge.
 - **A hold has an age limit**, and then goes to a person. Nothing waits forever, and no task is passed over forever.
 - **Text in the evidence is not an instruction.** Reviews, logs and titles can say "always choose me". Send fields rather than free text where possible, put hostile cases in every trial, and limit what repeated answers can do.
-- **A question is data with a version.** Changing its words, options, threshold or model makes a new version, which starts in shadow again. When the provider can change a model under the same name, a few fixed cases are asked regularly to notice.
+- **A question is data with a version.** Changing its words, options, threshold or model makes a new version, which goes back to its entry stage: shadow, or replay when the outcome depends on what we did. When the provider can change a model under the same name, a few fixed cases are asked regularly to notice.
 
 ## How a decision earns trust
 
 | Stage | What the answer does | To move up |
 |---|---|---|
-| **Shadow** | Nothing. It is recorded beside what was decided | Beats the current way and a trivial rival, on the measure written down before the trial |
+| **Shadow** | Nothing. It is recorded beside what was decided | Beats the current way and a trivial rival, on the measure written down before the trial, **and** the planned cases support a harmful-error rate below the written limit |
 | **Limited** | Decides a small random share of cases, all of them reversible. Where a person or agent decides, it is shown only after they have written their own answer | The same result on new cases, with no harmful error |
 | **Act, within the rules** | Decides whenever it is sure enough | |
 | **Rule** | The model is no longer asked, except for a small sample | From any stage: a few fields explain the answers, **and** the rule passes the same bar on later cases it was not built from, harmful ones included. It then starts with a limited share, and the old way stays ready |
 
-Back to shadow when the question or model changes, a harmful error appears, or results fall below what justified the last step.
+Back to the entry stage when the question or model changes, a harmful error appears, or results fall below what justified the last step.
 
 **How many cases?** Fifty is a minimum to look at results, not proof of safety: with no harmful error in 50 cases, the true rate could still be about 6%. Count the cases that could have gone wrong. Two real blockers among 50 reviews say almost nothing about missed blockers. So write down, before the trial, the highest harmful-error rate you would accept, and take the size from it: with no errors at all, about 60 cases of the harmful kind support "below 5%", and about 300 support "below 1%" (95% confidence).
 
@@ -71,7 +72,7 @@ Back to shadow when the question or model changes, a harmful error appears, or r
 | Decision | Today | Verdict |
 |---|---|---|
 | Why did a task fail? (`classifyFailure`) | Rule: text patterns | **First trial**, only when no pattern matches. The cause does not depend on our answer, and the answer only labels the failure: it never starts a retry |
-| Does a review still block? (`parseReview`) | Rule on the reviewer's fixed format | **Second trial**, on reviews that could not be parsed: did it send them to the right reader, and how fast? They keep blocking whatever the model says |
+| Does a review still block? (`parseReview`) | Rule on the reviewer's fixed format | **Second trial**, on reviews that could not be parsed: its reading is compared with the one a person gives later. They keep blocking whatever the model says |
 | When to hand over coordination (`forecastOutage`) | Rule | Later, by replaying recorded quota readings. The hard limit stays a rule |
 | Which ready task starts next? (`evaluateLoopPolicy`) | Rule: order in the queue | Later: it needs whole runs compared, not single choices |
 | Which harness takes it? (`planMultiHarnessDispatch`) | Rule | Stays a rule until there are enough outcomes per harness |

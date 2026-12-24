@@ -6381,7 +6381,7 @@
       "id": "TM-201",
       "milestoneId": "ms-tm-decisions",
       "workstreamId": "ws-control-plane",
-      "title": "Trial: who should read a review that cannot be parsed",
+      "title": "Trial: does a review that cannot be parsed still block?",
       "kind": "code",
       "status": "pronta",
       "priority": "P1",
@@ -6394,11 +6394,11 @@
         "doneCriteria": [
           {
             "id": "C1",
-            "text": "Past reviews that could not be parsed are asked in shadow: which reader should get them next"
+            "text": "Past reviews that could not be parsed are asked in shadow, with the verdict a person gave later hidden"
           },
           {
             "id": "C2",
-            "text": "The report compares the reader chosen with who resolved it, and how long that took, against a trivial rival"
+            "text": "The report counts missed blockers separately from false alarms, against a trivial rival, and says how many real blockers there were"
           },
           {
             "id": "C3",
