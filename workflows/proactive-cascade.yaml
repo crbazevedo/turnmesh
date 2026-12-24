@@ -1,0 +1,58 @@
+# workflows/proactive-cascade.yaml
+# Event-driven zero-idle cascade: empty backlog triggers IMMEDIATELY (0s delay).
+version: 1
+name: proactive-cascade
+trigger:
+  on: backlog.empty            # emitted when the last ready item leaves the backlog
+  when: { ready: 0, in_intake: 0 }
+  also_check_on: [engine.start] # catches a backlog already empty at boot
+  delay: 0s                    # bypasses the 15m timer
+  fallback_timer: 15m          # safety net for lost events only
+concurrency: { group: proactive-cascade, max: 1, on_conflict: drop }
+limits: { max_items_per_run: 5, max_wave_size: 4, max_run_time: 60m }
+defaults:
+  deterministic: { timeout: 30s, retries: 0 }
+  agentic: { timeout: 10m, retries: 1, validate_output: true }
+nodes:
+  - id: research_horizon
+    kind: agentic
+    out: opportunities         # each requires evidence links
+  - id: assess_alternatives
+    kind: agentic
+    needs: [research_horizon]
+    out: assessed_options      # value, effort, risk, do-nothing option
+  - id: prioritize_and_intake
+    kind: deterministic        # score = value * confidence / effort
+    needs: [assess_alternatives]
+    dedupe_by: content_hash
+    out: accepted_items
+    on_empty: { end: no_viable_work, resume: fallback_timer }
+  - id: propagate_deps_etas
+    kind: deterministic        # topological sort + critical path
+    needs: [prioritize_and_intake]
+    out: item_graph
+    on_cycle: fail
+  - id: decompose_stories
+    kind: agentic
+    needs: [propagate_deps_etas]
+    out: stories               # acceptance criteria, deps, and estimate required
+  - id: classify_story_archetype
+    kind: deterministic        # rules table; no match -> default
+    needs: [decompose_stories]
+    out: typed_stories
+  - id: match_experts
+    kind: deterministic        # archetype -> skills, then load
+    needs: [classify_story_archetype]
+    out: assignments
+  - id: plan_dispatch
+    kind: deterministic        # unblocked stories only, no file overlap
+    needs: [match_experts]
+    out: wave
+  - id: execute_wave
+    kind: agentic
+    needs: [plan_dispatch]
+    foreach: wave
+    idempotency_key: "{run_id}:{story_id}"
+    out: results
+on_success: { emit: wave.completed }
+on_failure: { emit: cascade.failed, resume: fallback_timer }
