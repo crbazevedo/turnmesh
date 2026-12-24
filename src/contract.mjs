@@ -8,6 +8,7 @@
  *
  * Contract: { taskId, doneCriteria: [{ id, text }], writeScope: ['src/a.mjs', 'docs/'], size: { files, lines } }
  * A scope entry ending in "/" covers a directory; any other entry is one file.
+ * `project` is optional and names the repository the paths belong to.
  * An empty writeScope is an explicit promise to write nothing. Leave out files
  * the coordinator updates when landing any task (roadmap, backlog, changelog):
  * listing them would make every pair of tasks overlap.
@@ -56,6 +57,8 @@ export function contractGaps(contract) {
   return gaps
 }
 
+const projectKey = ({ project }) => project.trim().normalize('NFC').toLowerCase()
+
 /** Ignores case and Unicode form, because the default macOS filesystem does. */
 export function scopesOverlap(a, b) {
   const norm = (p) => p.replace(/\/$/, '').normalize('NFC').toLowerCase()
@@ -68,7 +71,8 @@ export function scopesOverlap(a, b) {
 /**
  * Decides clarify → split → wait → admit, in that order. `active` holds the
  * contracts of tasks being worked on now; an active task whose scope is
- * unreadable blocks admission, since overlap cannot be ruled out.
+ * unreadable blocks admission, since overlap cannot be ruled out. Work known to
+ * be in another project never does: the same path there is another file.
  */
 export function admitTask(contract, { active = [], limits = {} } = {}) {
   const max = { ...DEFAULT_LIMITS, ...limits }
@@ -82,7 +86,8 @@ export function admitTask(contract, { active = [], limits = {} } = {}) {
   if (oversize.length) return { action: 'split', reasons: oversize.map((k) => `${k}: declared ${contract.size[k]}, limit ${max[k]}`) }
 
   if (contract.writeScope.length) {
-    const conflicts = [...active].filter((other) => other?.taskId !== contract.taskId).flatMap((other) => {
+    const elsewhere = (other) => isText(contract.project) && isText(other?.project) && projectKey(other) !== projectKey(contract)
+    const conflicts = [...active].filter((other) => other?.taskId !== contract.taskId && !elsewhere(other)).flatMap((other) => {
       const name = isText(other?.taskId) ? other.taskId : 'unnamed active task'
       if (!Array.isArray(other?.writeScope) || [...other.writeScope].some(scopeProblem)) return [`${name} has no readable writeScope`]
       return scopesOverlap(contract.writeScope, other.writeScope) ? [`write scope overlaps ${name}`] : []

@@ -92,6 +92,10 @@ test('only proven findings ask for a fix; unchecked or unreadable reviews ask fo
 test('parallel dispatch never repeats a running task or stops at an undeclared one', () => {
   const c = contract('src/run.mjs')
   assert.equal(policy({ maxActive: 2, activeTasks: running(c), readyTasks: [{ id: 'run', contract: c }] }).action, 'monitor_active')
+  const other = { maxActive: 2, activeTasks: running(c).map((t) => ({ ...t, project: 'recoturn' })) }
+  assert.equal(policy({ ...other, readyTasks: [{ id: 'next', project: 'turnmesh', contract: c }] }).taskId, 'next')
+  assert.equal(policy({ ...other, readyTasks: [{ id: 'next', contract: { ...c, project: 'turnmesh' } }] }).taskId, 'next')
+  assert.equal(policy({ ...other, readyTasks: [{ id: 'next', contract: c }] }).action, 'monitor_active', 'an unknown project may be the same one')
   assert.equal(policy({ maxActive: 2, activeTasks: running(c), readyTasks: [{ id: 'bare' }, { id: 'free', contract: contract('docs/') }] }).taskId, 'free')
 })
 

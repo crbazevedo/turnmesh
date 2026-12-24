@@ -4814,6 +4814,58 @@
       }
     },
     {
+      "id": "TM-182",
+      "milestoneId": "ms-tm-own-work",
+      "workstreamId": "ws-control-plane",
+      "title": "Stories of different projects do not block each other over the same file name",
+      "kind": "bug",
+      "status": "concluida",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [],
+      "evidence": "2026-12-24: the live signals held TM-181 (TurnMesh) because RCT-20 (ReCoTurn) also may change README.md, in another repository",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A story is held for overlapping files only by work in the same project"
+          },
+          {
+            "id": "C2",
+            "text": "When the project of either is not known, it is still held"
+          }
+        ],
+        "writeScope": [
+          "src/contract.mjs",
+          "src/loop-policy.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 150
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T11:37:17.708Z",
+          "commit": "eb50437368e2e1d757a8114f5e254497fedcbfd2",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-182"
+        }
+      }
+    },
+    {
       "id": "RCT-17",
       "milestoneId": "ms-rc-v0149",
       "workstreamId": "ws-recoturn-sdk",
