@@ -19,7 +19,7 @@ export function backoffMs(attempts = 1, baseMs = 15000, maxMs = 300000) {
 
 /** Text ready for the word rules: no stack frames, test names, file paths, options or protocol versions, and joined names such as `quotaExceeded` split. */
 const plain = (text) => text
-  .replace(/^[ \t]+at .*$|\btest_\w+|\bTest[A-Z]\w+|\b[\w.$]{1,100} is not (?:defined|a function)\b/gm, '')
+  .replace(/^[ \t]+at .*$|, line \d+, in \w+$|\btest_\w+|\bTest[A-Z]\w+|\b[\w.$]{1,100} is not (?:defined|a function)\b/gm, '')
   .replace(/\b(module|package) (['"`])[^'"`\n]{1,200}\2/gi, '$1')
   .replace(/[\\/][([][\w.-]+[)\]](?=[\\/])/g, '/x')
   .replace(/[\w@.~\\/-]+/g, (token) => {
@@ -43,7 +43,7 @@ const RATE_LIMITED = [
   /(?<![a-z0-9])limit(?![a-z0-9]).{0,200}(?<![a-z0-9])resets(?![a-z0-9])/, httpStatus(429, 'too many|rate|resource|quota')
 ]
 const AUTH_REQUIRED = [
-  words('o?auth2?', 'invalid_grant', '(?:re-?)?authenticat(?:e|es|ed|ing|ion)', 'authori[sz](?:e|es|ed|ing|ation)', 'unauthori[sz]ed', 'unauthenticated', 'login', 'log in', 'not logged in', 'token (?:has |is )?(?:been )?expired'),
+  words('o?auth2?', 'invalid_grant', 'bad credentials', '(?:re-?)?authenticat(?:e|es|ed|ing|ion)', 'authori[sz](?:e|es|ed|ing|ation)', 'unauthori[sz]ed', 'unauthenticated', 'login', 'log in', 'not logged in', 'token (?:has |is )?(?:been )?expired'),
   httpStatus(401, 'unauthori[sz]ed|invalid|incorrect|missing|expired')
 ]
 const HUNG = [/sem resposta final|parada desde|parada em/, words('(?<!set |clear )timeouts?', 'timed out(?!["\']?\\s{0,3}[:=]\\s{0,3}(?:false|null|undefined|0))', 'etimedout', 'hung')]
