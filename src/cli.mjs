@@ -299,12 +299,22 @@ if (cmd === 'demo') {
 } else if (cmd === 'dispatch-plan') {
   const raw = process.argv[3]
   if (!raw) {
-    console.error("Usage: turnmesh dispatch-plan '<tasks-json-array-or-obj>'")
+    console.error("Usage: turnmesh dispatch-plan '<tasks-json-array-or-obj>' [--pointers <pointers.json>]")
     process.exitCode = 1
   } else {
     const parsed = JSON.parse(raw)
     const tasks = Array.isArray(parsed) ? parsed : (parsed.tasks || [])
-    console.log(JSON.stringify(planMultiHarnessDispatch(tasks, parsed.options || {}), null, 2))
+    const opts = { ...(parsed.options || {}) }
+    const pIdx = process.argv.indexOf('--pointers')
+    let warnings = []
+    if (pIdx !== -1 && process.argv[pIdx + 1]) {
+      const derived = deriveDispatchState(JSON.parse(readFileSync(process.argv[pIdx + 1], 'utf8')))
+      opts.initialLoad = derived.initialLoad
+      opts.assignedIds = [...new Set([...(opts.assignedIds || []), ...derived.assignedIds])]
+      warnings = derived.warnings
+    }
+    const plan = planMultiHarnessDispatch(tasks, opts)
+    console.log(JSON.stringify(warnings.length ? { ...plan, warnings } : plan, null, 2))
   }
 } else if (cmd === 'loop-fsm') {
   const loopId = process.argv[3]
