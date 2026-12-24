@@ -48,6 +48,7 @@
 - **First steps (`turnmesh init`):** lists the installed AI tools without starting them and writes a starter task file for `turnmesh run`. It never overwrites a file.
 - **Self-reflection reads the real log (`self-reflect --log`):** reports idle gaps and discovery loops that never ran. With nothing to check it says so instead of answering ok.
 `turnmesh run` tasks may name a `check` command and the `files` they may change; the result says whether both passed (TM-179).
+Tasks of different projects no longer hold each other back over the same file name (TM-182).
 - **Known limits:**
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
   - The loop policy uses contracts and review results only when the host passes them in. Review triage and `land-gate` trust the recorded results, and a pull request whose title names no story skips `land-gate`. The default size limits are starting points, not measured thresholds.

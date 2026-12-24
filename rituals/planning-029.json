@@ -1,0 +1,109 @@
+{
+  "schema": "ritual.v1",
+  "id": "planning-029",
+  "type": "planning",
+  "title": "Planning 029",
+  "at": "2026-12-24T11:37:17.642Z",
+  "window": {
+    "from": "2026-12-24T11:37:17.642Z",
+    "to": null,
+    "prs": []
+  },
+  "projects": [
+    "oficina",
+    "recoturn",
+    "turnmesh"
+  ],
+  "participants": [],
+  "summary": "10 stories committed across 3 projects",
+  "actions": [],
+  "committed": [
+    {
+      "storyId": "RCT-15",
+      "harness": null,
+      "effort": "S",
+      "priority": "P1"
+    },
+    {
+      "storyId": "RCT-16",
+      "harness": null,
+      "effort": "S",
+      "priority": "P2"
+    },
+    {
+      "storyId": "OV-03",
+      "harness": null,
+      "effort": "M",
+      "priority": "P2"
+    },
+    {
+      "storyId": "TM-180",
+      "harness": null,
+      "effort": "S",
+      "priority": "P2"
+    },
+    {
+      "storyId": "TM-181",
+      "harness": null,
+      "effort": "M",
+      "priority": "P2"
+    },
+    {
+      "storyId": "RCT-17",
+      "harness": null,
+      "effort": "S",
+      "priority": "P1"
+    },
+    {
+      "storyId": "RCT-19",
+      "harness": null,
+      "effort": "M",
+      "priority": "P1"
+    },
+    {
+      "storyId": "TM-182",
+      "harness": null,
+      "effort": "S",
+      "priority": "P2"
+    },
+    {
+      "storyId": "RCT-20",
+      "harness": null,
+      "effort": "M",
+      "priority": "P2"
+    },
+    {
+      "storyId": "RCT-21",
+      "harness": null,
+      "effort": "S",
+      "priority": "P2"
+    }
+  ],
+  "risks": [
+    "RCT-16 waits on RCT-15",
+    "RCT-17 waits on RCT-15",
+    "RCT-20 waits on RCT-19"
+  ],
+  "metrics": {
+    "at": "2026-12-24T11:37:17.642Z",
+    "total": 185,
+    "done": 173,
+    "ready": 10,
+    "inProgress": 0,
+    "blocked": 2,
+    "completionPct": 94,
+    "bugsTotal": 1,
+    "bugsClosed": 1,
+    "bottlenecks": [
+      "RCT-16",
+      "RCT-17",
+      "RCT-20"
+    ]
+  },
+  "links": [],
+  "sections": {
+    "wentWell": [],
+    "slipped": [],
+    "decisions": []
+  }
+}
