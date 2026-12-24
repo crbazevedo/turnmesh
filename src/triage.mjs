@@ -17,22 +17,32 @@ export function backoffMs(attempts = 1, baseMs = 15000, maxMs = 300000) {
   return Math.min(maxMs, baseMs * (2 ** exp))
 }
 
-/** Whole words, also inside identifiers like `rate_limit_error`, but not in file paths or longer words. */
-const words = (...list) => new RegExp(`(?<![a-z0-9/\\\\])(?:${list.join('|')})(?![a-z0-9/\\\\]|\\.[a-z0-9])`)
+/** Text ready for the word rules: no file paths or protocol versions, and joined names such as `quotaExceeded` split. */
+const plain = (text) => text
+  .replace(/[\w@.~\\/-]+/g, (token) => {
+    if (/^http\//i.test(token)) return 'http'
+    const isPath = /[\w-]\.[a-z]\w{0,4}$/i.test(token.slice(-200)) || token.split(/[\\/]/, 4).length > 3 || /^[^\\/]+[\\/][^\\/]+[\\/]/.test(token)
+    return isPath ? '<path>' : token
+  })
+  .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+  .toLowerCase()
+
+/** Whole words, also inside identifiers like `rate_limit_error`. */
+const words = (...list) => new RegExp(`(?<![a-z0-9]|[a-z0-9][/\\\\])(?:${list.join('|')})(?![a-z0-9]|[/\\\\][a-z0-9])`)
 
 /** An HTTP status where the words around it say so. Alone, the digits are usually a line number or a count. */
 const httpStatus = (code, name) => new RegExp(
-  `(?<![a-z0-9])(?:https?(?:/[\\d.]+)?|status(?:[ _]?code)?|code|(?:http)?error|returned|response|got)["'\\s:=(]{1,4}${code}(?![\\w.:]*\\d)|\\(${code}\\)|(?<![\\w:.])${code}\\W{0,3}${name}`)
+  `(?<![a-z0-9])(?:https?|status(?:[ _]?code)?|code|error|returned|response|got|request failed)["'\\s:=(]{1,4}${code}(?![\\w.:]*\\d)|(?<![\\w:.])${code}\\W{0,3}(?:status|client|error|${name})`)
 
 const RATE_LIMITED = [
   words('5-hour limit', 'rate[ _-]?limit(?:s|ed|ing)?', 'quotas?', 'too many requests', 'out of (?:usage )?credits'),
-  /\blimit\b.*\bresets\b/, httpStatus(429, '(?:too many|rate|client|resource)')
+  /\blimit\b.{0,200}\bresets\b/, httpStatus(429, 'too many|rate|resource|quota')
 ]
 const AUTH_REQUIRED = [
-  words('o?auth', 'authentication', 'unauthori[sz]ed', 'unauthenticated', 'login', 'log in', 'not logged in', 'token (?:has |is )?expired'),
-  httpStatus(401, '(?:unauthori|client|invalid)')
+  words('o?auth', 'authenticat(?:e|ed|ion)', 'authori[sz]ation', 'unauthori[sz]ed', 'unauthenticated', 'login', 'log in', 'not logged in', 'token (?:has |is )?expired'),
+  httpStatus(401, 'unauthori|invalid|incorrect|missing|expired')
 ]
-const HUNG = [/sem resposta final|parada desde|parada em/, words('timeouts?', 'timed out', 'hung')]
+const HUNG = [/sem resposta final|parada desde|parada em/, words('(?<!set |clear )timeouts?', 'timed out', 'etimedout', 'hung')]
 const matches = (rules, text) => rules.some((rule) => rule.test(text))
 
 /** The latest sign of life of a running task; -Infinity when no time is readable. */
@@ -45,6 +55,7 @@ export function classifyFailure(item, opts = {}) {
     .filter(Boolean)
     .join(' \n ')
   const lower = text.toLowerCase()
+  const said = plain(text)
 
   if (opts.transcriptResult?.ok && opts.transcriptResult?.text) {
     return {
@@ -55,7 +66,7 @@ export function classifyFailure(item, opts = {}) {
     }
   }
   // Before any text rule: on a running task, that text may describe an earlier attempt.
-  const timed = ACTIVE.has(item.status) && Boolean(item.dispatchedAt || item.startedAt)
+  const timed = ACTIVE.has(item.status) && Number.isFinite(lastSign(item))
   if (timed) {
     const ageSec = Math.round((now - lastSign(item)) / 1000)
     if (Number.isFinite(ageSec) && ageSec >= staleSec) {
@@ -70,10 +81,10 @@ export function classifyFailure(item, opts = {}) {
   if (/substitu[ií]da|superseded|replaced by/.test(lower)) {
     return { category: 'superseded', confidence: 'high', evidence: text.slice(0, 200), policy: POLICIES.superseded }
   }
-  if (matches(RATE_LIMITED, lower)) {
+  if (matches(RATE_LIMITED, said)) {
     return { category: 'rate_limit', confidence: 'high', evidence: text.slice(0, 200), policy: POLICIES.rate_limit }
   }
-  if (matches(AUTH_REQUIRED, lower)) {
+  if (matches(AUTH_REQUIRED, said)) {
     return { category: 'auth_required', confidence: 'high', evidence: text.slice(0, 200), policy: POLICIES.auth_required }
   }
   if (/bypasssandbox|sandbox|operation not permitted|permission denied/.test(lower)) {
@@ -83,7 +94,7 @@ export function classifyFailure(item, opts = {}) {
     return { category: 'command_not_found', confidence: 'high', evidence: text.slice(0, 200), policy: POLICIES.command_not_found }
   }
   // With a known start time, only the clock above says a running task hung.
-  if (!timed && matches(HUNG, lower)) {
+  if (!timed && matches(HUNG, said)) {
     return { category: 'timeout_unresponsive', confidence: 'medium', evidence: text.slice(0, 200), policy: POLICIES.timeout_unresponsive }
   }
   if (/sigkill|sigterm|segfault|crashed|exit code [1-9]|saiu com c[oó]digo [1-9]/.test(lower)) {
