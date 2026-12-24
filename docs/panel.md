@@ -6,17 +6,19 @@ A local page that shows the work as it happens: who coordinates, what each tool 
 node src/cli.mjs panel --sample
 ```
 
-This opens an invented project, labeled **Sample data**, at `http://127.0.0.1:8770/`. For your own work, pass the state folder that `turnmesh coordinate` writes to:
+Run it from the TurnMesh clone. It opens an invented project, labeled **Sample data**, at `http://127.0.0.1:8770/`. For your own work, pass a state folder. From your project, with the clone next to it, `node ../turnmesh/src/cli.mjs coordinate` writes to that folder. Here it is `.turnmesh`; change it to yours:
 
 ```bash
-node src/cli.mjs panel <state-dir> --roadmap roadmap.json --rituals rituals
+node ../turnmesh/src/cli.mjs panel .turnmesh --roadmap roadmap.json
 ```
+
+Add `--rituals <folder>` if your project keeps retros and plannings.
 
 It reads the folder and changes nothing in it, except `settings.json` when you pick a usage mode. It answers only on this computer.
 
 ## Files it reads
 
-Only the first two are written by `turnmesh coordinate`. Without the others, the page says "not measured" or leaves the number out.
+`coordinate` writes only `events.jsonl` and `pointers.json`. Without the others, the page says "not measured" or leaves the number out.
 
 | File in the state folder | What it gives |
 |---|---|
@@ -25,6 +27,6 @@ Only the first two are written by `turnmesh coordinate`. Without the others, the
 | `last-handoff.json` | The progress of a coordinator handoff |
 | `settings.json` | The usage mode |
 | `quota-samples.jsonl` | Quota readings: `{"harness","window","usedPct","at"}`, `at` in milliseconds. After 15 minutes a reading is no longer shown as current |
-| `gh-history.json` | Pull requests and CI, from `turnmesh gh-history` |
+| `gh-history.json` | Pull requests and CI, from `node src/cli.mjs gh-history` |
 | `backlog-samples.jsonl` | How full the ready queue was: `{"at","ready":{"project":2}}` |
 | `decisions.jsonl` | Quick questions asked of a model, and their cost |

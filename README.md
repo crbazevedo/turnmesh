@@ -3,100 +3,102 @@
 [![CI](https://github.com/crbazevedo/turnmesh/actions/workflows/ci.yml/badge.svg)](https://github.com/crbazevedo/turnmesh/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-106452)](https://crbazevedo.github.io/turnmesh/)
 
-A CLI-first multi-harness AI agent orchestrator with replayable state and zero runtime dependencies.
+You have three coding agents open. One runs out of quota in the middle of a task. Another edits the same files as the third. An hour later, nobody can say what was finished.
+
+TurnMesh is a command-line tool that keeps that work in order: who is doing what, in which copy of the code, and what the log says really happened.
 
 ## Why
 
-Parallel coding, research, and review agents can lose track under context compaction, opaque quotas, and silent drift. TurnMesh keeps coordination explicit:
+- **Tasks do not overwrite each other.** `run` gives each task its own git worktree and can check it against the files you list. A failed task keeps its work.
+- **The record survives.** Task changes go to a plain log, `events.jsonl`. `replay` rebuilds the state from it after a crash or a lost context.
+- **Unknown stays unknown.** A number nobody measured is shown as not measured, never as zero or as a guess.
 
-- **Replayable event log:** `run` and `coordinate` append task changes to `events.jsonl`, and `replay` rebuilds the state from it. Planning commands such as `dispatch-plan` write nothing.
-- **Declared control flow:** `workflows/outer-loops.yaml` lists each loop's steps, and `loop-fsm` says which comes next. It runs no step; your agent does.
-- **What to do next:** `loop-policy` answers from the state you pass as JSON. With `harnesses` in it, it can name a task for each free slot and say why a harness stays idle; with `discovery` (from `src/discovery.mjs`), it can ask for a bug hunt, research or self-improvement run. It starts nothing. `utilization` measures from the log how full the slots were.
-
-## Demo
-
-```bash
-$ node src/cli.mjs cascade-plan
-# Validates workflows/proactive-cascade.yaml (9 ordered stages, zero external deps).
-$ node src/cli.mjs dispatch-plan '[{"id":"c1","kind":"code","effort":"M"},{"id":"r1","kind":"review","effort":"S","authorHarness":"antigravity"}]'
-# Plans only, from a built-in list: penalizes load, prefers another reviewer than a named author, keeps L off Grok (promo).
-```
-
-## Quickstart
-
-Requires **Node.js >= 20** (with `npm`) and `git`. `doctor` also reports `gh` and `python3`, which these steps do not need.
+## See it
 
 ```bash
 git clone https://github.com/crbazevedo/turnmesh.git && cd turnmesh
-node src/cli.mjs doctor
-npm run demo
-npm test
+node src/cli.mjs demo
+node src/cli.mjs panel --sample
 ```
 
-Run your own tasks, several at once. Put this in `tasks.json` (it needs Claude Code installed and signed in):
-
-```json
-{ "tools": { "claude": {} }, "tasks": [{ "id": "docs", "prompt": "Document the public functions" }] }
-```
-
-Or let `node <turnmesh>/src/cli.mjs init` look for `claude`, `grok`, `codex` and `gemini`; it writes a starter `tasks.json` only when it finds `claude`. Then, inside your project, `node <turnmesh>/src/cli.mjs run tasks.json` shows the plan and `--yes` starts it. Each task gets its own git worktree from your last commit, and the result says where its changes are. Claude Code's command is built in; other tools need `bin` and `args` with `{prompt}`. A tool runs on your account, with the permissions its command gives it.
-
-A task may also name a `check`, such as `["npm", "test"]`, and the `files` it may change, such as `["src/", "README.md"]` (a final `/` means a whole folder). The check runs in the task's own folder once the tool ends well. A task that fails its check or changes other files is reported as failed, with its work kept; one without them is reported as not checked. Files git ignores are not looked at.
-
-A task with `"dependsOn": ["docs"]` waits for the tasks it names and starts from their work, committed on their own `turnmesh/` branches and combined. It is not started if one of them fails or does not pass its check, or if their work does not merge cleanly; the result says which. Files git ignores, and files a check makes, are not passed on.
-
-If your project keeps a `roadmap.json`, a task can be just `{ "story": "<id>" }`, plus an optional `check` and `notes`. Its prompt and `files` come from the story's contract in your last commit. A story that is done, incomplete, too large, or waiting on one that is neither done nor in the file, is refused with the reason, and nothing starts.
-
-## Overall Architecture
-
-Outer loops say what is due, workflows name the next step, and the control plane decides which task may start and where. Skills and harness CLIs do the work, and the event log records it. Human gates mark what needs a person.
-
-Diagram, definitions and the file behind each term: [`docs/architecture.md`](docs/architecture.md).
-
-## The Seven Outer-Loops
-
-These are definitions, not services: nothing here runs them on a timer. The intervals below are from `workflows/outer-loops.yaml`. The `loop` command says which are due using a preset instead (default `balanced`, slower), and leaves out `self_reflection`. The [site](https://crbazevedo.github.io/turnmesh/#outer-loops) has a table of the loops.
+`demo` explains a scripted run in plain words. `panel --sample` prints:
 
 ```text
-  [1] job_shop         10s   preflight -> derive -> plan -> orbits -> execute -> CI -> merge
-  [2] proactive_horizon 15m* idle check -> research -> intake
-  [3] planning_rituals  1h   due? -> retro / refinement -> validate roadmap & backlog
-  [4] self_improve      4h   metrics -> propose upgrade -> PR (human gate label)
-  [5] reporting        30m   snapshot (stats/health) -> digest & human comms
-  [6] self_reflection   5m   structural audit + semantic RCA (intent vs events) -> bug cards
-  [7] bug_hunt          1h*  pick area -> hunt -> reproduce -> file stories
-  * sooner when fewer than two tasks are ready
+Sample data. Panel at http://127.0.0.1:8770/ (Ctrl+C stops it)
 ```
 
-## Harness Support
+<figure>
+  <img src="docs/assets/panel-sample.png" alt="The panel: AI tools around a core, tasks as moving dots, and a ring of outer loops">
+  <figcaption>The panel with its invented sample project. Each dot is a task. The outer ring shows when each loop last ran.</figcaption>
+</figure>
 
-| Harness | Role | Telemetry |
-|---|---|---|
-| Antigravity | Code, UI, review, cross-project meta | `unmeasured` |
-| Claude CLI | Deep review, architecture specs, complex code | `unmeasured` |
-| Grok CLI | Code & independent review (marked as promo credit) | `unmeasured` |
-| Gemini | Research, evals (non-code) | `unmeasured` |
-| Muse | Personal offload (email, calendar, comms) | `unmeasured` |
-| Codex | Off by default (`enabled: false`) | `unmeasured` |
+You need **Node.js 20 or later** and `git`. No account, no install step, no runtime dependencies.
 
-These are roles in the dispatch planner; `run` has a built-in command for Claude Code only. No quota reader ships here: usage is measured only from samples or `headroomPct` that you pass in.
+## Run your own tasks
 
-## Status & Limits
+This example needs Claude Code, installed and signed in, on macOS or Linux. It uses your account and your quota. Inside your project, write `tasks.json`, or let `node ../turnmesh/src/cli.mjs init` write a first one:
 
-- **Runs without you:** the CI workflow on GitHub (tests, roadmap and ritual checks, README check, secret scan, readiness, and a land gate on pull requests). Nothing is scheduled.
-- **Human gates:** public releases, spending, credentials, user-data deletion, and legal/policy decisions. This is a convention for agents, not a lock: a tool started by `run` is limited only by its own permissions.
-- **Maturity and limits:** active pre-1.0 (`package.json`), pure Node.js ESM; no dashboard, scheduler or quota reader is included. UI steps in `qa run` need Playwright installed; computer-use testing is not implemented.
+```json
+{ "tools": { "claude": {} }, "tasks": [{ "id": "docs", "prompt": "Document the public functions", "files": ["src/"], "check": ["npm", "test"] }] }
+```
 
-## Rituals & Stats
+With the clone next to your project (change the path if not):
 
-- In a clone, run these as `node src/cli.mjs <command>`.
-- `rituals due` says whether a retro or planning is due; `--write` records a due planning. Retros need judgement: draft with `rituals new-retro`, then `rituals add <file>`.
-- `analytics` reports flow, quality and forecasts with sample sizes, and `measured: false` when data is thin.
-- `handoff-status <events.jsonl>` needs a log; it shows the latest automated coordinator handoff. `handoff-assess '<json>'` judges a new session's reply against the handoff checklist, or with `movedAt` its trial cycle; the self-driving handoff (`autoHandoffSteps`) moves the role only after one good cycle; `guardReturn` says when to hand it back if the new holder runs out of quota.
-- `loop-metrics <events.jsonl>` needs a log; it reports outer and inner time, backlog fill, and run/stop stretches.
+```bash
+node ../turnmesh/src/cli.mjs doctor                 # what works here, and what to do next
+node ../turnmesh/src/cli.mjs run tasks.json         # shows the plan, starts nothing
+node ../turnmesh/src/cli.mjs run tasks.json --yes   # starts it
+```
 
-## Docs & Links
+- `files` is what the task may change, and `check` is the command that must pass. Both are optional. A task without them is reported as not checked.
+- `"dependsOn": ["docs"]` makes a task wait, then start from that work.
+- `{ "story": "<id>" }` takes the prompt and the files from the contract in your committed `roadmap.json`. The story's status must be `pronta` (ready).
+- Other tools work too: give each one its `bin` and its `args`, with `{prompt}` where the text goes.
 
-- **GitHub Pages (guides, architecture, outer-loops):** [crbazevedo.github.io/turnmesh](https://crbazevedo.github.io/turnmesh/)
-- **README Standard:** [`docs/readme-standard.md`](docs/readme-standard.md) (CI checks length, ticket ids and test counts) · **Claims and sources:** [`docs/claims.md`](docs/claims.md)
-- **Changelog:** [`CHANGELOG.md`](CHANGELOG.md) · **Retrospectives:** [`RETROS.md`](RETROS.md) · **License:** MIT
+## How it works
+
+<figure>
+
+```text
+  workflows (YAML)      what happens, in which order, and where it stops
+        │
+  control plane         picks the task, the tool and the free slot
+        │
+  skills + CLIs         do the work, each in its own worktree
+        │
+  event log             what happened: replay, panel, statistics
+```
+
+<figcaption>Rules decide the flow. Agents do the work. The log keeps the facts.</figcaption>
+</figure>
+
+- **Outer loops** look for the next work: bugs, research, retros, self-improvement. They are definitions. Your agent runs them; TurnMesh starts nothing on a timer.
+- **Loop health** tells a loop that is late from one that is waiting for a reason, and from one that left no record (`loop-health`).
+- **One coordinator at a time.** With a lease in place, `coordinate` refuses changes from any session that does not hold it.
+- **When to ask a model, and when to use a rule:** [`docs/decisions.md`](docs/decisions.md).
+
+## Tools
+
+| Tool | Role in the planner | Started by `run` | Usage |
+|---|---|---|---|
+| Claude Code | Review, specs, complex code | Built in | `unmeasured` |
+| Antigravity | Code, interface, review | With your `bin` and `args` | `unmeasured` |
+| Grok | Code, review | With your `bin` and `args` | `unmeasured` |
+| Gemini | Research, evaluations | With your `bin` and `args` | `unmeasured` |
+| Codex | Off by default | With your `bin` and `args` | `unmeasured` |
+
+TurnMesh ships no quota reader. Usage is measured only from the readings you give it.
+
+## Limits
+
+- It is early: before 1.0, commands and files can change.
+- A task started by `run` has every permission its own tool gives it. The file check comes after the work; it is not a sandbox.
+- Releases, spending, credentials and deleting user data belong to a person. That is a rule for agents, not a lock.
+- The panel answers only on your computer. It shows what is in the state folder; without a log, it has little to show.
+
+## More
+
+- [Guides](https://crbazevedo.github.io/turnmesh/) · [Architecture](docs/architecture.md) · [The panel](docs/panel.md) · [Changelog](CHANGELOG.md)
+- [Notes in Markdown, if you want them](docs/memory.md) · [Claims and their sources](docs/claims.md)
+- Before a change: `npm test`, and the [editorial principles](EDITORIAL.md) for anything people read.
+- License: MIT
