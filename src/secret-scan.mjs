@@ -41,7 +41,7 @@ export function scanSecrets(rootDir) {
       const st = lstatSync(file)
       if (st.isSymbolicLink()) text = readlinkSync(file)
       else if (BINARY.test(file)) { skippedBinary.push(rel); continue }
-      else if (st.isFile()) text = readFileSync(file, 'utf8')
+      else if (st.isFile()) text = readFileSync(file, 'utf8').replaceAll('\0', '') // UTF-16 puts one between letters
       else throw new Error('not a regular file')
     } catch (err) {
       unread.push({ file: rel, reason: err.code || err.message })

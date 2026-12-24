@@ -9,10 +9,15 @@ import { isMain } from './is-main.mjs'
  * 2) every test/*.test.mjs file is run by scripts.test: named there, matched by
  *    a wildcard, or found by a bare `node --test`
  */
-const findsAll = (script) => script.split(/&&|\|\||[;|]/).some((command) => {
-  const [program, ...args] = command.trim().replace(/^(?:(?:npx\s+)?cross-env\s+)?(?:\w+=\S*\s+)*/, '').split(/\s+/)
-  return basename(program) === 'node' && args.includes('--test') && args.every((arg) => arg.startsWith('-'))
-})
+const TAKES_VALUE = /\s(?:--test-(?:reporter|reporter-destination|name-pattern|skip-pattern|concurrency|timeout|shard)|--import|--require|-r|--loader)\s+(?:"[^"]*"|'[^']*'|\S+)/g
+const RUNS_NO_TESTS = new Set(['eslint', 'prettier', 'biome', 'tsc', 'echo'])
+
+/** The words of each command in the script that may run tests, without variables or option values. */
+const testCommands = (script) => script.split(/&&|\|\||[;|]/)
+  .map((command) => command.trim().replace(/^(?:npx\s+)?(?:cross-env\s+)?(?:\w+=\S*\s+)*/, '').replace(TAKES_VALUE, '').split(/[\s'"]+/).filter(Boolean))
+  .filter(([program]) => program && !RUNS_NO_TESTS.has(basename(program)))
+
+const findsAll = ([program, ...args]) => basename(program) === 'node' && args.includes('--test') && args.every((arg) => arg.startsWith('-'))
 
 /** A path or wildcard from the script, as a pattern for paths inside the slice. */
 const pattern = (word) => new RegExp(`^${posix.normalize(word)
@@ -33,8 +38,9 @@ export function checkSliceConsistency(sliceDir) {
   }
 
   const testScript = String(pkg.scripts?.test || '')
-  if (existsSync(testDir) && !findsAll(testScript)) {
-    const listed = testScript.split(/[\s'"]+/).filter(Boolean).map(pattern)
+  const commands = testCommands(testScript)
+  if (existsSync(testDir) && !commands.some(findsAll)) {
+    const listed = commands.flat().map(pattern)
     const files = readdirSync(testDir).filter((f) => f.endsWith('.test.mjs')).sort()
     for (const f of files) {
       if (!listed.some((re) => re.test(`test/${f}`))) {
