@@ -68,14 +68,47 @@ function scoreHarnessForTask(harnessId, meta, task, activeLoad) {
  *  - reviews/audits prefer a DIFFERENT harness than `task.authorHarness` even under load.
  *  - load spreads across `antigravity`, `claude`, and `grok` (never 100% on one).
  */
-export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_FLEET, initialLoad = {}, assignedIds = [] } = {}) {
+export const DEFAULT_PROJECT_WEIGHTS = Object.freeze({
+  turnmesh: 2,
+  recoturn: 2,
+  oficina: 1
+})
+
+/**
+ * Orders tasks via weighted proportional round-robin across projects so a burst
+ * of tasks in one project cannot starve sibling projects (Grok semantic RCA fix `TM-090`).
+ */
+export function orderTasksByProjectWeight(tasks = [], projectWeights = DEFAULT_PROJECT_WEIGHTS) {
+  const buckets = new Map()
+  for (const t of tasks) {
+    const key = String(t.project || 'turnmesh').toLowerCase()
+    if (!buckets.has(key)) buckets.set(key, [])
+    buckets.get(key).push(t)
+  }
+  const ordered = []
+  let progressed = true
+  while (progressed) {
+    progressed = false
+    for (const [proj, queue] of buckets.entries()) {
+      const w = Math.max(1, Number(projectWeights[proj] ?? 1))
+      for (let i = 0; i < w && queue.length > 0; i++) {
+        ordered.push(queue.shift())
+        progressed = true
+      }
+    }
+  }
+  return ordered
+}
+
+export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_FLEET, initialLoad = {}, assignedIds = [], projectWeights = null } = {}) {
   const load = { ...initialLoad }
   const alreadyAssigned = new Set(assignedIds)
+  const orderedTasks = projectWeights ? orderTasksByProjectWeight(tasks, projectWeights) : tasks
   const assignments = []
   const skipped = []
   const unassigned = []
 
-  for (const task of tasks) {
+  for (const task of orderedTasks) {
     if (alreadyAssigned.has(task.id)) {
       skipped.push({ taskId: task.id, reason: 'already_assigned' })
       continue

@@ -84,3 +84,18 @@ test('promo harnesses never drain credits on L/XL tasks without explicit allowPr
   )
   assert.equal(overridden.assignments[0].harness, 'grok')
 })
+
+test('orderTasksByProjectWeight prevents single-project bursts from starving sibling projects (TM-090)', async () => {
+  const { orderTasksByProjectWeight } = await import('../src/dispatch-policy.mjs')
+  const tasks = [
+    { id: 'tm-1', project: 'turnmesh' },
+    { id: 'tm-2', project: 'turnmesh' },
+    { id: 'tm-3', project: 'turnmesh' },
+    { id: 'tm-4', project: 'turnmesh' },
+    { id: 'tm-5', project: 'turnmesh' },
+    { id: 'rc-1', project: 'recoturn' },
+    { id: 'ov-1', project: 'oficina' }
+  ]
+  const ordered = orderTasksByProjectWeight(tasks)
+  assert.deepEqual(ordered.slice(0, 4).map((t) => t.id), ['tm-1', 'tm-2', 'rc-1', 'ov-1'])
+})
