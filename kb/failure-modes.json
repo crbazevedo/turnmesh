@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T13:42:00.000Z",
+  "updatedAt": "2026-12-24T10:53:10.851Z",
   "modes": [
     {
       "id": "FM-CLI-127",
@@ -112,6 +112,21 @@
       "remediation": "Pause harness, failover open work, and escalate login to human.",
       "autoRecover": false,
       "hits": 0
+    },
+    {
+      "checks": [
+        "Look for discovery_run events in events.jsonl",
+        "Check that the live loop passes `discovery` to loop-policy",
+        "Check that the tick instructions do not allow answering that nothing is actionable"
+      ],
+      "autoRecover": true,
+      "hits": 0,
+      "id": "FM-IDLE-LOOP",
+      "archetype": "control-plane",
+      "pattern": "idle|empty (backlog|queue)|nothing to (do|act on)|no ready (work|tasks)",
+      "title": "The loop sits idle with an empty backlog",
+      "rootCause": "Discovery loops are defined but nothing runs them, or the tick treats a proactive action as optional.",
+      "remediation": "Run the loop named by run_discovery, record it with discovery-record, and start the top story it filed."
     }
   ]
 }

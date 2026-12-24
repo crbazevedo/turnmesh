@@ -1,9 +1,10 @@
 /**
  * TurnMesh Outer-Loop Topology & Preset Modes.
  *
- * Separates five independent, parallel clocks with explicit sources and sinks:
+ * Separates independent, parallel clocks with explicit sources and sinks:
  *  - job_shop:          resource-aware execution keeping max occupancy
  *  - proactive_horizon: expanding ambitions/roadmap via Intake proposals
+ *  - bug_hunt:          looking for defects nobody has reported
  *  - planning_rituals:  milestones, releases, refinement, and retros
  *  - self_improve:      meta-evals, benchmarks, KB enrichment, skill tuning
  *  - reporting:         concise digests & urgent human notifications
@@ -23,6 +24,13 @@ export const LOOP_DEFINITIONS = Object.freeze({
     sources: Object.freeze(['north_star', 'RETROS.md', 'kb/failure-modes.json', 'web_research']),
     sinks: Object.freeze(['intake_proposals', 'priority_gates']),
     preferredHarnesses: Object.freeze(['gemini', 'claude', 'antigravity'])
+  }),
+  bug_hunt: Object.freeze({
+    id: 'bug_hunt',
+    purpose: 'Looking for defects nobody has reported, reproduced before they are filed',
+    sources: Object.freeze(['source_code', 'live_state', 'event_log', 'user_flows']),
+    sinks: Object.freeze(['roadmap_stories', 'kb/failure-modes.json']),
+    preferredHarnesses: Object.freeze(['claude', 'grok', 'antigravity'])
   }),
   planning_rituals: Object.freeze({
     id: 'planning_rituals',
@@ -51,6 +59,7 @@ export const PRESET_MODES = Object.freeze({
   max_throughput: Object.freeze({
     job_shop: Object.freeze({ enabled: true, intervalSec: 10 }),
     proactive_horizon: Object.freeze({ enabled: true, intervalSec: 900 }),
+    bug_hunt: Object.freeze({ enabled: true, intervalSec: 3600 }),
     planning_rituals: Object.freeze({ enabled: true, intervalSec: 3600 }),
     self_improve: Object.freeze({ enabled: true, intervalSec: 14400 }),
     reporting: Object.freeze({ enabled: true, intervalSec: 1800 })
@@ -58,6 +67,7 @@ export const PRESET_MODES = Object.freeze({
   balanced: Object.freeze({
     job_shop: Object.freeze({ enabled: true, intervalSec: 30 }),
     proactive_horizon: Object.freeze({ enabled: true, intervalSec: 1800 }),
+    bug_hunt: Object.freeze({ enabled: true, intervalSec: 14400 }),
     planning_rituals: Object.freeze({ enabled: true, intervalSec: 7200 }),
     self_improve: Object.freeze({ enabled: true, intervalSec: 86400 }),
     reporting: Object.freeze({ enabled: true, intervalSec: 1800 })
@@ -65,6 +75,7 @@ export const PRESET_MODES = Object.freeze({
   lean_conserve: Object.freeze({
     job_shop: Object.freeze({ enabled: true, intervalSec: 120 }),
     proactive_horizon: Object.freeze({ enabled: true, intervalSec: 7200 }),
+    bug_hunt: Object.freeze({ enabled: true, intervalSec: 86400 }),
     planning_rituals: Object.freeze({ enabled: true, intervalSec: 86400 }),
     self_improve: Object.freeze({ enabled: true, intervalSec: 604800 }),
     reporting: Object.freeze({ enabled: true, intervalSec: 3600 })
@@ -72,6 +83,7 @@ export const PRESET_MODES = Object.freeze({
   research_only: Object.freeze({
     job_shop: Object.freeze({ enabled: false, intervalSec: 0 }),
     proactive_horizon: Object.freeze({ enabled: true, intervalSec: 900 }),
+    bug_hunt: Object.freeze({ enabled: true, intervalSec: 7200 }),
     planning_rituals: Object.freeze({ enabled: true, intervalSec: 7200 }),
     self_improve: Object.freeze({ enabled: true, intervalSec: 14400 }),
     reporting: Object.freeze({ enabled: true, intervalSec: 3600 })
@@ -79,6 +91,7 @@ export const PRESET_MODES = Object.freeze({
   release_freeze: Object.freeze({
     job_shop: Object.freeze({ enabled: true, intervalSec: 30 }),
     proactive_horizon: Object.freeze({ enabled: false, intervalSec: 0 }),
+    bug_hunt: Object.freeze({ enabled: true, intervalSec: 3600 }),
     planning_rituals: Object.freeze({ enabled: true, intervalSec: 1800 }),
     self_improve: Object.freeze({ enabled: false, intervalSec: 0 }),
     reporting: Object.freeze({ enabled: true, intervalSec: 900 })
@@ -124,7 +137,7 @@ export function resolveOuterLoops(mode = 'balanced', overrides = {}) {
 }
 
 /**
- * Evaluates all five independent clocks in parallel and returns every loop
+ * Evaluates all independent clocks in parallel and returns every loop
  * that is due to fire right now, along with the earliest next wakeup delay.
  */
 export function evaluateOuterLoops({ mode = 'balanced', overrides = {}, lastRunAt = {}, now: rawNow = Date.now() } = {}) {

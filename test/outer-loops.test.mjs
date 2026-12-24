@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { evaluateOuterLoops, LOOP_DEFINITIONS, PRESET_MODES, recommendPreset, resolveOuterLoops } from '../src/outer-loops.mjs'
 
-test('resolveOuterLoops exposes all 5 loops with sources, sinks, and user overrides', () => {
+test('resolveOuterLoops exposes all loops with sources, sinks, and user overrides', () => {
   const resolved = resolveOuterLoops('balanced', { proactive_horizon: { intervalSec: 600 } })
   assert.equal(resolved.mode, 'balanced')
   assert.equal(Object.keys(resolved.loops).length, Object.keys(LOOP_DEFINITIONS).length)
@@ -26,6 +26,7 @@ test('evaluateOuterLoops fires multiple independent clocks in parallel and compu
     lastRunAt: {
       job_shop: now - 35_000,         // due (30s)
       proactive_horizon: now - 60_000, // not due (30m)
+      bug_hunt: now - 60_000,          // not due (4h)
       planning_rituals: now - 60_000,  // not due (2h)
       self_improve: now - 60_000,      // not due (24h)
       reporting: now - 2_000_000       // due (30m)
@@ -42,6 +43,7 @@ test('evaluateOuterLoops fires multiple independent clocks in parallel and compu
     lastRunAt: {
       job_shop: now - 2_000,
       proactive_horizon: now - 2_000,
+      bug_hunt: now - 2_000,
       planning_rituals: now - 2_000,
       self_improve: now - 2_000,
       reporting: now - 2_000

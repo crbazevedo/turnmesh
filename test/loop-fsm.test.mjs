@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { auditOuterLoops, OUTER_LOOP_FSMS, stepLoopFsm, validateLoopFsm } from '../src/loop-fsm.mjs'
 
-test('all 6 outer-loop FSMs (including self_reflection) validate cleanly', () => {
+test('all 7 outer-loop FSMs (including self_reflection) validate cleanly', () => {
   assert.ok(OUTER_LOOP_FSMS.self_reflection)
-  assert.equal(Object.keys(OUTER_LOOP_FSMS).length, 6)
+  assert.equal(Object.keys(OUTER_LOOP_FSMS).length, 7)
   for (const fsm of Object.values(OUTER_LOOP_FSMS)) {
     const res = validateLoopFsm(fsm)
     assert.equal(res.ok, true, `${fsm.id}: ${res.errors.join(', ')}`)
@@ -123,7 +123,7 @@ test('resolveOuterLoopFsms supports YAML dual-run parity and safe compiled fallb
   const yamlPath = fileURLToPath(new URL('../workflows/outer-loops.yaml', import.meta.url))
   const ok = resolveOuterLoopFsms({ yamlPath, loadFn: loadOuterLoopFsms })
   assert.equal(ok.source, 'yaml')
-  assert.equal(Object.keys(ok.fsms).length, 6)
+  assert.equal(Object.keys(ok.fsms).length, 7)
 
   const fb = resolveOuterLoopFsms({ yamlPath: '/nonexistent/outer-loops.yaml', loadFn: loadOuterLoopFsms })
   assert.equal(fb.source, 'fallback')
