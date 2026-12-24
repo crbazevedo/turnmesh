@@ -120,12 +120,11 @@ function scheduleMilestones(items, capacityPerDay = 1) {
     const depEnd = (item.dependsOn || []).reduce((max, dep) => Math.max(max, finishDay.get(dep) ?? 0), 0)
     const start = Math.max(cursor, depEnd)
     const isDone = item.status === 'concluida' || item.status === 'arquivada'
-    const duration = isDone
-      ? 0
-      : (item.effortDays ?? (Object.hasOwn(EFFORT_DAYS, item.effort) ? EFFORT_DAYS[item.effort] : 1)) / cap
-    const end = Number((start + duration).toFixed(2))
+    // Finished work takes no time and ended before today, so nothing new can move it.
+    const duration = (item.effortDays ?? (Object.hasOwn(EFFORT_DAYS, item.effort) ? EFFORT_DAYS[item.effort] : 1)) / cap
+    const end = isDone ? 0 : Number((start + duration).toFixed(2))
     finishDay.set(id, end)
-    cursor = end
+    if (!isDone) cursor = end
     visited += 1
 
     for (const child of dependents.get(id)) {
