@@ -5845,10 +5845,11 @@
           "src/run.mjs",
           "test/doctor.test.mjs",
           "test/sdlc.test.mjs",
-          "CHANGELOG.md"
+          "CHANGELOG.md",
+          "docs/claims.md"
         ],
         "size": {
-          "files": 7,
+          "files": 8,
           "lines": 600
         }
       },
