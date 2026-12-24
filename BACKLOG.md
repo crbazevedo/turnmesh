@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (94% · 78/83)
+## Control Plane & Outer Loops (85% · 82/96)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -16,7 +16,7 @@
 - **PROP-01** `concluida` `P0` `ops` `S` @antigravity — Ship CHANGELOG.md and GitHub Releases v0.4.0 / v0.1.49 _(migrated from BACKLOG.md)_
 - **PROP-03** `concluida` `P0` `sdlc` `S` @antigravity — Enable GitHub Actions CI in both repositories _(migrated from BACKLOG.md)_
 
-### Feature Block 1: Deterministic Outer Loops — 97% (37/38) · target 2026-12-23
+### Feature Block 1: Deterministic Outer Loops — 89% (39/44) · target 2026-12-23
 - **TM-007** `concluida` `P1` `code` `S` @antigravity — Reactive nextWakeup() planner _(commit 2da8902)_
 - **TM-028** `concluida` `P0` `sdlc` `M` @antigravity [deps: TM-007] — Deterministic loop-policy & RETROS.md _(PR #1 merged)_
 - **TM-035** `concluida` `P0` `code` `M` @antigravity [deps: TM-028] — 5-clock outer-loop topology & preset menu _(PR #7 & PR #8 merged)_
@@ -55,6 +55,12 @@
 - **TM-183** `concluida` `P0` `bug` `M` — Every usable harness slot gets work, and the loop measures how full they are _(On 2026-12-24 the live log shows 83 task starts for Claude, 4 for Grok and 0 for Antigravity, which was online: the loop never called the dispatch planner)_
 - **TM-184** `concluida` `P0` `code` `M` — A catalog of routines the outer loops pick from in turn _(User request 2026-12-24: 23 routines to rotate through the outer loops, with different budgets)_
 - **TM-185** `concluida` `P0` `code` `M` [deps: TM-183, TM-184] — Discovery names a routine, stays within its budget and reports how the time was spent _(User request 2026-12-24: priority work comes first; report outer vs inner share, backlog fill per project and always-on time)_
+- **TM-206** `concluida` `P0` `code` `S` [deps: TM-185] — See which outer loops are healthy and which errands they pick _(User request 2026-12-24. Of 9 recorded discovery runs, 7 did not say which errand they did, so the rotation could not be judged)_
+- **TM-208** `pronta` `P1` `research` `M` [parallel] [deps: TM-206] — Research: how a new outer loop is asked for, checked and turned on _(User idea 2026-12-24: a forge where the user, or the self-improvement loop, asks for a new outer loop. For research first; nothing is built until its result is accepted)_
+- **TM-209** `pronta` `P2` `research` `M` [deps: TM-208] — Research: whether loops need types and nesting, and how the Mesh shows them _(User idea 2026-12-24: a forge where the user, or the self-improvement loop, asks for a new outer loop. For research first; nothing is built until its result is accepted)_
+- **TM-210** `pronta` `P1` `research` `M` [parallel] [deps: TM-206] — Research: how to tell whether an outer loop is worth its cost _(User idea 2026-12-24: a forge where the user, or the self-improvement loop, asks for a new outer loop. For research first; nothing is built until its result is accepted)_
+- **TM-211** `pronta` `P2` `research` `M` [deps: TM-208, TM-210] — Research: a skill that creates and connects outer loops, and how our library is kept _(User idea 2026-12-24: a forge where the user, or the self-improvement loop, asks for a new outer loop. For research first; nothing is built until its result is accepted)_
+- **TM-207** `concluida` `P1` `code` `M` [deps: TM-206] — The panel comes with TurnMesh, with sample data to try it _(User request 2026-12-24: the panel existed on one computer only, with no version history)_
 
 ### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (22/22) · target 2026-12-26
 - **TM-050** `concluida` `P0` `code` `S` @antigravity [deps: TM-048] — Non-blocking await_gate in evaluateLoopPolicy() _(PR #20 merged (58719d0))_
@@ -80,7 +86,7 @@
 - **TM-118** `concluida` `P0` `default` `S` [deps: TM-112] — Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes _(turnmesh#82)_
 - **TM-119** `concluida` `P0` `default` `S` [deps: TM-118] — Wire resolveNodeDispatchEnvelope() into stepOuterLoopDriver() & harden CLI _(turnmesh#83)_
 
-### TurnMesh runs your own tasks on your own project — 60% (6/10)
+### TurnMesh runs your own tasks on your own project — 70% (7/10)
 - **TM-174** `concluida` `P1` `code` `M` [deps: TM-173] — Run your own tasks: turnmesh run \<tasks.json\> _(A newcomer following the README on 2026-12-24 found no command that runs their own work; runCliAdapter also blocks, so nothing could run in parallel)_
 - **TM-175** `concluida` `P1` `code` `S` [deps: TM-174] — turnmesh init finds the installed AI tools and writes a starter task file
 - **TM-179** `concluida` `P1` `code` `M` [deps: TM-175] — turnmesh run checks each result: your test command and the files it may touch _(45% of 377 engineers name review capacity as the main bottleneck (vendor-sponsored LeadDev survey, 2026-11); run reports DONE whenever the tool exits 0)_
@@ -88,9 +94,18 @@
 - **TM-181** `concluida` `P2` `code` `M` [deps: TM-179] — turnmesh run: a task can build on the work of another _(Comparable tools schedule dependent tasks in waves; run refuses dependsOn today)_
 - **TM-182** `concluida` `P2` `bug` `S` — Stories of different projects do not block each other over the same file name _(2026-12-24: the live signals held TM-181 (TurnMesh) because RCT-20 (ReCoTurn) also may change README.md, in another repository)_
 - **TM-186** `pronta` `P2` `code` `M` [parallel] — turnmesh run can hand tasks to Antigravity _(Antigravity built two stories and reviewed three today through its local agent API, but only through a private script; run supports command-line tools that wait for an answer)_
-- **TM-187** `pronta` `P1` `code` `L` [parallel] — The coordinator hands over by itself: it opens the new session, prepares it, checks it and only then steps down _(Carlos asked for it on 2026-12-24: today the handoff stops at asking him to paste a message. Antigravity's local command can open a session and message one already open, and its sessions can keep their own schedule. An improvised version runs in the live engine first)_
-- **TM-188** `pronta` `P1` `code` `M` [deps: TM-187] — A coordinator that goes silent is noticed and replaced _(Antigravity's quota cannot be read. If it runs out while coordinating, nothing hands over and every loop stops, as on 2026-12-23 at 23:08)_
-- **TM-189** `pronta` `P2` `code` `M` [deps: TM-187] — Each real handoff leaves a short recording of the panel _(Carlos asked on 2026-12-24 to film handoffs so these moments are not lost for marketing)_
+- **TM-187** `concluida` `P1` `code` `L` — The coordinator hands over by itself: it opens the new session, prepares it, checks it and only then steps down _(Carlos asked for it on 2026-12-24: today the handoff stops at asking him to paste a message. Antigravity's local command can open a session and message one already open, and its sessions can keep their own schedule. An improvised version runs in the live engine first. Size raised from 480 lines after two reviews added rollback fixes and tests)_
+- **TM-188** `pronta` `P1` `code` `M` [parallel] [deps: TM-187] — A coordinator that goes silent is noticed and replaced _(Antigravity's quota cannot be read. If it runs out while coordinating, nothing hands over and every loop stops, as on 2026-12-23 at 23:08)_
+- **TM-189** `pronta` `P2` `code` `M` [parallel] [deps: TM-187] — Each real handoff leaves a short recording of the panel _(Carlos asked on 2026-12-24 to film handoffs so these moments are not lost for marketing)_
+
+### Fast model decisions where rules fall short, and rules wherever a decision has proved itself — 14% (1/7)
+- **TM-198** `concluida` `P0` `docs` `M` — A framework for when to use a rule, a model decision, an agent or a person _(Asked by the owner on 2026-12-24. Prefer a research harness other than Claude when one has quota)_
+- **TM-199** `pronta` `P0` `code` `M` [parallel] [deps: TM-198] — turnmesh decide asks one typed question and records the answer _(Asked by the owner on 2026-12-24. A local version already runs beside the engine in shadow mode)_
+- **TM-200** `pronta` `P0` `code` `S` [deps: TM-199] — Trial: why a task failed, when no pattern matches _(Asked by the owner on 2026-12-24)_
+- **TM-201** `pronta` `P1` `code` `S` [deps: TM-199] — Trial: does a review that cannot be parsed still block? _(Asked by the owner on 2026-12-24)_
+- **TM-202** `pronta` `P1` `code` `S` [deps: TM-199] — Trial: when to hand coordination over _(Asked by the owner on 2026-12-24. The coordinator ran out 14 minutes after taking over on 2026-12-24)_
+- **TM-203** `pronta` `P1` `code` `M` [deps: TM-200, TM-201, TM-202] — Proven decisions become rules _(Asked by the owner on 2026-12-24)_
+- **TM-205** `pronta` `P2` `code` `S` [deps: TM-200, TM-201] — Trial: which story to start next, by comparing whole runs _(Asked by the owner on 2026-12-24)_
 
 ## Intake, Capabilities & SDLC (100% · 43/43)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24
@@ -138,8 +153,8 @@
 - **TM-144** `concluida` `P2` `default` `S` [deps: TM-128] — List open retro actions that have no story
 - **TM-145** `concluida` `P1` `default` `S` [deps: TM-143] — Run the merge check on work in another repository
 
-## ReCoTurn SDK & Benchmarks (76% · 16/21)
-### ReCoTurn v0.1.49: Topic, Store & Bench — 86% (12/14) · target 2026-12-23
+## ReCoTurn SDK & Benchmarks (86% · 19/22)
+### ReCoTurn v0.1.49: Topic, Store & Bench — 100% (15/15) · target 2026-12-23
 - **RC-TOPIC** `concluida` `P0` `code` `S` @antigravity — Native optional topic support in Room _(99/99 tests pass)_
 - **RC-BENCH** `concluida` `P1` `code` `S` @antigravity [deps: RC-TOPIC] — Zero-dep bench.mjs (10k replay in 2.32ms) _(commit 33aab7b)_
 - **RC-EVAL** `concluida` `P2` `research` `M` @gemini [deps: RC-BENCH] — Research voice-turn evaluation dataset _(engine/artifacts/rc-eval-voice-dataset.md)_
@@ -151,9 +166,10 @@
 - **RCT-13** `concluida` `P1` `default` `S` [deps: RCT-11, RCT-12] — Tighten src/oficina-adapter.d.ts & wire tsc --noEmit into ReCoTurn CI _(ReCoTurn#16)_
 - **RCT-14** `concluida` `P1` `default` `S` [deps: RCT-13] — Verify openOficinaRoom persistence & crash recovery in verify.mjs _(ReCoTurn#17)_
 - **RCT-15** `concluida` `P1` `default` `S` [deps: RCT-14] — Refuse writes from a stale ReCoTurn session
-- **RCT-16** `pronta` `P2` `default` `S` [parallel] [deps: RCT-15] — Runnable example: a stale session is refused, reopens and continues
-- **RCT-17** `pronta` `P1` `bug` `S` [parallel] [deps: RCT-15] — Oficina adapter keeps log and turn usable after a failed write, a bad return or a stale request _(Three reproduced defects, 2026-12-24)_
+- **RCT-16** `concluida` `P2` `default` `S` [deps: RCT-15] — Runnable example: a stale session is refused, reopens and continues
+- **RCT-17** `concluida` `P1` `bug` `S` [deps: RCT-15] — Oficina adapter keeps log and turn usable after a failed write, a bad return or a stale request _(Three reproduced defects, 2026-12-24)_
 - **RCT-21** `concluida` `P2` `bug` `S` — Type declarations describe what the code really does _(2026-12-24: impress returns no seq or type, urgency is optional in request, state has participants, activeTargets returns objects, and register, negotiateNext, yieldCurrent and resolveReturn of OficinaRoom are not declared)_
+- **RCT-26** `concluida` `P1` `bug` `S` — A refused write inside subscribe is not swallowed _(Reproduced 2026-12-24: subscribe catches listener errors, so a refused append goes unnoticed)_
 
 ### ReCoTurn handles interruptions: people first, without yielding to every sound — 57% (4/7)
 - **RCT-18** `concluida` `P1` `research` `S` — Spec: interrupt the current turn, people first _(https://arxiv.org/abs/2610.20172 ; spec approved 2026-12-24 (rct-18-interromper.md in the coordination vault, where ReCoTurn specs live))_
@@ -164,7 +180,7 @@
 - **RCT-24** `pronta` `P2` `code` `M` [deps: RCT-22] — Nobody waits forever: the queue can age requests and avoid the same speaker twice in a row _(The queue sorts strictly by urgency, so a low-urgency request can wait forever behind a steady stream of urgent ones)_
 - **RCT-25** `pronta` `P1` `bug` `M` [parallel] — Giving someone the floor stays fast in a big room, as the README promises _(README audit, 2026-12-24, reproduced: 200 turns took 0.55 ms with 10 participants and 182 ms with 10,000, because each grant copies every participant and impression and sorts the whole queue)_
 
-## Docs, Live UI & Observability (100% · 30/30)
+## Docs, Live UI & Observability (85% · 33/39)
 ### Live UI & GitHub Pages — 100% (30/30) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
@@ -197,14 +213,31 @@
 - **TM-127** `concluida` `P0` `default` `M` [deps: TM-125] — Stats overhaul: flow, quality, harness & forecast charts
 - **TM-178** `concluida` `P2` `code` `S` [deps: TM-174] — The website shows the seven outer loops and how to run your own tasks
 
-## Oficina Viva Audio & SDK Integration (83% · 5/6)
-### Audio Attribution Safety & ReCoTurn Integration — 83% (5/6) · target 2026-12-28
+### A newcomer runs the demo and their own tasks in ten minutes, from the README alone — 0% (0/6)
+- **TM-190** `pronta` `P0` `docs` `M` [parallel] — Every claim in the README, docs and site points to the code that backs it _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. The README's own dispatch-plan example fails in a clean clone)_
+- **TM-191** `pronta` `P0` `code` `M` [parallel] [deps: TM-196] — doctor says what works on this machine, what is unknown, and what to do next _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. doctor reports Node missing while running on Node)_
+- **TM-192** `pronta` `P0` `code` `M` [deps: TM-191, TM-194] — init and demo are useful on a machine with no AI tool set up _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. demo prints raw JSON, and init writes nothing when Claude is missing)_
+- **TM-193** `pronta` `P0` `docs` `M` [deps: TM-190, TM-191, TM-192, TM-194, TM-195] — Quickstart in three tracks: demo, your own tasks, several harnesses _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses)_
+- **TM-194** `pronta` `P1` `docs` `S` [deps: TM-191] — Canonical memory in Markdown is a documented choice, with Obsidian, without it, or not at all _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses)_
+- **TM-195** `pronta` `P1` `docs` `S` [deps: TM-190] — One architecture diagram, in the usual terms _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses)_
+
+### The panel and the repository read well in US English — 100% (3/3)
+- **TM-196** `concluida` `P0` `docs` `M` — All repository text is in US English _(Asked by the owner on 2026-12-24)_
+- **TM-197** `concluida` `P0` `code` `L` — The local panel works in US English with live numbers and a one-page roadmap _(Asked by the owner on 2026-12-24. Settings listed no modes; Mesh read a file last edited on 2026-12-23; the timeline had 14 columns and over 6,000 pixels of rows)_
+- **TM-204** `concluida` `P1` `docs` `S` [deps: TM-197] — A walkthrough video of real work _(Asked by the owner on 2026-12-24)_
+
+## Oficina Viva Audio & SDK Integration (60% · 6/10)
+### Audio Attribution Safety & ReCoTurn Integration — 60% (6/10) · target 2026-12-28
 - **OV-01** `bloqueada` `P2` `rca` `M` @grok — Fix persistent audio attribution (turn nonce + seq dedup) _(ov-001-decision-record.md)_
 - **OV-02** `concluida` `P2` `default` `S` — Check whether Oficina Viva reuses audio sessions by default
 - **OV-03** `concluida` `P2` `default` `M` [deps: OV-02] — Optional: one audio session per utterance, off by default
 - **OV-04** `concluida` `P1` `bug` `S` — The voices work on current macOS, and the spoken test never fails by chance _(2026-12-24, macOS 27.3, fresh clone: \`make check\` fails. \`say -v '?'\` lists "Luciana (Portuguese (Brazil))" but sidecar/voz.py looks for exactly "Luciana", so the Codex mode cannot speak. In live/desafio.py, 2 of 60 random prompts last over the 12 s limit, which stops the paid rehearsal at random)_
 - **OV-05** `concluida` `P2` `ops` `S` — The offline tests run by themselves on every pull request _(The repository has no CI: the failures of OV-04 were found by hand)_
 - **OV-06** `concluida` `P2` `feature` `M` — After a meeting, see who spoke how much, who interrupted, and whether the proposal changed afterwards _(Council 17 and 18 notes: Caio used 71% of the voice time, Bia did not speak, and nobody could say whether an interruption changed the decision. https://arxiv.org/pdf/2606.00820 warns that many changes of answer are not caused by the others)_
+- **OV-07** `pronta` `P1` `bug` `S` [parallel] — A meeting too large to archive is still saved _(Reproduced on 2026-12-24 in the bug hunt)_
+- **OV-08** `concluida` `P1` `bug` `S` — An interrupted audio upload is refused and can be sent again _(Reproduced on 2026-12-24 in the bug hunt)_
+- **OV-09** `pronta` `P2` `bug` `S` [parallel] — An oversized provider reply does not end the room _(Reproduced on 2026-12-24 in the bug hunt)_
+- **OV-10** `pronta` `P2` `bug` `S` [deps: OV-09] — A damaged or refused journal entry does not make the rest unrecoverable _(Reproduced on 2026-12-24 in the bug hunt)_
 
 ## QA, Usability & Playwright (100% · 9/9)
 ### QA & Usability Module (Playwright-first) — 100% (9/9) · target 2026-12-27

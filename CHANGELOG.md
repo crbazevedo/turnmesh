@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.8.1 (unreleased)
+- `turnmesh panel <state-dir>` opens a local page over the live work; `--sample` shows it with an invented project. See `docs/panel.md`. (TM-207)
+
 ## v0.8.0 — 2026-12-24
 - `turnmesh loop-health` shows whether each outer loop runs on time, waits by rule or left no record, and which errands the rotation picks (TM-206).
 - **`init` and `demo` help without any AI tool set up:** `demo` now says in plain words what happened and why it matters; `demo --json` gives the same output as before. When no tool with a known command line is installed, `init` no longer stops: it writes a task file with "bin" and "args" to fill in, says that `run` refuses it until then, and exits 0. It guesses no tool's arguments and still never replaces a file.

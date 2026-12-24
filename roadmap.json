@@ -6965,6 +6965,71 @@
           "lines": 260
         }
       }
+    },
+    {
+      "id": "TM-207",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "The panel comes with TurnMesh, with sample data to try it",
+      "kind": "code",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-206"
+      ],
+      "evidence": "User request 2026-12-24: the panel existed on one computer only, with no version history",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "One command opens the panel over a state folder, and another opens it with invented data that the page labels as a sample"
+          },
+          {
+            "id": "C2",
+            "text": "No personal data, path or project name is in the page or the server, and the lease token never leaves the process"
+          },
+          {
+            "id": "C3",
+            "text": "A number the folder cannot support is shown as not measured"
+          },
+          {
+            "id": "C4",
+            "text": "It answers only on this computer, and only the usage mode can be changed"
+          }
+        ],
+        "writeScope": [
+          "panel/index.html",
+          "src/panel.mjs",
+          "src/cli.mjs",
+          "test/panel.test.mjs",
+          "docs/panel.md",
+          "CHANGELOG.md"
+        ],
+        "size": {
+          "files": 7,
+          "lines": 2950
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T17:48:04.958Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "f48678cba7545f8bee3010eae6b8139a59f827f3",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 4
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-207"
+        }
+      }
     }
   ],
   "projects": [

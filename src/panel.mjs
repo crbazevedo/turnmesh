@@ -1,0 +1,236 @@
+// The panel: a local page over the state folder. Read-only, except for the usage mode.
+import { createServer } from 'node:http'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { computeAnalytics } from './analytics.mjs'
+import { readJsonSafe, writeJsonAtomic } from './atomic.mjs'
+import { changeTasks, statePaths } from './coordinator.mjs'
+import { OUTER_SHARE, recordDiscovery } from './discovery.mjs'
+import { readEvents } from './events.mjs'
+import { errandRotation, loopHealth } from './loop-health.mjs'
+import { measureLoops } from './loop-metrics.mjs'
+import { PRESET_MODES } from './outer-loops.mjs'
+import { loadRituals } from './rituals.mjs'
+import { measureUtilization, usableSlots } from './slots.mjs'
+
+const PAGE = fileURLToPath(new URL('../panel/index.html', import.meta.url))
+const MODES = Object.keys(PRESET_MODES)
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/
+const FRESH_MS = 15 * 60000
+
+/** The last lines of a JSON Lines file. A missing file has none, and a half-written line is skipped. */
+function tail(file, count) {
+  if (!existsSync(file)) return []
+  return readFileSync(file, 'utf8').split('\n').slice(-count - 1).flatMap((l) => { try { return [JSON.parse(l)] } catch { return [] } })
+}
+
+/** How many times each value came up, most first. */
+const tally = (rows, of) => Object.entries(rows.reduce((n, r) => ({ ...n, [of(r)]: (n[of(r)] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1])
+
+/** The lease token is taken out of everything sent, whichever file or event carried it. */
+const scrub = (state, token) => JSON.parse(JSON.stringify(state, (key, value) => {
+  if (/token$/i.test(key) && typeof value === 'string') return undefined
+  return token && typeof value === 'string' ? value.replaceAll(token, '[lease]') : value
+}))
+
+/** Reads one state folder. Every number the folder cannot support is null, never a guess. */
+export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now = Date.now }) {
+  const at = (name) => join(dir, name)
+  const freeSince = {} // when each loop last stopped waiting, or when the panel first saw it
+  const roadmap = () => readJsonSafe(roadmapFile, null)
+  const projects = () => (roadmap()?.projects ?? []).map((p) => p.id)
+  const tasks = () => readJsonSafe(statePaths(dir).pointers, { items: [] }).items ?? []
+  const events = () => existsSync(statePaths(dir).log) ? readEvents(statePaths(dir).log) : []
+  const rituals = () => ritualsDir && existsSync(ritualsDir) ? loadRituals(ritualsDir) : { rituals: [], warnings: [] }
+
+  function settings() {
+    const mode = readJsonSafe(at('settings.json'), {}).usageMode
+    return { usageMode: MODES.includes(mode) ? mode : 'balanced', availableModes: MODES, modes: MODES.map((id) => ({ id, maxActive: null, discoveryShare: OUTER_SHARE[id] ?? null })) }
+  }
+
+  /** The lease token lets its holder change state, so it never leaves this process. */
+  function availability() {
+    const { coordinator = {}, harnesses = {} } = readJsonSafe(statePaths(dir).availability, {})
+    const { token, ...rest } = coordinator
+    return { coordinator: rest, harnesses }
+  }
+
+  function outer() {
+    const active = tasks().filter((t) => t.status === 'em_curso')
+    const stories = roadmap()?.stories ?? []
+    const done = new Set(stories.filter((s) => s.status === 'concluida').map((s) => s.id))
+    const busy = new Set(active.map((t) => t.id))
+    const ready = stories.filter((s) => s.status === 'pronta' && !busy.has(s.id) && (s.dependsOn ?? []).every((d) => done.has(d)))
+    const log = events(), mode = settings().usageMode
+    const { time } = measureLoops({ events: log, samples: [], projects: projects(), now: now() })
+    const loops = loopHealth({ mode, events: log, rituals: rituals().rituals, ready: ready.length, active: active.length, priorityReady: ready.some((s) => ['P0', 'P1'].includes(s.priority)), eligibleSince: freeSince, outerShare: time.outerShare, now: now() })
+    for (const l of loops) {
+      if (l.state === 'holding') freeSince[l.id] = new Date(now()).toISOString()
+      else freeSince[l.id] ??= l.lastAt ?? new Date(now()).toISOString()
+    }
+    // The page works out lateness from dueAt, so an unchanged state is not sent again every time.
+    return { loops: loops.map(({ lateMs, ...l }) => l), errands: errandRotation({ mode, events: log, projects: projects(), now: now() }) }
+  }
+
+  function decisions() {
+    const rows = tail(at('decisions.jsonl'), Infinity)
+    const today = rows.filter((r) => Date.parse(r.at) >= new Date(now()).setHours(0, 0, 0, 0))
+    const compared = rows.filter((r) => typeof r.agrees === 'boolean')
+    return {
+      total: rows.length, today: today.length,
+      costToday: today.some((r) => typeof r.cost_usd === 'number') ? today.reduce((sum, r) => sum + (r.cost_usd || 0), 0) : null, unpriced: today.filter((r) => typeof r.cost_usd !== 'number').length,
+      byAsker: tally(rows, (r) => r.asked_by ?? 'not recorded'), byQuestion: tally(rows, (r) => r.question),
+      compared: compared.length, agreed: compared.filter((r) => r.agrees).length,
+      recent: rows.slice(-6).reverse().map(({ input_sha256, probabilities, ...r }) => r)
+    }
+  }
+
+  function quota() {
+    const last = {}
+    for (const q of tail(at('quota-samples.jsonl'), 200)) last[`${q.harness}:${q.window}`] = q
+    return Object.values(last).map((q) => {
+      const measured = now() - q.at <= FRESH_MS
+      return { harness: q.harness, window: q.window, measured, usedPct: measured ? q.usedPct : null, resetsAt: q.resetsAt ? new Date(q.resetsAt).toISOString() : null, at: new Date(q.at).toISOString() }
+    })
+  }
+
+  function alwaysOn() {
+    const log = events(), harnesses = availability().harnesses, running = {}
+    for (const t of tasks()) if (t.status === 'em_curso') running[t.harness] = (running[t.harness] || 0) + 1
+    const known = Object.entries(harnesses).filter(([, h]) => h.enabled !== false)
+    const capacity = Object.fromEntries(known.filter(([, h]) => Number.isFinite(h.capacity)).map(([id, h]) => [id, h.capacity]))
+    return {
+      utilization: measureUtilization({ events: log, capacity, availability: harnesses, now: now() }),
+      now: known.map(([id, h]) => ({ harness: id, running: running[id] || 0, until: h.until ?? null, ...usableSlots(h, now()), known: Number.isFinite(h.capacity) })),
+      loops: measureLoops({ events: log, samples: tail(at('backlog-samples.jsonl'), 1500), projects: projects(), now: now() })
+    }
+  }
+
+  return {
+    settings,
+    setMode(mode) {
+      if (!MODES.includes(mode)) throw Object.assign(new Error(`usageMode must be one of: ${MODES.join(', ')}`), { statusCode: 400 })
+      writeJsonAtomic(at('settings.json'), { ...readJsonSafe(at('settings.json'), {}), usageMode: mode, updatedAt: new Date(now()).toISOString() })
+      return settings()
+    },
+    rituals: () => { const r = rituals(); return { ...r, rituals: [...r.rituals].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) } },
+    state: () => scrub({
+      at: new Date(now()).toISOString(), sample, roadmap: roadmap(), pointers: tasks(), events: events().slice(-40).reverse(),
+      availability: availability(), decisions: decisions(), outer: outer(), handoff: readJsonSafe(at('last-handoff.json'), null)
+    }, readJsonSafe(statePaths(dir).availability, {}).coordinator?.token),
+    stats() {
+      const history = readJsonSafe(at('gh-history.json'), null)
+      return {
+        usageMode: settings().usageMode, quota: quota(), alwaysOn: alwaysOn(),
+        analytics: {
+          ...computeAnalytics({ roadmap: roadmap() ?? {}, pointers: { items: tasks() }, prs: history?.prs ?? [], runs: history?.runs ?? [], rituals: rituals().rituals }),
+          source: { github: { measured: Boolean(history), fetchedAt: history?.fetchedAt ?? null, error: null } }
+        }
+      }
+    }
+  }
+}
+
+/** Serves the page on this computer only. `Host` is checked so that another site cannot reach it through DNS. */
+export function createPanel(options) {
+  const reader = createReader(options)
+  const clients = new Set()
+  const json = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)) }
+  let last = ''
+  const timer = setInterval(() => {
+    if (!clients.size) return
+    try {
+      const state = reader.state(), key = JSON.stringify({ ...state, at: null })
+      if (key !== last) for (const res of clients) res.write(`data: ${JSON.stringify(state)}\n\n`)
+      last = key
+    } catch { /* a file being replaced: the next turn reads it whole */ }
+  }, 2000)
+  timer.unref()
+
+  function saveMode(req, res) {
+    if (!String(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { error: 'send application/json' })
+    let body = ''
+    req.on('data', (c) => { body += c; if (body.length > 4096) { json(res, 413, { error: 'too large' }); req.destroy() } })
+    req.on('end', () => {
+      if (res.writableEnded) return
+      try { json(res, 200, reader.setMode(JSON.parse(body)?.usageMode)) } catch (err) {
+        const status = err.statusCode ?? (err instanceof SyntaxError ? 400 : 500)
+        json(res, status, { error: status < 500 ? err.message : 'could not save the setting' })
+      }
+    })
+  }
+
+  const server = createServer((req, res) => {
+    try {
+      if (!LOCAL.test(req.headers.host ?? '')) return json(res, 403, { error: 'open the panel at 127.0.0.1' })
+      const path = req.url.split('?')[0]
+      if (path === '/api/settings' && req.method === 'POST') return saveMode(req, res)
+      if (req.method !== 'GET') return json(res, 405, { error: 'read-only' })
+      if (path === '/api/settings') return json(res, 200, reader.settings())
+      if (path === '/api/state') return json(res, 200, reader.state())
+      if (path === '/api/stats') return json(res, 200, reader.stats())
+      if (path === '/api/rituals') return json(res, 200, reader.rituals())
+      if (path === '/events') {
+        const first = JSON.stringify(reader.state())
+        res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' })
+        res.write(`data: ${first}\n\n`)
+        clients.add(res)
+        return req.on('close', () => clients.delete(res))
+      }
+      if (path !== '/' && path !== '/index.html') return json(res, 404, { error: 'not found' })
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'" })
+      res.end(readFileSync(PAGE))
+    } catch {
+      if (!res.headersSent) json(res, 500, { error: 'the state could not be read; run turnmesh doctor or try again' })
+    }
+  })
+  server.on('close', () => clearInterval(timer))
+  return server
+}
+
+/** Checks a state folder before serving it, with what to do when it is not one. */
+export function checkStateDir(dir) {
+  if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`no such folder: ${dir}. Start with: turnmesh panel --sample`)
+  const { log, pointers } = statePaths(dir)
+  if (!existsSync(log) && !existsSync(pointers)) throw new Error(`${dir} has no events.jsonl or pointers.json. Create pointers.json there with {"items":[]}, then add a task: turnmesh coordinate ${dir} add '{"id":"T-1","title":"First task"}'`)
+}
+
+/** Fills a folder with an invented project, through the same functions that record real work. The page labels it as sample data. */
+export function writeSample(dir, now = Date.now()) {
+  const ago = (min) => new Date(now - min * 60000).toISOString()
+  const story = (id, title, milestoneId, workstreamId, status, priority, dependsOn = []) => ({ id, milestoneId, workstreamId, title, kind: 'code', status, priority, effort: 'S', dependsOn, contract: { doneCriteria: [{ id: 'C1', text: 'The new test fails without the change and passes with it' }], writeScope: ['src/'], size: { files: 4, lines: 200 } } })
+  const stories = [
+    story('SHOP-1', 'The cart survives a page reload', 'ms-shop', 'ws-shop', 'concluida', 'P1'),
+    story('SHOP-2', 'Checkout shows why a card was refused', 'ms-shop', 'ws-shop', 'pronta', 'P0', ['SHOP-1']),
+    story('SHOP-3', 'A slow payment is not charged twice', 'ms-shop', 'ws-shop', 'pronta', 'P0', ['SHOP-1']),
+    story('SHOP-4', 'Receipts arrive by email', 'ms-shop', 'ws-shop', 'pronta', 'P2', ['SHOP-2']),
+    story('API-1', 'Search answers in under 200 ms', 'ms-api', 'ws-api', 'concluida', 'P1'),
+    story('API-2', 'A bad request says which field is wrong', 'ms-api', 'ws-api', 'pronta', 'P1'),
+    story('API-3', 'Old keys can be rotated without downtime', 'ms-api', 'ws-api', 'pronta', 'P2', ['API-2'])
+  ]
+  writeJsonAtomic(join(dir, 'roadmap.json'), {
+    version: 1, updatedAt: ago(0),
+    projects: [{ id: 'shop', name: 'Sample shop', priority: 'P0', color: '#57b89c' }, { id: 'api', name: 'Sample API', priority: 'P1', color: '#d9a441' }],
+    workstreams: [{ id: 'ws-shop', project: 'shop', name: 'Checkout', order: 1 }, { id: 'ws-api', project: 'api', name: 'Public API', order: 2 }],
+    milestones: [{ id: 'ms-shop', workstreamId: 'ws-shop', title: 'Checkout people can trust' }, { id: 'ms-api', workstreamId: 'ws-api', title: 'An API that explains itself' }],
+    stories
+  })
+  writeJsonAtomic(statePaths(dir).availability, { coordinator: { current: 'claude' }, harnesses: { claude: { available: true, start: 'auto', capacity: 2 }, antigravity: { available: true, start: 'auto', capacity: 3 }, grok: { available: false, start: 'auto', capacity: 2, until: new Date(now + 5 * 3600000).toISOString() }, gemini: { available: true, start: 'none', capacity: 1 }, codex: { enabled: false } } })
+  writeJsonAtomic(statePaths(dir).pointers, { items: [] })
+  const change = (min, action, id, more = {}) => changeTasks(dir, { action, ids: [id], ...more }, { now: () => ago(min) })
+  const project = (id) => id.startsWith('SHOP') ? 'shop' : 'api'
+  const steps = []
+  for (const [id, harness, from, to] of [['SHOP-1', 'claude', 300, 262], ['API-1', 'antigravity', 240, 205], ['SHOP-2', 'claude', 14, null], ['SHOP-3', 'antigravity', 9, null], ['API-2', 'antigravity', 4, null]]) {
+    steps.push([from, () => {
+      change(from, 'add', id, { item: { id, title: stories.find((s) => s.id === id).title, kind: 'code', harness, project: project(id) } })
+      change(from, 'start', id, { harness })
+    }])
+    if (to !== null) steps.push([to, () => change(to, 'close', id, { note: 'Sample: tests pass' })])
+  }
+  for (const [min, loop, proj, routine] of [[190, 'bug_hunt', 'shop', 'test-least-tested'], [20, 'proactive_horizon', 'api', 'watch-competitors-and-literature'], [35, 'bug_hunt', 'api', 'find-and-report-bugs']]) {
+    steps.push([min, () => recordDiscovery(dir, { loop, project: proj, routine, looked: ['sample'], filed: [], nothingBecause: 'sample data' }, { stories, now: () => ago(min) })])
+  }
+  // The log keeps the order it is written in, so the oldest step goes first.
+  for (const [, run] of steps.sort((a, b) => b[0] - a[0])) run()
+}
