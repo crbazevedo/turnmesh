@@ -63,7 +63,6 @@ test('ack must match every fact', () => {
   assert.equal(verifyAck({ ...expected, openTasks: ['T1', 'T2'] }, expected).ok, true)
   for (const bad of [null, {}, { ...expected, lastSeq: '7' }, { ...expected, openTasks: ['T1'] }, { ...expected, handoffId: 'H0' }]) assert.equal(verifyAck(bad, expected).ok, false)
 })
-
 test('lease fences the previous holder', () => {
   assert.doesNotThrow(() => assertLease({ current: 'claude' }, undefined))
   assert.doesNotThrow(() => assertLease({ current: 'grok', token: 'H1' }, 'H1'))
