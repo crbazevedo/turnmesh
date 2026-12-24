@@ -6081,7 +6081,6 @@
           "at": "2026-12-24T13:31:06.648Z",
           "reviewer": "claude (separate session)",
           "independent": false,
-          "reviewedCommit": "fcde2477aacd19ddec693545c23908cf7e50392a",
           "raw": {
             "testsPassed": true,
             "confirmedFindings": 5
@@ -6091,7 +6090,8 @@
             "openFindings": 0,
             "reReviewed": true
           },
-          "taskId": "TM-196"
+          "taskId": "TM-196",
+          "commit": "fcde2477aacd19ddec693545c23908cf7e50392a"
         }
       }
     },
