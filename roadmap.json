@@ -4170,6 +4170,45 @@
           "taskId": "TM-169"
         }
       }
+    },
+    {
+      "id": "TM-170",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Documented commands work as written",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-168"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Every command named in the README, docs and skills exists, and a test keeps it so"
+          },
+          {
+            "id": "C2",
+            "text": "Statements a reader would act on match the code"
+          },
+          {
+            "id": "C3",
+            "text": "A deferred proposal keeps its details"
+          }
+        ],
+        "writeScope": [
+          "README.md",
+          "docs/",
+          "skills/",
+          "src/intake.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 9,
+          "lines": 90
+        }
+      }
     }
   ],
   "projects": [
