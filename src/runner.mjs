@@ -27,7 +27,8 @@ async function within(promise, ms) {
  * freed harnesses are immediately refilled without waiting for slower worst-case
  * tasks. A task with no answer after `config.staleActiveSec` (default 600) fails as
  * timed out and its folder is kept, since it may still be running. An answer after
- * that is only logged, as `task_late_result`. Set `config.schedulerMode = 'batch_turn'` to restore barrier semantics.
+ * that is only logged, as `task_late_result`. A failed result may carry `failureKind`
+ * (see `FAILURE_KINDS` in triage.mjs), which decides what happens next instead of its text. Set `config.schedulerMode = 'batch_turn'` to restore barrier semantics.
  */
 export async function runLoop({
   logPath,
@@ -107,7 +108,8 @@ export async function runLoop({
           close({
             type: 'task_failed',
             ...usage,
-            reason: res?.error || res?.stderr || `exit code ${res?.exitCode ?? 1}`
+            reason: res?.error || res?.stderr || `exit code ${res?.exitCode ?? 1}`,
+            ...(res?.failureKind && { failureKind: res.failureKind })
           })
         }
       } catch (err) {

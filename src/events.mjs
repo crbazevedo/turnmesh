@@ -93,6 +93,7 @@ export function projectState(events) {
         t.status = 'em_curso'
         // The failure and transcript of an earlier attempt are not this one's.
         t.block = null
+        t.failureKind = null
         t.runId = e.runId || null
         t.harness = e.harness
         t.borrowed = Boolean(t.homeHarness && e.harness !== t.homeHarness)
@@ -124,6 +125,7 @@ export function projectState(events) {
         if (!t) break
         t.status = 'falhou'
         t.block = e.reason || 'unknown'
+        t.failureKind = e.failureKind || null
         t.updatedAt = e.at
         const st = ensureStat(t.harness, t.kind)
         st.failed += 1
@@ -145,6 +147,7 @@ export function projectState(events) {
         if (!t) break
         t.status = e.status
         t.block = e.reason || null
+        t.failureKind = null
         if (e.harness) t.harness = e.harness
         t.updatedAt = e.at
         break

@@ -16,7 +16,9 @@ test('a crash is not hidden by look-alike words', () => all('process_crash', [
   'SyntaxError at line 401: invalid syntax, exit code 1', 'failed at line 429: error in expression, exit code 1', 'compiled with 429 warnings, exit code 1', 'query returned 429,310 rows, exit code 1',
   'Login.svelte:12:3 Unexpected token, exit code 1', 'auth.gradle: failed, exit code 1', "Cannot find module 'next-auth', exit code 1", '> mocha --timeout 10000\n1 failing\nexit code 1',
   'src/app.py:1:10: E401 Multiple imports on one line\nexit code 1', 'TypeError: x\n    at Timeout._onTimeout (/app/a.js:1:2)\n    at listOnTimeout (node:internal/timers:581:17)\nexit code 1', 'FAILED tests/test_auth.py::test_login - assert 500 == 200\nexit code 1', '--- FAIL: TestLogin (0.00s)\nexit code 1', '{ exitCode: 1, timedOut: false }, exit code 1', '{"timedOut":false}, exit code 1',
-  'TypeError: api.login is not a function\nexit code 1', 'ReferenceError: loginUser is not defined\nexit code 1', '  File "/srv/views.py", line 12, in login\nKeyError\nexit code 1'
+  'TypeError: api.login is not a function\nexit code 1', 'ReferenceError: loginUser is not defined\nexit code 1', '  File "/srv/views.py", line 12, in login\nKeyError\nexit code 1',
+  'Collecting google-auth\nerror: subprocess-exited-with-error\nexit code 1', 'test auth::tests::parses_header ... FAILED\nexit code 101', "TypeError: Cannot read properties of undefined (reading 'login')\nexit code 1",
+  '    --- FAIL: TestUserService/login (0.00s)\nexit code 1', 'FAIL: test_rejects_empty (tests.test_views.LoginTests.test_rejects_empty)\nexit code 1'
 ]))
 
 test('real quota, login and timeout failures are still recognised', () => {

@@ -3728,10 +3728,11 @@
           "src/adapters.mjs",
           "src/runner.mjs",
           "src/events.mjs",
-          "test/"
+          "test/",
+          "src/scheduler.mjs"
         ],
         "size": {
-          "files": 6,
+          "files": 7,
           "lines": 160
         }
       }

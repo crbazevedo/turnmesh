@@ -39,7 +39,7 @@ export function buildModelArgs(harness, modelPolicy = null) {
 }
 
 const EXIT_BY_ERROR = { ETIMEDOUT: 124, ENOENT: 127 }
-// Worded for triage, which reads this text to decide what to do next.
+const KIND_BY_ERROR = { ETIMEDOUT: 'timeout_unresponsive', ENOENT: 'command_not_found' }
 const STOPPED = {
   ETIMEDOUT: 'timeout: the run was stopped at timeoutMs',
   ENOBUFS: 'output too large: the run was stopped at maxOutputBytes and its output is incomplete'
@@ -48,6 +48,8 @@ const STOPPED = {
 /**
  * Runs a harness CLI and waits for it. A run stopped by `timeoutMs` or by
  * `maxOutputBytes` (stdout and stderr together) is never ok, and `error` says which it was.
+ * `failureKind` is set only when the cause is certain: stopped for time, program not
+ * found, or killed by a signal. Any other exit code can mean anything, so it stays null.
  */
 export function runCliAdapter({ bin, args = [], harness = null, modelPolicy = null, envPaths = [], timeoutMs = 60000, maxOutputBytes = 256 * 1024 * 1024, cwd }) {
   const fullArgs = [...buildModelArgs(harness, modelPolicy), ...args]
@@ -58,11 +60,13 @@ export function runCliAdapter({ bin, args = [], harness = null, modelPolicy = nu
     maxBuffer: maxOutputBytes,
     cwd
   })
+  const killed = !r.error && r.signal
   return {
     ok: r.status === 0 && !r.error,
     exitCode: r.error ? EXIT_BY_ERROR[r.error.code] ?? 1 : r.status ?? 1,
     stdout: (r.stdout || '').trim(),
     stderr: (r.stderr || '').trim(),
-    error: r.error ? STOPPED[r.error.code] ?? String(r.error.message || r.error) : null
+    error: r.error ? STOPPED[r.error.code] ?? String(r.error.message || r.error) : killed ? `killed by ${killed}` : null,
+    failureKind: r.error ? KIND_BY_ERROR[r.error.code] ?? null : killed ? 'process_crash' : null
   }
 }
