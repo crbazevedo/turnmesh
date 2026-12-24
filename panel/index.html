@@ -1,0 +1,2387 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>TurnMesh</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #07090b;
+    --bg-elev: rgba(13, 17, 20, 0.88);
+    --ink: #eceae4;
+    --muted: #7d8580;
+    --faint: #464e4a;
+    --hair: rgba(236, 234, 228, 0.09);
+    --hair-strong: rgba(236, 234, 228, 0.2);
+    --teal: #57b89c;
+    --amber: #d4a259;
+    --blue: #6aa6d9;
+    --violet: #9e87d6;
+    --terra: #c96a5d;
+    --chart: #3987e5;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font: 13.5px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+  /* Full-bleed atmospheric canvas */
+  #meshCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+    background:
+      radial-gradient(ellipse 68% 58% at 50% 48%, rgba(87, 184, 156, 0.055), transparent 68%),
+      radial-gradient(ellipse 90% 80% at 50% 50%, #0d1114 0%, #07090b 75%);
+  }
+
+  /* Minimal top chrome — no boxes, no pills */
+  header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    height: 58px; padding: 0 28px;
+    display: flex; align-items: center; gap: 28px;
+    border-bottom: 1px solid var(--hair);
+    background: linear-gradient(180deg, rgba(7,9,11,0.92), rgba(7,9,11,0.45));
+    backdrop-filter: blur(10px);
+  }
+  .wordmark {
+    display: inline-flex; align-items: center; gap: 11px;
+    font-size: 12px; font-weight: 650; letter-spacing: 0.24em; text-transform: uppercase;
+  }
+  .wordmark svg { width: 18px; height: 18px; }
+  .status-line {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+  }
+  .sig-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--teal);
+    box-shadow: 0 0 12px var(--teal);
+    animation: throb 2.6s ease-in-out infinite;
+  }
+  .sig-dot.off { background: var(--amber); box-shadow: 0 0 8px var(--amber); animation: none; }
+  @keyframes throb {
+    0%, 100% { opacity: 0.65; transform: scale(0.95); }
+    50% { opacity: 1; transform: scale(1.25); }
+  }
+
+  nav.nav { display: flex; gap: 24px; margin-left: auto; }
+  nav.nav button {
+    position: relative; background: none; border: 0; padding: 18px 0; cursor: pointer;
+    font: inherit; font-size: 11.5px; letter-spacing: 0.13em; text-transform: uppercase;
+    color: var(--muted); transition: color 0.2s;
+  }
+  nav.nav button:hover { color: var(--ink); }
+  nav.nav button.active { color: var(--ink); }
+  nav.nav button.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+    background: var(--ink);
+  }
+
+  .mode-btn {
+    background: none; border: 0; padding: 6px 0; cursor: pointer;
+    color: var(--muted); font: inherit; font-size: 11px; letter-spacing: 0.11em;
+    text-transform: uppercase; border-bottom: 1px solid var(--hair-strong);
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .mode-btn:hover, .mode-btn.on { color: var(--amber); border-bottom-color: var(--amber); }
+
+  /* Floating minimal HUD on Mesh view */
+  .hud-left {
+    position: fixed; left: 28px; top: 82px; z-index: 10; pointer-events: none;
+    max-width: 260px;
+  }
+  .hud-eyebrow {
+    font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .hud-metric {
+    font-size: 46px; font-weight: 300; letter-spacing: -0.05em; line-height: 0.98;
+    font-variant-numeric: tabular-nums;
+  }
+  .hud-metric span { font-size: 18px; color: var(--muted); font-weight: 400; margin-left: 2px; }
+  .hud-sub { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .hud-bar { width: 160px; height: 1px; background: var(--hair-strong); margin-top: 12px; position: relative; }
+  .hud-bar i { position: absolute; left: 0; top: 0; height: 1px; background: var(--teal); transition: width 0.8s ease; box-shadow: 0 0 8px rgba(87,184,156,0.6); }
+
+  /* Astrogation breadcrumb for multi-level semantic zoom */
+  .crumbs {
+    position: fixed; left: 28px; top: 76px; z-index: 22;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+  }
+  .crumbs button {
+    background: none; border: 0; padding: 0; cursor: pointer;
+    font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--muted);
+    transition: color 0.15s;
+  }
+  .crumbs button:hover, .crumbs button.cur { color: var(--ink); }
+  .crumbs .sep { color: var(--faint); }
+  .zoom-hint {
+    position: fixed; right: 28px; bottom: 72px; z-index: 10; pointer-events: none;
+    font-size: 10.5px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted);
+  }
+
+  /* Projects floating HUD on Mesh top-right */
+  .hud-projects {
+    position: fixed; right: 28px; top: 82px; z-index: 10;
+    width: 210px; text-align: right;
+  }
+  .hp-row {
+    padding: 7px 0; border-bottom: 1px solid var(--hair); cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .hp-row:hover { border-bottom-color: var(--teal); }
+  .hp-row strong { display: block; font-size: 11.5px; font-weight: 500; letter-spacing: 0.04em; color: var(--ink); }
+  .hp-row span { font-size: 10.5px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .hp-bar { height: 1px; background: var(--hair-strong); margin-top: 5px; position: relative; }
+  .hp-bar i { position: absolute; right: 0; top: 0; height: 1px; background: var(--teal); }
+
+  /* Comando view — Coordinator decisions & Ritual cycle track */
+  .cmd-meta {
+    display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 16px;
+    padding: 18px 0; border-bottom: 1px solid var(--hair);
+    font-size: 12px; color: var(--muted);
+  }
+  .cmd-meta strong { color: var(--ink); font-weight: 550; letter-spacing: 0.04em; }
+  .ritual-track {
+    display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0;
+    margin: 30px 0 14px; position: relative;
+  }
+  .ritual-track::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 1px;
+    background: var(--hair-strong);
+  }
+  .ritual-step {
+    position: relative; padding-top: 22px; text-align: center;
+    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint);
+    transition: color 0.3s;
+  }
+  .ritual-dot {
+    position: absolute; left: 50%; top: 3px; width: 9px; height: 9px;
+    border-radius: 50%; transform: translateX(-50%);
+    background: #14191d; border: 1px solid var(--hair-strong);
+    transition: all 0.3s ease;
+  }
+  .ritual-step.done { color: var(--muted); }
+  .ritual-step.done .ritual-dot { background: var(--teal); border-color: var(--teal); }
+  .ritual-step.cur { color: var(--ink); font-weight: 600; }
+  .ritual-step.cur .ritual-dot {
+    background: var(--amber); border-color: var(--amber);
+    box-shadow: 0 0 16px rgba(212, 162, 89, 0.8);
+    transform: translateX(-50%) scale(1.25);
+  }
+  .cycle-bar-wrap { margin: 10px 0 32px; }
+  .cycle-bar { height: 2px; background: var(--hair-strong); position: relative; overflow: hidden; }
+  .cycle-bar i {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    background: linear-gradient(90deg, var(--teal), var(--amber));
+    transition: width 0.6s ease;
+  }
+  .cycle-caption {
+    display: flex; justify-content: space-between; margin-top: 8px;
+    font-size: 11px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase;
+  }
+  .cmd-projects {
+    display: flex; gap: 22px; padding: 14px 0 0; border-bottom: 1px solid var(--hair);
+    margin-bottom: 22px; flex-wrap: wrap;
+  }
+  .cmd-proj-btn {
+    position: relative; background: none; border: 0; padding: 0 0 12px; cursor: pointer;
+    font: inherit; font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--muted); transition: color 0.18s;
+  }
+  .cmd-proj-btn:hover { color: var(--ink); }
+  .cmd-proj-btn.active { color: var(--ink); }
+  .cmd-proj-btn.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--amber);
+  }
+  .cmd-hero-kpis {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 28px; flex-wrap: wrap;
+    padding: 8px 0 18px;
+  }
+  .cmd-hero-stat { display: flex; align-items: baseline; gap: 10px; }
+  .cmd-hero-stat strong { font-size: 40px; font-weight: 300; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .cmd-hero-stat span { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .cmd-hero-eta strong { color: var(--amber); font-size: 30px; }
+  @keyframes slideSettle {
+    from { opacity: 0; transform: translateY(-10px); background: rgba(212, 162, 89, 0.08); }
+    to { opacity: 1; transform: translateY(0); background: transparent; }
+  }
+  .dec-row {
+    display: grid; grid-template-columns: 70px 104px 124px minmax(0, 1fr); gap: 18px;
+    padding: 14px 4px; border-bottom: 1px solid var(--hair); align-items: baseline;
+    font-size: 13px; cursor: pointer; transition: background 0.15s, padding-left 0.15s;
+  }
+  .dec-row:hover { background: rgba(236, 234, 228, 0.025); padding-left: 10px; }
+  .dec-row.new-in { animation: slideSettle 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+  .d-jump {
+    display: inline-block; margin-top: 8px; background: none; border: 0; padding: 4px 0;
+    border-bottom: 1px solid var(--teal); color: var(--teal); cursor: pointer;
+    font: inherit; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .dec-time { color: var(--muted); font-size: 11.5px; }
+  .dec-kind { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); }
+  .dec-kind.dispatch, .dec-kind.build, .dec-kind.testes { color: var(--teal); }
+  .dec-kind.rca { color: var(--terra); }
+  .dec-kind.offload { color: var(--violet); }
+  .dec-target { font-size: 11.5px; color: var(--muted); letter-spacing: 0.05em; }
+  .dec-text { min-width: 0; overflow-wrap: anywhere; }
+  @media (max-width: 820px) {
+    .hud-projects { display: none; }
+    .ritual-track { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; }
+    .ritual-track::before { display: none; }
+    .dec-row { grid-template-columns: 60px 1fr; gap: 6px 12px; }
+  }
+
+  /* Sleek dark overlay card for Level 3 Task inspection */
+  .task-modal-bg {
+    position: fixed; inset: 0; z-index: 45;
+    background: rgba(5, 7, 9, 0.86); backdrop-filter: blur(14px);
+    display: none; place-items: center; padding: 24px;
+  }
+  .task-modal-bg.open { display: grid; animation: fadeUp 0.22s cubic-bezier(0.22,1,0.36,1); }
+  .task-modal {
+    width: min(560px, 100%); background: #0c1014;
+    border-top: 1px solid var(--hair-strong);
+    padding: 28px 30px; box-shadow: 0 30px 90px rgba(0,0,0,0.65);
+  }
+  .tm-kpis {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px;
+    padding: 16px 0; margin: 14px 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair);
+  }
+  .tm-kpi strong { display: block; font-size: 20px; font-weight: 350; letter-spacing: -0.02em; }
+  .tm-kpi span { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+
+  .hud-legend {
+    position: fixed; left: 28px; bottom: 72px; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; gap: 7px;
+    font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  }
+  .leg-row { display: flex; align-items: center; gap: 9px; }
+  .leg-line { width: 14px; height: 1px; }
+
+  /* Live whisper ticker at bottom */
+  .ticker {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    height: 44px; padding: 0 28px;
+    display: flex; align-items: center; gap: 18px;
+    border-top: 1px solid var(--hair);
+    background: linear-gradient(0deg, rgba(7,9,11,0.95), rgba(7,9,11,0.55));
+    backdrop-filter: blur(8px);
+    font-size: 12px; color: var(--muted);
+    overflow: hidden; white-space: nowrap;
+  }
+  .ticker-tag { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--teal); flex: none; }
+  .ticker-msg { color: var(--ink); opacity: 0.88; overflow: hidden; text-overflow: ellipsis; }
+  .ticker-sim {
+    background: none; border: 0; padding: 2px 0; cursor: pointer; flex: none;
+    color: var(--faint); font: inherit; font-size: 10px; letter-spacing: 0.14em;
+    text-transform: uppercase; border-bottom: 1px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .ticker-sim:hover { color: var(--muted); }
+  .ticker-sim.on { color: var(--amber); border-bottom-color: var(--amber); }
+  .ticker-meta { margin-left: auto; font-size: 11px; letter-spacing: 0.08em; color: var(--muted); flex: none; background: none; border: 0; cursor: pointer; padding: 4px 0; transition: color 0.15s; }
+  .ticker-meta:hover { color: var(--teal); }
+
+  /* Hover tooltip */
+  #tip {
+    position: fixed; z-index: 25; pointer-events: none; opacity: 0;
+    transform: translate(-50%, -125%);
+    padding: 8px 12px; background: rgba(11, 14, 17, 0.94);
+    border-top: 1px solid var(--hair-strong);
+    font-size: 12px; transition: opacity 0.12s; white-space: nowrap;
+  }
+  #tip strong { display: block; font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; }
+  #tip span { color: var(--muted); font-size: 11px; }
+
+  /* Rituals & Stats */
+  .rit-split { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 36px; margin-top: 18px; align-items: start; }
+  .rit-row { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--hair); padding: 13px 0 13px 12px; font: inherit; color: var(--muted); cursor: pointer; }
+  .rit-row strong { display: block; font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 3px; }
+  .rit-row span { font-size: 11.5px; }
+  .rit-row:hover, .rit-row.on { background: rgba(236,234,228,0.05); }
+  .rit-row.on { box-shadow: inset 2px 0 0 var(--ink); }
+  .rit-ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.55; }
+  .rit-ul li { margin: 6px 0; overflow-wrap: anywhere; }
+  .rit-story { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; font-size: 13px; line-height: 1.45; border-top: 1px solid var(--hair); overflow-wrap: anywhere; }
+  .rit-story .mono { color: var(--muted); font-size: 11.5px; }
+  .rit-st { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .rit-st.ok { color: var(--ink); }
+  #ritDetail code { font-size: 0.92em; padding: 1px 4px; background: rgba(236,234,228,0.07); }
+  #view-analytics .ov-inner { max-width: 1120px; margin: 0 auto; }
+  .tm-kpi small { display: block; margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+  .ch-h { font-size: 15px; font-weight: 500; margin: 34px 0 14px; }
+  .ch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 30px 36px; }
+  .ch { margin: 0; min-width: 0; }
+  .ch figcaption { margin-bottom: 12px; }
+  .ch figcaption strong { display: block; font-size: 13px; font-weight: 500; }
+  .ch figcaption span, .ch-empty, .ch-ms small { font-size: 11.5px; color: var(--muted); }
+  .ch svg { width: 100%; height: auto; display: block; }
+  .ch svg text { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .ch svg [data-tip]:hover { fill: rgba(236,234,228,0.07); }
+  .ch-now{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:11.5px;color:var(--muted)}.ch-now strong{color:var(--ink);font-weight:500}
+.ch-rank > div { display: grid; grid-template-columns: 96px minmax(0, 1fr) 52px; gap: 10px; align-items: center; padding: 7px 0; font-size: 12.5px; }
+  .ch-quota > div { grid-template-columns: 124px minmax(0, 1fr) 58px; }
+  .ch-rank i, .ch-ms i { display: block; height: 8px; background: rgba(236,234,228,0.07); }
+  .ch-rank b, .ch-ms b { display: block; height: 8px; background: var(--chart); border-radius: 0 4px 4px 0; }
+  .ch em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+  .ch-ms { padding: 8px 0 12px; font-size: 12.5px; }
+  .ch-ms > div { display: flex; justify-content: space-between; gap: 14px; margin-bottom: 7px; }
+  .ch-ms small { display: block; margin-top: 6px; }
+  .ch-table { margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+  .ch-table summary { cursor: pointer; }
+  .ch-table table { border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .ch-table th, .ch-table td { text-align: left; font-weight: 400; padding: 3px 18px 3px 0; }
+  #chTip { position: fixed; z-index: 45; display: none; pointer-events: none; transform: translate(-50%, -100%); padding: 7px 11px; background: #12181e; border: 1px solid var(--hair-strong); font-size: 12px; white-space: nowrap; }
+  @media (max-width: 1000px) { nav.nav { gap: 16px; overflow-x: auto; scrollbar-width: none; min-width: 0; } nav.nav button { white-space: nowrap; flex: none; letter-spacing: 0.08em; } }
+  @media (max-width: 820px) { .rit-split { grid-template-columns: 1fr; gap: 22px; } #ritList { max-height: 264px; overflow-y: auto; border-bottom: 1px solid var(--hair-strong); } .tm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } #ritDetail { scroll-margin-top: 16px; } }
+
+  /* Handoff notice */
+  #hoToast { position: fixed; z-index: 40; right: 24px; bottom: 62px; max-width: min(360px, calc(100vw - 48px)); padding: 14px 18px; text-align: left; font: inherit; color: var(--ink); background: #12181e; border: 1px solid var(--hair-strong); border-left: 3px solid var(--amber); cursor: pointer; display: none; }
+  #hoToast.on { display: block; }
+  #hoToast strong { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  #hoToast span { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .ho-btn { margin-top: 10px; padding: 7px 12px; background: none; border: 1px solid var(--teal); color: var(--teal); font: inherit; font-size: 11.5px; cursor: pointer; }
+
+  /* Non-mesh overlay views — editorial hairline ledger, zero white boxes */
+  .overlay-view {
+    position: fixed; inset: 58px 0 44px 0; z-index: 15;
+    overflow-y: auto; padding: 42px 28px 60px;
+    background: #07090b;
+    display: none;
+  }
+  .overlay-view.active { display: block; animation: fadeUp 0.28s cubic-bezier(0.22,1,0.36,1); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .container { max-width: 1120px; margin: 0 auto; }
+
+  .v-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 20px;
+    padding-bottom: 22px; border-bottom: 1px solid var(--hair); margin-bottom: 10px;
+  }
+  .v-head h1 { margin: 0; font-size: 32px; font-weight: 350; letter-spacing: -0.04em; }
+  .v-head span { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+
+  /* Integrated Swimlane Timeline Roadmap */
+  .rm-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin: 14px 0; }
+  .rm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .leg-mark { width: 14px; text-align: center; flex: none; font-size: 12px; }
+  /* Outer loops */
+  .lp-table { display: grid; grid-template-columns: minmax(180px,1.5fr) 112px minmax(130px,.8fr) minmax(200px,2fr); column-gap: 24px; }
+  .lp-row { display: grid; grid-template-columns: subgrid; grid-column: 1/-1; align-items: center; padding: 15px 0; border-top: 1px solid var(--hair); font-size: 12.5px; }
+  .lp-row strong { display: block; font-weight: 550; font-size: 14px; } .lp-row small { color: var(--muted); font-size: 11.5px; line-height: 1.45; display: block; margin-top: 2px; }
+  .lp-row.on { background: rgba(87,184,156,.07); }
+  .lp-state { white-space: nowrap; } .lp-state b { display: inline-block; width: 14px; font-weight: 400; }
+  .lp-strip { position: relative; height: 26px; border-bottom: 1px solid var(--hair-strong); }
+  .lp-strip i { position: absolute; bottom: 0; width: 3px; margin-left: -1.5px; height: 20px; border-radius: 2px 2px 0 0; background: var(--teal); }
+  .lp-strip i.none { background: none; border: 1px solid var(--muted); border-bottom: 0; } .lp-strip i.plain { height: 13px; background: var(--muted); }
+  .lp-strip span { position: absolute; right: 0; bottom: 6px; font-size: 11px; color: var(--muted); }
+  .lp-h { margin: 46px 0 4px; font-size: 19px; font-weight: 500; letter-spacing: -.02em; } .lp-note { color: var(--muted); font-size: 12.5px; margin: 0 0 16px; max-width: 74ch; line-height: 1.55; }
+  .lp-next { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; margin-bottom: 22px; } .lp-next div { font-size: 13px; border-top: 1px solid var(--hair-strong); padding-top: 10px; } .lp-next em { display: block; font-style: normal; font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
+  .er-grid { display: grid; grid-template-columns: minmax(200px,1fr) repeat(3,74px) 64px 118px; font-size: 12.5px; } .er-grid > * { padding: 7px 0; border-top: 1px solid var(--hair); }
+  .er-grid .h { color: var(--muted); font-size: 11px; border: 0; } .er-grid .g { grid-column: 1/-1; color: var(--ink); font-weight: 550; padding-top: 18px; border: 0; } .er-grid .z { color: var(--muted); }
+  .er-dots i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--teal); margin-right: 3px; }
+  @media (max-width: 720px) { .zoom-hint { display: none; } #tip { max-width: 92vw; } }
+  @media (max-width: 820px) { .lp-table { grid-template-columns: 1fr 100px; } .lp-strip { grid-column: 1/-1; margin-top: 10px; } .lp-row > :nth-child(3) { grid-column: 1/-1; color: var(--muted); } .lp-next { grid-template-columns: 1fr; gap: 12px; } .er-grid { grid-template-columns: 1fr repeat(3,40px); } .er-grid .w { display: none; } }
+  .rm-chip { font: inherit; font-size: 12px; cursor: pointer; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--hair-strong); background: none; color: var(--muted); }
+  .rm-chip i, .rm-ms-t em i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; }
+  .rm-chip span { font-variant-numeric: tabular-nums; margin-left: 3px; }
+  .rm-chip:hover, .rm-chip.on { color: var(--ink); }
+  .rm-chip.on { border-color: var(--teal); background: rgba(87,184,156,.13); }
+  #rmSearch { font: inherit; font-size: 12.5px; width: 230px; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--hair-strong); background: rgba(0,0,0,.35); color: var(--ink); }
+  .rm-key { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; color: var(--muted); }
+  .rm-key span { display: inline-flex; align-items: center; gap: 5px; }
+  .rm-sq { flex: none; width: 13px; height: 13px; padding: 0; border: 1px solid transparent; border-radius: 3px; display: inline-block; }
+  .rm-sq.done { background: rgba(87,184,156,.42); }
+  .rm-sq.active { background: var(--amber); }
+  .rm-sq.ready { background: none; border-color: var(--teal); }
+  .rm-sq.waiting { background: none; border: 1px dashed var(--muted); }
+  .rm-sq.blocked { background: var(--terra); }
+  .rm-sq.off { opacity: .22; }
+  button.rm-sq { cursor: pointer; }
+  button.rm-sq:hover, .rm-sq.focus { outline: 2px solid var(--ink); outline-offset: 1px; opacity: 1; }
+  .rm-sq.linked { outline: 2px solid var(--violet); outline-offset: 1px; opacity: 1; }
+  .rm-ms { border-top: 1px solid var(--hair); padding: 12px 0; }
+  .rm-ms.dim { opacity: .5; }
+  .rm-ms-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; background: none; border: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+  .rm-caret { width: 12px; color: var(--muted); }
+  .rm-ms-t { flex: 1; min-width: 0; }
+  .rm-ms-t strong { display: block; font-size: 14px; font-weight: 520; }
+  .rm-ms-t em { display: block; font-style: normal; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .rm-ms-n { font-size: 12px; color: var(--muted); }
+  .rm-strip { display: flex; flex-wrap: wrap; gap: 5px; margin: 9px 0 0 22px; }
+  .rm-rows { margin: 10px 0 0 22px; }
+  .rm-story { display: grid; grid-template-columns: 13px 74px 1fr auto; gap: 10px; align-items: center; width: 100%; padding: 8px 6px; background: none; border: 0; border-top: 1px solid var(--hair); font: inherit; font-size: 12.5px; color: var(--ink); text-align: left; cursor: pointer; }
+  .rm-story:hover, .rm-story.on { background: rgba(236,234,228,.05); }
+  .rm-story b { font-weight: 500; font-size: 11.5px; }
+  .rm-story em { font-style: normal; font-size: 11.5px; color: var(--muted); }
+  .rm-more, .rm-empty button { font: inherit; font-size: 12px; padding: 8px 6px; background: none; border: 0; color: var(--teal); cursor: pointer; }
+  .rm-empty { padding: 14px 6px; font-size: 12.5px; color: var(--muted); }
+  .rm-dep { display: flex; gap: 8px; align-items: center; width: 100%; padding: 6px 0; background: none; border: 0; font: inherit; font-size: 12px; color: var(--ink); text-align: left; cursor: pointer; }
+  .rm-dep b { white-space: nowrap; }
+  .rm-dep:hover { color: var(--teal); }
+  .rm-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rm-links a { padding: 6px 10px; border-radius: 7px; border: 1px solid var(--teal); color: var(--teal); text-decoration: none; font-size: 12px; }
+  .set-mode { text-align: left; cursor: pointer; padding: 14px; border-radius: 8px; border: 1px solid var(--hair-strong); background: none; font: inherit; color: var(--ink); }
+  .set-mode[aria-pressed=true] { border-color: var(--teal); background: rgba(87,184,156,.09); }
+  .set-mode strong { display: block; font-size: 13.5px; font-weight: 520; margin-bottom: 5px; }
+  .set-mode span { display: block; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  @media (max-width: 720px) { .rm-story { grid-template-columns: 13px 66px 1fr; } .rm-story em { grid-column: 3; } #rmSearch { width: 100%; } .rm-strip, .rm-rows { margin-left: 0; } }
+  @media (max-width: 820px) {
+  }
+
+  /* Lanes minimal ledger */
+  .filter-strip { display: flex; gap: 20px; padding: 14px 0 22px; border-bottom: 1px solid var(--hair); margin-bottom: 22px; flex-wrap: wrap; }
+  .f-btn {
+    background: none; border: 0; padding: 0 0 4px; cursor: pointer;
+    font: inherit; font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted); border-bottom: 1px solid transparent;
+  }
+  .f-btn.active { color: var(--ink); border-bottom-color: var(--teal); }
+  .lanes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; align-items: start; }
+  .lane-col h3 {
+    margin: 0 0 14px; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--muted); display: flex; justify-content: space-between;
+    padding-bottom: 8px; border-bottom: 1px solid var(--hair);
+  }
+  .lane-list { max-height: calc(100vh - 280px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hair-strong) transparent; }
+  .t-row {
+    padding: 12px 0; border-bottom: 1px solid var(--hair); cursor: pointer; user-select: none;
+    transition: padding-left 0.15s;
+  }
+  .t-row:hover { padding-left: 6px; }
+  .t-row .t-name { font-size: 13px; line-height: 1.35; }
+  .t-row .t-who { font-size: 11px; color: var(--muted); margin-top: 4px; letter-spacing: 0.04em; display: flex; gap: 8px; align-items: center; }
+  .dot-sm { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+
+  /* Pulse log */
+  .p-row {
+    display: grid; grid-template-columns: 76px 140px minmax(0, 1fr); gap: 18px;
+    padding: 14px 0; border-bottom: 1px solid var(--hair); font-size: 13px;
+  }
+  .p-row .p-time { color: var(--muted); font-size: 11.5px; }
+  .p-row .p-who { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--teal); }
+  .p-row .p-text { min-width: 0; overflow-wrap: anywhere; }
+
+  /* Right-edge Inspector Drawer */
+  .drawer {
+    position: fixed; top: 58px; right: 0; bottom: 44px; width: min(390px, 100vw); z-index: 30;
+    background: var(--bg-elev); backdrop-filter: blur(20px);
+    border-left: 1px solid var(--hair);
+    padding: 26px; overflow-y: auto;
+    transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.22,1,0.36,1);
+  }
+  .drawer.open { transform: translateX(0); }
+  .d-close {
+    float: right; background: none; border: 0; color: var(--muted);
+    font-size: 20px; cursor: pointer; line-height: 1;
+  }
+  .d-close:hover { color: var(--ink); }
+  .d-kicker { font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--teal); margin-bottom: 6px; }
+  .d-title { font-size: 22px; font-weight: 400; letter-spacing: -0.02em; margin: 0 0 14px; }
+  .d-sec { padding: 14px 0; border-top: 1px solid var(--hair); }
+  .d-label { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .d-val { font-size: 13px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+  .d-bar { height: 2px; background: var(--hair-strong); margin-top: 8px; position: relative; }
+  .d-bar i { position: absolute; left: 0; top: 0; height: 2px; background: var(--amber); }
+
+  @media (max-width: 820px) {
+    .lanes { grid-template-columns: 1fr 1fr; }
+    .hud-left { display: none; }
+    header { padding: 0 14px; gap: 12px; }
+    nav.nav { gap: 14px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="meshCanvas"></canvas>
+
+<header>
+  <div class="wordmark">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <circle cx="12" cy="12" r="9" opacity="0.35"/>
+      <circle cx="12" cy="4" r="1.8" fill="#57b89c" stroke="none"/>
+      <circle cx="19" cy="16" r="1.8" fill="#eceae4" stroke="none"/>
+      <circle cx="5" cy="16" r="1.8" fill="#d4a259" stroke="none"/>
+      <path d="M12 4L19 16L5 16Z" opacity="0.65"/>
+    </svg>
+    <span>TurnMesh</span>
+  </div>
+  <div class="status-line">
+    <span class="sig-dot" id="sigDot"></span>
+    <span id="sigText">Connecting</span>
+    <span id="sampleTag" hidden style="color:var(--amber)">Sample data</span>
+  </div>
+  <nav class="nav">
+    <button class="active" data-view="mesh">Mesh</button>
+    <button data-view="loops">Loops</button>
+    <button data-view="comando">Command</button>
+    <button data-view="roadmap">Roadmap</button>
+    <button data-view="rituals">Rituals</button>
+    <button data-view="lanes">Flow</button>
+    <button data-view="pulse">Pulse</button>
+    <button data-view="analytics">Stats</button>
+    <button data-view="settings">Settings</button>
+  </nav>
+</header>
+
+<!-- Astrogation breadcrumb + minimal HUD over Mesh -->
+<div class="crumbs" id="crumbs"></div>
+<div class="hud-left" style="top:106px" id="hudLeft">
+  <div class="hud-eyebrow">Roadmap delivered</div>
+  <div class="hud-metric" id="hudPct">0<span>%</span></div>
+  <div class="hud-sub" id="hudSub"></div>
+  <div class="hud-bar"><i id="hudBar" style="width:0%"></i></div>
+</div>
+<div class="zoom-hint" id="zoomHint">Click a node to zoom in · Esc goes back</div>
+<div class="hud-projects" id="hudProjects"></div>
+
+<div class="hud-legend">
+  <div class="leg-row"><span class="leg-mark" style="color:var(--ink)">●</span>Takes tasks by itself</div>
+  <div class="leg-row"><span class="leg-mark" style="color:var(--ink)">○</span>Used by hand</div>
+  <div class="leg-row"><span class="leg-mark" style="color:var(--violet)">■</span>Memory</div>
+  <div class="leg-row"><span class="leg-mark" style="color:#a9d6ff">◇</span>Decisions: quick questions</div>
+  <div class="leg-row"><span class="leg-mark" style="color:var(--teal)">◠</span>Outer loops, last 24 hours</div>
+  <div class="leg-row"><span class="leg-mark" style="color:var(--amber)">◎</span>Out of quota</div>
+</div>
+
+<div id="tip"></div>
+<div id="chTip" role="status"></div>
+<button id="hoToast" aria-live="polite" onclick="this.classList.remove('on'); openHandoffDrawer()"></button>
+
+<!-- View: Comando (Coordinator live decisions & Ritual cycle) -->
+<section class="overlay-view" id="view-comando">
+  <div class="container">
+    <div class="v-head">
+      <h1>Coordinator decisions</h1>
+      <span id="cmdCoordLabel">Coordinator</span>
+    </div>
+    <div class="cmd-projects" id="cmdProjectTabs"></div>
+    <div class="cmd-projects" id="cmdRitualFilters" style="margin-top:8px;opacity:.92"></div>
+    <div class="cmd-hero-kpis">
+      <div class="cmd-hero-stat">
+        <strong id="cyclePctBig">—</strong>
+        <span id="cyclePhaseLabel">Current step</span>
+      </div>
+      <div class="cmd-hero-stat cmd-hero-eta">
+        <strong id="cycleEtaBig">—</strong>
+        <span id="cycleEtaLabel">Time on current task</span>
+      </div>
+    </div>
+    <div class="cycle-bar-wrap" style="margin:0 0 18px">
+      <div class="cycle-bar"><i id="cycleBarFill" style="width:33%"></i></div>
+    </div>
+    <div id="nextCycleBar" style="display:flex;justify-content:space-between;align-items:center;padding:10px 0 18px;border-bottom:1px solid var(--hair);font-size:12px;color:var(--muted);cursor:pointer"></div>
+    <div class="ritual-track" id="ritualTrack" style="margin:22px 0 28px"></div>
+    <div id="decisionFeed"></div>
+  </div>
+</section>
+
+<!-- View: Roadmap -->
+<section class="overlay-view" id="view-roadmap">
+  <div class="container">
+    <div class="v-head">
+      <h1>Roadmap</h1>
+      <span id="rmSummary"></span>
+    </div>
+    <div class="rm-bar">
+      <div class="rm-chips" id="rmProjects"></div>
+      <input id="rmSearch" type="search" placeholder="Search by id or title" aria-label="Search stories" oninput="setRm({ query: this.value.trim(), filter: this.value.trim() ? 'all' : 'open' })">
+    </div>
+    <div class="rm-bar">
+      <div class="rm-chips" id="rmFilters"></div>
+      <div class="rm-key"><span><i class="rm-sq done"></i>Done</span><span><i class="rm-sq active"></i>In progress</span><span><i class="rm-sq ready"></i>Ready</span><span><i class="rm-sq waiting"></i>Waiting</span><span><i class="rm-sq blocked"></i>Blocked</span></div>
+    </div>
+    <div id="rmList"></div>
+  </div>
+</section>
+
+<!-- View: Loops -->
+<section class="overlay-view" id="view-loops">
+  <div class="container">
+    <div class="v-head"><h1>Outer loops</h1><span id="lpSummary"></span></div>
+    <div id="lpBody"></div>
+  </div>
+</section>
+
+<!-- View: Rituals -->
+<section class="overlay-view" id="view-rituals">
+  <div class="container">
+    <div class="v-head"><h1>Rituals</h1><span id="ritSummary"></span></div>
+    <div class="cmd-projects" id="ritFilters"></div>
+    <div class="rit-split"><div id="ritList"></div><div id="ritDetail"></div></div>
+  </div>
+</section>
+
+<!-- View: Lanes -->
+<section class="overlay-view" id="view-lanes">
+  <div class="container">
+    <div class="v-head">
+      <h1>Task flow</h1>
+      <span id="lanesSummary">0 tasks</span>
+    </div>
+    <div class="filter-strip" id="filterStrip"></div>
+    <div class="lanes" id="lanesGrid"></div>
+  </div>
+</section>
+
+<!-- View: Pulse -->
+<section class="overlay-view" id="view-analytics">
+  <div class="ov-inner">
+    <div class="ov-head">
+      <div><div class="hud-eyebrow">Observability & KPIs</div><h1 class="ov-title">Stats</h1></div>
+      <div class="mono" style="color:var(--muted);font-size:11.5px" id="analyticsMode">mode: —</div>
+    </div>
+    <div class="tm-kpis" id="analyticsKpis" style="margin-bottom:24px"></div>
+    <div id="analyticsBreakdowns"></div>
+    <div class="mono" id="analyticsHonesty" style="margin-top:20px;font-size:11px;color:var(--muted);border-top:1px solid var(--hair);padding-top:12px"></div>
+  </div>
+</section>
+<section class="overlay-view" id="view-settings">
+  <div class="ov-inner">
+    <div class="ov-head">
+      <div><div class="hud-eyebrow">Usage mode</div><h1 class="ov-title">Settings</h1></div>
+      <div class="mono" style="color:var(--muted);font-size:11.5px" id="settingsSavedAt"></div>
+    </div>
+    <div id="settingsModes" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"></div>
+    <div class="mono" id="settingsStatus" role="status" style="margin-top:16px;font-size:11.5px;color:var(--muted)"></div>
+    <div class="hud-eyebrow" style="margin:26px 0 8px">AI tools (read only)</div>
+    <div id="settingsHarnesses"></div>
+  </div>
+</section>
+<section class="overlay-view" id="view-pulse">
+  <div class="container">
+    <div class="v-head">
+      <h1>Pulse &amp; messages</h1>
+      <span id="pulseHealth">Healthy</span>
+    </div>
+    <div id="pulseList"></div>
+  </div>
+</section>
+
+<!-- Right Inspector -->
+<aside class="drawer" id="drawer"></aside>
+
+<!-- Level 3 Task Overlay Card -->
+<div class="task-modal-bg" id="taskModalBg">
+  <div class="task-modal" id="taskModal"></div>
+</div>
+
+<!-- Bottom Live Whisper Ticker -->
+<footer class="ticker">
+  <span class="ticker-tag" id="tickerTag">Live state</span>
+  <span class="ticker-msg" id="tickerMsg">Connected to live state.</span>
+  <button class="ticker-meta mono" id="tickerMeta" title="See the list and live status">0 active subagents</button>
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]))
+
+let STATE = null
+let FILTER = 'all'
+let SELECTED_NODE = null
+let HOVERED_NODE = null
+let ZOOM_LEVEL = 0        // 0: Galaxy, 1: Harness -> Sessions/Tasks, 2: Task -> Tools/Skills/DBs
+let FOCUS_HARNESS = null  // harness id at level 1+
+let FOCUS_TASK = null     // task object at level 2
+let ZOOM_ANIM = 1         // 0 -> 1 transition progress
+let ACTIVE_SCENE = { nodes: [], edges: [] }
+
+function triggerZoom(level, harnessId = null, taskObj = null) {
+  ZOOM_LEVEL = level
+  FOCUS_HARNESS = harnessId
+  FOCUS_TASK = taskObj
+  ZOOM_ANIM = 0
+  HOVERED_NODE = null
+  $('tip').style.opacity = '0'
+  renderCrumbs()
+  $('hudLeft').style.opacity = level === 0 ? '1' : '0'
+  $('hudProjects').style.opacity = level === 0 ? '1' : '0'
+  $('zoomHint').textContent = level === 0
+    ? 'Click a node to zoom in · Esc goes back'
+    : level === 1
+      ? 'Click a session or task to see its tools, skills and data · Esc goes back'
+      : 'Click the task in the center for details · Esc goes back'
+}
+
+function zoomBack() {
+  if ($('taskModalBg').classList.contains('open')) {
+    closeTaskModal()
+    return
+  }
+  if (ZOOM_LEVEL === 2) triggerZoom(1, FOCUS_HARNESS, null)
+  else if (ZOOM_LEVEL === 1) triggerZoom(0, null, null)
+  else closeDrawer()
+}
+
+function renderCrumbs() {
+  const parts = [`<button class="${ZOOM_LEVEL === 0 ? 'cur' : ''}" onclick="triggerZoom(0)">Mesh</button>`]
+  if (ZOOM_LEVEL >= 1 && FOCUS_HARNESS) {
+    const label = getNodeById(FOCUS_HARNESS)?.label || FOCUS_HARNESS
+    parts.push(`<span class="sep">/</span><button class="${ZOOM_LEVEL === 1 ? 'cur' : ''}" onclick="triggerZoom(1,'${esc(FOCUS_HARNESS)}')">${esc(label)}</button>`)
+  }
+  if (ZOOM_LEVEL >= 2 && FOCUS_TASK) {
+    parts.push(`<span class="sep">/</span><button class="cur">${esc((FOCUS_TASK.id || '').slice(0, 22))}</button>`)
+  }
+  $('crumbs').innerHTML = parts.join('')
+}
+window.triggerZoom = triggerZoom
+
+function openTaskModal(t) {
+  if (!t) return
+  $('tip').style.opacity = '0'
+  const from = Date.parse(t.startedAt || t.started_at || '')
+  const to = t.status === 'concluida' ? Date.parse(t.finishedAt || t.finished_at || t.updated_at || '') : Date.now()
+  const mins = Math.floor((to - from) / 60000)
+  const time = Number.isFinite(mins) && mins >= 0 ? (mins < 1 ? '< 1 min' : mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`) : '—'
+  const label = { concluida: 'Done', arquivada: 'Archived', revisao: 'In review', em_curso: 'In progress', despachada: 'Dispatched', bloqueada: 'Blocked', pronta: 'Queued', falhou: 'Failed', aguardando_externo: 'Waiting' }[t.status] || t.status || '—'
+  const who = getNodeById(t.harness)?.label || t.harness || 'TurnMesh'
+  $('taskModal').innerHTML = `
+    <button class="d-close" onclick="closeTaskModal()">×</button>
+    <div class="d-kicker">${esc(who)} · ${esc(t.kind || 'task')}</div>
+    <h2 class="d-title" style="margin-bottom:6px">${esc(t.title || t.id)}</h2>
+    <div class="mono" style="color:var(--muted);font-size:11.5px">${esc(t.id)}</div>
+    <div class="tm-kpis">
+      <div class="tm-kpi"><strong>${esc(label)}</strong><span>Status</span></div>
+      <div class="tm-kpi"><strong>${esc(time)}</strong><span>${t.status === 'concluida' ? 'Duration' : 'Elapsed'}</span></div>
+      <div class="tm-kpi"><strong>${esc(t.attempts || 1)}</strong><span>Runs</span></div>
+    </div>
+    ${t.evidence ? `<div class="d-sec"><div class="d-label">Evidence</div><div class="d-val">${esc(t.evidence)}</div></div>` : ''}
+    ${t.block ? `<div class="d-sec"><div class="d-label">Note</div><div class="d-val">${esc(t.block)}</div></div>` : ''}
+    ${t.prompt ? `<div class="d-sec"><div class="d-label">Goal</div><div class="d-val" style="max-height:160px;overflow:auto">${esc(t.prompt)}</div></div>` : ''}
+  `
+  $('taskModalBg').classList.add('open')
+}
+function closeTaskModal() {
+  $('taskModalBg').classList.remove('open')
+}
+window.closeTaskModal = closeTaskModal
+$('taskModalBg').addEventListener('click', (e) => {
+  if (e.target.id === 'taskModalBg') closeTaskModal()
+})
+renderCrumbs()
+
+// --- View switching ---
+function setView(v) {
+  $('tip').style.opacity = '0'
+  document.querySelectorAll('nav.nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === v))
+  document.querySelectorAll('.overlay-view').forEach((el) => el.classList.toggle('active', el.id === 'view-' + v))
+  $('crumbs').style.display = v === 'mesh' ? '' : 'none'
+  if (v === 'loops') renderLoops()
+  else LOOP_FOCUS = null
+  if (v === 'rituals') loadRitualsView()
+  if (v === 'analytics') loadAnalyticsView()
+  document.querySelector('nav.nav button.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  if (v === 'settings') loadSettingsView()
+}
+// --- Rituals: retros & plannings as records ---
+let RIT = null
+let RIT_FILTER = 'all'
+let RIT_ID = null
+const RIT_TYPE = { retro: 'Retro', planning: 'Planning' }
+const fmtDay = (iso) => new Date(iso).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+// Records contain light markdown: only bold and code are rendered, after escaping.
+const mdLite = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+const STORY_STATUS = { concluida: 'Done', pronta: 'Queued', em_curso: 'In progress', bloqueada: 'Blocked', aguardando_externo: 'Waiting', arquivada: 'Archived' }
+function storyNow(id) {
+  const p = (STATE?.pointers || []).find((x) => x.id === id)
+  const s = (STATE?.roadmap?.stories || []).find((x) => x.id === id)
+  // Live work wins over the roadmap file, which only changes when a PR lands.
+  const status = ['em_curso', 'aguardando_externo', 'concluida', 'bloqueada'].includes(p?.status) ? p.status : s?.status
+  return { title: s?.title || p?.title || id, status: status || null }
+}
+async function loadRitualsView() {
+  try {
+    const r = await fetch('/api/rituals')
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
+    RIT = await r.json()
+    renderRituals()
+  } catch (e) { $('ritDetail').textContent = 'Could not load the rituals: ' + e.message }
+}
+function selectRitual(id) { const y = $('ritList').scrollTop; RIT_ID = id; renderRituals(); $('ritList').scrollTop = y }
+function filterRituals(f) { RIT_FILTER = f; RIT_ID = null; renderRituals() }
+function plannedVsActual(r) {
+  const rows = r.committed.map((c) => ({ ...c, now: storyNow(c.storyId) }))
+  return { rows, done: rows.filter((x) => x.now.status === 'concluida').length }
+}
+function renderRituals() {
+  if (!RIT) return
+  const list = RIT.rituals.filter((r) => RIT_FILTER === 'all' || r.type === RIT_FILTER)
+  const count = (t) => RIT.rituals.filter((r) => r.type === t).length
+  $('ritSummary').textContent = `${count('retro')} retros · ${count('planning')} plannings`
+  $('ritFilters').innerHTML = [['all', 'All'], ['retro', 'Retros'], ['planning', 'Plannings']].map(([id, l]) => `<button class="cmd-proj-btn ${RIT_FILTER === id ? 'active' : ''}" aria-pressed="${RIT_FILTER === id}" onclick="filterRituals('${id}')">${l}</button>`).join('')
+  const cur = list.find((r) => r.id === RIT_ID) || list[0]
+  $('ritList').innerHTML = list.map((r) => {
+    const open = r.actions.filter((a) => a.status === 'open').length
+    const note = r.type === 'planning' ? `${plannedVsActual(r).done} of ${r.committed.length} done` : `${r.actions.length} actions${open ? ` · ${open} open` : ''}`
+    return `<button class="rit-row ${r === cur ? 'on' : ''}" aria-current="${r === cur}" onclick="selectRitual('${esc(r.id)}')"><strong>${esc(r.title)}</strong><span>${esc(fmtDay(r.at))} · ${esc(note)}</span></button>`
+  }).join('') || '<div class="d-val" style="color:var(--muted);padding:16px 0">No records.</div>'
+  if (!cur) { $('ritDetail').innerHTML = ''; return }
+  const block = (label, items) => items?.length ? `<div class="d-sec"><div class="d-label">${label}</div><ul class="rit-ul">${items.map((i) => `<li>${mdLite(i)}</li>`).join('')}</ul></div>` : ''
+  const m = cur.metrics
+  const plan = cur.type === 'planning' ? plannedVsActual(cur) : null
+  $('ritDetail').innerHTML = `
+    <div class="d-kicker">${RIT_TYPE[cur.type]} · ${esc(fmtDay(cur.at))}</div>
+    <h2 class="d-title">${esc(cur.title)}</h2>
+    <div class="d-val" style="margin-bottom:14px">${mdLite(cur.summary || '')}</div>
+    ${plan ? `<div class="d-sec"><div class="d-label">Planned vs. delivered · ${plan.done} of ${plan.rows.length}</div>
+      <div class="d-bar" style="margin:8px 0 14px"><i style="width:${plan.rows.length ? Math.round(100 * plan.done / plan.rows.length) : 0}%;background:var(--chart)"></i></div>
+      ${plan.rows.map((c) => `<div class="rit-story"><span class="mono">${esc(c.storyId)}</span><span>${esc(c.now.title)}</span><span class="rit-st ${c.now.status === 'concluida' ? 'ok' : ''}">${c.now.status === 'concluida' ? '✓ ' : ''}${esc(STORY_STATUS[c.now.status] || 'Sem registro')}</span></div>`).join('')}</div>` : ''}
+    ${block('Went well', cur.sections?.wentWell)}${block('Slipped', cur.sections?.slipped)}${block('Decisions', cur.sections?.decisions)}
+    ${cur.actions.length ? `<div class="d-sec"><div class="d-label">Actions · ${cur.actions.filter((a) => a.status === 'done').length} of ${cur.actions.length} done</div>${cur.actions.map((a) => `<div class="rit-story"><span class="mono">${esc(a.id)}</span><span>${mdLite(a.text)}</span><span class="rit-st ${a.status === 'done' ? 'ok' : ''}">${a.status === 'done' ? '✓ Feita' : a.status === 'open' ? 'Aberta' : esc(a.status)}</span></div>`).join('')}</div>` : ''}
+    ${block('Riscos', cur.risks)}
+    ${cur.window?.prs?.length ? `<div class="d-sec"><div class="d-label">PRs in this period · ${cur.window.prs.length}</div><div class="d-val mono">${cur.window.prs.map(esc).join(' · ')}</div></div>` : ''}
+    ${m ? `<div class="d-sec"><div class="d-label">Roadmap at that time</div><div class="d-val">${m.done} of ${m.total} stories done (${m.completionPct}%) · ${m.ready} queued · ${m.blocked} blocked</div></div>` : ''}`
+}
+
+// --- Stats: small SVG charts, one hue, hover values and a table for each ---
+const nf = (v, d = 1) => Number(v).toLocaleString('en-US', { maximumFractionDigits: d })
+const metric = (m, unit = '') => m?.measured ? `${nf(m.value)}${unit}` : '—'
+const sampleNote = (m, what) => m?.measured ? `${m.n} ${what}` : `too little data (${m?.n ?? 0})`
+const chartTable = (head, rows) => `<details class="ch-table"><summary>Show table</summary><table><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`
+const chartCard = (title, note, body) => `<figure class="ch"><figcaption><strong>${esc(title)}</strong><span>${esc(note)}</span></figcaption>${body}</figure>`
+const hourOf = (iso) => new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+function hourBars(points, unit) {
+  const w = 480, h = 150, L = 26, Bt = 20, T = 8
+  const max = Math.max(1, ...points.map((p) => p.value))
+  const step = (w - L) / points.length
+  const y = (v) => T + (h - T - Bt) * (1 - v / max)
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(unit)} per hour, last 24 hours, maximum ${max}">
+    ${[0, max].map((v) => `<line x1="${L}" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--hair)"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join('')}
+    ${points.map((p, i) => {
+      const x = L + i * step + 1, bw = step - 2, top = y(p.value), r = Math.min(4, bw / 2, y(0) - top)
+      const tip = `${hourOf(p.from)}–${hourOf(Date.parse(p.from) + 3600000)}: ${p.value} ${unit}`
+      return `${p.value ? `<path d="M${x} ${y(0)}V${top + r}Q${x} ${top} ${x + r} ${top}H${x + bw - r}Q${x + bw} ${top} ${x + bw} ${top + r}V${y(0)}Z" fill="var(--chart)"/>` : ''}<rect x="${x - 1}" y="${T}" width="${step}" height="${h - T - Bt}" fill="transparent" data-tip="${esc(tip)}"/>`
+    }).join('')}
+    ${[0, 6, 12, 18, 23].map((i) => points[i] ? `<text x="${L + (i + 0.5) * step}" y="${h - 5}" text-anchor="${i === 23 ? 'end' : 'middle'}">${esc(hourOf(points[i].from))}</text>` : '').join('')}
+  </svg>`
+}
+function rankBars(rows, unit) {
+  const max = Math.max(1, ...rows.map((r) => r.value))
+  return `<div class="ch-rank">${rows.map((r) => `<div data-tip="${esc(`${r.label}: ${nf(r.value)} ${unit}`)}"><span>${esc(r.label)}</span><i><b style="width:${100 * r.value / max}%"></b></i><em>${nf(r.value)}</em></div>`).join('')}</div>`
+}
+function stepLine(rows, label) {
+  if (rows.length < 3) return '<div class="ch-empty">Too few stories have a recorded date.</div>'
+  const w = 480, h = 150, L = 30, Bt = 20, T = 8
+  const t0 = Date.parse(rows[0].at), t1 = Math.max(Date.now(), t0 + 1), max = rows.at(-1).done
+  const x = (t) => L + (w - L - 6) * (t - t0) / (t1 - t0), y = (v) => T + (h - T - Bt) * (1 - v / max)
+  const d = rows.map((r, i) => `${i ? `H${x(Date.parse(r.at)).toFixed(1)}` : `M${x(t0)} ${y(0)}`}V${y(r.done).toFixed(1)}`).join('') + `H${x(t1)}`
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}: ${max} done">
+    ${[0, max].map((v) => `<line x1="${L}" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--hair)"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join('')}
+    <path d="${d}" fill="none" stroke="var(--chart)" stroke-width="2" stroke-linejoin="round"/>
+    ${rows.map((r, i) => { const a = x(Date.parse(r.at)), b = i + 1 < rows.length ? x(Date.parse(rows[i + 1].at)) : x(t1); return `<rect x="${a}" y="${T}" width="${Math.max(1, b - a)}" height="${h - T - Bt}" fill="transparent" data-tip="${esc(`${fmtDay(r.at)}: ${r.done} done`)}"/>` }).join('')}
+    <text x="${L}" y="${h - 5}">${esc(hourOf(rows[0].at))}</text><text x="${w}" y="${h - 5}" text-anchor="end">now</text></svg>`
+}
+function quotaMeters(quota) {
+  if (!quota?.length) return '<div class="ch-empty">No quota readings.</div>'
+  const name = (id) => getNodeById(id)?.label || id
+  const win = { '5h': '5 hours', weekly: 'week' }
+  return `<div class="ch-rank ch-quota">${quota.map((q) => {
+    const high = q.measured && q.usedPct >= 92
+    const reset = q.resetsAt ? ` · resets ${fmtDay(q.resetsAt)}` : ''
+    return `<div data-tip="${esc(`${name(q.harness)}, ${win[q.window] || q.window}: ${q.measured ? `${q.usedPct}% used` : 'old reading'}${reset}`)}"><span>${esc(name(q.harness))} · ${esc(win[q.window] || q.window)}</span><i><b style="width:${q.measured ? q.usedPct : 0}%;${high ? 'background:var(--terra)' : ''}"></b></i><em>${q.measured ? `${high ? '⚠ ' : ''}${q.usedPct}%` : '—'}</em></div>`
+  }).join('')}</div>`
+}
+const dur = (m) => m == null ? '—' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`
+const IDLE_WHY = { disabled: 'turned off', no_way_to_start: 'cannot be started by command', unavailable: 'out of quota', could_bill: 'could cost money', quota_low: 'quota almost used up' }
+function pctBars(rows) {
+  return `<div class="ch-rank ch-quota">${rows.map((r) => `<div data-tip="${esc(r.tip)}"><span>${esc(r.label)}</span><i><b style="width:${r.pct ?? 0}%"></b></i><em>${r.pct == null ? '—' : `${r.pct}%`}</em></div>`).join('')}</div>`
+}
+function alwaysOnCards(on, label) {
+  const u = on?.utilization, l = on?.loops
+  const cards = []
+  if (u) {
+    const live = on.now.filter((h) => h.reason !== 'disabled')
+    const nowText = (h) => h.reason ? IDLE_WHY[h.reason] + (h.reason === 'unavailable' && h.until ? ` until ${fmtDay(h.until)}` : '') : h.known === false ? `${h.running} now, slots not recorded` : h.running > h.slots ? `${h.running} now, starting no more` : `${h.running} of ${h.slots} now`
+    cards.push(chartCard('Utilization by AI', `since ${fmtDay(u.from)} · time with a task ÷ time with an open slot`, pctBars(live.map((h) => ({ label: label(h.harness), pct: u.harnesses[h.harness]?.pct ?? null, tip: `${label(h.harness)}: ${nowText(h)}` }))) +
+      `<div class="ch-now">${live.map((h) => `<span><strong>${esc(label(h.harness))}</strong> ${esc(nowText(h))}</span>`).join('')}</div>`))
+  }
+  if (l) {
+    const t = l.time
+    cards.push(chartCard('Projects vs. discovery', `up to 24 h · ${t.outerShare == null ? 'no data' : `${Math.round(t.outerShare * 100)}% of time on research, bugs and improvement`}`, rankBars([{ label: 'Projects (inner)', value: t.innerMinutes ?? 0 }, { label: 'Discovery (outer)', value: t.outerMinutes ?? 0 }], 'min')))
+    const rows = Object.entries(l.backlog).filter(([k]) => k !== 'overall')
+    cards.push(chartCard('Ready queue by project', `average since readings began · 100% = 2 ready stories · overall ${l.backlog.overall?.avgFillPct ?? '—'}%`, pctBars(rows.map(([k, b]) => ({ label: projNames()[k] || k, pct: b.avgFillPct, tip: `${projNames()[k] || k}: ${b.ready ?? '—'} ready now` })))))
+  }
+  return cards
+}
+async function loadAnalyticsView() {
+  try {
+    const r = await fetch('/api/stats')
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
+    const d = await r.json()
+    const a = d.analytics, f = a.flow, ql = a.quality, rm = a.roadmap
+    const label = (id) => getNodeById(id)?.label || id
+    const allNow = liveStories()
+    const doneNow = allNow.filter((x) => x.state === 'done').length
+    $('analyticsMode').textContent = 'Mode: ' + ((MODE_TEXT[d.usageMode] || [d.usageMode || '—'])[0])
+    const kpi = ([lbl, val, sub]) => `<div class="tm-kpi"><strong>${esc(val)}</strong><span>${esc(lbl)}</span><small>${esc(sub)}</small></div>`
+    const on = d.alwaysOn, run = on?.loops?.alwaysOn
+    $('analyticsKpis').innerHTML = [
+      ['AI utilization', on?.utilization?.pct == null ? '—' : `${on.utilization.pct}%`, on?.utilization ? `of open slots since ${fmtDay(on.utilization.from)}` : 'no data'],
+      ['Running without a stop', dur(run?.currentRunMinutes), run?.lastStopAt ? `last stop: ${fmtDay(run.lastStopAt)}, ${dur(run.lastStopMinutes)}` : run ? 'no stop recorded' : 'no data'],
+      ['Longest run', dur(run?.longestRunMinutes), `${run?.stops ?? '—'} critical stops`],
+      ['Stories done', `${doneNow}/${allNow.length}`, `${pctOf(doneNow, allNow.length)}% of the roadmap`],
+      ['Done in 24 h', metric(f.storiesLast24h), 'with a recorded date'],
+      ['CI passing', metric(ql.ciPassPct, '%'), sampleNote(ql.ciPassPct, 'runs')],
+      ['PR opened → merged', metric(f.prLeadTimeMedianMin, ' min'), `median · 9 in 10 within ${metric(f.prLeadTimeP90Min, ' min')}`],
+      ['One-commit PRs', metric(ql.singleCommitPrPct, '%'), 'no follow-up fixes'],
+      ['Open bugs', String(ql.bugs.open), `${ql.bugs.closed} closed`]
+    ].map(kpi).join('')
+    const ranked = (o) => Object.entries(o).map(([k, v]) => ({ label: label(k), value: v })).sort((p, q) => q.value - p.value)
+    const by24 = ranked(a.harnesses.last24h.counts)
+    const cycle = Object.entries(f.cycleTimeMedianMin).filter(([, m]) => m.measured).map(([k, m]) => ({ label: label(k), value: m.value, n: m.n })).sort((p, q) => q.value - p.value)
+    const open = rm.milestones.filter((m) => m.done < m.total)
+    const eta = (m) => m.blocked ? `${m.blocked} blocked, no forecast` : m.etaDays == null ? 'no forecast' : m.etaDays < 1 ? `~${Math.max(1, Math.round(m.etaDays * 24))} h at the current pace` : `~${nf(m.etaDays)} days at the current pace`
+    const hours = (pts) => pts.filter((p) => p.value).map((p) => [fmtDay(p.from), String(p.value)])
+    const burn = (id, title) => chartCard(title, `${rm.projects[id]?.done ?? 0} of ${rm.projects[id]?.total ?? 0} done · ${(rm.burnup[id] || []).length} dated on the chart`, stepLine(rm.burnup[id] || [], title) + chartTable(['When', 'Done'], (rm.burnup[id] || []).slice(-20).map((x) => [fmtDay(x.at), String(x.done)])))
+    const sec = (t, cards) => `<h2 class="ch-h">${t}</h2><div class="ch-grid">${cards.join('')}</div>`
+    const onCards = alwaysOnCards(on, label)
+    $('analyticsBreakdowns').innerHTML =
+      (onCards.length ? sec('Always on', onCards) : '') +
+      sec('Flow', [
+        chartCard('PRs merged per hour', 'last 24 h', hourBars(f.mergedPerHour24, 'PRs') + chartTable(['Hour', 'PRs'], hours(f.mergedPerHour24))),
+        chartCard('Tasks in parallel', `per hour · now: ${f.wipNow} · peak: ${a.harnesses.peakConcurrency24h}`, hourBars(f.wipPerHour24, 'tasks') + chartTable(['Hour', 'Tasks'], hours(f.wipPerHour24)))
+      ]) +
+      sec('AIs', [
+        chartCard('Tasks by AI', 'last 24 h', by24.length ? rankBars(by24, 'tasks') : '<div class="ch-empty">No tasks in this period.</div>'),
+        chartCard('Typical task duration', 'median minutes from start to recorded finish', cycle.length ? rankBars(cycle, 'min') : '<div class="ch-empty">Too little data.</div>'),
+        chartCard('Quota used', 'read from each tool; the others are not measured', quotaMeters(d.quota))
+      ]) +
+      (STATE?.decisions?.total ? sec('Decisions', [
+        chartCard('Who asked', `${STATE.decisions.total} questions · US$ ${STATE.decisions.costToday.toFixed(5)} today`, rankBars(STATE.decisions.byAsker.map(([k, v]) => ({ label: ASKER[k] || k, value: v })), 'questions')),
+        chartCard('Same answer as the rule', 'only compared: the rule still decides', STATE.decisions.compared ? pctBars([{ label: 'Agreement', pct: Math.round(100 * STATE.decisions.agreed / STATE.decisions.compared), tip: `${STATE.decisions.agreed} of ${STATE.decisions.compared}` }]) : '<div class="ch-empty">Nothing to compare yet.</div>')
+      ]) : '') +
+      sec('Roadmap', [
+        ...(STATE?.roadmap?.projects || []).slice(0, 2).map((p) => burn(p.id, p.name)),
+        chartCard('Open milestones', 'forecast from the measured pace', open.length ? open.map((m) => `<div class="ch-ms"><div><span>${esc(m.title)}</span><em>${m.done}/${m.total}</em></div><i><b style="width:${m.pct}%"></b></i><small>${esc(eta(m))}</small></div>`).join('') : '<div class="ch-empty">No open milestones.</div>')
+      ])
+    const gh = a.source.github
+    $('analyticsHonesty').textContent = `GitHub: ${gh.measured ? `read ${fmtDay(gh.fetchedAt)}${gh.error ? ' · last update failed' : ''}` : 'not measured'} · ${rm.undatedDone} finished stories have no date and are left out of the time charts · "—" means fewer than ${a.minSamples} samples`
+  } catch (e) {
+    $('analyticsHonesty').textContent = 'Could not load the data: ' + e.message
+  }
+}
+// Keep Stats current while it is on screen, without closing a table someone is reading.
+setInterval(() => {
+  if ($('view-analytics').classList.contains('active') && !document.querySelector('.ch-table[open]')) loadAnalyticsView()
+}, 60000)
+document.addEventListener('scroll', () => { $('chTip').style.display = 'none' }, true)
+document.addEventListener('pointermove', (e) => {
+  const el = e.target.closest?.('[data-tip]')
+  const tip = $('chTip')
+  if (!el) { tip.style.display = 'none'; return }
+  tip.textContent = el.dataset.tip
+  tip.style.display = 'block'
+  tip.style.left = Math.min(Math.max(e.clientX, tip.offsetWidth / 2 + 8), window.innerWidth - tip.offsetWidth / 2 - 8) + 'px'
+  tip.style.top = (e.clientY - 14) + 'px'
+})
+
+const MODE_TEXT = {
+  max_throughput: ['Max throughput', 'Fill every slot. Best when there is plenty of quota.'],
+  balanced: ['Balanced', 'Steady progress with some quota kept back.'],
+  lean_conserve: ['Save quota', 'One task at a time, few background checks.'],
+  research_only: ['Research only', 'Look for new work instead of building.'],
+  release_freeze: ['Release freeze', 'Finish and check what is open before a release.']
+}
+async function loadSettingsView() {
+  try {
+    const r = await fetch('/api/settings')
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
+    const d = await r.json()
+    const modes = d.modes || (d.availableModes || []).map((id) => ({ id }))
+    $('settingsSavedAt').textContent = d.updatedAt ? `Last changed ${fmtDay(d.updatedAt)}` : ''
+    $('settingsModes').innerHTML = modes.map((m) => {
+      const [name, text] = MODE_TEXT[m.id] || [m.id, '']
+      const on = m.id === d.usageMode
+      const facts = [Number.isFinite(m.maxActive) ? `Up to ${m.maxActive} task${m.maxActive === 1 ? '' : 's'} at once` : '', Number.isFinite(m.discoveryShare) ? `up to ${Math.round(m.discoveryShare * 100)}% of time on finding new work` : ''].filter(Boolean).join(', ')
+      return `<button class="set-mode" aria-pressed="${on}" onclick="setUsageMode('${esc(m.id)}')"><strong>${esc(name)}${on ? ' · active' : ''}</strong><span>${esc(text)}</span>${facts ? `<span style="margin-top:7px">${esc(facts)}.</span>` : ''}</button>`
+    }).join('')
+    const out = Object.entries(STATE?.availability?.harnesses || {})
+    $('settingsHarnesses').innerHTML = out.map(([id, a]) => {
+      const until = a.enabled === false ? 'Turned off by you' : a.start === 'none' ? 'Cannot be started by command' : a.available ? `Available${Number.isFinite(a.headroomPct) ? ` · ${a.headroomPct}% of quota left` : ' · quota not measured'}` : `Out of quota${Date.parse(a.until) > Date.now() ? ` until ${fmtDay(a.until)}` : ''}`
+      return `<div class="p-row" style="grid-template-columns:150px 1fr"><div class="p-who">${esc(getNodeById(id)?.label || id)}</div><div class="p-text">${esc(until)}</div></div>`
+    }).join('') || '<div class="rm-empty">No readings yet.</div>'
+  } catch (e) {
+    $('settingsStatus').textContent = 'Could not load the settings: ' + e.message
+  }
+}
+async function setUsageMode(mode) {
+  try {
+    const r = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ usageMode: mode }) })
+    const d = await r.json()
+    if (!r.ok) throw new Error(d.error || r.status)
+    $('settingsStatus').textContent = `Saved. The coordinator uses ${(MODE_TEXT[d.usageMode] || [d.usageMode])[0]} from its next step.`
+    loadSettingsView()
+  } catch (e) {
+    $('settingsStatus').textContent = 'Could not save: ' + e.message
+  }
+}
+document.querySelectorAll('nav.nav button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)))
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') zoomBack()
+  if (e.target.closest?.('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return
+  const tab = document.querySelectorAll('nav.nav button')[Number(e.key) - 1]
+  if (tab) setView(tab.dataset.view)
+})
+
+// --- Drawer ---
+function openDrawer(html) {
+  $('drawer').innerHTML = html
+  $('drawer').classList.add('open')
+}
+function closeDrawer() {
+  SELECTED_NODE = null
+  SUBAGENTS_OPEN = false
+  $('drawer').classList.remove('open')
+}
+window.closeDrawer = closeDrawer
+
+// --- Real roadmap math (strictly from named gates!) ---
+// --- Cinematic Live Mesh Engine (<canvas>) ---
+const canvas = $('meshCanvas')
+const ctx = canvas.getContext('2d')
+let W = 0, H = 0, DPR = 1
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2)
+  W = window.innerWidth
+  H = window.innerHeight
+  canvas.width = W * DPR
+  canvas.height = H * DPR
+  canvas.style.width = W + 'px'
+  canvas.style.height = H + 'px'
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0)
+}
+window.addEventListener('resize', resize)
+resize()
+
+// Node topology (core + inner harness ring + outer ecosystem)
+const NODES = [
+  { id: 'core', label: 'TurnMesh', role: 'Router & event memory', ring: 0, angle: 0, color: '#eceae4', state: 'live' },
+  { id: 'antigravity', label: 'Antigravity', role: 'Parallel coding & UI', ring: 1, angle: -Math.PI * 0.5, color: '#57b89c', state: 'live' },
+  { id: 'claude', label: 'Claude', role: 'Deep review', ring: 1, angle: -Math.PI * 0.1, color: '#d4a259', state: 'warn' },
+  { id: 'grok', label: 'Grok', role: 'Local execution', ring: 1, angle: Math.PI * 0.3, color: '#6aa6d9', state: 'live' },
+  { id: 'gemini', label: 'Gemini', role: 'Independent review', ring: 1, angle: Math.PI * 0.7, color: '#9e87d6', state: 'idle' },
+  { id: 'codex', label: 'Codex', role: 'Coding tool', ring: 1, angle: Math.PI * 1.1, color: '#5b635e', state: 'standby' },
+  { id: 'obsidian', label: 'Notes', role: 'Your Markdown folder, if you keep one', ring: 2, angle: Math.PI * 0.78, color: '#9e87d6', state: 'standby' }
+]
+
+const EDGES = [
+  ['core', 'antigravity'], ['core', 'claude'], ['core', 'grok'], ['core', 'gemini'], ['core', 'codex'],
+  ['core', 'obsidian']
+]
+
+const NODE_KIND = { gemini: 'hand', obsidian: 'memory' }
+/** Project names, from the roadmap. */
+const projNames = () => Object.fromEntries((STATE?.roadmap?.projects || []).map((p) => [p.id, p.name]))
+const PACKETS = []    // traveling signals along curved arcs
+
+function nodePos(n, t) {
+  const cx = W * 0.52
+  const cy = H * 0.49
+  const base = Math.min(W, H)
+  const drift = n.ring === 0 ? 0 : Math.sin(t * 0.0005 + n.angle * 3) * 5
+  const r = n.ring === 0 ? 0 : (n.ring === 1 ? base * 0.24 : base * 0.37)
+  const ang = n.angle + (n.ring === 0 ? 0 : t * (n.ring === 1 ? 0.00004 : -0.000025))
+  return { x: cx + Math.cos(ang) * (r + drift), y: cy + Math.sin(ang) * (r + drift) }
+}
+
+function getNodeById(id) {
+  return NODES.find((n) => n.id === id)
+}
+
+function spawnPacket(fromId, toId, label, color) {
+  const f = getNodeById(fromId)
+  const t = getNodeById(toId)
+  if (!f || !t) return
+  PACKETS.push({ fromId, toId, p: 0, speed: 0.0065 + Math.random() * 0.004, color: color || f.color, label })
+  if (label) $('tickerMsg').textContent = `${f.label} → ${t.label} · ${label}`
+}
+
+let SUBAGENTS_OPEN = false
+function renderSubagentsDrawer() {
+  const realActive = (STATE?.pointers || []).filter((p) => p.status === 'em_curso' || p.status === 'despachada' || p.status === 'aguardando_externo')
+  const items = realActive.map((p) => ({
+    id: p.id,
+    parent: getNodeById(p.harness)?.label || p.harness || 'TurnMesh',
+    action: `${p.title || p.status}${p.externalDep?.kind ? ` [ext: ${p.externalDep.kind}${p.externalDep.target ? ` · ${p.externalDep.target}` : ''}]` : ''}`,
+    state: p.status === 'aguardando_externo' ? 'waiting' : p.status === 'despachada' ? 'dispatched' : 'in progress'
+  }))
+  openDrawer(`
+    <button class="d-close" onclick="closeDrawer()">×</button>
+    <div class="d-kicker">Live work</div>
+    <h2 class="d-title">Subagents and open tasks (${items.length})</h2>
+    ${items.length ? items.map((it) => `
+      <div class="d-sec">
+        <div class="d-label">${esc(it.parent)} · ${esc(it.id)} · ${it.state}</div>
+        <div class="d-val">${esc(it.action)}</div>
+      </div>
+    `).join('') : '<div class="d-sec"><div class="d-val" style="color:var(--muted)">No subagent is running right now.</div></div>'}
+  `)
+}
+$('tickerMeta').addEventListener('click', () => {
+  SUBAGENTS_OPEN = true
+  renderSubagentsDrawer()
+})
+setInterval(() => {
+  if (SUBAGENTS_OPEN && $('drawer').classList.contains('open')) renderSubagentsDrawer()
+  else SUBAGENTS_OPEN = false
+}, 500)
+
+function drawArc(a, b, alpha, color, dashed) {
+  const mx = (a.x + b.x) / 2
+  const my = (a.y + b.y) / 2
+  const cx = mx + (W * 0.52 - mx) * 0.22
+  const cy = my + (H * 0.49 - my) * 0.22
+  ctx.save()
+  ctx.beginPath()
+  if (dashed) ctx.setLineDash([3, 5])
+  ctx.moveTo(a.x, a.y)
+  ctx.quadraticCurveTo(cx, cy, b.x, b.y)
+  ctx.strokeStyle = color
+  ctx.globalAlpha = alpha
+  ctx.lineWidth = 1
+  ctx.stroke()
+  ctx.restore()
+  return { cx, cy }
+}
+
+function quadPoint(a, c, b, p) {
+  const u = 1 - p
+  return {
+    x: u * u * a.x + 2 * u * p * c.x + p * p * b.x,
+    y: u * u * a.y + 2 * u * p * c.y + p * p * b.y
+  }
+}
+
+// --- Coordinator handoff: highlighted route from → TurnMesh → to ---
+const HO_PHASE = { prepare: 'Gather the state', start: 'Open the new session', verify: 'Confirm it received the state', switch: 'Transfer coordination', drain: 'Stop the old loops' }
+const HO_MARK = { done: '✓', running: '…', waiting: '⏸', failed: '✕', pending: '·' }
+const HO_COLOR = { running: '#d4a259', waiting: '#d4a259', concluded: '#57b89c', failed: '#c96a5d' }
+let HO_DOT = null
+let HO_CURVES = []
+let HO_HOVER = false
+let HO_SEEN
+const hoLabel = (id) => getNodeById(id)?.label || id
+// Finished handoffs stay on the map for 30 minutes.
+function liveHandoff() {
+  const h = STATE?.handoff
+  if (!h) return null
+  return h.endedAt && Date.now() - Date.parse(h.endedAt) > 30 * 60000 ? null : h
+}
+function hoHeadline(h) {
+  const kind = h.rehearsal ? 'Handoff rehearsal' : 'Handoff'
+  if (h.status === 'concluded') return `${kind} done`
+  if (h.status === 'failed') return `${kind} ${String(h.error || '').match(/^(Withdrawn|Retirado)/) ? 'withdrawn' : 'failed'}`
+  if (h.status === 'waiting') return `${kind} is waiting for you`
+  return `${kind} · ${h.pct}%`
+}
+function drawHandoff(t) {
+  HO_DOT = null
+  HO_CURVES = []
+  const h = ZOOM_LEVEL === 0 ? liveHandoff() : null
+  const a = h && cachedPos[h.from], b = h && cachedPos[h.to], c = cachedPos.core
+  if (!a || !b || !c) return
+  const color = HO_COLOR[h.status] || '#d4a259'
+  const moving = h.status === 'running'
+  const arc = (p, q2) => {
+    const dx = q2.x - p.x, dy = q2.y - p.y
+    const k = { x: (p.x + q2.x) / 2 - dy * 0.16, y: (p.y + q2.y) / 2 + dx * 0.16 }
+    ctx.save()
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.quadraticCurveTo(k.x, k.y, q2.x, q2.y)
+    ctx.strokeStyle = color
+    ctx.globalAlpha = HO_HOVER ? 0.3 : 0.16; ctx.lineWidth = 9; ctx.stroke()
+    ctx.globalAlpha = 0.95; ctx.lineWidth = 2.2
+    if (moving || h.rehearsal) ctx.setLineDash([9, 6])
+    if (moving) ctx.lineDashOffset = -t * 0.03
+    ctx.stroke(); ctx.restore()
+    HO_CURVES.push([p, k, q2])
+  }
+  arc(a, c); arc(c, b)
+  const pos = h.status === 'concluded' ? 1 : h.pct / 100
+  const [p, k, q2] = HO_CURVES[pos < 0.5 ? 0 : 1]
+  const at = quadPoint(p, k, q2, Math.min(0.86, Math.max(0.14, pos < 0.5 ? pos * 2 : pos * 2 - 1)))
+  ctx.save()
+  ctx.beginPath(); ctx.arc(at.x, at.y, 7 + (moving ? 1.5 * Math.sin(t * 0.005) : 0), 0, Math.PI * 2)
+  ctx.fillStyle = color; ctx.fill()
+  ctx.strokeStyle = '#0b0e11'; ctx.lineWidth = 2; ctx.stroke()
+  ctx.font = '600 10px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = color
+  ctx.fillText(hoHeadline(h).toUpperCase(), at.x, at.y - 15)
+  ctx.restore()
+  HO_DOT = at
+}
+// The marker can sit close to a harness, so it is tested before the nodes.
+const hitHandoffDot = (mx, my) => Boolean(HO_DOT) && Math.hypot(mx - HO_DOT.x, my - HO_DOT.y) < 14
+function hitHandoff(mx, my) {
+  if (!HO_DOT) return false
+  if (hitHandoffDot(mx, my)) return true
+  return HO_CURVES.some(([p, k, q2]) => { for (let i = 1; i < 24; i++) { const s = quadPoint(p, k, q2, i / 24); if (Math.hypot(mx - s.x, my - s.y) < 9) return true } return false })
+}
+function hoTip(h) {
+  const now = h.steps.find((s) => s.status === 'running' || s.status === 'waiting' || s.status === 'failed')
+  const line = now ? `${HO_PHASE[now.phase]}` : h.status === 'concluded' ? 'All steps done' : 'Preparing'
+  return `<strong>${esc(hoHeadline(h))}</strong><span>${esc(hoLabel(h.from))} → ${esc(hoLabel(h.to))} · ${esc(line)} · click for details</span>`
+}
+let HO_OPEN = false
+function openHandoffDrawer() {
+  const h = STATE?.handoff
+  if (!h) return
+  HO_OPEN = true
+  openDrawer(`
+    <button class="d-close" onclick="closeDrawer()" aria-label="Close">×</button>
+    <div class="d-kicker" id="hoKicker">${h.rehearsal ? 'Rehearsal · coordination does not change' : 'Change of coordinator'}</div>
+    <h2 class="d-title">${esc(hoLabel(h.from))} → ${esc(hoLabel(h.to))}</h2>
+    <div class="d-sec"><div class="d-label">${esc(hoHeadline(h))}</div><div class="d-val">${esc(h.reason || '')}</div><div class="d-bar"><i style="width:${Number(h.pct) || 0}%;background:${HO_COLOR[h.status]}"></i></div></div>
+    ${h.steps.map((s) => `<div class="d-sec"><div class="d-label">${HO_MARK[s.status] || '·'} ${esc(HO_PHASE[s.phase] || s.phase)}${s.at ? ` · ${esc(new Date(s.at).toLocaleTimeString('en-US'))}` : ''}</div>${s.detail ? `<div class="d-val">${esc(s.detail)}</div>` : ''}</div>`).join('')}
+    ${h.warnings?.length ? `<div class="d-sec"><div class="d-label">Attention</div><div class="d-val">${esc(h.warnings.join('\n'))}</div></div>` : ''}
+    ${h.sessionId ? `<div class="d-sec"><div class="d-label">${h.rehearsal ? 'Session used in the rehearsal' : `Session to open in ${esc(hoLabel(h.to))}`}</div><div class="d-val mono">${esc(h.sessionId)}</div></div>` : ''}
+    ${h.resume ? `<div class="d-sec"><div class="d-label">Terminal command</div><div class="d-val mono" id="hoResume">${esc(h.resume)}</div><button class="ho-btn" onclick="copyHandoff(this)">Copy command</button></div>` : ''}
+  `)
+}
+async function copyHandoff(btn) {
+  try { await navigator.clipboard.writeText(STATE.handoff.resume); btn.textContent = 'Copied' } catch { btn.textContent = 'Select and copy the text above' }
+}
+function syncHandoff() {
+  const h = STATE?.handoff
+  const key = h ? `${h.id}:${h.status}` : ''
+  if (HO_SEEN !== undefined && key !== HO_SEEN && h && h.status !== 'running') {
+    const el = $('hoToast')
+    const next = h.status === 'concluded' ? (h.rehearsal ? `${hoLabel(h.from)} is still the coordinator.` : `Continue the conversation in ${hoLabel(h.to)}. Session ${h.sessionId || '—'}`) : h.status === 'failed' ? `${hoLabel(h.from)} is still the coordinator.` : `Open ${hoLabel(h.to)} to finish.`
+    el.innerHTML = `<strong>${esc(hoHeadline(h))}</strong><span>${esc(next)}</span>`
+    el.style.borderLeftColor = HO_COLOR[h.status]
+    el.classList.add('on')
+  }
+  HO_SEEN = key
+  if (HO_OPEN && $('drawer').classList.contains('open') && $('hoKicker')) openHandoffDrawer()
+  else HO_OPEN = false
+}
+
+function inferToolsForTask() {
+  return [
+    { id: 'db-events', label: 'events.jsonl', role: 'Append-only history', color: '#d4a259', cat: 'File' },
+    { id: 'db-ptr', label: 'pointers.json', role: 'Tasks as they are now', color: '#d4a259', cat: 'File' }
+  ]
+}
+
+
+/* ---- Outer loops and errands: one source for the Mesh ring and the Loops tab ---- */
+const LOOP_NAME = { job_shop: 'Job shop', proactive_horizon: 'Research', bug_hunt: 'Bug hunt', planning_rituals: 'Planning', self_improve: 'Self-improvement', reporting: 'Reporting' }
+const LOOP_WHAT = { job_shop: 'Keeps every free slot working', proactive_horizon: 'Looks for what the projects should do next', bug_hunt: 'Looks for bugs nobody has reported', planning_rituals: 'Retros and plannings', self_improve: 'Fixes how TurnMesh itself works', reporting: 'Tells you what matters' }
+const LOOP_ORDER = ['job_shop', 'bug_hunt', 'proactive_horizon', 'self_improve', 'planning_rituals', 'reporting']
+const LOOP_STATE = { on_time: ['●', 'On time', '#57b89c'], late: ['▲', 'Late', '#d4a259'], overdue: ['■', 'Overdue', '#c96a5d'], holding: ['◐', 'Waiting', '#8a96a0'], off: ['○', 'Off', '#5b635e'], no_record: ['◌', 'No record', '#8a96a0'] }
+/** State right now: the server sends the due time, and time passes between updates. */
+function loopsNow() {
+  const list = STATE?.outer?.loops || []
+  return LOOP_ORDER.map((id) => list.find((l) => l.id === id)).filter(Boolean).map((l) => {
+    if (!['on_time', 'late', 'overdue'].includes(l.state) || l.id === 'job_shop') return l
+    const late = Date.now() - Date.parse(l.dueAt)
+    return { ...l, state: late <= 0 ? 'on_time' : late < l.intervalSec * 1000 ? 'late' : 'overdue' }
+  })
+}
+const span = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 1 ? 'under a minute' : m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${Math.floor(m / 1440)} d` }
+const every = (s) => s < 60 ? `every ${s} s` : `every ${span(s * 1000)}`
+const lastText = (l) => l.lastAt ? `last run ${span(Date.now() - Date.parse(l.lastAt))} ago` : 'no run recorded'
+const errandName = (id) => (STATE?.outer?.errands?.errands || []).find((e) => e.id === id)?.title || id
+
+/* The Decisions layer: a hexagon around the core, not a place that takes tasks. */
+const DECISION_POINTS = [
+  { id: 'next_story', label: 'Next story', serves: 'the coordinator', angle: -Math.PI / 6 },
+  { id: 'review_blocks', label: 'Does a review block?', serves: 'review and evaluation subagents', angle: Math.PI / 2 },
+  { id: 'handoff_now', label: 'Hand over now?', serves: 'the coordinator', angle: -Math.PI * 5 / 6 }
+]
+const isReviewTask = (p) => /review|revis|\beval|avalia/i.test(`${p.title || ''} ${p.kind || ''}`)
+let DEC_HOVER = null, DEC_HITS = [], DEC_PULSE = 0, LOOP_HOVER = null, LOOP_GEO = null
+function drawDecisions(t) {
+  DEC_HITS = []
+  if (ZOOM_LEVEL !== 0 || !cachedPos.core) return
+  const { x, y } = cachedPos.core, R = LOOP_GEO.base * 0.098
+  const asked = STATE?.decisions?.total > 0, col = '#a9d6ff', hot = DEC_HOVER !== null, pulse = Math.max(0, 1 - (performance.now() - DEC_PULSE) / 1800)
+  const at = (a, r = R) => ({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r })
+  ctx.save()
+  ctx.beginPath(); for (let i = 0; i < 6; i++) { const q = at(-Math.PI / 2 + i * Math.PI / 3); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y) } ctx.closePath()
+  const g = ctx.createRadialGradient(x, y, R * 0.2, x, y, R); g.addColorStop(0, 'rgba(169,214,255,0)'); g.addColorStop(1, `rgba(169,214,255,${hot ? 0.16 : 0.07 + pulse * 0.25})`)
+  ctx.fillStyle = g; ctx.fill()
+  ctx.strokeStyle = col; ctx.globalAlpha = hot ? 0.95 : asked ? 0.7 : 0.42; ctx.lineWidth = 1.2; if (!asked) ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([])
+  for (const d of DECISION_POINTS) {
+    const q = at(d.angle), on = DEC_HOVER === d.id || DEC_HOVER === 'layer'
+    // Who can ask it: always faint, clear on hover.
+    const users = d.id === 'review_blocks' ? ACTIVE_SUB_DOTS.filter((s) => isReviewTask(s.pointer)) : [cachedPos[COORDINATOR_ID]].filter(Boolean)
+    for (const u of users) { ctx.beginPath(); ctx.setLineDash([1.5, 5]); ctx.moveTo(q.x, q.y); ctx.lineTo(u.x, u.y); ctx.globalAlpha = on ? 0.9 : 0.24; ctx.lineWidth = on ? 1.6 : 1; ctx.stroke(); ctx.setLineDash([]) }
+    const s = on ? 6.5 : 5
+    ctx.beginPath(); ctx.moveTo(q.x, q.y - s); ctx.lineTo(q.x + s, q.y); ctx.lineTo(q.x, q.y + s); ctx.lineTo(q.x - s, q.y); ctx.closePath()
+    ctx.globalAlpha = 1; ctx.fillStyle = asked ? col : '#0b0e11'; ctx.fill(); ctx.lineWidth = 1.3; ctx.stroke()
+    DEC_HITS.push({ ...d, ...q })
+  }
+  ctx.globalAlpha = 0.9; ctx.fillStyle = col; ctx.font = '600 9px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'
+  const n = STATE?.decisions?.today
+  ctx.fillText(n ? `DECISIONS · ${n} TODAY` : 'DECISIONS', x, y - R - 7)
+  ctx.restore()
+}
+const hitDecision = (mx, my) => {
+  const d = DEC_HITS.find((q) => Math.hypot(mx - q.x, my - q.y) < 11); if (d) return d.id
+  const c = cachedPos.core; if (!c || !LOOP_GEO || ZOOM_LEVEL !== 0) return null
+  return Math.abs(Math.hypot(mx - c.x, my - c.y) - LOOP_GEO.base * 0.092) < 8 ? 'layer' : null
+}
+function decTip(id) {
+  const d = DECISION_POINTS.find((x) => x.id === id), n = STATE?.decisions?.total || 0
+  return d ? `<strong>${esc(d.label)}</strong><span>One quick question, asked for ${esc(d.serves)} · ${n ? 'compared with the current rule' : 'not asked yet'}</span>`
+    : `<strong>Decisions</strong><span>A layer that serves the coordinator and some subagents. It takes no tasks. ${n ? `${n} question(s) so far` : 'No question asked yet'}</span>`
+}
+
+/* The outer loops: a ring around everything. Each arc is that loop's last 24 hours, ending now. */
+function drawLoops(t) {
+  const list = loopsNow(); if (ZOOM_LEVEL !== 0 || !list.length) return
+  const { cx, cy, rx, ry } = LOOP_GEO, step = Math.PI * 2 / 6, gap = 0.075, day = 86400000, now = Date.now(), names = W >= 760
+  const pt = (a, k = 0) => ({ x: cx + Math.cos(a) * (rx + k), y: cy + Math.sin(a) * (ry + k) })
+  ctx.save(); ctx.textAlign = 'center'
+  list.forEach((l, i) => {
+    const mid = -Math.PI / 2 + step / 2 + i * step, a0 = mid - step / 2 + gap, a1 = mid + step / 2 - gap, on = LOOP_HOVER === l.id, [mark, label, col] = LOOP_STATE[l.state]
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, a0, a1); ctx.strokeStyle = col; ctx.globalAlpha = on ? 0.95 : 0.42; ctx.lineWidth = on ? 2.4 : 1.4
+    if (['no_record', 'off'].includes(l.state)) ctx.setLineDash([2, 6]); ctx.stroke(); ctx.setLineDash([])
+    for (const r of l.runs) {
+      const a = a1 - (now - Date.parse(r.at)) / day * (a1 - a0); if (a < a0) continue
+      const p = pt(a, -5), q = pt(a, 5); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y)
+      ctx.globalAlpha = r.found === false ? 0.45 : 0.95; ctx.lineWidth = l.id === 'job_shop' ? 1 : 2.4; ctx.stroke()
+    }
+    const e = pt(a1); ctx.beginPath(); ctx.arc(e.x, e.y, l.state === 'on_time' ? 3.6 + Math.sin(t * 0.004 + i) : 3.6, 0, Math.PI * 2); ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.fill()
+    if (names) {
+      const m = pt(mid, 16), c = Math.cos(mid); ctx.textAlign = Math.abs(c) < 0.3 ? 'center' : c > 0 ? 'left' : 'right'
+      const y = m.y + (Math.sin(mid) > 0.3 ? 10 : Math.sin(mid) < -0.3 ? -12 : -2)
+      ctx.font = '600 11px -apple-system, system-ui, sans-serif'; ctx.fillStyle = on ? '#fff' : 'rgba(236,234,228,.86)'; ctx.fillText(LOOP_NAME[l.id], m.x, y)
+      ctx.font = '10.5px -apple-system, system-ui, sans-serif'; ctx.fillStyle = col; ctx.fillText(`${mark} ${label}`, m.x, y + 14)
+    }
+  })
+  ctx.restore()
+}
+function hitLoop(mx, my) {
+  const list = loopsNow(); if (ZOOM_LEVEL !== 0 || !LOOP_GEO || !list.length) return null
+  const { cx, cy, rx, ry } = LOOP_GEO, dx = (mx - cx) / rx, dy = (my - cy) / ry
+  if (Math.abs(Math.hypot(dx, dy) - 1) > 0.055) return null
+  return list[Math.floor((((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI * 2)) % 1 + 1) % 1 * 6)]?.id ?? null
+}
+function loopTip(id) {
+  const l = loopsNow().find((x) => x.id === id), r = l.runs.at(-1)
+  const did = r && l.id !== 'job_shop' ? ` · ${r.what ? errandName(r.what) : 'errand not named'}${r.project ? `, ${projNames()[r.project] || r.project}` : ''}` : ''
+  return `<strong>${esc(LOOP_NAME[id])} · ${LOOP_STATE[l.state][1]}</strong><span>${esc(l.reason ? `Waiting because ${l.reason}. ` : '')}${esc(lastText(l))}${esc(did)} · ${l.runsInWindow} in 24 h</span>`
+}
+let LOOP_FOCUS = null
+function openLoops(id) { LOOP_FOCUS = id; setView('loops') }
+function renderLoops() {
+  const o = STATE?.outer, list = loopsNow()
+  if (!list.length) { $('lpBody').innerHTML = `<p class="lp-note">${o?.error ? `The loops could not be read: ${esc(o.error)}` : 'No loop data yet.'}</p>`; $('lpSummary').textContent = ''; return }
+  const n = (s) => list.filter((l) => l.state === s).length
+  $('lpSummary').textContent = Object.entries(LOOP_STATE).filter(([s]) => n(s)).map(([s, v]) => `${n(s)} ${v[1].toLowerCase()}`).join(' · ')
+  const now = Date.now(), e = o.errands, time = (at) => new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+  const tick = (l) => l.runs.map((r) => { const x = 100 - (now - Date.parse(r.at)) / 864000; return x < 0 ? '' : `<i class="${r.found === false ? 'none' : l.id === 'job_shop' ? 'plain' : ''}" style="left:${x.toFixed(2)}%" title="${esc(`${time(r.at)}${r.project ? ` · ${projNames()[r.project] || r.project}` : ''}${r.what ? ` · ${errandName(r.what)}` : l.id === 'job_shop' ? '' : ' · errand not named'}${r.filed === null ? '' : ` · filed ${r.filed}`}`)}"></i>` }).join('')
+  const due = (l) => l.state === 'off' ? 'Turned off in this mode' : l.reason ? `Waiting: ${l.reason}` : l.id === 'job_shop' ? 'Runs whenever a slot is free' : !l.dueAt ? 'Leaves no record, so its health is unknown' : Date.parse(l.dueAt) > now ? `Next in ${span(Date.parse(l.dueAt) - now)}` : `Was due ${span(now - Date.parse(l.dueAt))} ago`
+  const rows = list.map((l) => `<div class="lp-row ${LOOP_FOCUS === l.id ? 'on' : ''}" id="lp-${l.id}"><div><strong>${LOOP_NAME[l.id]}</strong><small>${LOOP_WHAT[l.id]}${l.intervalSec ? `, ${every(l.intervalSec)}` : ''}</small></div>
+    <div class="lp-state" style="color:${LOOP_STATE[l.state][2]}"><b>${LOOP_STATE[l.state][0]}</b>${LOOP_STATE[l.state][1]}</div>
+    <div>${l.lastAt ? `${span(now - Date.parse(l.lastAt))} ago` : '—'}<small>${esc(due(l))}</small></div>
+    <div class="lp-strip" aria-label="${l.runsInWindow} runs in 24 hours">${tick(l)}${l.runs.length ? '' : '<span>nothing in 24 hours</span>'}</div></div>`).join('')
+  const projects = Object.keys(projNames())
+  const group = (id) => `<div class="g">${LOOP_NAME[id]}</div>` + e.errands.filter((x) => x.loop === id).sort((a, b) => b.runs - a.runs).map((x) => `<div class="${x.runs ? '' : 'z'}">${esc(x.title)}</div>${projects.map((p) => `<div class="er-dots" aria-label="${x.byProject[p]} in ${projNames()[p]}">${'<i></i>'.repeat(Math.min(6, x.byProject[p])) || '<span class="z">·</span>'}</div>`).join('')}<div class="w z">${x.weight}×</div><div class="w z">${x.lastAt ? `${span(now - Date.parse(x.lastAt))} ago` : 'never'}</div>`).join('')
+  $('lpBody').innerHTML = `<p class="lp-note">Each strip covers the last 24 hours and ends now. A filled mark found work, a hollow one found none. Point at a mark to see what ran and where.</p><div class="lp-table">${rows}</div>
+    <h2 class="lp-h">Errands</h2><p class="lp-note">${e.covered} of ${e.total} errands ran in the last 7 days, in ${e.runs} runs.${e.unnamed ? ` ${e.unnamed} of those runs did not say which errand they did, so they count toward none.` : ''} Errands take turns: one with 3× comes up three times as often as one with 1×.</p>
+    <div class="lp-next">${e.next.map((x) => `<div><em>Next in ${LOOP_NAME[x.loop]}</em>${esc(errandName(x.routine))}<br><span style="color:var(--muted)">${projNames()[x.project] || esc(x.project)}</span></div>`).join('')}</div>
+    <div class="er-grid"><div class="h">Errand</div>${projects.map((p) => `<div class="h">${projNames()[p]}</div>`).join('')}<div class="h w">Turns</div><div class="h w">Last run</div>${['bug_hunt', 'proactive_horizon', 'self_improve'].map(group).join('')}</div>`
+  if (LOOP_FOCUS) { $(`lp-${LOOP_FOCUS}`)?.scrollIntoView({ block: 'nearest' }) }
+}
+Object.assign(window, { openLoops })
+
+function buildScene(t) {
+  const cx = W * 0.52
+  const cy = H * 0.5
+  const base = Math.min(W, H)
+  LOOP_GEO = { cx, cy, base, rx: Math.min(W * (W < 760 ? 0.44 : 0.295), base * 0.62), ry: Math.max(120, Math.min(H * 0.355, base * 0.44)) }
+  const ease = 1 - Math.pow(1 - Math.min(1, ZOOM_ANIM), 3)
+  const scale = 0.68 + 0.32 * ease
+
+  if (ZOOM_LEVEL === 0) {
+    const nodes = NODES.map((n) => {
+      const drift = n.ring === 0 ? 0 : Math.sin(t * 0.0005 + n.angle * 3) * 5
+      const r = (n.ring === 0 ? 0 : (n.ring === 1 ? base * 0.205 : base * 0.3)) * scale
+      const ang = n.angle + (n.ring === 0 ? 0 : t * (n.ring === 1 ? 0.00004 : -0.000025))
+      return { ...n, x: cx + Math.cos(ang) * (r + drift), y: cy + Math.sin(ang) * (r + drift), r: n.ring === 0 ? 11 : (n.ring === 1 ? 6.5 : 5.5) }
+    })
+    return { nodes, edges: EDGES, rings: [base * 0.205 * scale, base * 0.3 * scale] }
+  }
+
+  if (ZOOM_LEVEL === 1) {
+    const hMeta = getNodeById(FOCUS_HARNESS) || { id: FOCUS_HARNESS, label: FOCUS_HARNESS, role: 'Harness', color: '#57b89c', state: 'live' }
+    const allTasks = (STATE?.pointers || []).filter((p) => p.harness === FOCUS_HARNESS)
+    const activeFirst = [
+      ...allTasks.filter((p) => p.status === 'em_curso' || p.status === 'despachada' || p.status === 'revisao'),
+      ...allTasks.filter((p) => p.status === 'pronta' || p.status === 'falhou'),
+      ...allTasks.filter((p) => p.status === 'concluida').slice(-8).reverse()
+    ].slice(0, 10)
+    const shown = activeFirst
+    const center = { ...hMeta, x: cx, y: cy, r: 12, ring: 0, kindType: 'harness-center' }
+    const nodes = [center]
+    const edges = []
+    shown.forEach((task, i) => {
+      const ang = -Math.PI / 2 + (i / Math.max(1, shown.length)) * Math.PI * 2 + t * 0.00003
+      const dist = base * (i % 2 === 0 ? 0.25 : 0.34) * scale
+      const isAct = task.status === 'em_curso' || task.status === 'despachada'
+      const col = isAct ? '#57b89c' : task.status === 'falhou' ? '#c96a5d' : task.status === 'concluida' ? '#6aa6d9' : '#d4a259'
+      nodes.push({
+        id: task.id,
+        label: (task.title || task.id).slice(0, 26),
+        role: `${task.status} · click for tools and skills`,
+        color: col,
+        state: isAct ? 'live' : 'idle',
+        x: cx + Math.cos(ang) * dist,
+        y: cy + Math.sin(ang) * dist,
+        r: isAct ? 7 : 5.5,
+        ring: 1,
+        kindType: 'task',
+        task
+      })
+      edges.push([center.id, task.id])
+    })
+    return { nodes, edges, rings: [base * 0.25 * scale, base * 0.34 * scale] }
+  }
+
+  // ZOOM_LEVEL === 2: Task -> Tools / Skills / DBs
+  const tools = inferToolsForTask(FOCUS_TASK)
+  const center = {
+    id: FOCUS_TASK.id,
+    label: (FOCUS_TASK.title || FOCUS_TASK.id).slice(0, 30),
+    role: 'Click the center for details',
+    color: '#57b89c',
+    state: 'live',
+    x: cx, y: cy, r: 13, ring: 0,
+    kindType: 'task-center',
+    task: FOCUS_TASK
+  }
+  const nodes = [center]
+  const edges = []
+  tools.forEach((tool, i) => {
+    const ang = -Math.PI / 2 + (i / tools.length) * Math.PI * 2 - t * 0.000035
+    const dist = base * 0.26 * scale
+    nodes.push({
+      id: tool.id,
+      label: tool.label,
+      role: `${tool.cat} · ${tool.role}`,
+      color: tool.color,
+      state: 'live',
+      x: cx + Math.cos(ang) * dist,
+      y: cy + Math.sin(ang) * dist,
+      r: 6,
+      ring: 1,
+      kindType: 'tool'
+    })
+    edges.push([center.id, tool.id])
+  })
+  return { nodes, edges, rings: [base * 0.26 * scale] }
+}
+
+let cachedPos = {}
+let ACTIVE_SUB_DOTS = []
+let ORBIT_CLOCK = 0
+let LAST_FRAME_T = 0
+let HOVERED_SUB = null
+function frame(t) {
+  ctx.clearRect(0, 0, W, H)
+  ZOOM_ANIM = Math.min(1, ZOOM_ANIM + 0.055)
+  const dt = LAST_FRAME_T ? Math.min(60, t - LAST_FRAME_T) : 16
+  LAST_FRAME_T = t
+  const isOrbitPaused = Boolean((HOVERED_NODE && HOVERED_NODE !== 'core') || HOVERED_SUB || HO_HOVER)
+  if (!isOrbitPaused) ORBIT_CLOCK += dt
+  const ot = ORBIT_CLOCK
+
+  const cx = W * 0.52
+  const cy = H * 0.5
+  const scene = buildScene(ot)
+  ACTIVE_SCENE = scene
+  const mapById = Object.fromEntries(scene.nodes.map((n) => [n.id, n]))
+
+  // Subtle orbital hairlines
+  ctx.save()
+  ctx.strokeStyle = 'rgba(236,234,228,0.05)'
+  ctx.lineWidth = 1
+  for (const r of scene.rings) {
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  ctx.restore()
+
+  cachedPos = {}
+  for (const n of scene.nodes) cachedPos[n.id] = { x: n.x, y: n.y }
+
+  // Draw edges
+  const arcCtrl = {}
+  for (const [aid, bid] of scene.edges) {
+    const a = cachedPos[aid]
+    const b = cachedPos[bid]
+    if (!a || !b) continue
+    const isFocus = HOVERED_NODE && (HOVERED_NODE === aid || HOVERED_NODE === bid)
+    const isStandby = getNodeById(aid)?.state === 'standby' || getNodeById(bid)?.state === 'standby'
+    const alpha = HOVERED_NODE ? (isFocus ? 0.6 : 0.05) : (isStandby ? 0.09 : 0.18)
+    const col = isFocus ? (mapById[HOVERED_NODE]?.color || '#eceae4') : 'rgba(236,234,228,1)'
+    const ctrl = drawArc(a, b, alpha, col, isStandby)
+    arcCtrl[`${aid}-${bid}`] = ctrl
+    arcCtrl[`${bid}-${aid}`] = ctrl
+  }
+
+  // Traveling signal packets (real + optional demo on Galaxy level)
+  if (ZOOM_LEVEL === 0) {
+    for (let i = PACKETS.length - 1; i >= 0; i--) {
+      const pk = PACKETS[i]
+      pk.p += pk.speed
+      if (pk.p >= 1) { PACKETS.splice(i, 1); continue }
+      const a = cachedPos[pk.fromId]
+      const b = cachedPos[pk.toId]
+      if (!a || !b) continue
+      const ctrl = arcCtrl[`${pk.fromId}-${pk.toId}`] || { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }
+      const pt = quadPoint(a, { x: ctrl.cx, y: ctrl.cy }, b, pk.p)
+      const grad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, 12)
+      grad.addColorStop(0, pk.color)
+      grad.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = grad
+      ctx.beginPath()
+      ctx.arc(pt.x, pt.y, 12, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#fff'
+      ctx.beginPath()
+      ctx.arc(pt.x, pt.y, 2, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  const PROJ_COLOR = { ...Object.fromEntries((STATE?.roadmap?.projects || []).map((p) => [p.id, p.color])), meta: '#c4b5fd', 'cross-project': '#c4b5fd' }
+  const EXT_COLOR = { github_ci: '#8c9eff', github_actions: '#8c9eff', github: '#8c9eff', airflow_dag: '#57b89c', sagemaker_job: '#d9a441', web_search: '#d9a441', api_webhook: '#57b89c' }
+  const EXT_LABEL = { github_ci: 'CI', github_actions: 'GA', github: 'GH', airflow_dag: 'AF', sagemaker_job: 'SM', web_search: 'WEB', api_webhook: 'API' }
+  const realActive = (STATE?.pointers || []).filter((p) => p.status === 'em_curso' || p.status === 'despachada' || p.status === 'aguardando_externo')
+  ACTIVE_SUB_DOTS = []
+  window.__ACTIVE_EXT_DOTS = []
+  if (ZOOM_LEVEL === 0) {
+    if (window.__EXT_PAUSED_AT === undefined) window.__EXT_PAUSED_AT = 0
+    if (!window.__HOVERED_EXT) window.__EXT_T = t
+    const extT = window.__HOVERED_EXT ? (window.__EXT_T || t) : t
+    realActive.forEach((p, idx) => {
+      const parent = cachedPos[p.harness] || cachedPos.core
+      if (!parent) return
+      const ang = -Math.PI / 2 + (idx * 1.1) + ot * 0.0012
+      const dist = 42 + (idx % 2) * 14
+      const ex = parent.x + Math.cos(ang) * dist
+      const ey = parent.y + Math.sin(ang) * dist
+      const isMeta = p.scope === 'cross-project' || p.crossProject === true || p.project === 'meta' || p.project === 'cross-project' || p.taskType === 'meta_research'
+      const projKey = isMeta ? 'meta' : (p.project || (typeof projectOfPointer === 'function' ? projectOfPointer(p) : '') || 'turnmesh').toLowerCase()
+      const col = PROJ_COLOR[projKey] || getNodeById(p.harness)?.color || '#57b89c'
+      const isSubHov = HOVERED_SUB === p.id
+      const isExtWait = p.status === 'aguardando_externo' || Boolean(p.externalDep?.kind)
+      ACTIVE_SUB_DOTS.push({ x: ex, y: ey, r: isSubHov ? 7 : 5, pointer: p, parentId: p.harness, project: projKey, isMeta })
+      ctx.save()
+      ctx.strokeStyle = col
+      ctx.globalAlpha = isSubHov ? 0.9 : 0.6
+      ctx.lineWidth = isSubHov ? 1.6 : 1.1
+      if (isExtWait) ctx.setLineDash([3, 3])
+      ctx.beginPath()
+      ctx.moveTo(parent.x, parent.y)
+      ctx.lineTo(ex, ey)
+      ctx.stroke()
+      ctx.setLineDash([])
+      ctx.globalAlpha = 1
+      ctx.fillStyle = col
+      ctx.beginPath()
+      ctx.arc(ex, ey, isSubHov ? 5.5 : 4.2, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.arc(ex, ey, (isSubHov ? 11.5 : 8.5) + Math.sin(t * 0.005) * 1.5, 0, Math.PI * 2)
+      ctx.strokeStyle = col
+      ctx.globalAlpha = isSubHov ? 0.9 : 0.55
+      if (isExtWait) ctx.setLineDash([2.5, 2.5])
+      ctx.stroke()
+      ctx.setLineDash([])
+      ctx.font = '600 9px ui-monospace, Menlo, monospace'
+      ctx.fillStyle = col
+      ctx.globalAlpha = 0.9
+      ctx.fillText(isMeta ? 'META' : projKey.slice(0, 2).toUpperCase(), ex + 7, ey + 3)
+
+      // Sub-orbit satellite around subagent when observing an external event (CI, GitHub Actions, web search, webhook)
+      if (isExtWait) {
+        const ek = String(p.externalDep?.kind || 'ext').toLowerCase()
+        const ecol = EXT_COLOR[ek] || '#9aa6b2'
+        const elbl = EXT_LABEL[ek] || 'EXT'
+        const sr = 20
+        const sang = extT * 0.0028 + idx * 1.7
+        const sx = ex + Math.cos(sang) * sr
+        const sy = ey + Math.sin(sang) * sr
+        const isExtHov = window.__HOVERED_EXT === p.id
+        window.__ACTIVE_EXT_DOTS.push({ x: sx, y: sy, r: isExtHov ? 8 : 5, pointer: p, ext: p.externalDep || { kind: 'ext' }, label: elbl, color: ecol })
+        ctx.beginPath()
+        ctx.arc(ex, ey, sr, 0, Math.PI * 2)
+        ctx.strokeStyle = ecol
+        ctx.globalAlpha = isExtHov ? 0.7 : 0.32
+        ctx.lineWidth = isExtHov ? 1.2 : 0.8
+        ctx.setLineDash([2, 3])
+        ctx.stroke()
+        ctx.setLineDash([])
+        ctx.beginPath()
+        ctx.arc(sx, sy, isExtHov ? 4.8 : 3.2, 0, Math.PI * 2)
+        ctx.fillStyle = ecol
+        ctx.globalAlpha = 0.98
+        ctx.fill()
+        ctx.font = '600 8.5px ui-monospace, Menlo, monospace'
+        ctx.fillText(elbl, sx + 6, sy + 3)
+      }
+      ctx.restore()
+    })
+  }
+  const waitingNow = realActive.filter((p) => p.status === 'aguardando_externo').length
+  const activeTotal = realActive.length - waitingNow
+  $('tickerMeta').textContent = ZOOM_LEVEL === 0
+    ? `${activeTotal} active subagents${waitingNow ? ` · ${waitingNow} waiting` : ''}`
+    : ZOOM_LEVEL === 1
+      ? `${scene.nodes.length - 1} sessions / tasks`
+      : `${scene.nodes.length - 1} tool(s), skill(s) and store(s), guessed from the task text`
+
+  drawLoops(t)
+  drawDecisions(t)
+  drawHandoff(t)
+
+  // Draw active scene nodes
+  for (const n of scene.nodes) {
+    const isHov = HOVERED_NODE === n.id
+    const r = n.r || 6
+    const breathe = 0.5 + 0.5 * Math.sin(t * 0.002 + n.x * 0.01)
+
+    if (n.state !== 'standby') {
+      const hr = r * (n.ring === 0 ? 4.8 : 3.4) + breathe * 5
+      const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, hr)
+      g.addColorStop(0, n.color + (isHov ? '52' : '26'))
+      g.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = g
+      ctx.beginPath()
+      ctx.arc(n.x, n.y, hr, 0, Math.PI * 2)
+      ctx.fill()
+    }
+
+    const isCoord = ZOOM_LEVEL === 0 && n.id === COORDINATOR_ID
+    if (isCoord) {
+      ctx.save()
+      ctx.beginPath()
+      ctx.arc(n.x, n.y, r + 13 + breathe * 2, 0, Math.PI * 2)
+      ctx.strokeStyle = 'rgba(212,162,89,0.72)'
+      ctx.setLineDash([4, 4])
+      ctx.lineWidth = 1.2
+      ctx.stroke()
+      ctx.setLineDash([])
+      ctx.font = '600 9px -apple-system, system-ui, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillStyle = '#d4a259'
+      ctx.fillText('COORDINATOR', n.x, n.y - r - 18)
+      ctx.restore()
+    }
+
+    if (n.ring === 0 || isHov || n.state === 'warn') {
+      ctx.save()
+      ctx.beginPath()
+      ctx.arc(n.x, n.y, r + 6 + (n.state === 'warn' ? breathe * 2 : 0), 0, Math.PI * 2)
+      ctx.strokeStyle = n.state === 'warn' ? 'rgba(212,162,89,0.55)' : 'rgba(236,234,228,0.32)'
+      ctx.lineWidth = 1
+      ctx.stroke()
+      ctx.restore()
+    }
+
+    // The shape says what kind of thing it is: ● takes tasks by itself, ○ used by hand, ■ memory.
+    const kind = ZOOM_LEVEL === 0 ? NODE_KIND[n.id] : null
+    ctx.beginPath()
+    if (kind === 'memory') ctx.roundRect(n.x - r, n.y - r, r * 2, r * 2, 2)
+    else ctx.arc(n.x, n.y, r, 0, Math.PI * 2)
+    ctx.fillStyle = kind === 'hand' ? '#0b0e11' : n.state === 'standby' ? '#2c322f' : n.color
+    ctx.fill()
+    if (kind === 'hand') { ctx.strokeStyle = n.color; ctx.lineWidth = 1.8; ctx.stroke() }
+
+    ctx.save()
+    ctx.font = n.ring === 0 ? '600 12px -apple-system, system-ui, sans-serif' : '500 11px -apple-system, system-ui, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillStyle = n.state === 'standby' ? 'rgba(236,234,228,0.42)' : 'rgba(236,234,228,0.9)'
+    ctx.fillText(n.label.toUpperCase(), n.x, n.y + r + 20)
+    ctx.restore()
+  }
+
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+
+// Hit testing for hover & multi-level click zoom
+function hitNode(mx, my) {
+  for (const n of ACTIVE_SCENE.nodes) {
+    if (Math.hypot(mx - n.x, my - n.y) < 32) return n
+  }
+  return null
+}
+
+function hitSubDot(mx, my) {
+  for (const s of ACTIVE_SUB_DOTS) {
+    if (Math.hypot(mx - s.x, my - s.y) < 16) return s
+  }
+  return null
+}
+
+function hitExtDot(mx, my) {
+  for (const s of (window.__ACTIVE_EXT_DOTS || [])) {
+    if (Math.hypot(mx - s.x, my - s.y) < 14) return s
+  }
+  return null
+}
+
+function openExternalMonitorDrawer(extDot) {
+  const p = extDot.pointer || {}
+  const ext = extDot.ext || {}
+  const safeUrl = typeof ext.statusUrl === 'string' && /^https?:\/\//i.test(ext.statusUrl) ? ext.statusUrl : null
+  const kindMap = {
+    github_ci: 'GitHub CI',
+    github_actions: 'GitHub Actions',
+    github: 'GitHub',
+    airflow_dag: 'Airflow DAG',
+    sagemaker_job: 'SageMaker Job',
+    web_search: 'Web Search',
+    api_webhook: 'API / Webhook'
+  }
+  const kindLabel = kindMap[String(ext.kind || '').toLowerCase()] || String(ext.kind || 'Outside work')
+  openDrawer(`
+    <button class="d-close" onclick="closeDrawer()">×</button>
+    <div class="d-kicker">Outside work · ${esc(kindLabel)}</div>
+    <h2 class="d-title">${esc(ext.target || p.id || 'Outside event')}</h2>
+    <div class="d-sec"><div class="d-label">What is running</div><div class="d-val">${esc(p.title || 'Subagent waiting for an outside result')}</div></div>
+    <div class="d-sec"><div class="d-label">What it is waiting for</div><div class="d-val">${esc(ext.waitingFor || 'An outside job or event to finish')}</div></div>
+    <div class="d-sec"><div class="d-label">Context</div><div class="d-val">${esc(ext.context || p.note || `Harness: ${p.harness || '—'} · Project: ${p.project || '—'}`)}</div></div>
+    ${safeUrl ? `<div class="d-sec"><a class="mono" href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:7px 12px;border-radius:8px;border:1px solid var(--teal);color:var(--teal);text-decoration:none;font-size:11.5px">Open external status ↗</a></div>` : ''}
+  `)
+}
+
+canvas.addEventListener('mousemove', (e) => {
+  const ext = ZOOM_LEVEL === 0 ? hitExtDot(e.clientX, e.clientY) : null
+  if (ext) {
+    window.__HOVERED_EXT = ext.pointer.id
+    HOVERED_SUB = ext.pointer.id
+    canvas.style.cursor = 'pointer'
+    const tip = $('tip')
+    tip.innerHTML = `<strong>${esc(ext.label)} · ${esc(ext.ext?.target || 'external')}</strong><span>${esc(ext.ext?.waitingFor || 'Paused · click for details')}</span>`
+    tip.style.left = ext.x + 'px'
+    tip.style.top = (ext.y - 18) + 'px'
+    tip.style.opacity = '1'
+    return
+  }
+  window.__HOVERED_EXT = null
+  const sub = ZOOM_LEVEL === 0 ? hitSubDot(e.clientX, e.clientY) : null
+  if (sub) {
+    HOVERED_SUB = sub.pointer.id
+    HOVERED_NODE = sub.parentId
+    canvas.style.cursor = 'pointer'
+    const tip = $('tip')
+    tip.innerHTML = `<strong>${esc(sub.pointer.title || sub.pointer.id)}</strong><span>Subagent running · click for details</span>`
+    tip.style.left = sub.x + 'px'
+    tip.style.top = (sub.y - 16) + 'px'
+    tip.style.opacity = '1'
+    return
+  }
+  HOVERED_SUB = null
+  const n = hitHandoffDot(e.clientX, e.clientY) ? null : hitNode(e.clientX, e.clientY)
+  HO_HOVER = !n && hitHandoff(e.clientX, e.clientY)
+  if (HO_HOVER) {
+    HOVERED_NODE = null
+    canvas.style.cursor = 'pointer'
+    const tip = $('tip')
+    tip.innerHTML = hoTip(liveHandoff())
+    tip.style.left = Math.min(Math.max(e.clientX, 190), W - 190) + 'px'
+    tip.style.top = (e.clientY - 12) + 'px'
+    tip.style.opacity = '1'
+    return
+  }
+  // The layers come after the nodes: a node on top of them wins.
+  DEC_HOVER = !n || n.id === 'core' ? hitDecision(e.clientX, e.clientY) : null
+  LOOP_HOVER = !n && !DEC_HOVER ? hitLoop(e.clientX, e.clientY) : null
+  if (DEC_HOVER || LOOP_HOVER) {
+    HOVERED_NODE = null
+    canvas.style.cursor = 'pointer'
+    const tip = $('tip')
+    tip.innerHTML = DEC_HOVER ? decTip(DEC_HOVER) : loopTip(LOOP_HOVER)
+    tip.style.left = Math.min(Math.max(e.clientX, 190), W - 190) + 'px'
+    tip.style.top = Math.max(e.clientY - 14, 130) + 'px'
+    tip.style.opacity = '1'
+    return
+  }
+  HOVERED_NODE = n ? n.id : null
+  canvas.style.cursor = n ? 'pointer' : 'default'
+  const tip = $('tip')
+  if (n) {
+    const subsCount = ACTIVE_SUB_DOTS.filter((s) => s.parentId === n.id).length
+    tip.innerHTML = `<strong>${esc(n.label)}</strong><span>${esc(n.role || '')}${subsCount ? ` · ${subsCount} task${subsCount === 1 ? '' : 's'} now` : ''}</span>`
+    tip.style.left = n.x + 'px'
+    tip.style.top = (n.y - 18) + 'px'
+    tip.style.opacity = '1'
+  } else {
+    tip.style.opacity = '0'
+  }
+})
+
+canvas.addEventListener('click', (e) => {
+  const ext = ZOOM_LEVEL === 0 ? hitExtDot(e.clientX, e.clientY) : null
+  if (ext) {
+    openExternalMonitorDrawer(ext)
+    return
+  }
+  const sub = ZOOM_LEVEL === 0 ? hitSubDot(e.clientX, e.clientY) : null
+  if (sub) {
+    openTaskModal(sub.pointer)
+    return
+  }
+  const n = hitHandoffDot(e.clientX, e.clientY) ? null : hitNode(e.clientX, e.clientY)
+  if ((!n || n.id === 'core') && hitDecision(e.clientX, e.clientY)) { openDecisionsNode(); return }
+  if (!n && hitLoop(e.clientX, e.clientY)) { openLoops(hitLoop(e.clientX, e.clientY)); return }
+  if (!n) {
+    if (hitHandoff(e.clientX, e.clientY)) { openHandoffDrawer(); return }
+    if (ZOOM_LEVEL > 0) zoomBack()
+    return
+  }
+  if (ZOOM_LEVEL === 0) {
+    if (n.id === 'core') {
+      inspectNode(n)
+    } else {
+      triggerZoom(1, n.id, null)
+      inspectNode(n)
+    }
+    return
+  }
+  if (ZOOM_LEVEL === 1) {
+    if (n.kindType === 'task' && n.task) {
+      closeDrawer()
+      triggerZoom(2, FOCUS_HARNESS, n.task)
+    } else if (n.kindType === 'harness-center') {
+      inspectNode(n)
+    }
+    return
+  }
+  if (ZOOM_LEVEL === 2) {
+    if (n.kindType === 'task-center' && n.task) {
+      openTaskModal(n.task)
+    } else if (n.kindType === 'tool') {
+      const [cat, desc] = String(n.role || 'Item · Likely used by this task').split(' · ')
+      openDrawer(`
+        <button class="d-close" onclick="closeDrawer()">×</button>
+        <div class="d-kicker">${esc(cat || 'Item')}</div>
+        <h2 class="d-title">${esc(n.label)}</h2>
+        <div class="d-sec"><div class="d-label">Description</div><div class="d-val">${esc(desc || n.role || '')}</div></div>
+      `)
+    }
+  }
+})
+
+/** The OpenAI node: what it was asked, what it answered, and whether the current rule agreed. */
+const ASKER = { coordinator: 'Coordinator', review: 'Reviews', 'quota-guard': 'Quota guard', 'not recorded': 'Not recorded' }
+function openDecisionsNode() {
+  const d = STATE?.decisions || {}
+  const rows = d.recent || []
+  const pctText = (v) => typeof v === 'number' ? `${Math.round(v * 100)}%` : '—'
+  const said = (r) => !r.ok ? `no answer (${r.error})` : r.answer === null ? `unsure, so the rule decides` : r.answer === true ? 'yes' : r.answer === false ? 'no' : r.answer
+  openDrawer(`
+    <button class="d-close" onclick="closeDrawer()">×</button>
+    <div class="d-kicker">A layer, not a tool that takes tasks</div>
+    <h2 class="d-title">Decisions</h2>
+    <div class="d-sec"><div class="d-label">Role</div><div class="d-val">Answers one short question at a time. It takes no tasks and cannot coordinate. For now its answers are only compared with the current rules.</div></div>
+    <div class="d-sec"><div class="d-label">Who can ask</div><div class="d-val">${DECISION_POINTS.map((p) => `${esc(p.label)} · for ${esc(p.serves)}`).join('<br>')}</div></div>
+    <div class="d-sec"><div class="d-label">State</div><div class="d-val">${d.total ? `${d.today} question(s) today · ${d.total} in total` : 'No question asked yet.'}</div></div>
+    ${d.total ? `<div class="d-sec"><div class="d-label">Who asked</div><div class="d-val">${rankBars(d.byAsker.map(([k, v]) => ({ label: ASKER[k] || k, value: v })), 'questions')}</div></div><div class="d-sec"><div class="d-label">What they asked</div><div class="d-val">${rankBars(d.byQuestion.map(([k, v]) => ({ label: DECISION_POINTS.find((p) => p.id === k)?.label || k, value: v })), 'questions')}</div></div>` : ''}
+    <div class="d-sec"><div class="d-label">Estimated cost</div><div class="d-val">US$ ${(d.costToday || 0).toFixed(5)} today${d.unpriced ? ` · ${d.unpriced} call(s) without a known price` : ''}</div></div>
+    ${d.compared ? `<div class="d-sec"><div class="d-label">Agreement with the current rules</div><div class="d-val">${d.agreed} of ${d.compared}</div></div>` : ''}
+    ${rows.map((r) => `<div class="d-sec"><div class="d-label">${esc(r.question.replaceAll('_', ' '))} · ${esc(fmtLocalTime(r.at))}${r.latency_ms ? ` · ${r.latency_ms} ms` : ''}</div><div class="d-val">${esc(String(said(r)))} · confidence ${pctText(r.confidence)}${r.rule != null ? ` · rule: ${esc(String(r.rule))}` : ''}</div></div>`).join('')}
+  `)
+}
+
+function inspectNode(n) {
+  const b = (STATE?.budget?.harnesses || []).find((h) => h.harness === n.id)
+  const pct = b?.window5h?.estimatedPct
+  const tasks = (STATE?.pointers || []).filter((p) => p.harness === n.id)
+  const done = tasks.filter((t) => t.status === 'concluida').length
+  const active = tasks.filter((t) => t.status === 'em_curso' || t.status === 'despachada').length
+  openDrawer(`
+    <button class="d-close" onclick="closeDrawer()">×</button>
+    <div class="d-kicker">${n.ring === 0 ? 'Core' : NODE_KIND[n.id] === 'memory' ? 'Memory' : NODE_KIND[n.id] === 'hand' ? 'Used by hand' : 'Takes tasks by itself'}</div>
+    <h2 class="d-title">${esc(n.label)}</h2>
+    <div class="d-sec"><div class="d-label">Role</div><div class="d-val">${esc(n.role)}</div></div>
+    ${typeof pct === 'number' ? `
+      <div class="d-sec">
+        <div class="d-label">Estimated recent use (5 hours) · ${pct}%</div>
+        <div class="d-bar"><i style="width:${pct}%"></i></div>
+      </div>
+    ` : ''}
+    ${tasks.length ? `
+      <div class="d-sec">
+        <div class="d-label">Project history</div>
+        <div class="d-val">${done} done · ${active} in progress</div>
+      </div>
+    ` : ''}
+    <div class="d-sec">
+      <div class="d-label">State</div>
+      <div class="d-val">${n.outUntil ? `Out of quota until ${new Date(n.outUntil).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.` : n.state === 'standby' ? 'On standby to save credits.' : n.state === 'warn' ? 'Working, but close to its recent limit.' : 'Active and ready for work.'}</div>
+    </div>
+  `)
+}
+
+window.openTask = function(id) {
+  const t = (STATE?.pointers || []).find((p) => p.id === id)
+  if (!t) return
+  openDrawer(`
+    <button class="d-close" onclick="closeDrawer()">×</button>
+    <div class="d-kicker">${esc(t.harness || 'TurnMesh')} · ${esc(t.status)}</div>
+    <h2 class="d-title">${esc(t.title || t.id)}</h2>
+    ${t.evidence ? `<div class="d-sec"><div class="d-label">Evidence</div><div class="d-val">${esc(t.evidence)}</div></div>` : ''}
+    ${t.block ? `<div class="d-sec"><div class="d-label">Note</div><div class="d-val">${esc(t.block)}</div></div>` : ''}
+    ${t.prompt ? `<div class="d-sec"><div class="d-label">Goal</div><div class="d-val">${esc(t.prompt)}</div></div>` : ''}
+  `)
+}
+
+// --- Render real data into HUD + Overlay views ---
+let COORDINATOR_ID = null
+let CMD_PROJECT = null
+let CMD_PROJECT_TOUCHED = false // until the user picks a tab, follow the live work
+let CMD_PROJECTS = [] // from the roadmap
+
+const RITUALS = [
+  'Discovery', 'Planning', 'Build', 'Tests', 'RCA', 'Fixes', 'Review', 'Retro', 'Wrap-up'
+]
+let RENDERED_UIDS = new Set()
+let LAST_FEED_PROJECT = null
+
+window.selectCmdProject = function(pid) {
+  CMD_PROJECT_TOUCHED = true
+  CMD_PROJECT = pid
+  LAST_FEED_PROJECT = null
+  renderComando({ resetFeed: true })
+}
+
+window.openDecision = function(uid) {
+  const d = realDecisionsFor(CMD_PROJECT).find((x) => x.uid === uid)
+  if (!d) return
+  const proj = CMD_PROJECTS.find((p) => p.id === d.project)?.label || d.project
+  openDrawer(`
+    <button class="d-close" onclick="closeDrawer()">×</button>
+    <div class="d-kicker">${esc(d.kind)} · ${esc(proj)}</div>
+    <h2 class="d-title">${esc(d.targetLabel || d.target)}</h2>
+    <div class="d-sec"><div class="d-label">Decision (${esc(d.at)})</div><div class="d-val">${esc(d.text)}</div></div>
+    ${d.why ? `<div class="d-sec"><div class="d-label">Reason</div><div class="d-val">${esc(d.why)}</div></div>` : ''}
+    ${d.artifact ? `<div class="d-sec"><div class="d-label">Source</div><div class="d-val mono" style="font-size:12px">${esc(d.artifact)}</div></div>` : ''}
+    <div class="d-sec">
+      <div class="d-label">Go to</div>
+      <button class="d-jump" onclick="closeDrawer(); setView('mesh'); triggerZoom(1, '${esc(d.target)}')">See ${esc(d.targetLabel || d.target)} in Mesh →</button>
+    </div>
+  `)
+}
+
+function makeDecisionRow(d, animateNew) {
+  const row = document.createElement('div')
+  row.className = 'dec-row' + (animateNew ? ' new-in' : '')
+  row.dataset.uid = d.uid
+  row.innerHTML = `
+    <span class="dec-time mono">${esc(d.at)}</span>
+    <span class="dec-kind ${esc(d.kind)}">${esc(d.kind)}</span>
+    <span class="dec-target">${esc(d.targetLabel || d.target)}</span>
+    <span class="dec-text">${esc(d.text)}</span>
+  `
+  row.addEventListener('click', () => window.openDecision(d.uid))
+  return row
+}
+
+function projectOfPointer(p) {
+  if (CMD_PROJECTS.some((x) => x.id === p.project)) return p.project
+  const r = STATE?.roadmap, story = r?.stories?.find((x) => x.id === p.id)
+  return r?.workstreams?.find((w) => w.id === story?.workstreamId)?.project ?? CMD_PROJECTS[0]?.id ?? null
+}
+
+function phaseOfPointer(p) {
+  if (p.status === 'concluida') return 8
+  if (p.status === 'revisao') return 6
+  if (p.status === 'falhou') return 4
+  if (p.status === 'em_curso' || p.status === 'despachada') return p.kind === 'spec' ? 1 : p.kind === 'review' ? 6 : 2
+  return 0
+}
+
+function fmtLocalTime(iso, fallback = 'now') {
+  if (!iso) return fallback
+  const dt = new Date(iso)
+  if (Number.isNaN(dt.getTime())) return fallback
+  return dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}
+
+function realDecisionsFor(projectId) {
+  const began = (p) => Date.parse(p.started_at || p.startedAt) || 0
+  const ptrs = (STATE?.pointers || []).filter((p) => projectOfPointer(p) === projectId && began(p) && p.status !== 'pronta').sort((a, b) => began(b) - began(a))
+  return ptrs.slice(0, 14).map((p) => ({
+    uid: `real-${p.id}-${p.status}`,
+    project: projectId,
+    at: fmtLocalTime(p.started_at || p.startedAt, 'real'),
+    kind: p.status === 'falhou' ? 'rca' : (p.kind === 'spec' ? 'planning' : p.kind === 'review' ? 'review' : p.status === 'concluida' ? 'dispatch' : 'build'),
+    target: p.harness || 'core',
+    targetLabel: getNodeById(p.harness)?.label || p.harness || 'TurnMesh',
+    text: p.title || p.id,
+    why: p.evidence || p.result || `Current state: ${STORY_STATUS[p.status] || p.status}`,
+    artifact: p.id
+  }))
+}
+
+let CMD_RITUAL = 'all'
+const CMD_RITUAL_FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'build', label: 'Build' },
+  { id: 'review', label: 'Review' },
+  { id: 'rca', label: 'RCA' },
+  { id: 'retro', label: 'Retro' },
+  { id: 'wrapup', label: 'Wrap-up' }
+]
+function selectCmdRitual(id) {
+  CMD_RITUAL = id
+  renderComando({ resetFeed: true })
+}
+function matchesCmdRitual(d) {
+  if (CMD_RITUAL === 'all') return true
+  const hay = `${d.phase || ''} ${d.text || ''} ${d.why || ''} ${d.artifact || ''}`.toLowerCase()
+  if (CMD_RITUAL === 'rca') return /rca|exit 127|bug|review.*achou|diag/.test(hay)
+  if (CMD_RITUAL === 'retro') return /retro/.test(hay)
+  if (CMD_RITUAL === 'wrapup') return /wrap|release|publish|publicar|changelog|merge|consolid/.test(hay)
+  if (CMD_RITUAL === 'review') return /review|revis|audit/.test(hay)
+  if (CMD_RITUAL === 'build') return /build|impl|feat|cli|fix|sdk|docs/.test(hay)
+  return true
+}
+
+function renderComando({ resetFeed = false } = {}) {
+  const coordName = getNodeById(COORDINATOR_ID)?.label || COORDINATOR_ID || 'not recorded'
+  $('cmdCoordLabel').textContent = `Coordinator · ${coordName} · Live state`
+
+  $('cmdProjectTabs').innerHTML = CMD_PROJECTS.map((p) => `
+    <button class="cmd-proj-btn ${CMD_PROJECT === p.id ? 'active' : ''}" onclick="selectCmdProject('${p.id}')">${esc(p.label)}</button>
+  `).join('')
+
+  const rf = $('cmdRitualFilters')
+  if (rf) {
+    rf.innerHTML = CMD_RITUAL_FILTERS.map((f) => `
+      <button class="cmd-proj-btn ${CMD_RITUAL === f.id ? 'active' : ''}" style="font-size:11px;padding:4px 10px" onclick="selectCmdRitual('${f.id}')">${esc(f.label)}</button>
+    `).join('')
+  }
+
+  const activeProj = CMD_PROJECTS.find((p) => p.id === CMD_PROJECT) || CMD_PROJECTS[0]
+  const scoped = realDecisionsFor(CMD_PROJECT).filter(matchesCmdRitual)
+  const curPhase = (STATE?.pointers || []).some((p) => projectOfPointer(p) === CMD_PROJECT && (p.status === 'em_curso' || p.status === 'despachada'))
+      ? phaseOfPointer((STATE?.pointers || []).find((p) => projectOfPointer(p) === CMD_PROJECT && (p.status === 'em_curso' || p.status === 'despachada')))
+      : (scoped.length ? 8 : 0)
+
+  $('ritualTrack').innerHTML = RITUALS.map((label, idx) => {
+    const cls = idx < curPhase ? 'done' : idx === curPhase ? 'cur' : ''
+    return `<div class="ritual-step ${cls}"><span class="ritual-dot"></span>${label}</div>`
+  }).join('')
+
+  const pct = Math.round(((curPhase + 1) / RITUALS.length) * 100)
+  const live = (STATE?.pointers || []).findLast((p) => projectOfPointer(p) === CMD_PROJECT && (p.status === 'em_curso' || p.status === 'despachada'))
+  const liveMs = live ? Date.now() - Date.parse(live.started_at || live.startedAt) : NaN
+  $('cycleBarFill').style.width = `${pct}%`
+  $('cyclePctBig').textContent = live ? `${curPhase + 1} of ${RITUALS.length}` : '—'
+  $('cyclePhaseLabel').textContent = live ? `${activeProj.label} · step: ${RITUALS[curPhase]}` : `${activeProj.label} · no task in progress`
+  $('cycleEtaBig').textContent = Number.isFinite(liveMs) ? (liveMs < 60000 ? '< 1 min' : `${Math.floor(liveMs / 60000)} min`) : '—'
+
+  const stories = STATE?.roadmap?.stories || []
+  const wsProject = Object.fromEntries((STATE?.roadmap?.workstreams || []).map((w) => [w.id, w.project || 'turnmesh']))
+  const mine = stories.filter((x) => (wsProject[x.workstreamId] || 'turnmesh') === CMD_PROJECT && x.status === 'pronta' && !['em_curso', 'concluida'].includes(storyNow(x.id).status))
+  const isFree = (x) => (x.dependsOn || []).every((d) => storyNow(d).status === 'concluida')
+  const nextStory = mine.find(isFree)
+  const nextInfo = nextStory
+    ? { label: 'Next in the queue', text: `${nextStory.id} · ${nextStory.title}`, eta: `${mine.length} queued`, detail: 'Nothing stops this story from starting.' }
+    : mine.length
+      ? { label: 'Queue waiting', text: `${mine.length} stories depend on work in progress`, eta: `${mine.length} queued`, detail: mine.map((x) => `${x.id} waits for ${(x.dependsOn || []).filter((d) => storyNow(d).status !== 'concluida').join(', ')}`).join('\n') }
+      : { label: 'Queue empty', text: 'No story is ready in this project', eta: '0 queued', detail: 'The next planning needs to bring in new stories.' }
+  const ncb = $('nextCycleBar')
+  ncb.innerHTML = `<span><strong style="color:var(--ink);font-weight:500">${esc(nextInfo.label)}:</strong> ${esc(nextInfo.text)}</span><span class="mono" style="color:${nextInfo.label !== 'Next in the queue' ? 'var(--amber)' : 'var(--teal)'}">${esc(nextInfo.eta)}</span>`
+  ncb.onclick = () => openDrawer(`
+    <button class="d-close" onclick="closeDrawer()">×</button>
+    <div class="d-kicker">${esc(activeProj.label)}</div>
+    <h2 class="d-title">${esc(nextInfo.label)}</h2>
+    <div class="d-sec"><div class="d-label">Status</div><div class="d-val">${esc(nextInfo.text)}</div></div>
+    <div class="d-sec"><div class="d-label">Why</div><div class="d-val">${esc(nextInfo.detail)}</div></div>
+  `)
+
+  const feedEl = $('decisionFeed')
+  if (resetFeed || LAST_FEED_PROJECT !== CMD_PROJECT) {
+    feedEl.innerHTML = ''
+    RENDERED_UIDS = new Set()
+    LAST_FEED_PROJECT = CMD_PROJECT
+    for (const d of scoped) {
+      feedEl.appendChild(makeDecisionRow(d, false))
+      RENDERED_UIDS.add(d.uid)
+    }
+    if (!scoped.length) {
+      feedEl.innerHTML = '<div style="color:var(--muted);padding:20px 0">No decisions recorded for this project yet.</div>'
+    }
+    return
+  }
+  for (let i = scoped.length - 1; i >= 0; i--) {
+    const d = scoped[i]
+    if (RENDERED_UIDS.has(d.uid)) continue
+    feedEl.insertBefore(makeDecisionRow(d, true), feedEl.firstChild)
+    RENDERED_UIDS.add(d.uid)
+  }
+  while (feedEl.children.length > 14) feedEl.removeChild(feedEl.lastChild)
+}
+
+
+let PREV_PTR_STATUS = new Map()
+let LAST_DECISION_AT
+
+function emitRealPackets(s) {
+  const asked = s?.decisions?.recent?.[0]
+  if (LAST_DECISION_AT !== undefined && asked && asked.at !== LAST_DECISION_AT) {
+    const q = asked.question.replaceAll('_', ' ')
+    DEC_PULSE = performance.now()
+    $('tickerMsg').textContent = asked.ok ? `Decisions · answered: ${q}` : `Decisions · no answer: ${q}`
+  }
+  LAST_DECISION_AT = asked?.at ?? null
+  const ptrs = s?.pointers || []
+  for (const p of ptrs) {
+    const prev = PREV_PTR_STATUS.get(p.id)
+    if (prev === p.status) continue
+    PREV_PTR_STATUS.set(p.id, p.status)
+    if (!prev && p.status !== 'em_curso' && p.status !== 'despachada') continue
+    const h = p.harness
+    if (!getNodeById(h)) continue
+    if (p.status === 'em_curso' || p.status === 'despachada') {
+      spawnPacket('core', h, p.title || p.id)
+    } else if (p.status === 'concluida') {
+      spawnPacket(h, 'core', `${p.title || p.id} · done`)
+    } else if (p.status === 'falhou') {
+      spawnPacket(h, 'core', `${p.title || p.id} · needs attention`, '#c96a5d')
+    }
+  }
+}
+
+// --- Roadmap: one row per milestone, one square per story, details on demand ---
+const RM = { project: 'all', filter: 'open', query: '', open: new Set(), all: new Set(), focus: null }
+const RM_FILTERS = [['open', 'Open'], ['active', 'In progress'], ['ready', 'Ready'], ['blocked', 'Blocked'], ['done', 'Done'], ['all', 'All']]
+/** Stories with their live status: work in progress wins over roadmap.json, which only changes when a PR lands. */
+function liveStories() {
+  const doc = STATE?.roadmap
+  const ws = new Map((doc?.workstreams || []).map((w) => [w.id, w]))
+  const raw = (doc?.stories || []).filter((s) => s.status !== 'arquivada')
+  const status = new Map(raw.map((s) => [s.id, storyNow(s.id).status]))
+  return raw.map((s) => {
+    const now = status.get(s.id)
+    const waits = (s.dependsOn || []).filter((d) => status.has(d) && status.get(d) !== 'concluida')
+    const state = now === 'concluida' ? 'done' : ['em_curso', 'revisao', 'despachada'].includes(now) ? 'active' : now === 'bloqueada' ? 'blocked' : now === 'aguardando_externo' || waits.length ? 'waiting' : 'ready'
+    return { ...s, state, waits, project: ws.get(s.workstreamId)?.project || 'turnmesh' }
+  })
+}
+const RM_STATE = { done: 'Done', active: 'In progress', ready: 'Ready', waiting: 'Waiting', blocked: 'Blocked' }
+const pctOf = (done, total) => !total ? 0 : done === total ? 100 : Math.min(99, Math.round((done / total) * 100))
+const matchesRm = (s) => (RM.filter === 'all' || (RM.filter === 'open' ? s.state !== 'done' : RM.filter === 'blocked' ? ['blocked', 'waiting'].includes(s.state) : s.state === RM.filter)) &&
+  (!RM.query || `${s.id} ${s.title}`.toLowerCase().includes(RM.query.toLowerCase()))
+function renderRoadmap() {
+  const doc = STATE?.roadmap
+  if (!doc) { $('rmList').innerHTML = '<div class="rm-empty">No roadmap file found.</div>'; return }
+  const stories = liveStories()
+  const scope = stories.filter((s) => RM.project === 'all' || s.project === RM.project)
+  const done = scope.filter((s) => s.state === 'done').length
+  $('rmSummary').textContent = `${done} of ${scope.length} stories done · ${pctOf(done, scope.length)}%`
+  $('rmProjects').innerHTML = [{ id: 'all', name: 'All projects' }, ...(doc.projects || [])].map((p) => {
+    const mine = stories.filter((s) => p.id === 'all' || s.project === p.id)
+    const pct = pctOf(mine.filter((s) => s.state === 'done').length, mine.length)
+    return `<button class="rm-chip ${RM.project === p.id ? 'on' : ''}" aria-pressed="${RM.project === p.id}" onclick="setRm({ project: '${esc(p.id)}' })">${p.color ? `<i style="background:${esc(p.color)}"></i>` : ''}${esc(p.name)} <span>${pct}%</span></button>`
+  }).join('')
+  const count = (id) => { const was = RM.filter; RM.filter = id; const n = scope.filter(matchesRm).length; RM.filter = was; return n }
+  $('rmFilters').innerHTML = RM_FILTERS.map(([id, label]) => `<button class="rm-chip ${RM.filter === id ? 'on' : ''}" aria-pressed="${RM.filter === id}" onclick="setRm({ filter: '${id}' })">${label} <span>${count(id)}</span></button>`).join('')
+
+  const focus = RM.focus && stories.find((s) => s.id === RM.focus)
+  const linked = new Set(focus ? [...(focus.dependsOn || []), ...stories.filter((s) => (s.dependsOn || []).includes(focus.id)).map((s) => s.id)] : [])
+  const groups = (doc.milestones || []).map((m) => {
+    const all = scope.filter((s) => s.milestoneId === m.id)
+    return { m, all, hits: all.filter(matchesRm), done: all.filter((s) => s.state === 'done').length }
+  }).filter((g) => g.all.length)
+  const loose = scope.filter((s) => !groups.some((g) => g.m.id === s.milestoneId))
+  if (loose.length) groups.push({ m: { id: 'none', title: 'No milestone' }, all: loose, hits: loose.filter(matchesRm), done: loose.filter((s) => s.state === 'done').length })
+  const rank = (g) => g.all.some((s) => s.state === 'active') ? 0 : g.done < g.all.length ? 1 : 2
+  groups.sort((a, b) => rank(a) - rank(b))
+  const projectOf = (id) => (doc.projects || []).find((p) => p.id === id)
+  $('rmList').innerHTML = groups.filter((g) => !RM.query || g.hits.length).map((g) => {
+    const p = projectOf(g.all[0].project)
+    const searching = Boolean(RM.query) && g.hits.length > 0
+    const open = RM.open.has(g.m.id) || searching
+    const limit = RM.all.has(g.m.id) ? Infinity : 12
+    const order = { active: 0, ready: 1, waiting: 2, blocked: 3, done: 4 }
+    const rows = [...g.hits].sort((a, b) => order[a.state] - order[b.state])
+    const note = g.done === g.all.length ? 'Complete' : ['active', 'ready', 'waiting', 'blocked'].map((k) => [g.all.filter((s) => s.state === k).length, RM_STATE[k].toLowerCase()]).filter(([n]) => n).map(([n, l]) => `${n} ${l}`).join(' · ')
+    return `<section class="rm-ms ${g.hits.length ? '' : 'dim'}">
+      <button class="rm-ms-head" aria-expanded="${open}" onclick="toggleMs('${esc(g.m.id)}')">
+        <span class="rm-caret">${open ? '▾' : '▸'}</span>
+        <span class="rm-ms-t"><strong>${esc(g.m.title)}</strong><em>${p ? `<i style="background:${esc(p.color)}"></i>${esc(p.name)} · ` : ''}${esc(note)}</em></span>
+        <span class="rm-ms-n mono">${g.done}/${g.all.length}</span>
+      </button>
+      <div class="rm-strip">${g.all.map((s) => `<button class="rm-sq ${s.state} ${matchesRm(s) ? '' : 'off'} ${RM.focus === s.id ? 'focus' : linked.has(s.id) ? 'linked' : ''}" data-story="${esc(s.id)}" data-tip="${esc(`${s.id} · ${RM_STATE[s.state]} · ${s.title}`)}" aria-label="${esc(`${s.id}, ${RM_STATE[s.state]}: ${s.title}`)}" onclick="openStory('${esc(s.id)}')"></button>`).join('')}</div>
+      ${open ? `<div class="rm-rows">${rows.slice(0, limit).map((s) => `<button class="rm-story ${RM.focus === s.id ? 'on' : ''}" onclick="openStory('${esc(s.id)}')"><i class="rm-sq ${s.state}"></i><b class="mono">${esc(s.id)}</b><span>${esc(s.title)}</span><em>${s.waits.length && s.state !== 'done' ? `Waits for ${esc(s.waits.join(', '))}` : RM_STATE[s.state]}</em></button>`).join('') || '<div class="rm-empty">No stories match this filter. <button onclick="setRm({ filter: \'all\' })">Show all</button></div>'}
+        ${rows.length > limit ? `<button class="rm-more" onclick="RM.all.add('${esc(g.m.id)}'); renderRoadmap()">Show ${rows.length - limit} more</button>` : ''}</div>` : ''}
+    </section>`
+  }).join('') || `<div class="rm-empty">${RM.query ? `Nothing matches "${esc(RM.query)}".` : 'This project has no stories yet.'}</div>`
+}
+function setRm(next) { Object.assign(RM, next); renderRoadmap() }
+function toggleMs(id) { if (RM.open.has(id)) { RM.open.delete(id); RM.all.delete(id) } else RM.open.add(id); renderRoadmap() }
+function openStory(id) {
+  const doc = STATE?.roadmap
+  const stories = liveStories()
+  const s = stories.find((x) => x.id === id)
+  if (!s) return
+  RM.focus = id
+  renderRoadmap()
+  const proj = (doc.projects || []).find((p) => p.id === s.project)
+  const ex = s.execution || {}
+  const ev = String(s.evidence || '')
+  const web = (u) => typeof u === 'string' && /^https?:\/\//i.test(u) ? u : null
+  const pr = ev.match(/PR\s*#(\d+)/i), sha = ev.match(/\b(?=[0-9a-f]*\d)([0-9a-f]{7,40})\b/i)
+  const links = [
+    [web(ex.commitUrl) || (sha && proj?.repo ? `https://github.com/${proj.repo}/commit/${sha[1]}` : null), 'View commit'],
+    [web(ex.prUrl) || (pr && proj?.repo ? `https://github.com/${proj.repo}/pull/${pr[1]}` : null), 'View PR'],
+    [web(s.externalDep?.statusUrl), 'External status']
+  ].filter(([u]) => u)
+  const chips = (ids) => ids.length ? ids.map((d) => { const x = stories.find((y) => y.id === d); return x ? `<button class="rm-dep" onclick="openStory('${esc(d)}')"><i class="rm-sq ${x.state}"></i><b class="mono">${esc(d)}</b> ${esc(x.title)}</button>` : `<div class="d-val mono">${esc(d)}</div>` }).join('') : '<div class="d-val">None</div>'
+  const list = (a) => Array.isArray(a) && a.length ? a.map((x) => `· ${esc(x)}`).join('\n') : 'Not recorded'
+  const sec = (label, html) => `<div class="d-sec"><div class="d-label">${label}</div>${html}</div>`
+  openDrawer(`
+    <button class="d-close" aria-label="Close" onclick="closeDrawer()">×</button>
+    <div class="d-kicker">${esc(proj?.name || s.project)} · ${RM_STATE[s.state]} · ${esc(s.priority || 'No priority')}</div>
+    <h2 class="d-title">${esc(s.id)} · ${esc(s.title)}</h2>
+    ${s.contract?.doneCriteria?.length ? sec('Done when', `<ul class="rit-ul">${s.contract.doneCriteria.map((c) => `<li>${esc(c.text)}</li>`).join('')}</ul>`) : ''}
+    ${ex.promptSummary ? sec('Goal', `<div class="d-val">${esc(ex.promptSummary)}</div>`) : ''}
+    ${sec('Needs', chips(s.dependsOn || []))}
+    ${sec('Unblocks', chips(stories.filter((x) => (x.dependsOn || []).includes(id)).map((x) => x.id)))}
+    ${sec('Done by', `<div class="d-val">${esc(ex.harness || s.assignment?.harness || 'Not assigned')}${ex.model ? ` · ${esc(ex.model)}` : ''} · tokens: ${Number.isFinite(ex.tokensUsed) ? ex.tokensUsed.toLocaleString('en-US') : 'not measured'}</div>`)}
+    ${sec('Context files', `<div class="d-val mono" style="font-size:11px;white-space:pre-line">${list(ex.contextArtifacts)}</div>`)}
+    ${sec('Output files', `<div class="d-val mono" style="font-size:11px;white-space:pre-line">${list(ex.outputArtifacts)}</div>`)}
+    ${sec('Evidence', `<div class="d-val">${esc(s.evidence || 'Not recorded')}</div>`)}
+    ${links.length ? `<div class="d-sec rm-links">${links.map(([u, l]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l} ↗</a>`).join('')}</div>` : ''}
+  `)
+}
+Object.assign(window, { RM, setRm, toggleMs, openStory, renderRoadmap })
+
+function renderAll(s) {
+  const titles = new Map((s.roadmap?.stories || []).map((x) => [x.id, x.title]))
+  for (const p of s.pointers || []) p.title = titles.get(p.id) || p.title
+  STATE = s
+  CMD_PROJECTS = (s.roadmap?.projects || []).map((p) => ({ id: p.id, label: p.name }))
+  if (!CMD_PROJECTS.some((p) => p.id === CMD_PROJECT)) CMD_PROJECT = CMD_PROJECTS[0]?.id ?? null
+  $('sampleTag').hidden = !s.sample
+  if (document.querySelector('#view-loops.active')) renderLoops()
+  COORDINATOR_ID = s.availability?.coordinator?.current || null
+  if (!CMD_PROJECT_TOUCHED) {
+    const live = (s.pointers || []).findLast((p) => p.status === 'em_curso')
+    if (live) CMD_PROJECT = projectOfPointer(live)
+  }
+  emitRealPackets(s)
+  syncHandoff()
+  const stories = liveStories()
+  const doneN = stories.filter((x) => x.state === 'done').length
+  const pct = pctOf(doneN, stories.length)
+  const activeN = (s.pointers || []).filter((p) => p.status === 'em_curso').length
+  $('hudPct').innerHTML = `${pct}<span>%</span>`
+  $('hudSub').textContent = `${doneN} of ${stories.length} stories · ${activeN} task${activeN === 1 ? '' : 's'} running · ${stories.filter((x) => x.state === 'ready').length} ready`
+  $('hudBar').style.width = `${pct}%`
+
+  $('hudProjects').innerHTML = (s.roadmap?.projects || []).map((p) => {
+    const mine = stories.filter((x) => x.project === p.id)
+    const d = mine.filter((x) => x.state === 'done').length
+    return `
+      <div class="hp-row" role="button" tabindex="0" onclick="setRm({ project: '${esc(p.id)}' }); setView('roadmap')">
+        <strong>${esc(p.name)}</strong>
+        <span>${pctOf(d, mine.length)}% · ${d}/${mine.length} stories</span>
+        <div class="hp-bar"><i style="width:${pctOf(d, mine.length)}%"></i></div>
+      </div>
+    `
+  }).join('')
+  renderComando()
+
+  // A tool nobody recorded is on standby, not available.
+  for (const n of NODES) if (n.ring === 1) { const a = s.availability?.harnesses?.[n.id]; n.state = !a || a.enabled === false ? 'standby' : 'live' }
+  for (const [id, a] of Object.entries(s.availability?.harnesses || {})) {
+    const node = getNodeById(id)
+    if (!node) continue
+    const wasOut = Boolean(node.outUntil)
+    node.outUntil = !a.available && Date.parse(a.until) > Date.now() ? a.until : null
+    if (node.outUntil) node.state = 'warn'
+    else if (wasOut) node.state = 'live'
+  }
+
+  // Live updates redraw the map; the search box lives outside it, so typing is never interrupted.
+  renderRoadmap()
+
+  // Lanes view
+  const ptrs = s.pointers || []
+  const filters = ['all', 'antigravity', 'claude', 'grok', 'gemini']
+  $('filterStrip').innerHTML = filters.map((f) => `<button class="f-btn ${FILTER === f ? 'active' : ''}" onclick="setFilter('${f}')">${f === 'all' ? 'All' : f}</button>`).join('')
+  const filtered = FILTER === 'all' ? ptrs : ptrs.filter((p) => p.harness === FILTER)
+  $('lanesSummary').textContent = `${filtered.length} tasks`
+  const defs = [
+    ['To do', (p) => p.status === 'pronta' || p.status === 'bloqueada'],
+    ['In progress', (p) => p.status === 'despachada' || p.status === 'em_curso'],
+    ['Review', (p) => p.status === 'revisao' || p.status === 'falhou'],
+    ['Done', (p) => p.status === 'concluida']
+  ]
+  $('lanesGrid').innerHTML = defs.map(([label, fn]) => {
+    const list = filtered.filter(fn)
+    const shown = label === 'Done' ? list.slice(-24).reverse() : list
+    return `
+      <div class="lane-col">
+        <h3><span>${label}</span><span class="mono">${list.length}</span></h3>
+        <div class="lane-list">
+          ${shown.map((t) => {
+            const col = getNodeById(t.harness)?.color || '#5b635e'
+            return `
+              <div class="t-row" ondblclick="openTask('${esc(t.id)}')">
+                <div class="t-name">${esc(t.title || t.id)}</div>
+                <div class="t-who"><span class="dot-sm" style="background:${col}"></span>${esc(t.harness || 'mesh')}</div>
+              </div>
+            `
+          }).join('') || '<div style="color:var(--faint);font-size:12px">Empty</div>'}
+        </div>
+      </div>
+    `
+  }).join('')
+
+  // Pulse view
+  const open = ptrs.filter((p) => ['bloqueada', 'falhou'].includes(p.status)).length
+  $('pulseHealth').textContent = open ? `${open} need attention` : 'Nothing blocked'
+  const name = (id) => titles.get(id) || (s.pointers || []).find((p) => p.id === id)?.title || id || ''
+  const EV = {
+    task_added: (e) => `Queued: ${name(e.task?.id)}`,
+    task_dispatched: (e) => `Started: ${name(e.taskId)}`,
+    task_completed: (e) => `Done: ${name(e.taskId)}`,
+    task_status: (e) => `${STORY_STATUS[e.status] || e.status}: ${name(e.taskId)}`,
+    discovery_run: (e) => `Looked for new work${e.project ? ` in ${e.project}` : ''}`,
+    handoff_started: () => 'Handoff started',
+    handoff_step: (e) => `Handoff: ${HO_PHASE[e.phase] || e.phase}, ${{ done: 'done', running: 'in progress', failed: 'failed' }[e.status] || e.status}`,
+    handoff_concluded: (e) => `Handoff done: ${hoLabel(e.from)} → ${hoLabel(e.to)}`,
+    handoff_failed: () => 'Handoff failed',
+    coordinator_handoff: (e) => `Coordinator changed: ${hoLabel(e.from)} → ${hoLabel(e.to)}`,
+    harness_unavailable: (e) => `${hoLabel(e.harness)} is out of quota`,
+    ritual_recorded: () => 'Ritual recorded'
+  }
+  const evs = (s.events || []).slice(0, 40)
+  $('pulseList').innerHTML = evs.map((e) => `
+    <div class="p-row">
+      <div class="p-time mono">${esc(fmtDay(e.at))}</div>
+      <div class="p-who">${esc(e.harness ? hoLabel(e.harness) : 'TurnMesh')}</div>
+      <div class="p-text">${esc(EV[e.type]?.(e) || e.type)}</div>
+    </div>
+  `).join('') || '<div style="color:var(--muted);padding:20px 0">No recent events.</div>'
+}
+
+window.setFilter = function(f) { FILTER = f; if (STATE) renderAll(STATE) }
+
+function connect() {
+  const es = new EventSource('/events')
+  es.onopen = () => { $('sigDot').classList.remove('off'); $('sigText').textContent = 'Live' }
+  es.onmessage = (ev) => { try { renderAll(JSON.parse(ev.data)) } catch {} }
+  es.onerror = () => { $('sigDot').classList.add('off'); $('sigText').textContent = 'Reconnecting' }
+}
+fetch('/api/state').then((r) => r.json()).then(renderAll).catch(() => {})
+connect()
+</script>
+</body>
+</html>
