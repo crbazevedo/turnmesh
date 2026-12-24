@@ -1,3 +1,4 @@
+import { matchTaskToAgents } from './archetypes.mjs'
 import { planAdaptiveChunks } from './chunker.mjs'
 import { selectHarness } from './router.mjs'
 import { triageTasks } from './triage.mjs'
@@ -89,11 +90,22 @@ export function planTick(state, config = {}, env = {}) {
     const choice = selectHarness(t, harnesses, { budgets, stats: state.stats || {}, used, capacities, capabilities: config.capabilities })
     if (!choice) continue
 
+    const rawMatch = t.archetypeMatch || matchTaskToAgents(t)
+    const archetypeMatch = t.archetypeMatch || {
+      archetypeId: rawMatch.archetype.id,
+      expertIds: rawMatch.experts.map((e) => e.id),
+      skills: rawMatch.skills,
+      tools: rawMatch.tools,
+      score: rawMatch.score,
+      catalogVersion: rawMatch.catalogVersion
+    }
+
     emitted.push({
       type: 'task_dispatched',
       taskId: t.id,
       harness: choice.harness,
       score: choice.score,
+      archetypeMatch,
       ...(choice.modelPolicy ? { modelPolicy: choice.modelPolicy } : {})
     })
     used[choice.harness] = (used[choice.harness] || 0) + 1

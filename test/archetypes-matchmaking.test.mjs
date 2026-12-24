@@ -60,3 +60,25 @@ test('matchTaskToAgents matches frontend/UI tasks and attaches event-sourcing/ev
   assert.notEqual(m4.archetype.id, 'ai_engineer')
   assert.notEqual(m4.archetype.id, 'data_scientist')
 })
+
+test('planTick attaches deterministic archetypeMatch metadata on task_dispatched', async () => {
+  const { planTick } = await import('../src/scheduler.mjs')
+  const state = {
+    tasks: [
+      { id: 't-es', title: 'Audit event-sourcing replay projection', status: 'pronta', kind: 'code', effort: 'S', tags: ['event-sourcing'] }
+    ],
+    stats: {}
+  }
+  const env = { now: Date.now(), budgets: { antigravity: { available: true, chunkPolicy: 'L' } } }
+  const cfg = { wip: 2, harnesses: ['antigravity'], capacity: { antigravity: 2 } }
+  const tick = planTick(state, cfg, env)
+  const disp = tick.emitted.find((e) => e.type === 'task_dispatched')
+  assert.ok(disp && disp.archetypeMatch)
+  assert.equal(disp.archetypeMatch.catalogVersion, '1.1.0')
+  assert.ok(disp.archetypeMatch.expertIds.includes('expert_event_sourcing'))
+
+  // Persisted archetypeMatch is preserved verbatim (never recomputed)
+  const custom = { archetypeId: 'custom_role', expertIds: [], skills: [], tools: [], score: 99, catalogVersion: '0.0.1' }
+  const tick2 = planTick({ tasks: [{ ...state.tasks[0], archetypeMatch: custom }], stats: {} }, cfg, env)
+  assert.deepEqual(tick2.emitted.find((e) => e.type === 'task_dispatched').archetypeMatch, custom)
+})
