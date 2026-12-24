@@ -42,7 +42,7 @@ test('a line it cannot read is an error that names the line', () => {
   ]) assert.throws(() => parseYamlSubset(text), new RegExp(`YAML line ${line}:`), text)
 })
 
-test('block-list needs are honoured in the cascade plan', () => {
+test('block-list needs are honored in the cascade plan', () => {
   const plan = (needs) => planProactiveCascade(`nodes:\n  - id: publish\n    kind: deterministic\n    needs:${needs}\n  - id: build # first\n    kind: agentic\n`)
   for (const needs of ['\n      - build', '\n    - build', ' [build]', ' build', ' ["build"] # yes']) assert.deepEqual(plan(needs).waves, [['build'], ['publish']], needs)
   assert.deepEqual(plan('\n      - ghost'), { ok: false, code: 'MISSING_DEP', ids: ['publish', 'ghost'] })
