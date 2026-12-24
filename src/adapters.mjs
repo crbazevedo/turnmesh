@@ -42,7 +42,7 @@ const EXIT_BY_ERROR = { ETIMEDOUT: 124, ENOENT: 127 }
 
 /**
  * Runs a harness CLI and waits for it. A run stopped by `timeoutMs` or by
- * `maxOutputBytes` (per stream) is never ok, and `error` says which it was.
+ * `maxOutputBytes` (stdout and stderr together) is never ok, and `error` says which it was.
  */
 export function runCliAdapter({ bin, args = [], harness = null, modelPolicy = null, envPaths = [], timeoutMs = 60000, maxOutputBytes = 256 * 1024 * 1024, cwd }) {
   const fullArgs = [...buildModelArgs(harness, modelPolicy), ...args]

@@ -14,6 +14,9 @@ test('each way a run can stop is reported as itself', () => {
   assert.deepEqual([big.ok, big.exitCode], [false, 1])
   assert.match(big.error, /output too large/)
 
+  const both = "process.stdout.write('x'.repeat(600)); process.stderr.write('y'.repeat(600))"
+  assert.deepEqual([run(both, { maxOutputBytes: 1000 }).ok, run(both, { maxOutputBytes: 2000 }).ok], [false, true], 'the limit covers both streams together')
+
   const slow = run('setTimeout(() => {}, 60000)', { timeoutMs: 200 })
   assert.deepEqual([slow.ok, slow.exitCode], [false, 124])
   assert.match(slow.error, /ETIMEDOUT/)
