@@ -2088,7 +2088,7 @@
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "planning_rituals loop writes ritual records; document Rituals & Stats",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [

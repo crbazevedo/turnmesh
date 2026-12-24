@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createPlanning, createRetro, loadRituals, nextRitualSeq, parseRetrosMarkdown, renderRitualMarkdown, validateRitual } from '../src/rituals.mjs'
+import { createJsonExclusive } from '../src/atomic.mjs'
+import { createPlanning, createRetro, loadRituals, nextRitualSeq, ritualsDue, parseRetrosMarkdown, renderRitualMarkdown, validateRitual } from '../src/rituals.mjs'
 
 const CLI = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
 const NOW = '2026-12-24T03:00:00.000Z'
@@ -72,6 +73,44 @@ test('validateRitual rejects malformed records', () => {
   assert.equal(bad({ id: 'planning-1000' }), true)
   assert.equal(bad({ actions: [{ id: 'A1', text: 'x', status: 'maybe' }] }), false)
   assert.equal(validateRitual(null).ok, false)
+})
+
+test('ritualsDue asks for a retro only after new work, and a planning only for unplanned stories', () => {
+  const t0 = Date.parse('2026-01-01T00:00:00Z')
+  const at = (min) => new Date(t0 + min * 60000).toISOString()
+  const retro = { type: 'retro', at: at(0), committed: [] }
+  const planning = { type: 'planning', at: at(0), committed: [{ storyId: 'A' }] }
+  const roadmap = { stories: [{ id: 'A', status: 'pronta' }, { id: 'B', status: 'concluida', execution: { completedAt: at(30) } }] }
+  const types = (over) => ritualsDue({ rituals: [retro, planning], roadmap, now: t0 + 90 * 60000, ...over }).map((d) => d.type)
+  assert.deepEqual(types(), ['retro'])
+  assert.deepEqual(types({ now: t0 + 59 * 60000 }), [], 'interval not reached')
+  assert.deepEqual(types({ roadmap: { stories: [] } }), [], 'nothing finished')
+  assert.deepEqual(types({ roadmap: { stories: [] }, prs: [{ mergedAt: at(-5) }, { mergedAt: at(200) }] }), [], 'outside the window')
+  assert.deepEqual(types({ roadmap: { stories: [] }, prs: [{ mergedAt: at(5) }] }), ['retro'])
+  assert.deepEqual(types({ rituals: [retro] }), ['retro', 'planning'])
+  assert.deepEqual(types({ rituals: [] }), ['retro', 'planning'], 'first run')
+})
+
+test('rituals due --write records the planning once and never writes a retro', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tm-due-'))
+  try {
+    const roadmap = join(dir, 'roadmap.json')
+    writeFileSync(roadmap, JSON.stringify(ROADMAP))
+    const run = () => JSON.parse(spawnSync(process.execPath, [CLI, 'rituals', 'due', '--write', '--dir', join(dir, 'r'), '--roadmap', roadmap], { encoding: 'utf8' }).stdout).due
+    assert.equal(run().find((d) => d.type === 'planning').recorded, 'planning-001')
+    assert.equal(run().some((d) => d.type === 'planning'), false)
+    assert.deepEqual(readdirSync(join(dir, 'r')), ['planning-001.json'])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('a record that already exists is never replaced', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tm-excl-'))
+  try {
+    const file = join(dir, 'a.json')
+    assert.deepEqual([createJsonExclusive(file, { v: 1 }), createJsonExclusive(file, { v: 2 })], [true, false])
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).v, 1)
+    assert.deepEqual(readdirSync(dir), ['a.json'], 'no temporary files left')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
 test('rendered retro markdown parses back to the same content', () => {

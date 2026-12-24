@@ -209,6 +209,25 @@ export function createPlanning({ roadmap, now = new Date().toISOString(), seq = 
   })
 }
 
+/**
+ * What `planning_rituals` should do now. A planning is due when a ready story
+ * was never committed to one; a retro is due once the interval has passed and
+ * a story or pull request finished since the last one. Quiet hours need no retro.
+ */
+export function ritualsDue({ rituals = [], roadmap, prs = [], now = Date.now(), retroIntervalMs = 60 * 60 * 1000 }) {
+  const due = []
+  const latest = (type) => rituals.filter((r) => r.type === type).reduce((max, r) => Math.max(max, Date.parse(r.at)), -Infinity)
+  const lastRetro = latest('retro')
+  const inWindow = (iso) => { const t = Date.parse(iso ?? ''); return t > lastRetro && t <= now }
+  const finished = prs.filter((p) => inWindow(p.mergedAt)).length + roadmap.stories.filter((s) => s.status === 'concluida' && inWindow(s.execution?.completedAt)).length
+  if (now - lastRetro >= retroIntervalMs && finished) due.push({ type: 'retro', reason: `${finished} finished item${finished === 1 ? '' : 's'} not yet reviewed` })
+
+  const committed = new Set(rituals.flatMap((r) => (r.type === 'planning' ? r.committed.map((c) => c.storyId) : [])))
+  const fresh = roadmap.stories.filter((s) => s.status === 'pronta' && !committed.has(s.id)).map((s) => s.id)
+  if (fresh.length) due.push({ type: 'planning', reason: `ready but never planned: ${fresh.join(', ')}`, stories: fresh })
+  return due
+}
+
 export function renderRitualMarkdown(r) {
   const suffix = r.title.replace(/^(Retro|Planning) \d{3,}:?\s*/, '')
   const lines = [`## ${r.type === 'retro' ? 'Retro' : 'Planning'} ${seqOf(r.id)} — ${r.at.slice(0, 10)}${suffix ? ` (${suffix})` : ''}`]

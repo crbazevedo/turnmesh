@@ -52,7 +52,7 @@ export const OUTER_LOOP_FSMS = Object.freeze({
     intervalSec: 3600,
     initial: 'check_due',
     nodes: [
-      { id: 'check_due', kind: 'deterministic', policy: 'isRetroOrRefinementDue', onOk: 'run_ritual', onFail: 'done' },
+      { id: 'check_due', kind: 'deterministic', policy: 'ritualsDue', onOk: 'run_ritual', onFail: 'done' },
       { id: 'run_ritual', kind: 'agentic', skill: 'engine-meta', archetype: 'product_owner', experts: ['expert_observability'], harnessPolicy: 'claude_or_antigravity', onOk: 'record_artifacts' },
       { id: 'record_artifacts', kind: 'deterministic', policy: 'validateRoadmapAndBacklog', onOk: 'done' }
     ]
