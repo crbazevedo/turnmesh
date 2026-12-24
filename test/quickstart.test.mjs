@@ -1,0 +1,113 @@
+// Runs the commands of docs/quickstart.md as written, and compares what they print with what it promises.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn, spawnSync } from 'node:child_process'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const doc = readFileSync(join(root, 'docs/quickstart.md'), 'utf8')
+const skip = process.platform === 'win32' && 'the commands are for a POSIX shell'
+
+/** The `bash` blocks of a track, each with the `text` block that follows it, if any. */
+function steps(track) {
+  const section = doc.split(/^## /m).find((part) => part.startsWith(`Track ${track}:`))
+  assert.ok(section, `no track ${track}`)
+  const out = []
+  for (const [, lang, body] of section.matchAll(/^```(bash|text)\n([\s\S]*?)^```/gm)) {
+    if (lang === 'bash') out.push({ run: body })
+    else out.at(-1).expect = body.trimEnd().split('\n')
+  }
+  return out
+}
+
+/** Every promised line is printed, in order. `…` stands for any text. */
+function printed(output, expected = []) {
+  const lines = output.split('\n')
+  let from = 0
+  for (const line of expected) {
+    const pattern = new RegExp(`^${line.split('…').map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}`)
+    // doctor indents its rows.
+    const at = lines.findIndex((l, i) => i >= from && (pattern.test(l) || pattern.test(l.trimStart())))
+    assert.ok(at >= 0, `not printed: ${line}\n---\n${output}`)
+    from = at + 1
+  }
+}
+
+/** A copy of what a clone would hold, and a stand-in for Claude Code on the PATH. */
+function machine(t, claude = 'echo "stand-in notes" > NOTES.md') {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tm-quick-')))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const listed = spawnSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: root, encoding: 'utf8' })
+  assert.equal(listed.status, 0, listed.stderr)
+  for (const file of listed.stdout.split('\0').filter((f) => f && existsSync(join(root, f)))) cpSync(join(root, file), join(dir, 'turnmesh', file))
+  mkdirSync(join(dir, 'bin'))
+  writeFileSync(join(dir, 'bin', 'claude'), `#!/bin/sh\n${claude}\n`)
+  chmodSync(join(dir, 'bin', 'claude'), 0o755)
+  const env = {
+    PATH: [join(dir, 'bin'), dirname(process.execPath), '/usr/bin', '/bin'].join(':'),
+    HOME: dir, TMPDIR: dir,
+    GIT_AUTHOR_NAME: 'n', GIT_AUTHOR_EMAIL: 'n@localhost', GIT_COMMITTER_NAME: 'n', GIT_COMMITTER_EMAIL: 'n@localhost'
+  }
+  let cwd = join(dir, 'turnmesh')
+  const sh = (script) => {
+    const r = spawnSync('sh', ['-ec', `${script}\ns=$?; [ $s = 0 ] || exit $s\npwd > "${dir}/cwd"`], { cwd, env, encoding: 'utf8', timeout: 60000 })
+    assert.equal(r.status, 0, `${script}\n${r.stdout}${r.stderr}`)
+    cwd = readFileSync(join(dir, 'cwd'), 'utf8').trim()
+    return r.stdout
+  }
+  /** Starts the panel, on a free port, and returns its first line. */
+  const serve = (command) => new Promise((resolve, reject) => {
+    const [bin, ...args] = command.trim().split(' ')
+    const child = spawn(bin, [...args, '--port', '0'], { cwd, env })
+    t.after(() => child.kill())
+    child.stdout.once('data', (data) => { child.kill(); resolve(String(data)) })
+    let said = ''
+    child.stderr.on('data', (data) => { said += data })
+    child.once('close', (code) => reject(new Error(`panel ended with ${code}: ${said}`)))
+  })
+  return { sh, serve }
+}
+
+test('track 1 runs from a clean copy and prints what it says', { skip }, async (t) => {
+  const { sh, serve } = machine(t)
+  const [clone, demo, panel] = steps(1)
+  // The clone needs the network, so the copy above stands for it.
+  assert.match(clone.run, /^git clone \S+\.git && cd turnmesh\n$/)
+  printed(sh(demo.run), demo.expect)
+  assert.match(panel.run, /panel --sample\n$/)
+  printed(await serve(panel.run), panel.expect.map((line) => line.replace('8770', '…')))
+})
+
+test('tracks 2 and 3 run with stand-in tools and print what they say', { skip }, (t) => {
+  const { sh } = machine(t)
+  const all = [...steps(2), ...steps(3)]
+  assert.equal(all.length, 7)
+  for (const { run, expect } of all) printed(sh(run), expect)
+})
+
+test('the setup blocks of tracks 2 and 3 leave existing files alone', { skip }, (t) => {
+  const { sh } = machine(t)
+  const [setup, , task] = steps(2)
+  const [two] = steps(3)
+  sh('mkdir ../my-project && echo mine > ../my-project/README.md && echo mine > ../README.md')
+  // The folder exists, so the chain stops at mkdir and writes nothing.
+  sh(`if (${setup.run}); then exit 1; fi`)
+  sh('test "$(cat ../README.md)" = mine && test "$(cat ../my-project/README.md)" = mine')
+  sh('cd ../my-project && git init -q && git add README.md && git commit -qm first')
+  sh('echo mine > tasks.json && echo mine > two.json')
+  printed(sh(task.run), ['tasks.json exists: not replaced'])
+  // The plan that follows cannot read the kept file, so only the message and the file are checked.
+  printed(sh(`(${two.run}) || true`), ['two.json exists: not replaced'])
+  sh('test "$(cat tasks.json)" = mine && test "$(cat two.json)" = mine')
+})
+
+test('a tool out of quota hands its task to another in the same run', { skip }, (t) => {
+  const { sh } = machine(t, 'echo "usage limit reached, resets later"; exit 1')
+  sh(`git init -q ../p && cd ../p && git commit -q --allow-empty -m first
+printf '#!/bin/sh\\ntrue\\n' > ../other && chmod +x ../other
+echo '{"tools":{"claude":{},"other":{"bin":"../other","args":["{prompt}"]}},"tasks":[{"id":"a","prompt":"x"}]}' > t.json`)
+  printed(sh('node ../turnmesh/src/cli.mjs run t.json --yes'), ['started  a (claude)', 'started  a (other)', 'DONE   a'])
+})

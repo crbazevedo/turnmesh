@@ -36,7 +36,7 @@ You need **Node.js 20 or later** and `git`. No account, no install step, no runt
 
 ## Run your own tasks
 
-This example needs Claude Code, installed and signed in, on macOS or Linux. It uses your account and your quota. Inside your project, write `tasks.json`, or let `node ../turnmesh/src/cli.mjs init` write a first one:
+The [Quickstart](docs/quickstart.md) walks through the demo, your own task and several tools, with expected output and common failures. This example needs Claude Code, installed and signed in, on macOS or Linux. It uses your account and your quota. Inside your project (a git repository with a commit), write `tasks.json`, or let `node ../turnmesh/src/cli.mjs init` write a first one:
 
 ```json
 { "tools": { "claude": {} }, "tasks": [{ "id": "docs", "prompt": "Document the public functions", "files": ["src/"], "check": ["npm", "test"] }] }
@@ -50,6 +50,7 @@ node ../turnmesh/src/cli.mjs run tasks.json         # shows the plan, starts not
 node ../turnmesh/src/cli.mjs run tasks.json --yes   # starts it
 ```
 
+- A task that succeeds ends as `DONE`, and `changes in` names the folder with the work: your files are not touched. Where the output says `turnmesh`, type `node ../turnmesh/src/cli.mjs`.
 - `files` is what the task may change, and `check` is the command that must pass. Both are optional. A task without them is reported as not checked.
 - `"dependsOn": ["docs"]` makes a task wait, then start from that work.
 - `{ "story": "<id>" }` takes the prompt and the files from the contract in your committed `roadmap.json`. The story's status must be `pronta` (ready).

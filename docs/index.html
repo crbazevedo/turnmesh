@@ -154,7 +154,7 @@
 node src/cli.mjs doctor
 npm run demo
 npm test</code></pre>
-      <p>You need Node.js 20 or later (with <code>npm</code>) and <code>git</code>. <code>doctor</code> also reports <code>gh</code> and <code>python3</code>, which these steps do not need.</p>
+      <p>You need Node.js 20 or later (with <code>npm</code>) and <code>git</code>. <code>doctor</code> also reports <code>gh</code>, which these steps do not need. The <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/quickstart.md">Quickstart</a> has three tracks (demo, your own task, several tools), each with expected output and common failures.</p>
       <p>Then run your own tasks, several at once (this example needs Claude Code installed and signed in). Put this in <code>tasks.json</code>, inside your project:</p>
       <pre><code>{ "tools": { "claude": {} }, "tasks": [{ "id": "docs", "prompt": "Document the public functions" }] }</code></pre>
       <p>From the same folder, look at the plan, then start it. Replace <code>&lt;turnmesh&gt;</code> with the path to your clone:</p>
