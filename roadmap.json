@@ -6582,6 +6582,39 @@
           "taskId": "TM-222"
         }
       }
+    },
+    {
+      "id": "TM-223",
+      "title": "coordinate claim: take an unheld coordinator role from the command line",
+      "status": "pronta",
+      "priority": "P0",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "coordinate <state-dir> claim <tool> takes the role only when nobody holds it, under the state lock, and gives the token to that session only"
+          },
+          {
+            "id": "C2",
+            "text": "A second claim is refused; nothing prints a token held by another session"
+          }
+        ],
+        "writeScope": [
+          "src/coordinator.mjs",
+          "src/cli.mjs",
+          "test/coordinator.test.mjs",
+          "skills/",
+          "AGENTS.md"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 200
+        }
+      },
+      "evidence": "A fresh session trying to take over found no way to claim an unheld role (2026-12-24)",
+      "dependsOn": [],
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane"
     }
   ],
   "projects": [
