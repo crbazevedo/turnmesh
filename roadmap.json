@@ -2022,7 +2022,7 @@
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "Prepare v0.8.0 CHANGELOG, version bump & release-check (no tag or publish)",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
