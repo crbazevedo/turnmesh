@@ -16,7 +16,7 @@ export const STORY_ARCHETYPES = Object.freeze({
     tests: Object.freeze(['unit', 'parity', 'integration', 'regression', 'rollback_check']),
     experts: Object.freeze(['expert_ddd_modeling', 'expert_distributed_systems', 'expert_observability']),
     planStages: Object.freeze(['spec_and_invariants', 'declarative_layer', 'dual_run_parity', 'cutover_and_docs', 'retro']),
-    keywords: Object.freeze(['refactor', 'architecture', 'approach', 'migration', 'layered', 'control-plane', 'decouple', 'fsm', 'redesign'])
+    keywords: Object.freeze(['refactor', 'architecture', 'approach', 'migration', 'migrate', 'layered', 'control-plane', 'decouple', 'fsm', 'redesign'])
   }),
   breaking_change: Object.freeze({
     id: 'breaking_change',
@@ -85,8 +85,8 @@ export function classifyStoryArchetype(story = {}) {
     .filter(Boolean)
     .join(' ')
     .toLowerCase()
-    // "Non-breaking" says the opposite of "breaking".
-    .replace(/\b(?:non|not|no|without|never)[- ]+(?:(?:a|an|any|introducing|making|causing)[- ]+){0,2}(?:breaking|incompatible)\b/g, ' ')
+    // "Non-breaking" says the opposite of "breaking". Only the usual phrasings: a caller can always name the type.
+    .replace(/(?:\b(?:non|not|no|without|never)|n['’]t)[- ]+(?:(?:a|an|any|backwards?|introducing|making|causing)[- ]+){0,2}(?:breaking|incompatible)\b/g, ' ')
 
   // Breaking contract precedence (Grok + Claude review fix): never let feature words outvote incompatible changes
   const strongBreaking = ['breaking', 'incompatible', 'remove-api'].filter((kw) => mentions(text, kw))

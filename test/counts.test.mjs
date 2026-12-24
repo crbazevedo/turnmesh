@@ -63,8 +63,10 @@ test('story types follow what the title says', () => {
   for (const title of ['Login page crashes on submit', 'Two bugs in checkout', 'Fixed wrong totals', 'Errors when saving']) assert.equal(type(title), 'bug_fix', title)
   for (const title of ['Breaking change to the API', 'Breaking: drop Node 18', 'Incompatible config format', 'Remove API v1', 'Removed API v1', 'Removing API v1', 'Deprecating the old endpoint']) assert.equal(type(title), 'breaking_change', title)
   assert.equal(type('Decoupling the scheduler from storage'), 'architecture_refactor')
+  assert.equal(type('Migrate the database to Postgres'), 'architecture_refactor')
+  assert.equal(type('Backwards-incompatible config format'), 'breaking_change')
   assert.equal(type('Scaling the worker pool'), 'performance_or_sre')
-  for (const title of ['Add a non-breaking option', 'Add filters with no breaking changes', 'Add paging without breaking clients', 'Not a breaking change: add a flag', 'Add paging without introducing breaking changes', 'Add sorting without making any breaking changes']) {
+  for (const title of ['Add a non-breaking option', 'Add filters with no breaking changes', 'Add paging without breaking clients', 'Not a breaking change: add a flag', 'Add paging without introducing breaking changes', 'Add sorting without making any breaking changes', 'Add paging with no backwards-incompatible changes', "Add a flag, this isn't a breaking change"]) {
     assert.equal(type(title), 'new_feature', title)
     assert.equal(prescribeStoryPlan({ title }).semverBump, 'minor', title)
   }
