@@ -186,11 +186,14 @@
 - **TM-127** `concluida` `P0` `default` `M` [deps: TM-125] — Stats overhaul: flow, quality, harness & forecast charts
 - **TM-178** `concluida` `P2` `code` `S` [deps: TM-174] — The website shows the seven outer loops and how to run your own tasks
 
-## Oficina Viva Audio & SDK Integration (33% · 1/3)
-### Audio Attribution Safety & ReCoTurn Integration — 33% (1/3) · target 2026-12-28
+## Oficina Viva Audio & SDK Integration (17% · 1/6)
+### Audio Attribution Safety & ReCoTurn Integration — 17% (1/6) · target 2026-12-28
 - **OV-01** `bloqueada` `P2` `rca` `M` @grok — Fix persistent audio attribution (turn nonce + seq dedup) _(ov-001-decision-record.md)_
 - **OV-02** `concluida` `P2` `default` `S` — Check whether Oficina Viva reuses audio sessions by default
 - **OV-03** `pronta` `P2` `default` `M` [parallel] [deps: OV-02] — Optional: one audio session per utterance, off by default
+- **OV-04** `pronta` `P1` `bug` `S` [parallel] — The voices work on current macOS, and the spoken test never fails by chance _(2026-12-24, macOS 27.3, fresh clone: \`make check\` fails. \`say -v '?'\` lists "Luciana (Portuguese (Brazil))" but sidecar/voz.py looks for exactly "Luciana", so the Codex mode cannot speak. In live/desafio.py, 2 of 60 random prompts last over the 12 s limit, which stops the paid rehearsal at random)_
+- **OV-05** `pronta` `P2` `ops` `S` [parallel] — The offline tests run by themselves on every pull request _(The repository has no CI: the failures of OV-04 were found by hand)_
+- **OV-06** `pronta` `P2` `feature` `M` [parallel] — After a meeting, see who spoke how much, who interrupted, and whether the proposal changed afterwards _(Council 17 and 18 notes: Caio used 71% of the voice time, Bia did not speak, and nobody could say whether an interruption changed the decision. https://arxiv.org/pdf/2606.00820 warns that many changes of answer are not caused by the others)_
 
 ## QA, Usability & Playwright (100% · 9/9)
 ### QA & Usability Module (Playwright-first) — 100% (9/9) · target 2026-12-27
