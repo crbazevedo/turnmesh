@@ -11,10 +11,16 @@ export function findTools({ find = findProgram } = {}) {
   })
 }
 
-/** Writes a task file for `turnmesh run` that uses these tools. Never replaces a file: returns whether it was created. */
+/** Stands for a tool when none was found. */
+export const PLACEHOLDER = 'my-tool'
+
+// Without a known command line, "args" stays empty rather than guessed, and `run` refuses it until filled in.
+const entry = (name) => Object.hasOwn(TOOL_PRESETS, name) ? {} : { bin: name === PLACEHOLDER ? '' : name, args: [] }
+
+/** Writes a task file for `turnmesh run` that names these tools. Never replaces a file: returns whether it was created. */
 export function writeStarter(file, names) {
   const starter = {
-    tools: Object.fromEntries(names.map((name) => [name, {}])),
+    tools: Object.fromEntries(names.map((name) => [name, entry(name)])),
     tasks: [{ id: 'docs', prompt: 'Document the public functions' }]
   }
   try { return createJsonExclusive(file, starter) } catch (err) {

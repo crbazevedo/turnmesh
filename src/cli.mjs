@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { join, relative } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runCliAdapter } from './adapters.mjs'
 import { computeAnalytics } from './analytics.mjs'
@@ -12,7 +12,7 @@ import { evaluateEvents } from './eval.mjs'
 import { appendEvent, projectState, readEvents } from './events.mjs'
 import { recordDiscovery } from './discovery.mjs'
 import { formatDoctor, quote } from './doctor.mjs'
-import { findTools, writeStarter } from './init.mjs'
+import { findTools, PLACEHOLDER, writeStarter } from './init.mjs'
 import { applyIntakeDecision, assessRoadmapImpact, createBugReport, createIntakeProposal, prioritizeBugs, shouldTriggerProactive } from './intake.mjs'
 import { evaluateLoopPolicy } from './loop-policy.mjs'
 import { errandRotation, loopHealth } from './loop-health.mjs'
@@ -98,7 +98,7 @@ function readLog(file, options) {
   return logEvents(file, options)
 }
 
-function runDemo() {
+function runDemo({ json }) {
   const dir = mkdtempSync(join(tmpdir(), 'turnmesh-demo-'))
   const log = join(dir, 'events.jsonl')
   const now = Date.parse('2026-12-23T13:30:00Z')
@@ -143,7 +143,7 @@ function runDemo() {
     const finalState = projectState(finalEvents)
     const midState = projectState(readEvents(log, { upToSeq: 5 }))
 
-    console.log(JSON.stringify({
+    const summary = {
       demo: 'turnmesh',
       replayAtSeq5Tasks: midState.tasks.length,
       finalEvents: finalEvents.length,
@@ -159,10 +159,32 @@ function runDemo() {
         antigravity: { available: budgets.antigravity.available, estimatedPct: budgets.antigravity.window5h.estimatedPct, chunkPolicy: budgets.antigravity.chunkPolicy }
       },
       tasksFinal: finalState.tasks.map((t) => ({ id: t.id, status: t.status, harness: t.harness, effort: t.effort, parentId: t.parentId || null }))
-    }, null, 2))
+    }
+    console.log(json ? JSON.stringify(summary, null, 2) : demoText(summary))
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+}
+
+/** The demo in plain words. Its figures are those of `--json`. */
+function demoText({ triageSummary, replayAtSeq5Tasks, finalEvents, budgets, tasksFinal }) {
+  const parts = tasksFinal.filter((t) => t.parentId)
+  const begun = parts.find((t) => t.status === 'em_curso')
+  return [
+    'TurnMesh demo: a rehearsed outage, on sample tasks. No AI tool is started and no account is used.',
+    '',
+    'What happened (`run` starts command-line tools only, so it cannot start antigravity, which is an app)',
+    `  - Outage: claude hit its usage limit, and is due back in ${budgets.claude.etaMin} minutes.`,
+    `  - Work split: a large task, ${begun.parentId}, became ${parts.length} small ones. antigravity, at an estimated ${budgets.antigravity.estimatedPct}% of its own limit, started ${begun.id}; the others wait.`,
+    `  - No work redone: ${triageSummary.byCategory.reconciled_completed ?? 0} task marked as failed had in fact finished; ${triageSummary.byCategory.superseded ?? 0} already replaced was archived.`,
+    `  - State rebuilt from the log: its ${finalEvents} events give all ${tasksFinal.length} tasks, and its first 5 give the ${replayAtSeq5Tasks} there were then.`,
+    '',
+    'Why it matters',
+    '  Work can go on when one tool stops, and what happened is on record, not only in a chat that may be lost.',
+    '',
+    `The same run as data: ${shortSelf()} demo --json`,
+    `What works on this machine: ${shortSelf()} doctor`
+  ].join('\n')
 }
 
 /** `repo` is a checkout of another repository; the story still comes from this roadmap. */
@@ -274,27 +296,42 @@ function initTasks(args) {
   if (!file || file.startsWith('-') || args.length > 1) fail('Usage: turnmesh init [tasks.json]')
   const tools = findTools()
   for (const t of tools) console.log(`${t.name}: ${t.path ?? 'not found'}`)
-  for (const t of tools.filter((t) => t.path && !t.preset)) {
-    console.log(`${t.name} is left out: its command line is not known. To use it, add it to "tools" in a task file, with "bin" and "args".`)
+  const found = tools.filter((t) => t.path)
+  const ready = found.filter((t) => t.preset).map((t) => t.name)
+  const unknown = found.filter((t) => !t.preset).map((t) => t.name)
+  const known = tools.filter((t) => t.preset).map((t) => t.name).join(' or ')
+  if (ready.length) {
+    for (const name of unknown) console.log(`${name} is left out: its command line is not known. To use it, add it to "tools" in a task file, with "bin" and "args".`)
   }
-  const ready = tools.filter((t) => t.path && t.preset).map((t) => t.name)
-  if (!ready.length) fail(`Nothing was written. Install ${tools.filter((t) => t.preset).map((t) => t.name).join(' or ')}, make sure it is on your PATH, and run init again.`)
-  if (!orFail(() => writeStarter(file, ready))) fail(`${file} already exists and was left as it was. For another name: turnmesh init <file>`)
+  const names = ready.length ? ready : unknown.length ? unknown : [PLACEHOLDER]
+  if (!orFail(() => writeStarter(file, names))) fail(`${file} already exists and was left as it was. For another name: turnmesh init <file>`)
 
-  const self = selfCommand()
-  console.log(`\nWrote ${file}, with one example task to replace with your own.\nNext, inside your project, to see the plan: ${self} run ${quote(file)}`)
+  if (ready.length) console.log(`\nWrote ${file}, with one example task: replace its "prompt" with your own.`)
+  else {
+    console.log(`\nWrote ${file}, but \`run\` will refuse it until you fill it in: ${unknown.length ? `the command line of ${unknown.join(', ')} is not known` : 'no AI tool was found'}.`)
+    console.log(`In ${file}, under "tools":`)
+    if (!unknown.length) console.log(`  - rename "${PLACEHOLDER}" to the name of your tool, and set "bin" to the program that starts it`)
+    console.log(`  - ${unknown.length ? `for ${unknown.map((name) => `"${name}"`).join(', ')}, ` : ''}fill "args" with the arguments that make the tool do one task and exit, with {prompt} where the task text goes, as in ["<option>", "{prompt}"]; the tool's own help lists its options`)
+    if (unknown.length > 1) console.log('  - delete any tool you will not use')
+    console.log(`Under "tasks", replace the example "prompt" with your own.\nOr install ${known}, delete ${file} and run init again.`)
+  }
+  console.log(`${ready.length ? 'Next' : 'Then'}, inside your project, to see the plan: ${selfCommand()} run ${quote(resolve(file))}`)
 }
 
 // In a clone, `turnmesh` is not a command.
 const selfCommand = (path = process.argv[1]) => findProgram('turnmesh') ? 'turnmesh' : `node ${quote(path)}`
 
+// Inside the clone, the short path is the one the documents use.
+function shortSelf() {
+  const inside = relative(process.cwd(), process.argv[1])
+  return selfCommand(inside.startsWith('..') ? process.argv[1] : inside)
+}
+
 /** `turnmesh doctor [events.jsonl] [--json]` */
 function doctor(args) {
   const files = args.filter((a) => a !== '--json')
   if (files.length > 1 || files.some((a) => !a || a.startsWith('-'))) fail('Usage: turnmesh doctor [events.jsonl] [--json]')
-  // Inside the clone, the short path is the one the documents use.
-  const inside = relative(process.cwd(), process.argv[1])
-  const report = runDoctor({ log: files[0] ?? null, self: selfCommand(inside.startsWith('..') ? process.argv[1] : inside) })
+  const report = runDoctor({ log: files[0] ?? null, self: shortSelf() })
   console.log(args.includes('--json') ? JSON.stringify(report, null, 2) : formatDoctor(report, { home: homedir() }))
   if (!report.ok) process.exitCode = 1
 }
@@ -430,7 +467,7 @@ async function runSoak() {
 
 const cmd = process.argv[2] || 'help'
 if (cmd === 'demo') {
-  runDemo()
+  runDemo({ json: process.argv.includes('--json') })
 } else if (cmd === 'soak') {
   await runSoak()
 } else if (cmd === 'run-eval') {
@@ -970,5 +1007,5 @@ if (cmd === 'demo') {
     console.error(`Unknown command: ${cmd}`)
     process.exitCode = 1
   }
-  console.log('Usage: turnmesh <init [tasks.json] | run <tasks.json> [--yes] | demo | soak | doctor [events.jsonl] [--json] | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | slots \'<json>\' | utilization <events.jsonl> [\'<json>\'] [--hours <n>] | loop-health <events.jsonl> [\'<json>\'] | loop-metrics <events.jsonl> [\'<json>\'] [--hours <n>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | handoff-assess \'<json>\' | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect [\'<json>\'] [--log <events.jsonl>] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <init [tasks.json] | run <tasks.json> [--yes] | demo [--json] | soak | doctor [events.jsonl] [--json] | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | slots \'<json>\' | utilization <events.jsonl> [\'<json>\'] [--hours <n>] | loop-health <events.jsonl> [\'<json>\'] | loop-metrics <events.jsonl> [\'<json>\'] [--hours <n>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | handoff-assess \'<json>\' | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect [\'<json>\'] [--log <events.jsonl>] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }

@@ -41,15 +41,55 @@ test('it reports the tools, starts none, and the command it prints works', (t) =
   assert.equal(existsSync(p.started), false)
 })
 
-test('without a tool whose command is known it writes nothing and says what to do', (t) => {
-  for (const tools of [[], ['codex']]) {
-    const p = setup(t, ...tools)
-    const r = p.init()
-    assert.equal(r.status, 1)
-    assert.match(r.stderr, /Nothing was written\. Install claude/)
-    assert.equal(/codex is left out/.test(r.stdout), tools.length === 1)
-    assert.deepEqual(readdirSync(p.cwd), [])
-  }
+/** `run` on the written file, inside a git project. */
+function plan(p) {
+  p.sh('git init -q && git -c user.name=TurnMesh -c user.email=turnmesh@local commit -q --allow-empty -m base')
+  return p.sh(`node '${CLI}' run tasks.json`)
+}
+
+/** What a person does with a file that needs filling in. `node` stands for their tool. */
+function fill(p, name) {
+  const file = join(p.cwd, 'tasks.json')
+  const starter = JSON.parse(readFileSync(file, 'utf8'))
+  starter.tools = { [name]: { bin: 'node', args: ['{prompt}'] } }
+  writeFileSync(file, JSON.stringify(starter))
+}
+
+test('with a known tool, the file is ready and only the task is left to write', (t) => {
+  const p = setup(t, 'claude')
+  const r = p.init()
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /replace its "prompt" with your own/)
+  assert.doesNotMatch(r.stdout, /will refuse|left out/)
+  assert.match(plan(p).stdout, /Nothing was started/)
+  assert.equal(existsSync(p.started), false)
+})
+
+test('with no tool, it writes a file to fill in and says that run refuses it until then', (t) => {
+  const p = setup(t)
+  const r = p.init()
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /`run` will refuse it until you fill it in: no AI tool was found/)
+  assert.match(r.stdout, /rename "my-tool".+"bin"[\s\S]+fill "args".+\{prompt\}[\s\S]+Or install claude/)
+  assert.deepEqual(JSON.parse(readFileSync(join(p.cwd, 'tasks.json'), 'utf8')).tools, { 'my-tool': { bin: '', args: [] } })
+  const refused = plan(p)
+  assert.equal(refused.status, 1)
+  assert.match(refused.stderr, /cannot run:\n- my-tool: needs "bin" and "args"[^\n]+\n$/)
+  fill(p, 'mine')
+  assert.match(plan(p).stdout, /Tool: mine,[\s\S]*Nothing was started/)
+})
+
+test('with tools whose command lines are unknown, it names them and guesses no arguments', (t) => {
+  const p = setup(t, 'codex', 'gemini')
+  const r = p.init()
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /will refuse it until you fill it in: the command line of codex, gemini is not known/)
+  assert.match(r.stdout, /for "codex", "gemini", fill "args"[\s\S]+delete any tool you will not use/)
+  assert.deepEqual(JSON.parse(readFileSync(join(p.cwd, 'tasks.json'), 'utf8')).tools, { codex: { bin: 'codex', args: [] }, gemini: { bin: 'gemini', args: [] } })
+  assert.match(plan(p).stderr, /- codex: needs "bin" and "args".+\n- gemini: needs "bin" and "args"/)
+  fill(p, 'codex')
+  assert.match(plan(p).stdout, /Tool: codex,[\s\S]*Nothing was started/)
+  assert.equal(existsSync(p.started), false)
 })
 
 test('whatever is already there stays as it was', (t) => {
