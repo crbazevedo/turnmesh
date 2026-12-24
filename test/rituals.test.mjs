@@ -165,8 +165,8 @@ test('adding a retro can be retried after a failed log write without duplicating
 test('openActions follows references between retros and skips actions that have a story', () => {
   const retro = (n, hour, actions) => ({ id: `retro-00${n}`, type: 'retro', at: `2026-12-24T0${hour}:00:00Z`, actions: actions.map(([id, status, text, storyId = null]) => ({ id, status, text, storyId })) })
   const list = [
-    retro(3, 3, [['A1', 'done', 'Closed it (retro-001 A1).'], ['A2', 'open', 'Say it better (retro-001 A2, retro-002 A1)'], ['A3', 'open', 'Mentions retro-001 A3 (see notes)']]),
-    retro(1, 1, [['A1', 'open', 'one'], ['A2', 'open', 'two'], ['A3', 'open', 'three'], ['A4', 'open', 'four', 'T-1'], ['A5', 'open', 'five', 'T-9'], ['A6', 'open', 'too early (retro-003 A2)'], ['A7', 'done', 'seven'], ['A10', 'open', 'ten']]),
+    retro(3, 3, [['A1', 'done', 'Closed it (retro-001 A1).'], ['A2', 'open', 'Say it better (retro-001 A2, retro-002 A1)'], ['A3', 'open', 'Mentions retro-001 A3 (blocked by retro-001 A3)'], ['A4', 'done', 'Sub action (retro-001 A3.1)']]),
+    retro(1, 1, [['A1', 'open', 'one'], ['A2', 'open', 'two'], ['A3', 'open', 'three'], ['A4', 'open', 'four', 'T-1'], ['A5', 'open', 'five', 'T-9'], ['A6', 'open', 'too early (retro-003 A2)'], ['A7', 'done', 'seven'], ['A10', 'open', 'ten'], ['A3.1', 'open', 'part of three']]),
     retro(2, 2, [['A1', 'open', 'again'], ['A2', 'open', 'self (retro-002 A2)']]),
     { id: 'planning-001', type: 'planning', at: NOW, actions: [{ id: 'A1', status: 'open', text: 'not a retro' }] }
   ]

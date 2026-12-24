@@ -89,8 +89,9 @@ export function loadRituals(dir) {
  *
  * Records never change, so a later retro settles an earlier action by ending
  * its own action with a reference: "Move the lease (retro-007 A5)." A done
- * action closes the earlier one and an open one takes its place. A `storyId`
- * that is not in the roadmap does not count as a story.
+ * action closes the earlier one and an open one takes its place. Parentheses
+ * holding anything else, as in "(see retro-007 A5)", are only a mention. A
+ * `storyId` that is not in the roadmap does not count as a story.
  */
 export function openActions(rituals, stories = []) {
   const planned = new Set(stories.map((s) => s?.id))
@@ -100,7 +101,8 @@ export function openActions(rituals, stories = []) {
     // Settle first: a retro can only refer to actions from the ones before it.
     for (const a of r.actions) {
       const group = /\(([^()]*)\)[.\s]*$/.exec(a.text)?.[1] ?? ''
-      for (const [, id, action] of group.matchAll(/\b(retro-\d{3,}) ([A-Za-z]+\d+)\b/g)) open.delete(`${id} ${action}`)
+      const refs = group.split(/[,&]/).map((ref) => ref.trim())
+      if (refs.every((ref) => /^retro-\d{3,} \S+$/.test(ref))) refs.forEach((ref) => open.delete(ref))
     }
     for (const a of r.actions) {
       if (a.status === 'open') open.set(`${r.id} ${a.id}`, { retro: r.id, at: r.at, action: a.id, text: a.text, owner: a.owner ?? null, storyId: a.storyId ?? null })
