@@ -17,6 +17,7 @@ import { validateQaScenario } from './qa.mjs'
 import { validateStagingEnv, validateSyntheticUserPolicy } from './staging.mjs'
 import { createMetaTask } from './task-types.mjs'
 import { listCatalog, matchTaskToAgents } from './archetypes.mjs'
+import { planMultiHarnessDispatch } from './dispatch-policy.mjs'
 import { readFileSync } from 'node:fs'
 import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
 import { runLoop } from './runner.mjs'
@@ -292,6 +293,16 @@ if (cmd === 'demo') {
     process.exitCode = 1
   } else {
     console.log(JSON.stringify(matchTaskToAgents(JSON.parse(raw)), null, 2))
+  }
+} else if (cmd === 'dispatch-plan') {
+  const raw = process.argv[3]
+  if (!raw) {
+    console.error("Usage: turnmesh dispatch-plan '<tasks-json-array-or-obj>'")
+    process.exitCode = 1
+  } else {
+    const parsed = JSON.parse(raw)
+    const tasks = Array.isArray(parsed) ? parsed : (parsed.tasks || [])
+    console.log(JSON.stringify(planMultiHarnessDispatch(tasks, parsed.options || {}), null, 2))
   }
 } else if (cmd === 'events') {
   const log = process.argv[3]
