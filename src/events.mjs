@@ -33,16 +33,22 @@ export function readEvents(logPath, { upToSeq = null } = {}) {
   return out
 }
 
+/** A usage count, or null when it was not reported. Zero only when zero was reported. */
+export function knownCount(value) {
+  const n = typeof value === 'string' && value.trim() ? Number(value) : value
+  return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null
+}
+
 export function projectState(events) {
   const tasks = new Map()
   const availability = {}
-  const stats = {} // key: `${harness}:${kind}` -> { done, failed, totalLatencyMs, totalTokens }
+  const stats = {} // key: `${harness}:${kind}` -> { done, failed, totalLatencyMs, totalTokens, tokensMeasured }
   const limits = []
   let coordinator = null
 
   const ensureStat = (harness, kind) => {
     const key = `${harness || 'unknown'}:${kind || 'default'}`
-    if (!stats[key]) stats[key] = { harness: harness || 'unknown', kind: kind || 'default', done: 0, failed: 0, totalLatencyMs: 0, totalTokens: 0 }
+    if (!stats[key]) stats[key] = { harness: harness || 'unknown', kind: kind || 'default', done: 0, failed: 0, totalLatencyMs: 0, totalTokens: null, tokensMeasured: 0 }
     return stats[key]
   }
 
@@ -103,7 +109,12 @@ export function projectState(events) {
         const st = ensureStat(t.harness, t.kind)
         st.done += 1
         st.totalLatencyMs += Number(e.latencyMs || 0)
-        st.totalTokens += Number(e.tokens || 0)
+        // `totalTokens` covers only the `tokensMeasured` tasks that reported usage.
+        const tokens = e.measured === false ? null : knownCount(e.tokens)
+        if (tokens !== null) {
+          st.totalTokens = (st.totalTokens ?? 0) + tokens
+          st.tokensMeasured += 1
+        }
         break
       }
       case 'task_failed': {
@@ -134,13 +145,15 @@ export function projectState(events) {
           at: e.at
         }
         if (e.reason === 'rate_limit') {
+          const [tokens, messages] = e.measured === false ? [null, null] : [knownCount(e.window5hTokens), knownCount(e.window5hMessages)]
           limits.push({
             at: e.at,
             harness: e.harness,
             event: 'hit_limit',
             resetAt: e.until || null,
-            window5hTokens: Number(e.window5hTokens || 0),
-            window5hMessages: Number(e.window5hMessages || 0)
+            window5hTokens: tokens,
+            window5hMessages: messages,
+            ...(tokens === null && messages === null && { measured: false })
           })
         }
         break

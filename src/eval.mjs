@@ -23,7 +23,8 @@ export function evaluateEvents(events) {
       failed: s.failed,
       successRate: total > 0 ? Number((s.done / total).toFixed(3)) : null,
       avgLatencyMs: s.done > 0 ? Math.round(s.totalLatencyMs / s.done) : null,
-      avgTokens: s.done > 0 ? Math.round(s.totalTokens / s.done) : null
+      avgTokens: s.tokensMeasured > 0 ? Math.round(s.totalTokens / s.tokensMeasured) : null,
+      tokensMeasured: s.tokensMeasured
     }
   }).sort((a, b) => (b.successRate ?? 0) - (a.successRate ?? 0))
 
