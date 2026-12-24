@@ -1,0 +1,143 @@
+{
+  "schema": "ritual.v1",
+  "id": "retro-010",
+  "type": "retro",
+  "title": "Retro 010: Ready means every shipped file was reviewed",
+  "at": "2026-12-24T07:46:00.883Z",
+  "window": {
+    "from": "2026-12-24T04:24:14.259Z",
+    "to": "2026-12-24T07:46:00.883Z",
+    "prs": [
+      "turnmesh#114",
+      "turnmesh#115",
+      "turnmesh#116",
+      "turnmesh#117",
+      "turnmesh#118",
+      "turnmesh#119",
+      "turnmesh#120",
+      "turnmesh#121",
+      "turnmesh#122",
+      "turnmesh#123",
+      "turnmesh#124",
+      "turnmesh#125"
+    ]
+  },
+  "projects": [
+    "turnmesh"
+  ],
+  "participants": [],
+  "summary": "12 PRs merged since retro-009",
+  "actions": [
+    {
+      "id": "A1",
+      "text": "Review the last files never reviewed as a whole before asking about the release.",
+      "status": "done",
+      "owner": "claude",
+      "storyId": "TM-167"
+    },
+    {
+      "id": "A2",
+      "text": "Make commands fail when they did nothing, found by that review.",
+      "status": "open",
+      "owner": "claude",
+      "storyId": "TM-168"
+    },
+    {
+      "id": "A3",
+      "text": "Correct the wrong counts and story types it found.",
+      "status": "open",
+      "owner": "claude",
+      "storyId": "TM-169"
+    },
+    {
+      "id": "A4",
+      "text": "Rehearse a real switch of coordinator once another harness has quota (retro-009 A3).",
+      "status": "open",
+      "owner": "claude",
+      "storyId": "TM-147"
+    }
+  ],
+  "committed": [],
+  "risks": [],
+  "metrics": {
+    "at": "2026-12-24T07:46:00.883Z",
+    "total": 167,
+    "done": 160,
+    "ready": 5,
+    "inProgress": 0,
+    "blocked": 2,
+    "completionPct": 96,
+    "bugsTotal": 1,
+    "bugsClosed": 1,
+    "bottlenecks": [
+      "RCT-16"
+    ]
+  },
+  "links": [
+    {
+      "label": "turnmesh#114 fix(worktree): give every task name a folder of its own (TM-152)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/114"
+    },
+    {
+      "label": "turnmesh#115 fix(runner): move on when a task never answers (TM-154)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/115"
+    },
+    {
+      "label": "turnmesh#116 fix(coordinator): refuse exhausted harnesses and report the real state (TM-156)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/116"
+    },
+    {
+      "label": "turnmesh#117 fix(triage): read failures by whole words and measure real silence (TM-157)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/117"
+    },
+    {
+      "label": "turnmesh#118 fix(loop-driver): keep failed loops and damaged state visible (TM-158)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/118"
+    },
+    {
+      "label": "turnmesh#119 fix(loop-fsm): waiting is not an attempt (TM-159)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/119"
+    },
+    {
+      "label": "turnmesh#120 fix(dispatch): count every active task and only measured harnesses (TM-160)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/120"
+    },
+    {
+      "label": "turnmesh#121 feat(triage): use the reason a run reports before its text (TM-161)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/121"
+    },
+    {
+      "label": "turnmesh#122 fix(guards): never report success for something not checked (TM-163)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/122"
+    },
+    {
+      "label": "turnmesh#123 fix(budget): an unreadable reset time never makes a harness available (TM-164)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/123"
+    },
+    {
+      "label": "turnmesh#124 fix(rca): never overwrite a damaged failure-mode catalog (TM-165)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/124"
+    },
+    {
+      "label": "turnmesh#125 fix(workflows): read workflow files as written, ignore finished work in intake (TM-166)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/125"
+    }
+  ],
+  "sections": {
+    "wentWell": [
+      "Two more audits of older files found real bugs, each reproduced before it was fixed. The worst could erase the failure catalog or let a secret scan pass unread files.",
+      "Every fix that review sent back was reviewed again, and all 24 CI runs in the period passed.",
+      "No work was cut off when quota ran low: the coordinator paused with nothing open and resumed after the reset."
+    ],
+    "slipped": [
+      "v0.8.0 was called ready again with files still unreviewed, although retro-009 had decided against exactly that. The decision was not turned into a check.",
+      "TM-157 took eleven review rounds to read failures from words in a log. Asking runs to report their reason (TM-161) was the better design and came last.",
+      "The first real handoff waited for a person for two hours. The quota forecast behind it was pessimistic, and the waiting handoff blocked newer ones and hid the guard. The guard now reports while it waits and withdraws the handoff once quota is back.",
+      "None of the reviews came from another vendor, because Grok is out of quota until 27 December."
+    ],
+    "decisions": [
+      "The release is not called ready until the list of files never reviewed is empty and their P1 bugs are fixed.",
+      "Prefer a reported fact over a guess from text."
+    ]
+  }
+}

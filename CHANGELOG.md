@@ -37,6 +37,7 @@
 - **Failure-mode catalog (`src/rca.mjs`):** `kb-add` no longer replaces a damaged catalog with an empty one; it stops with an error and leaves the file alone. Updating an entry keeps its checks and hit count, and a pattern that can't work is refused.
 - **Workflow files (`src/yaml-subset.mjs`):** one strict reader replaces two that skipped lines they didn't understand. Block lists under `needs:` and loop headers with comments now work, and anything else unreadable is an error with its line number.
 - **Intake estimates (`src/intake.mjs`):** finished milestones are never reported as delayed by a new proposal, and work that depends only on finished items is no longer held back.
+- **Commands (`src/cli.mjs`):** an unknown command, an option without its value, and a missing event log or rituals folder are now errors. Before, each printed something plausible and exited with success, so a mistyped check in CI passed.
 - **Known limits:**
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
   - The loop policy uses contracts and review results only when the host passes them in. Review triage and `land-gate` trust the recorded results, and a pull request whose title names no story skips `land-gate`. The default size limits are starting points, not measured thresholds.

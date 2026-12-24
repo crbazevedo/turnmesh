@@ -43,6 +43,26 @@ import { checkReleaseReadiness, runDoctor } from './sdlc.mjs'
 const DEFAULT_KB = fileURLToPath(new URL('../kb/failure-modes.json', import.meta.url))
 const DEFAULT_OUTER_LOOPS_YAML = fileURLToPath(new URL('../workflows/outer-loops.yaml', import.meta.url))
 
+/** Stops with a message instead of answering about something that was not read or understood. */
+function fail(message) {
+  console.error(message)
+  process.exit(1)
+}
+
+/** Value of an option, or null when it was not given. Given without a value is an error. */
+function optValue(name) {
+  const i = process.argv.indexOf(name)
+  if (i === -1) return null
+  const value = process.argv[i + 1]
+  return !value || value.startsWith('--') ? fail(`Missing value for ${name}`) : value
+}
+
+/** Events of a log that must exist: a mistyped path is not an empty log. */
+function readLog(file, options) {
+  if (!file || !existsSync(file)) fail(file ? `No event log at ${file}` : 'Name the event log to read')
+  return readEvents(file, options)
+}
+
 function runDemo() {
   const dir = mkdtempSync(join(tmpdir(), 'turnmesh-demo-'))
   const log = join(dir, 'events.jsonl')
@@ -139,6 +159,9 @@ function runRituals(args) {
   }
   const dir = flags['--dir'] || repoFile('rituals')
   const [sub, arg] = rest
+  // Only a command that writes a record may start a new folder.
+  const writes = sub === 'add' || (flags['--write'] && ['import-retros', 'new-planning', 'due'].includes(sub))
+  if (sub && sub !== 'import-retros' && !writes && !existsSync(dir)) throw new Error(`no such folder: ${dir}`)
   const { rituals, warnings } = loadRituals(dir)
   const print = (value) => console.log(JSON.stringify(value, null, 2))
 
@@ -174,7 +197,9 @@ function runRituals(args) {
     print({ ok: warnings.length === 0, count: rituals.length, warnings })
     if (warnings.length) process.exitCode = 1
   } else if (sub === 'import-retros') {
-    const parsed = parseRetrosMarkdown(readFileSync(arg || repoFile('RETROS.md'), 'utf8'))
+    const source = arg || repoFile('RETROS.md')
+    const parsed = parseRetrosMarkdown(readFileSync(source, 'utf8'))
+    if (!parsed.length) throw new Error(`no retro found in ${source}`)
     print(flags['--write'] ? parsed.map((r) => ({ id: r.id, written: save(r) })) : parsed)
   } else if (sub === 'new-retro') {
     if (flags['--write']) throw new Error('new-retro only drafts: fill in what went well or slipped, then run rituals add <file>')
@@ -196,6 +221,7 @@ function runRituals(args) {
       if (!save(planning)) throw new Error(`${planning.id} already exists`)
       due.find((d) => d.type === 'planning').recorded = planning.id
     }
+    if (!existsSync(dir)) throw new Error(`no such folder, and nothing to record in a new one: ${dir}`)
     print({ due })
   } else if (sub === 'open-actions') {
     if (warnings.length) console.error(`Ignored ${warnings.length} invalid ritual record(s); run rituals validate for details`)
@@ -279,23 +305,20 @@ if (cmd === 'demo') {
 } else if (cmd === 'soak') {
   await runSoak()
 } else if (cmd === 'run-eval') {
-  const log = process.argv[3]
-  console.log(JSON.stringify(evaluateEvents(readEvents(log)), null, 2))
+  console.log(JSON.stringify(evaluateEvents(readLog(process.argv[3])), null, 2))
 } else if (cmd === 'topology') {
   console.log(JSON.stringify(TOPOLOGY, null, 2))
 } else if (cmd === 'rca') {
-  const archIdx = process.argv.indexOf('--archetype')
-  const archetype = archIdx !== -1 ? process.argv[archIdx + 1] : null
+  const archetype = optValue('--archetype')
   const symptom = process.argv.slice(3).filter((a, i, arr) => a !== '--archetype' && arr[i - 1] !== '--archetype').join(' ')
   console.log(JSON.stringify(diagnoseSymptom({ symptom, archetype, kbPath: DEFAULT_KB }), null, 2))
 } else if (cmd === 'kb-add') {
   const raw = process.argv.slice(3).join(' ')
   console.log(JSON.stringify(addFailureMode(DEFAULT_KB, JSON.parse(raw)), null, 2))
 } else if (cmd === 'replay') {
-  const log = process.argv[3]
-  const atIdx = process.argv.indexOf('--at')
-  const upToSeq = atIdx !== -1 ? Number(process.argv[atIdx + 1]) : null
-  console.log(JSON.stringify(projectState(readEvents(log, { upToSeq })), null, 2))
+  const at = optValue('--at')
+  if (at !== null && !/^\d+$/.test(at)) fail(`--at needs an event number, not "${at}"`)
+  console.log(JSON.stringify(projectState(readLog(process.argv[3], { upToSeq: at === null ? null : Number(at) })), null, 2))
 } else if (cmd === 'doctor') {
   console.log(JSON.stringify(runDoctor(), null, 2))
 } else if (cmd === 'release-check') {
@@ -472,15 +495,13 @@ if (cmd === 'demo') {
     process.exitCode = 1
   }
 } else if (cmd === 'analytics') {
-  const opt = (name) => {
-    const i = process.argv.indexOf(name)
-    return i === -1 ? null : process.argv[i + 1]
-  }
-  const load = (name, fallback) => opt(name) ? JSON.parse(readFileSync(opt(name), 'utf8')) : fallback
+  const load = (name, fallback) => optValue(name) ? JSON.parse(readFileSync(optValue(name), 'utf8')) : fallback
   const history = load('--gh-cache', { prs: [], runs: [] })
-  const { rituals, warnings } = loadRituals(opt('--rituals') || fileURLToPath(new URL('../rituals', import.meta.url)))
+  const ritualsDir = optValue('--rituals') || fileURLToPath(new URL('../rituals', import.meta.url))
+  if (!existsSync(ritualsDir)) fail(`no such folder: ${ritualsDir}`)
+  const { rituals, warnings } = loadRituals(ritualsDir)
   if (warnings.length) console.error(`Ignored ${warnings.length} invalid ritual record(s); run rituals validate for details`)
-  const roadmap = JSON.parse(readFileSync(opt('--roadmap') || fileURLToPath(new URL('../roadmap.json', import.meta.url)), 'utf8'))
+  const roadmap = JSON.parse(readFileSync(optValue('--roadmap') || fileURLToPath(new URL('../roadmap.json', import.meta.url)), 'utf8'))
   console.log(JSON.stringify(computeAnalytics({ roadmap, pointers: load('--pointers', {}), prs: history.prs, runs: history.runs, rituals }), null, 2))
 } else if (cmd === 'staging') {
   const sub = process.argv[3] || 'validate'
@@ -524,10 +545,10 @@ if (cmd === 'demo') {
     const parsed = JSON.parse(raw)
     const tasks = Array.isArray(parsed) ? parsed : (parsed.tasks || [])
     const opts = { ...(parsed.options || {}) }
-    const pIdx = process.argv.indexOf('--pointers')
+    const pointersFile = optValue('--pointers')
     let warnings = []
-    if (pIdx !== -1 && process.argv[pIdx + 1]) {
-      const derived = deriveDispatchState(JSON.parse(readFileSync(process.argv[pIdx + 1], 'utf8')))
+    if (pointersFile) {
+      const derived = deriveDispatchState(JSON.parse(readFileSync(pointersFile, 'utf8')))
       opts.initialLoad = derived.initialLoad
       opts.assignedIds = [...new Set([...(opts.assignedIds || []), ...derived.assignedIds])]
       warnings = derived.warnings
@@ -764,8 +785,12 @@ if (cmd === 'demo') {
     process.exitCode = 1
   }
 } else if (cmd === 'events') {
-  const log = process.argv[3]
-  console.log(JSON.stringify(readEvents(log), null, 2))
+  console.log(JSON.stringify(readLog(process.argv[3]), null, 2))
 } else {
+  // Asking for help succeeds. A mistyped command must not pass for one that ran.
+  if (cmd && !['help', '--help', '-h'].includes(cmd)) {
+    console.error(`Unknown command: ${cmd}`)
+    process.exitCode = 1
+  }
   console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }

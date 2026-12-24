@@ -169,3 +169,29 @@
 ### Action items
 - Rehearse a real switch of coordinator once another harness has quota (retro-008 A5).
 - Audit the older loop and policy files the same way.
+
+## Retro 010 — 2026-12-24 (Ready means every shipped file was reviewed)
+12 PRs merged since retro-009
+
+### What went well
+- Two more audits of older files found real bugs, each reproduced before it was fixed. The worst could erase the failure catalog or let a secret scan pass unread files.
+- Every fix that review sent back was reviewed again, and all 24 CI runs in the period passed.
+- No work was cut off when quota ran low: the coordinator paused with nothing open and resumed after the reset.
+
+### What slipped
+- v0.8.0 was called ready again with files still unreviewed, although retro-009 had decided against exactly that. The decision was not turned into a check.
+- TM-157 took eleven review rounds to read failures from words in a log. Asking runs to report their reason (TM-161) was the better design and came last.
+- The first real handoff waited for a person for two hours. The quota forecast behind it was pessimistic, and the waiting handoff blocked newer ones and hid the guard. The guard now reports while it waits and withdraws the handoff once quota is back.
+- None of the reviews came from another vendor, because Grok is out of quota until 27 December.
+
+### Decisions
+- The release is not called ready until the list of files never reviewed is empty and their P1 bugs are fixed.
+- Prefer a reported fact over a guess from text.
+
+### Preventive actions (implemented now)
+- Review the last files never reviewed as a whole before asking about the release.
+
+### Action items
+- Make commands fail when they did nothing, found by that review.
+- Correct the wrong counts and story types it found.
+- Rehearse a real switch of coordinator once another harness has quota (retro-009 A3).
