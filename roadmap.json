@@ -5600,7 +5600,7 @@
       "workstreamId": "ws-control-plane",
       "title": "The coordinator hands over by itself: it opens the new session, prepares it, checks it and only then steps down",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "L",
       "dependsOn": [],
@@ -5659,7 +5659,10 @@
             "reReviewed": true
           },
           "taskId": "TM-187"
-        }
+        },
+        "harness": "claude",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/148",
+        "finishedAt": "2026-12-24T13:40:00.000Z"
       }
     },
     {
@@ -6055,7 +6058,7 @@
       "workstreamId": "ws-docs-ui",
       "title": "All repository text is in US English",
       "kind": "docs",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [],
@@ -6112,7 +6115,10 @@
           },
           "taskId": "TM-196",
           "commit": "fcde2477aacd19ddec693545c23908cf7e50392a"
-        }
+        },
+        "harness": "claude",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/153",
+        "finishedAt": "2026-12-24T13:40:00.000Z"
       }
     },
     {
@@ -6294,7 +6300,7 @@
       "workstreamId": "ws-control-plane",
       "title": "A framework for when to use a rule, a model decision, an agent or a person",
       "kind": "docs",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [],
@@ -6344,7 +6350,10 @@
             "reReviewed": true
           },
           "taskId": "TM-198"
-        }
+        },
+        "harness": "claude",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/156",
+        "finishedAt": "2026-12-24T13:40:00.000Z"
       }
     },
     {
