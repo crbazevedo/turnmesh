@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (97% · 77/79)
+## Control Plane & Outer Loops (98% · 78/80)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -16,7 +16,7 @@
 - **PROP-01** `concluida` `P0` `ops` `S` @antigravity — Ship CHANGELOG.md and GitHub Releases v0.4.0 / v0.1.49 _(migrated from BACKLOG.md)_
 - **PROP-03** `concluida` `P0` `sdlc` `S` @antigravity — Enable GitHub Actions CI in both repositories _(migrated from BACKLOG.md)_
 
-### Feature Block 1: Deterministic Outer Loops — 95% (36/38) · target 2026-12-23
+### Feature Block 1: Deterministic Outer Loops — 97% (37/38) · target 2026-12-23
 - **TM-007** `concluida` `P1` `code` `S` @antigravity — Reactive nextWakeup() planner _(commit 2da8902)_
 - **TM-028** `concluida` `P0` `sdlc` `M` @antigravity [deps: TM-007] — Deterministic loop-policy & RETROS.md _(PR #1 merged)_
 - **TM-035** `concluida` `P0` `code` `M` @antigravity [deps: TM-028] — 5-clock outer-loop topology & preset menu _(PR #7 & PR #8 merged)_
@@ -54,7 +54,7 @@
 - **TM-177** `concluida` `P2` `bug` `S` [deps: TM-174] — A missing file or bad JSON gives one clear line, not a stack trace _(6 of 11 commands tried print a Node stack trace)_
 - **TM-183** `concluida` `P0` `bug` `M` — Every usable harness slot gets work, and the loop measures how full they are _(On 2026-12-24 the live log shows 83 task starts for Claude, 4 for Grok and 0 for Antigravity, which was online: the loop never called the dispatch planner)_
 - **TM-184** `concluida` `P0` `code` `M` — A catalog of routines the outer loops pick from in turn _(User request 2026-12-24: 23 routines to rotate through the outer loops, with different budgets)_
-- **TM-185** `pronta` `P0` `code` `M` [parallel] [deps: TM-183, TM-184] — Discovery names a routine, stays within its budget and reports how the time was spent _(User request 2026-12-24: priority work comes first; report outer vs inner share, backlog fill per project and always-on time)_
+- **TM-185** `concluida` `P0` `code` `M` [deps: TM-183, TM-184] — Discovery names a routine, stays within its budget and reports how the time was spent _(User request 2026-12-24: priority work comes first; report outer vs inner share, backlog fill per project and always-on time)_
 
 ### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (22/22) · target 2026-12-26
 - **TM-050** `concluida` `P0` `code` `S` @antigravity [deps: TM-048] — Non-blocking await_gate in evaluateLoopPolicy() _(PR #20 merged (58719d0))_
@@ -80,13 +80,14 @@
 - **TM-118** `concluida` `P0` `default` `S` [deps: TM-112] — Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes _(turnmesh#82)_
 - **TM-119** `concluida` `P0` `default` `S` [deps: TM-118] — Wire resolveNodeDispatchEnvelope() into stepOuterLoopDriver() & harden CLI _(turnmesh#83)_
 
-### TurnMesh runs your own tasks on your own project — 100% (6/6)
+### TurnMesh runs your own tasks on your own project — 86% (6/7)
 - **TM-174** `concluida` `P1` `code` `M` [deps: TM-173] — Run your own tasks: turnmesh run \<tasks.json\> _(A newcomer following the README on 2026-12-24 found no command that runs their own work; runCliAdapter also blocks, so nothing could run in parallel)_
 - **TM-175** `concluida` `P1` `code` `S` [deps: TM-174] — turnmesh init finds the installed AI tools and writes a starter task file
 - **TM-179** `concluida` `P1` `code` `M` [deps: TM-175] — turnmesh run checks each result: your test command and the files it may touch _(45% of 377 engineers name review capacity as the main bottleneck (vendor-sponsored LeadDev survey, 2026-11); run reports DONE whenever the tool exits 0)_
 - **TM-180** `concluida` `P2` `code` `S` [deps: TM-179] — turnmesh run builds tasks from roadmap stories and their contracts _(On 2026-12-24 the land gate stopped TM-175 and TM-177 because hand-written prompts did not match the contracts)_
 - **TM-181** `concluida` `P2` `code` `M` [deps: TM-179] — turnmesh run: a task can build on the work of another _(Comparable tools schedule dependent tasks in waves; run refuses dependsOn today)_
 - **TM-182** `concluida` `P2` `bug` `S` — Stories of different projects do not block each other over the same file name _(2026-12-24: the live signals held TM-181 (TurnMesh) because RCT-20 (ReCoTurn) also may change README.md, in another repository)_
+- **TM-186** `pronta` `P2` `code` `M` [parallel] — turnmesh run can hand tasks to Antigravity _(Antigravity built two stories and reviewed three today through its local agent API, but only through a private script; run supports command-line tools that wait for an answer)_
 
 ## Intake, Capabilities & SDLC (100% · 43/43)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24
@@ -134,7 +135,7 @@
 - **TM-144** `concluida` `P2` `default` `S` [deps: TM-128] — List open retro actions that have no story
 - **TM-145** `concluida` `P1` `default` `S` [deps: TM-143] — Run the merge check on work in another repository
 
-## ReCoTurn SDK & Benchmarks (65% · 11/17)
+## ReCoTurn SDK & Benchmarks (55% · 11/20)
 ### ReCoTurn v0.1.49: Topic, Store & Bench — 71% (10/14) · target 2026-12-23
 - **RC-TOPIC** `concluida` `P0` `code` `S` @antigravity — Native optional topic support in Room _(99/99 tests pass)_
 - **RC-BENCH** `concluida` `P1` `code` `S` @antigravity [deps: RC-TOPIC] — Zero-dep bench.mjs (10k replay in 2.32ms) _(commit 33aab7b)_
@@ -151,10 +152,13 @@
 - **RCT-17** `pronta` `P1` `bug` `S` [deps: RCT-15] — Oficina adapter keeps log and turn usable after a failed write, a bad return or a stale request _(Three reproduced defects, 2026-12-24)_
 - **RCT-21** `pronta` `P2` `bug` `S` [parallel] — Type declarations describe what the code really does _(2026-12-24: impress returns no seq or type, urgency is optional in request, state has participants, activeTargets returns objects, and register, negotiateNext, yieldCurrent and resolveReturn of OficinaRoom are not declared)_
 
-### ReCoTurn handles interruptions: people first, without yielding to every sound — 33% (1/3)
+### ReCoTurn handles interruptions: people first, without yielding to every sound — 17% (1/6)
 - **RCT-18** `concluida` `P1` `research` `S` — Spec: interrupt the current turn, people first _(https://arxiv.org/abs/2610.20172 ; spec approved 2026-12-24 (rct-18-interromper.md in the coordination vault, where ReCoTurn specs live))_
 - **RCT-19** `pronta` `P1` `code` `M` [parallel] [deps: RCT-18] — Implement interruption in the room, as the spec says
 - **RCT-20** `pronta` `P2` `research` `M` [deps: RCT-19] — Benchmark: yield to real interruptions, not to every uh-huh _(https://arxiv.org/abs/2610.20172)_
+- **RCT-22** `pronta` `P1` `code` `M` [deps: RCT-19] — An interrupted turn records what was actually heard, so the speaker can pick up from there _(OpenAI Realtime, Pipecat and LiveKit cut the agent's context to what was played; ReCoTurn records only that a turn was cut, so a returning agent repeats itself or assumes it was heard)_
+- **RCT-23** `pronta` `P1` `code` `M` [deps: RCT-20] — A ready-made gate that ignores an uh-huh and lets a real interruption through _(A 2026 benchmark puts voice agents near chance at telling the two apart; our own benchmark has only a word list, right on 12 of 20 interruptions and wrong on 14 of 25 uh-huhs)_
+- **RCT-24** `pronta` `P2` `code` `M` [deps: RCT-22] — Nobody waits forever: the queue can age requests and avoid the same speaker twice in a row _(The queue sorts strictly by urgency, so a low-urgency request can wait forever behind a steady stream of urgent ones)_
 
 ## Docs, Live UI & Observability (100% · 30/30)
 ### Live UI & GitHub Pages — 100% (30/30) · target 2026-12-24

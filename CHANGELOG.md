@@ -53,6 +53,7 @@ A `turnmesh run` task can name a roadmap story; its prompt and allowed files com
 `turnmesh run`: a task can name others in `dependsOn` and starts from their finished, combined work.
 `kb/routines.json`: 28 routines for the outer loops, picked by weighted turns for each project (`src/routines.mjs`).
 `loop-policy` fills every free harness slot at once and says why any other stays empty; `turnmesh slots` and `turnmesh utilization` show the plan and how full each harness was.
+`run_discovery` names the next routine from the catalog and keeps discovery inside a share of the time; `turnmesh loop-metrics` reports outer vs inner time, backlog fill per project and time without a stop.
 - **Known limits:**
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
   - The loop policy uses contracts and review results only when the host passes them in. Review triage and `land-gate` trust the recorded results, and a pull request whose title names no story skips `land-gate`. The default size limits are starting points, not measured thresholds.
