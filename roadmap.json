@@ -3876,11 +3876,14 @@
         ],
         "writeScope": [
           "src/budget.mjs",
+          "src/router.mjs",
+          "src/scheduler.mjs",
+          "src/coordinator.mjs",
           "test/"
         ],
         "size": {
-          "files": 2,
-          "lines": 80
+          "files": 7,
+          "lines": 130
         }
       }
     },

@@ -4,6 +4,16 @@ const FIVE_H_MS = 5 * 60 * 60 * 1000
 const SEVEN_D_MS = 7 * 24 * 60 * 60 * 1000
 const EFFORT_RANK = { S: 1, M: 2, L: 3 }
 
+/**
+ * A reset time in epoch milliseconds, or null when it cannot be read. `Date` reads a
+ * text without a year, such as "Dec 25 15:00", as 2001, so a year must be there.
+ */
+export function readResetTime(until) {
+  if (typeof until !== 'number' && !/\b20\d\d(?!\d)/.test(until)) return null
+  const at = new Date(until).getTime()
+  return Number.isFinite(at) ? at : null
+}
+
 export function summarizeWindow(samples, now, windowMs) {
   const since = now - windowMs
   const rows = (samples || []).filter((m) => m.ts >= since && m.ts <= now)
@@ -109,12 +119,13 @@ export function resolveModelPolicy(task = {}, budget = {}) {
 
   if (chunkPolicy === 'S') {
     const usePromo = covered(base.model) && (isReview || effort === 'L')
+    const model = usePromo ? base.model : tiers.S.model
     return {
       harness,
-      model: usePromo ? base.model : tiers.S.model,
+      model,
       reasoningEffort: usePromo ? 'medium' : 'low',
       tier: usePromo ? 'promo_fallback' : 'S',
-      usingFreeCredits: usePromo
+      usingFreeCredits: covered(model)
     }
   }
   if (chunkPolicy === 'M') {
@@ -147,11 +158,10 @@ export function evaluateHarnessBudget({
 }) {
   let available = true
   let etaToAvailableMin = 0
-  // `new Date` also reads the epoch milliseconds that some sources send.
-  const until = availability?.until ? new Date(availability.until).getTime() : NaN
-  const resetAt = Number.isFinite(until) ? new Date(until).toISOString() : null
+  const until = readResetTime(availability?.until)
+  const resetAt = until === null ? null : new Date(until).toISOString()
   // Only a reset time that has passed makes it available again. One that is missing or unreadable does not.
-  if (availability?.available === false && !(until <= now)) {
+  if (availability?.available === false && (until === null || until > now)) {
     available = false
     etaToAvailableMin = resetAt ? Math.ceil((until - now) / 60000) : null
   }

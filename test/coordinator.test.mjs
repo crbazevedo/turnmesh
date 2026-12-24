@@ -116,10 +116,10 @@ test('a reused pid frees the lock; the same process or an unknown start keeps it
 
 test('work is not started on a harness known to be unavailable', (t) => {
   const { dir, p, tasks } = setup(t, { harnesses: {
-    spent: { available: false, until: '2026-12-27T00:00:00Z' }, open_ended: { available: false, until: null }, odd: { available: false, until: 'soon' }, back: { available: false, until: '2026-12-24T00:00:00Z' }
+    spent: { available: false, until: '2026-12-27T00:00:00Z' }, open_ended: { available: false, until: null }, odd: { available: false, until: 'soon' }, yearless: { available: false, until: 'Dec 25 15:00' }, back: { available: false, until: '2026-12-24T00:00:00Z' }
   } })
   const start = (harness) => changeTasks(dir, { action: 'start', ids: ['A'], harness }, { now: () => '2026-12-24T01:00:00.000Z' })
-  for (const h of ['spent', 'open_ended', 'odd']) assert.throws(() => start(h), /unavailable/, h)
+  for (const h of ['spent', 'open_ended', 'odd', 'yearless']) assert.throws(() => start(h), /unavailable/, h)
   assert.deepEqual([tasks()[0].status, existsSync(p.log)], ['pronta', false])
   start('back')
   start('never-recorded')

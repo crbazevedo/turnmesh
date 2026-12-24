@@ -1,4 +1,4 @@
-import { effortFits, resolveModelPolicy } from './budget.mjs'
+import { effortFits, HARNESS_MODEL_TIERS, resolveModelPolicy } from './budget.mjs'
 
 /**
  * Explicit capability matrix enforcing role separation across harnesses:
@@ -40,7 +40,8 @@ export function scoreHarness(task, harness, { budget, stats = {}, used = 0, capa
     ? Math.min(0.2, (st.totalLatencyMs / st.done) / 300000)
     : 0
   // Reserve third-party promo credits (e.g., Grok GPT-6.3 Astra / Claude / Gemini) for L/review or outages
-  const promoPreservePenalty = budget.freeCredits?.active &&
+  const usable = Object.values(HARNESS_MODEL_TIERS[harness] ?? {}).some((tier) => budget.freeCredits?.models?.includes(tier.model))
+  const promoPreservePenalty = budget.freeCredits?.active && usable &&
     budget.freeCredits.reserveForFallback !== false &&
     task.kind !== 'review' &&
     (task.effort || 'M') !== 'L'
