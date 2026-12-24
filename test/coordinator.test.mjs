@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { LeaseError, changeTasks, coordinatorStatus, processStart, statePaths, withStateLock } from '../src/coordinator.mjs'
+import { LeaseError, changeTasks, claimCoordinator,coordinatorStatus, processStart, statePaths, withStateLock } from '../src/coordinator.mjs'
 import { appendEvent, readEvents } from '../src/events.mjs'
 
 const CLI = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
@@ -174,4 +174,56 @@ test('a lost task list is not replaced when the folder has history', () => {
   rmSync(statePaths(dir).pointers)
   assert.throws(() => changeTasks(dir, { action: 'add', item: { id: 'T-2', title: 'y' } }), /ENOENT/)
   assert.equal(existsSync(statePaths(dir).pointers), false)
+})
+
+const run = (dir, args, lease = '') => spawnSync(process.execPath, [CLI, 'coordinate', dir, ...args], { encoding: 'utf8', env: { ...process.env, TM_LEASE: lease } })
+
+test('claim takes an unheld role once, and the token is printed only to that session', (t) => {
+  const { dir, p } = setup(t, { harnesses: { claude: { capacity: 2 } } })
+  const first = run(dir, ['claim', 'claude'])
+  assert.equal(first.status, 0, first.stderr)
+  const { coordinator, token } = JSON.parse(first.stdout)
+  assert.equal(coordinator, 'claude')
+  const saved = readFileSync(p.availability, 'utf8')
+  assert.deepEqual(JSON.parse(saved), { harnesses: { claude: { capacity: 2 } }, coordinator: { current: 'claude', token } })
+  const later = [['claim', 'grok'], ['claim', 'claude'], ['status'], ['start', 'A', 'grok']].map((a) => run(dir, a))
+  assert.deepEqual(later.map((r) => r.status), [3, 3, 0, 3])
+  const holder = run(dir, ['claim', 'claude'], token)
+  assert.equal(holder.status, 3, 'the holder gets no second copy either')
+  for (const r of [...later, holder]) assert.equal((r.stdout + r.stderr).includes(token), false)
+  assert.equal(readFileSync(p.availability, 'utf8'), saved)
+  assert.equal(run(dir, ['start', 'A', 'claude'], token).status, 0)
+  assert.ok(JSON.parse(readFileSync(join(dir, 'coordinator-alive.json'), 'utf8')).at > 0, 'the claim is a sign of life')
+})
+
+test('claim refuses a held, damaged or disabled case and writes nothing', (t) => {
+  const { dir, p } = setup(t, { harnesses: { codex: { enabled: false } } })
+  const refuses = (tool, why) => {
+    const before = readFileSync(p.availability, 'utf8')
+    assert.throws(() => claimCoordinator(dir, tool), why, before)
+    assert.equal(readFileSync(p.availability, 'utf8'), before)
+  }
+  refuses('codex', /disabled/)
+  refuses('', /needs a tool/)
+  for (const held of [{ current: 'grok' }, { token: 'HO-secret' }, 'grok']) {
+    writeFileSync(p.availability, JSON.stringify({ coordinator: held }))
+    refuses('claude', LeaseError)
+  }
+  writeFileSync(p.availability, '{"coordinator":')
+  refuses('claude', /cannot tell who holds the lease/)
+})
+
+test('concurrent claims give the role to exactly one session, also in a new folder', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'tm-claim-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const dir = join(root, 'state')
+  const claims = await Promise.all(['claude', 'grok', 'gemini', 'muse', 'antigravity', 'codex'].map((tool) => new Promise((ok) => {
+    const child = spawn(process.execPath, [CLI, 'coordinate', dir, 'claim', tool])
+    let out = ''
+    child.stdout.on('data', (d) => { out += d })
+    child.on('close', (code) => ok({ code, out }))
+  })))
+  assert.deepEqual(claims.map((c) => c.code).sort(), [0, 3, 3, 3, 3, 3])
+  const { token } = JSON.parse(claims.find((c) => c.code === 0).out)
+  assert.equal(run(dir, ['add', '{"id":"T-1"}'], token).status, 0, 'the first add still works after a claim')
 })

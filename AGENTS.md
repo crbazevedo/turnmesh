@@ -26,7 +26,7 @@ Then read, in this order: `README.md`, `skills/turnmesh/SKILL.md` (the working p
 ## Taking over coordination
 The state is in one folder (the *state folder*, outside this repository): `events.jsonl` is the history, `pointers.json` the live tasks.
 
-1. **See who holds the role:** `node src/cli.mjs coordinate <state-dir> status`. `fenced: true` means changing state needs the lease token in `TM_LEASE`. Get it from the handover message or from the user. Never print it or write it into a file you commit. `coordinator: null` with `fenced: false` means nobody holds the role; see the Takeover Checklist in `skills/turnmesh-handoff/SKILL.md`.
+1. **See who holds the role:** `node src/cli.mjs coordinate <state-dir> status`. `fenced: true` means changing state needs the lease token in `TM_LEASE`. Get it from the handover message or from the user. Never print it or write it into a file you commit. `coordinator: null` with `fenced: false` means nobody holds the role. Once the user confirms you are the only one coordinating, take it with `node src/cli.mjs coordinate <state-dir> claim <tool>`: it prints your token once, and is refused if the role is held. See the Takeover Checklist in `skills/turnmesh-handoff/SKILL.md`.
 2. **Read the history:** `node src/cli.mjs replay <state-dir>/events.jsonl`.
 3. **Follow `skills/turnmesh-handoff/SKILL.md`,** including its Takeover Checklist: start the recurring tick and the watcher, check the loops, and report every loop that is offline or overdue.
 4. **Work:** `coordinate <state-dir> add '{"id":"T-1","project":"demo","title":"..."}'`, then `start T-1 <tool>`, then `close T-1 "<evidence>"`.

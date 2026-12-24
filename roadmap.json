@@ -6586,7 +6586,7 @@
     {
       "id": "TM-223",
       "title": "coordinate claim: take an unheld coordinator role from the command line",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "contract": {
         "doneCriteria": [
@@ -6614,7 +6614,26 @@
       "evidence": "A fresh session trying to take over found no way to claim an unheld role (2026-12-24)",
       "dependsOn": [],
       "milestoneId": "ms-tm-loops",
-      "workstreamId": "ws-control-plane"
+      "workstreamId": "ws-control-plane",
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T19:59:37.746Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "62b9342caedf96418a5c925f7d828029d7c8e874",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-223"
+        }
+      }
     }
   ],
   "projects": [
