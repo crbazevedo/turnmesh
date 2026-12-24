@@ -9,7 +9,7 @@ const VALID_STATUS = new Set(['backlog', 'pronta', 'em_curso', 'aguardando_exter
 const VALID_EFFORT = new Set(['S', 'M', 'L'])
 const VALID_PRIORITY = new Set(['P0', 'P1', 'P2', 'P3'])
 const VALID_CRITICALITY = new Set(['critical', 'high', 'normal', 'low'])
-const VALID_KINDS = new Set(['code', 'sdlc', 'rca', 'review', 'research', 'docs', 'eval', 'image', 'investigation', 'docs_review', 'ops', 'default'])
+const VALID_KINDS = new Set(['code', 'feature', 'bug', 'sdlc', 'rca', 'review', 'research', 'qa_usability', 'synthetic_eval', 'refactor', 'docs', 'eval', 'image', 'investigation', 'docs_review', 'ops', 'retro', 'default'])
 const DELIVERED_STATUS = new Set(['concluida'])
 
 function isPlainObject(v) {

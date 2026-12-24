@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (100% · 24/24)
+## Control Plane & Outer Loops (100% · 25/25)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -23,16 +23,17 @@
 - **TM-038** `concluida` `P1` `code` `S` @antigravity [deps: TM-035] — recommendPreset() advisor _(PR #9 merged)_
 - **TM-041** `concluida` `P1` `code` `M` @antigravity [deps: TM-038] — Persistent outer-loop driver with hysteresis _(PR #11 & PR #12 merged)_
 
-### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (6/6) · target 2026-12-26
+### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (7/7) · target 2026-12-26
 - **TM-050** `concluida` `P0` `code` `S` @antigravity [deps: TM-048] — Non-blocking await_gate in evaluateLoopPolicy() _(PR #20 merged (58719d0))_
 - **TM-052** `concluida` `P0` `sdlc` `M` @claude [deps: TM-050] — Upgrade release-check & loop-driver for drift & em_curso continuity _(PR #21 (Claude spec + Antigravity impl))_
 - **TM-055** `concluida` `P0` `research` `M` @gemini — Research model selection, thinking efforts & free credits across harnesses _(engine/artifacts/model-policy-audit.md)_
 - **TM-056** `concluida` `P0` `code` `M` @antigravity [deps: TM-055] — Implement resolveModelPolicy(), freeCredits & promoPreservePenalty in budget/router _(PR #22)_
 - **TM-057** `concluida` `P0` `code` `M` @antigravity [deps: TM-050] — Continuous event-driven work-stealing stepOnEvent() (default mode) _(PR #26)_
 - **TM-067** `concluida` `P1` `code` `S` @antigravity [deps: TM-064] — Weighted proportional fair-share project allocator (P1/P1/P2 parallel) _(PR #34)_
+- **BUG-001** `concluida` `P0` `bug` `S` @antigravity — Fix watchdog skipping loop-policy on empty backlog (#44) _(Issue #44 + PR #46)_
 
-## Intake, Capabilities & SDLC (100% · 12/12)
-### Feature Block 2: Intake, Capabilities & CI — 100% (12/12) · target 2026-12-24
+## Intake, Capabilities & SDLC (100% · 14/14)
+### Feature Block 2: Intake, Capabilities & CI — 100% (14/14) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -45,6 +46,8 @@
 - **TM-058** `concluida` `P0` `code` `M` @antigravity [deps: TM-051] — First-class criticality attribute & push-back ack gate in intake/roadmap _(PR #26)_
 - **TM-068** `concluida` `P1` `code` `S` @antigravity [deps: TM-067] — Add turnmesh-expert-unblock skill & src/expert.mjs self-unblock protocol _(PR #35)_
 - **TM-074** `concluida` `P1` `code` `M` @antigravity [deps: TM-068, TM-070] — Add semantic epic-to-story decomposition engine & turnmesh-decompose skill _(PR #41)_
+- **TM-076** `concluida` `P0` `feature` `S` @antigravity [deps: TM-074] — First-class task types registry (feature, bug, qa_usability, synthetic_eval...) _(PR #46)_
+- **TM-077** `concluida` `P0` `feature` `M` @antigravity [deps: TM-076] — Bug intake & severity prioritization (createBugReport, prioritizeBugs) _(PR #46)_
 
 ## ReCoTurn SDK & Benchmarks (100% · 5/5)
 ### ReCoTurn v0.1.49: Topic, Store & Bench — 100% (5/5) · target 2026-12-23
@@ -78,3 +81,14 @@
 ## Oficina Viva Audio & SDK Integration (0% · 0/1)
 ### Audio Attribution Safety & ReCoTurn Integration — 0% (0/1) · target 2026-12-28
 - **OV-01** `bloqueada` `P2` `rca` `M` @grok — Fix persistent audio attribution (turn nonce + seq dedup) _(ov-001-decision-record.md)_
+
+## QA, Usability & Playwright (67% · 2/3)
+### QA & Usability Module (Playwright-first) — 67% (2/3) · target 2026-12-27
+- **QA-01** `em_curso` `P1` `research` `S` @gemini — Research Playwright-first usability QA workflow & evidence schema _(subagent aabe7e9d)_
+- **QA-02** `concluida` `P1` `ops` `S` @antigravity — File GitHub issue for future multi-harness CUA support (#45) _(https://github.com/crbazevedo/turnmesh/issues/45)_
+- **QA-03** `concluida` `P1` `feature` `M` @antigravity [deps: TM-076] — Add turnmesh-qa skill (Playwright scenarios, evidence, bug filing) _(PR #46)_
+
+## Staging & Synthetic Users (0% · 0/2)
+### Staging Environments & Conversational Synthetic Users — 0% (0/2) · target 2026-12-28
+- **STG-01** `em_curso` `P1` `research` `M` @gemini — Research first-class staging environments & prod synthetic users _(subagent aabe7e9d)_
+- **SYN-01** `em_curso` `P1` `synthetic_eval` `M` @gemini — Research synthetic users for conversational journeys (ReCoTurn/Oficina) _(subagent aabe7e9d)_
