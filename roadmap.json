@@ -2557,11 +2557,31 @@
           "src/store.d.ts",
           "src/oficina-adapter.mjs",
           "test/store.test.mjs",
-          "README.md"
+          "README.md",
+          "CHANGELOG.md"
         ],
         "size": {
-          "files": 5,
+          "files": 6,
           "lines": 200
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T03:47:50.532Z",
+          "commit": "b9da48b83c0be48bd789070810bb8d8690a1678a",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "RCT-15"
         }
       }
     },
@@ -2852,7 +2872,7 @@
         "doneCriteria": [
           {
             "id": "C1",
-            "text": "With the option on, the four audio safety tests pass"
+            "text": "With the option on, late audio or a late end signal from one utterance never reaches the next; a duplicate within one connection stays a known open case"
           },
           {
             "id": "C2",
@@ -2860,16 +2880,154 @@
           }
         ],
         "writeScope": [
-          "previa/sala/gemini.js",
-          "previa/sala/cliente-real.js",
-          "previa/provedor.mjs",
-          "previa/testes/",
-          "previa/README.md",
-          "previa/arquivos.sha256"
+          "previa/"
         ],
         "size": {
-          "files": 8,
+          "files": 10,
           "lines": 300
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T03:47:50.486Z",
+          "commit": "16ea3865bbcde339c6865f1798d281d24f256a54",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "OV-03"
+        }
+      }
+    },
+    {
+      "id": "TM-145",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Run the merge check on work in another repository",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-143"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "land-gate and landing-check compare a checkout of another repository with the story in the TurnMesh roadmap"
+          },
+          {
+            "id": "C2",
+            "text": "Without the option, results stay the same"
+          },
+          {
+            "id": "C3",
+            "text": "In another repository no file is exempt as TurnMesh bookkeeping"
+          }
+        ],
+        "writeScope": [
+          "src/land-gate.mjs",
+          "src/contract.mjs",
+          "src/cli.mjs",
+          "test/land-gate.test.mjs",
+          "test/contract.test.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 120
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T03:47:50.450Z",
+          "commit": "cb24cf074ba8263c829cf0ad765419bd347f4ffd",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TM-145"
+        }
+      }
+    },
+    {
+      "id": "TM-146",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Suggest the next stories from recorded gaps when the queue is empty",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "M",
+      "dependsOn": [
+        "TM-144",
+        "TM-142"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Lists open retro actions, blocked stories and reviews still owed, each with its source"
+          },
+          {
+            "id": "C2",
+            "text": "Says so when there is nothing to suggest and never invents a story"
+          }
+        ],
+        "writeScope": [
+          "src/refill.mjs",
+          "src/cli.mjs",
+          "test/refill.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 160
+        }
+      }
+    },
+    {
+      "id": "TM-147",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Rehearse a real switch of coordinator between two harnesses",
+      "status": "bloqueada",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-135"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Another harness takes the lease, repeats the state and does one tick"
+          },
+          {
+            "id": "C2",
+            "text": "The old coordinator refuses to write after the switch"
+          }
+        ],
+        "writeScope": [
+          "rituals/",
+          "docs/"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 100
         }
       }
     }
