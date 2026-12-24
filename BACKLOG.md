@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (98% · 55/56)
+## Control Plane & Outer Loops (92% · 56/61)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -16,7 +16,7 @@
 - **PROP-01** `concluida` `P0` `ops` `S` @antigravity — Ship CHANGELOG.md and GitHub Releases v0.4.0 / v0.1.49 _(migrated from BACKLOG.md)_
 - **PROP-03** `concluida` `P0` `sdlc` `S` @antigravity — Enable GitHub Actions CI in both repositories _(migrated from BACKLOG.md)_
 
-### Feature Block 1: Deterministic Outer Loops — 95% (20/21) · target 2026-12-23
+### Feature Block 1: Deterministic Outer Loops — 81% (21/26) · target 2026-12-23
 - **TM-007** `concluida` `P1` `code` `S` @antigravity — Reactive nextWakeup() planner _(commit 2da8902)_
 - **TM-028** `concluida` `P0` `sdlc` `M` @antigravity [deps: TM-007] — Deterministic loop-policy & RETROS.md _(PR #1 merged)_
 - **TM-035** `concluida` `P0` `code` `M` @antigravity [deps: TM-028] — 5-clock outer-loop topology & preset menu _(PR #7 & PR #8 merged)_
@@ -38,6 +38,11 @@
 - **TM-159** `concluida` `P1` `default` `S` [deps: TM-155] — Loop state machine: waiting does not count as a visit
 - **TM-160** `concluida` `P2` `default` `S` [deps: TM-155] — Count every active task, and only measured harnesses
 - **TM-161** `concluida` `P2` `default` `S` [deps: TM-157] — Triage from what the run reported, not from words in its log
+- **TM-162** `concluida` `P1` `default` `S` [deps: TM-155] — Audit the files that guard releases, secrets and routing
+- **TM-163** `pronta` `P1` `default` `S` [parallel] [deps: TM-162] — Guards never report success for something they did not check
+- **TM-164** `pronta` `P1` `default` `S` [parallel] [deps: TM-162] — Budget: an unreadable reset time keeps a harness unavailable
+- **TM-165** `pronta` `P1` `default` `S` [parallel] [deps: TM-162] — Never overwrite a damaged failure-mode catalog
+- **TM-166** `pronta` `P2` `default` `S` [parallel] [deps: TM-162] — Read workflow files as written, and ignore finished work in intake
 
 ### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (22/22) · target 2026-12-26
 - **TM-050** `concluida` `P0` `code` `S` @antigravity [deps: TM-048] — Non-blocking await_gate in evaluateLoopPolicy() _(PR #20 merged (58719d0))_

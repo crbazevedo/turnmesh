@@ -21,7 +21,7 @@ export function checkReadme(markdown, { maxLines = 120 } = {}) {
   if (ticketMatch) {
     errors.push(`README contains internal ticket ID: "${ticketMatch[0]}"`)
   }
-  const countMatch = text.match(/\b\d+\s+tests\b|\b\d+\/\d+\s+tests\b/i)
+  const countMatch = text.match(/\b(?:\d+\/)?\d+\s+(?:tests|passing|passed)\b|(?<![\w/.-])(\d+)\/\1(?![\w/]|[.-]\w)/i)
   if (countMatch) {
     errors.push(`README contains perishable hand-typed test count: "${countMatch[0]}"`)
   }

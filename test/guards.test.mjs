@@ -1,0 +1,71 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { checkSliceConsistency } from '../src/check-slice.mjs'
+import { checkReadme } from '../src/readme-check.mjs'
+import { scanSecrets } from '../src/secret-scan.mjs'
+
+// Built in pieces, so that this file passes the scan itself.
+const TOKEN = ['ghp', 'a'.repeat(36)].join('_')
+const HOME = ['', 'Users', 'someone', 'x'].join('/')
+
+function folder(t, files = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'turnmesh-guards-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(join(dir, name, '..'), { recursive: true })
+    writeFileSync(join(dir, name), text)
+  }
+  return dir
+}
+
+test('the secret scan reads large files', (t) => {
+  const dir = folder(t, { 'logs/big.log': 'x '.repeat(400_000) + TOKEN, 'small.txt': 'fine' })
+  const res = scanSecrets(dir)
+  assert.deepEqual([res.ok, res.findings.map((f) => [f.file, f.rule])], [false, [['logs/big.log', 'SEC-TOKEN']]])
+})
+
+test('one very long line is scanned quickly', (t) => {
+  const dir = folder(t, { 'bundle.js': 'a'.repeat(3_000_000) })
+  const start = Date.now()
+  assert.equal(scanSecrets(dir).ok, true)
+  assert.ok(Date.now() - start < 5000, `took ${Date.now() - start} ms`)
+})
+
+test('what was not scanned is never reported as clean', (t) => {
+  const dir = folder(t, { 'locked.txt': TOKEN, 'image.png': 'binary' })
+  symlinkSync(HOME, join(dir, 'link'))
+  symlinkSync('.', join(dir, 'loop'))
+  assert.deepEqual(scanSecrets(dir).skippedBinary, ['image.png'])
+  assert.ok(scanSecrets(dir).findings.some((f) => f.file === 'link' && f.rule === 'SEC-PATH'), 'git publishes the path a link stores')
+  chmodSync(join(dir, 'locked.txt'), 0)
+  if (process.getuid?.() === 0) return // root can read everything
+  rmSync(join(dir, 'link'))
+  const res = scanSecrets(dir)
+  assert.deepEqual([res.ok, res.findings, res.unread], [false, [], [{ file: 'locked.txt', reason: 'EACCES' }]])
+})
+
+test('check-slice compares the version when run from inside the folder', (t) => {
+  const dir = folder(t, { '1.2.3/package.json': '{"version":"1.2.4"}' })
+  const cli = spawnSync(process.execPath, [resolve('src/check-slice.mjs'), '.'], { cwd: join(dir, '1.2.3'), encoding: 'utf8' })
+  assert.deepEqual([cli.status, JSON.parse(cli.stdout).folder], [1, '1.2.3'])
+})
+
+test('check-slice accepts a test file only by its full name', (t) => {
+  const missing = (script) => checkSliceConsistency(folder(t, {
+    'package.json': JSON.stringify({ version: '1.0.0', scripts: { test: script } }), 'test/scan.test.mjs': '', 'test/secret-scan.test.mjs': ''
+  })).errors.map((e) => e.split('/').pop())
+  assert.deepEqual(missing('node --test test/secret-scan.test.mjs'), ['scan.test.mjs'])
+  assert.deepEqual(missing('node --test ./test/scan.test.mjs "test/secret-scan.test.mjs"'), [])
+  for (const all of ['node --test', 'npm run lint && node --test --test-reporter=dot', 'node --test test/*.test.mjs']) assert.deepEqual(missing(all), [], all)
+  assert.equal(missing('node --test other/').length, 2)
+  assert.equal(missing('echo --test').length, 2)
+})
+
+test('readme-check rejects typed test counts and leaves other numbers alone', () => {
+  for (const text of ['91/91', 'All green (91/91).', '91/91 passing', '90/91 tests', '91 tests', '91 passed']) assert.equal(checkReadme(text).ok, false, text)
+  for (const text of ['open 24/7', 'on 12/12/2026', 'a 1/2 split', 'docs/10/10/index.md', 'v1.10/10.2', 'Node 24']) assert.equal(checkReadme(text).ok, true, text)
+})

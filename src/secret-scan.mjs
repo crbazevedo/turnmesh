@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const IGNORE_DIRS = new Set(['.git', 'node_modules', 'jobs'])
+const BINARY = /\.(png|jpg|jpeg|gif|pdf|sqlite|zip)$/i
 const RULES = [
   { id: 'SEC-PATH', label: 'Absolute personal macOS/Linux home path', re: /\/Users\/[A-Za-z0-9._-]+|\/home\/[A-Za-z0-9._-]+/g },
-  { id: 'SEC-EMAIL', label: 'Email address', re: /[A-Za-z0-9._%+-]+@(?!local\b|example\.com\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g },
+  { id: 'SEC-EMAIL', label: 'Email address', re: /[A-Za-z0-9._%+-]{1,64}@(?!local\b|example\.com\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g },
   { id: 'SEC-TOKEN', label: 'Possible API key or secret token', re: /\b(?:sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xoxb-[A-Za-z0-9-]{16,})\b/g }
 ]
 
@@ -14,21 +15,38 @@ function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     if (IGNORE_DIRS.has(name)) continue
     const full = join(dir, name)
-    let st
-    try { st = statSync(full) } catch { continue }
-    if (st.isDirectory()) walk(full, out)
-    else if (st.size < 512000 && !/\.(png|jpg|jpeg|gif|pdf|sqlite|zip)$/i.test(name)) out.push(full)
+    let isDir = false
+    try { isDir = lstatSync(full).isDirectory() } catch { /* reported when it cannot be read */ }
+    if (isDir) walk(full, out)
+    else out.push(full)
   }
   return out
 }
 
+/**
+ * Scans every text file, whatever its size. `ok` means all of them were read and
+ * nothing was found: a file that cannot be read is listed in `unread` and is not ok.
+ * Binary formats are not searched; `skippedBinary` lists them. A symbolic link is
+ * checked by the path it stores, which is what git publishes, and is not followed.
+ */
 export function scanSecrets(rootDir) {
   const findings = []
+  const unread = []
+  const skippedBinary = []
   for (const file of walk(rootDir)) {
     const rel = relative(rootDir, file)
     if (rel === 'src/secret-scan.mjs') continue
     let text
-    try { text = readFileSync(file, 'utf8') } catch { continue }
+    try {
+      const st = lstatSync(file)
+      if (st.isSymbolicLink()) text = readlinkSync(file)
+      else if (BINARY.test(file)) { skippedBinary.push(rel); continue }
+      else if (st.isFile()) text = readFileSync(file, 'utf8')
+      else throw new Error('not a regular file')
+    } catch (err) {
+      unread.push({ file: rel, reason: err.code || err.message })
+      continue
+    }
     for (const rule of RULES) {
       const matches = text.match(rule.re)
       if (matches?.length) {
@@ -36,7 +54,7 @@ export function scanSecrets(rootDir) {
       }
     }
   }
-  return { ok: findings.length === 0, rootDir, findings }
+  return { ok: findings.length === 0 && unread.length === 0, rootDir, findings, unread, skippedBinary }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
