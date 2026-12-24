@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { computeAnalytics, percentile, storyPrKey } from '../src/analytics.mjs'
-import { fetchGhHistory } from '../src/gh-history.mjs'
+import { fetchGhHistory, saveGhHistory } from '../src/gh-history.mjs'
 
 const NOW = Date.parse('2026-12-24T12:00:00Z')
 const ago = (min) => new Date(NOW - min * 60000).toISOString()
@@ -102,5 +102,29 @@ test('analytics CLI counts valid ritual records and reports the ones it ignored'
     const out = JSON.parse(res.stdout).rituals
     assert.deepEqual([out.plannings, out.retros], [1, 0])
     assert.match(res.stderr, /Ignored 1 invalid ritual/)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('gh-history writes what analytics reads and keeps the old file when a fetch fails', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tm-gh-'))
+  try {
+    const file = join(dir, 'history.json')
+    const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
+    const gh = join(dir, 'gh')
+    const fake = (body) => { writeFileSync(gh, `#!/bin/sh\n${body}\n`); chmodSync(gh, 0o755) }
+    const run = (args, env = {}) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', env: { ...process.env, TURNMESH_GH: gh, ...env } })
+    const page = [{ data: { repository: { pullRequests: { nodes: [{ number: 1, createdAt: '2026-01-01T00:00:00Z', mergedAt: '2026-01-01T00:05:00Z', commits: { totalCount: 1 } }] } } } }]
+    fake(`if [ "$1" = api ]; then echo '${JSON.stringify(page)}'; else echo '[{"conclusion":"success"}]'; fi`)
+    const ok = run(['gh-history', file, 'a/x', 'a/y', 'A/X'])
+    assert.deepEqual([ok.status, JSON.parse(ok.stdout).prs, JSON.parse(ok.stdout).runs], [0, 2, 2])
+    assert.equal(JSON.parse(run(['analytics', '--gh-cache', file]).stdout).flow.prLeadTimeMedianMin.n, 2)
+    const before = readFileSync(file, 'utf8')
+    fake('echo "HTTP 502" >&2; exit 1')
+    const failed = run(['gh-history', file, 'a/x'])
+    assert.equal(failed.status, 1)
+    assert.match(failed.stderr, /HTTP 502; kept the previous/)
+    assert.match(run(['gh-history', file, 'a/x'], { TURNMESH_GH: join(dir, 'none') }).stderr, /gh command was not found/)
+    for (const repos of [[], ['x'], ['-R/x'], ['a/b/c'], ['a/x', '--flag']]) await assert.rejects(saveGhHistory(file, { repos, exec: async () => { throw new Error('must not run') } }), /repository/, repos.join())
+    assert.equal(readFileSync(file, 'utf8'), before)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

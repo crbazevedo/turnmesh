@@ -1,0 +1,64 @@
+{
+  "schema": "ritual.v1",
+  "id": "planning-008",
+  "type": "planning",
+  "title": "Planning 008",
+  "at": "2026-12-24T03:10:06.799Z",
+  "window": {
+    "from": "2026-12-24T03:10:06.799Z",
+    "to": null,
+    "prs": []
+  },
+  "projects": [
+    "recoturn",
+    "turnmesh"
+  ],
+  "participants": [],
+  "summary": "4 stories committed across 2 projects",
+  "actions": [],
+  "committed": [
+    {
+      "storyId": "TM-138",
+      "harness": null,
+      "effort": "S",
+      "priority": "P1"
+    },
+    {
+      "storyId": "TM-139",
+      "harness": null,
+      "effort": "S",
+      "priority": "P2"
+    },
+    {
+      "storyId": "RCT-15",
+      "harness": null,
+      "effort": "S",
+      "priority": "P1"
+    },
+    {
+      "storyId": "TM-140",
+      "harness": null,
+      "effort": "S",
+      "priority": "P2"
+    }
+  ],
+  "risks": [],
+  "metrics": {
+    "at": "2026-12-24T03:10:06.799Z",
+    "total": 135,
+    "done": 130,
+    "ready": 4,
+    "inProgress": 0,
+    "blocked": 1,
+    "completionPct": 96,
+    "bugsTotal": 1,
+    "bugsClosed": 1,
+    "bottlenecks": []
+  },
+  "links": [],
+  "sections": {
+    "wentWell": [],
+    "slipped": [],
+    "decisions": []
+  }
+}
