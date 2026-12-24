@@ -27,10 +27,10 @@ test('stepOnEvent recognises an outage in the failure it is given', () => {
   }
 })
 
-test('a known reset is not replaced by an earlier guess', () => {
+test('a known reset is kept instead of a guess', () => {
   const failed = ready('x', { status: 'falhou', harness: 'a', block: 'You hit your 5-hour limit' })
   const until = (a) => planTick({ tasks: [failed] }, config, { now, budgets: { a } }).emitted.find((e) => e.type === 'harness_unavailable').until
-  assert.deepEqual([until({ ...spent, resetAt: iso(180) }), until({ ...spent, resetAt: iso(-5) }), until(open)], [iso(180), iso(15), iso(15)])
+  assert.deepEqual([until({ ...spent, resetAt: iso(180) }), until({ ...spent, resetAt: iso(5) }), until({ ...spent, resetAt: iso(-5) }), until(open)], [iso(180), iso(5), iso(15), iso(15)])
 })
 
 test('a task that cannot start yet is not split either', () => {

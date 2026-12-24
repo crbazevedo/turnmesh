@@ -66,7 +66,7 @@ export function planTick(state, config = {}, env = {}) {
         measured: false, // seen in an error message, which carries no usage numbers
         harness: f.harness,
         reason: 'rate_limit',
-        until: new Date(Math.max(reset, now + (config.defaultCooldownMs ?? 15 * 60000))).toISOString()
+        until: new Date(reset > now ? reset : now + (config.defaultCooldownMs ?? 15 * 60000)).toISOString()
       })
     }
   }
