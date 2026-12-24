@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T01:04:00.595Z",
+  "updatedAt": "2026-12-24T01:06:12.399Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1570,6 +1570,59 @@
         "commitUrl": "https://github.com/crbazevedo/turnmesh/commit/41f327d",
         "completedAt": "2026-12-24T01:04:00.595Z"
       }
+    },
+    {
+      "id": "TM-093",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "User Story Archetypes & Adjustable Treatment Playbooks (src/story-archetypes.mjs, reviewed by Claude + Grok)",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-091"
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "completedAt": "2026-12-24T01:06:12.399Z"
+      }
+    },
+    {
+      "id": "TM-094",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "[Layered Refactor] Dual-run parity: wire loadOuterLoopFsms() as default loader with fallback in loop-fsm.mjs",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-093"
+      ]
+    },
+    {
+      "id": "TM-095",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "[Layered Refactor] Cutover & docs: update workflow.example.yaml & docs/index.html for layered control plane",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-094"
+      ]
+    },
+    {
+      "id": "TM-096",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "[Layered Refactor] Minor release v0.7.0 & Retro 006 (prescribed by architecture_refactor playbook)",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-094",
+        "TM-095"
+      ]
     }
   ],
   "projects": [
