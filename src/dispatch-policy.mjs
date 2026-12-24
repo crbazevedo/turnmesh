@@ -41,6 +41,7 @@ function scoreHarnessForTask(harnessId, meta, task, activeLoad) {
   if (RESEARCH_KINDS.has(kind)) {
     if (harnessId === 'gemini') return 100 - load * 10
     if (harnessId === 'antigravity') return 60 - load * 15
+    if (harnessId === 'claude') return 20 - load * 15 // when nobody else can
     return -Infinity
   }
   if (harnessId === 'gemini') return -Infinity
@@ -58,6 +59,8 @@ function scoreHarnessForTask(harnessId, meta, task, activeLoad) {
   if (meta.promoCredits && isPromoEligible) score += 10
   // Anti-monopoly fairness: penalize piling onto already-loaded harnesses
   score -= load * 28
+  // Spend first where most quota is left.
+  if (Number.isFinite(meta.headroomPct)) score += (meta.headroomPct - 50) / 2
   return score
 }
 
