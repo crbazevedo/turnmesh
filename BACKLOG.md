@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (95% · 61/64)
+## Control Plane & Outer Loops (97% · 62/64)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -16,7 +16,7 @@
 - **PROP-01** `concluida` `P0` `ops` `S` @antigravity — Ship CHANGELOG.md and GitHub Releases v0.4.0 / v0.1.49 _(migrated from BACKLOG.md)_
 - **PROP-03** `concluida` `P0` `sdlc` `S` @antigravity — Enable GitHub Actions CI in both repositories _(migrated from BACKLOG.md)_
 
-### Feature Block 1: Deterministic Outer Loops — 90% (26/29) · target 2026-12-23
+### Feature Block 1: Deterministic Outer Loops — 93% (27/29) · target 2026-12-23
 - **TM-007** `concluida` `P1` `code` `S` @antigravity — Reactive nextWakeup() planner _(commit 2da8902)_
 - **TM-028** `concluida` `P0` `sdlc` `M` @antigravity [deps: TM-007] — Deterministic loop-policy & RETROS.md _(PR #1 merged)_
 - **TM-035** `concluida` `P0` `code` `M` @antigravity [deps: TM-028] — 5-clock outer-loop topology & preset menu _(PR #7 & PR #8 merged)_
@@ -44,7 +44,7 @@
 - **TM-165** `concluida` `P1` `default` `S` [deps: TM-162] — Never overwrite a damaged failure-mode catalog
 - **TM-166** `concluida` `P2` `default` `S` [deps: TM-162] — Read workflow files as written, and ignore finished work in intake
 - **TM-167** `concluida` `P1` `default` `S` [deps: TM-162] — Audit the last files never reviewed as a whole
-- **TM-168** `pronta` `P1` `default` `S` [parallel] [deps: TM-167] — Commands never report success for something they did not do
+- **TM-168** `concluida` `P1` `default` `S` [deps: TM-167] — Commands never report success for something they did not do
 - **TM-169** `pronta` `P2` `default` `S` [parallel] [deps: TM-167] — Correct counts and story types
 
 ### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (22/22) · target 2026-12-26
