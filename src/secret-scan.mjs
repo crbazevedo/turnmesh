@@ -11,6 +11,19 @@ const RULES = [
   { id: 'SEC-TOKEN', label: 'Possible API key or secret token', re: /\b(?:sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xoxb-[A-Za-z0-9-]{16,})\b/g }
 ]
 
+/** Credentials only: what must never leave this computer, even in a public diff. */
+const CREDENTIALS = [
+  RULES.find((r) => r.id === 'SEC-TOKEN'),
+  { id: 'SEC-PRIVATE-KEY', label: 'Private key', re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
+  { id: 'SEC-SERVICE-KEY', label: 'Service key', re: /\b(?:github_pat_[A-Za-z0-9_]{20,}|gh[ousr]_[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{30,}|xox[aprs]-[A-Za-z0-9-]{16,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})/g },
+  { id: 'SEC-ASSIGNED', label: 'Secret written as a value', re: /(?:api[_-]?key|secret|token|passw(?:or)?d)["']?\s*[:=]\s*["'](?=[^"']*\d)[A-Za-z0-9+/_=.-]{20,}["']/gi }
+]
+
+/** Credential patterns in a text: which rule and on which line, never the value. */
+export function scanCredentials(text) {
+  return String(text).split('\n').flatMap((line, i) => CREDENTIALS.filter((r) => line.search(r.re) !== -1).map((r) => ({ rule: r.id, label: r.label, line: i + 1 })))
+}
+
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     if (IGNORE_DIRS.has(name)) continue

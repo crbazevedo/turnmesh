@@ -7030,6 +7030,136 @@
           "taskId": "TM-207"
         }
       }
+    },
+    {
+      "id": "TM-212",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "A free outside model or GitHub can review a pull request",
+      "kind": "code",
+      "status": "em_curso",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-207"
+      ],
+      "evidence": "User request 2026-12-24: a free independent reviewer, and GitHub review as a first-class part of the mesh",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Without a config or a key nothing is sent and the current flow is the same"
+          },
+          {
+            "id": "C2",
+            "text": "A model that is not free is refused in the config, in the catalog and in the answer"
+          },
+          {
+            "id": "C3",
+            "text": "A credential in the material, a private repository or a spent budget stops the call before it is made"
+          },
+          {
+            "id": "C4",
+            "text": "Each try is in the event log with model, tokens and cost, and a failure never stops the loop"
+          },
+          {
+            "id": "C5",
+            "text": "The planner uses an outside reviewer only when no independent main reviewer has quota to spare"
+          }
+        ],
+        "writeScope": [
+          "src/external-review.mjs",
+          "src/secret-scan.mjs",
+          "src/dispatch-policy.mjs",
+          "src/cli.mjs",
+          "test/external-review.test.mjs",
+          "docs/external-reviews.md",
+          "README.md",
+          "CHANGELOG.md",
+          ".gitignore"
+        ],
+        "size": {
+          "files": 10,
+          "lines": 900
+        }
+      }
+    },
+    {
+      "id": "TM-213",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "The Mesh shows outside reviews while they run",
+      "kind": "code",
+      "status": "em_curso",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-212"
+      ],
+      "evidence": "User request 2026-12-24: a free independent reviewer, and GitHub review as a first-class part of the mesh",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "GitHub and OpenRouter have their own shape, because they review and take no tasks"
+          },
+          {
+            "id": "C2",
+            "text": "A running review shows its pull request, and a failed one shows why"
+          },
+          {
+            "id": "C3",
+            "text": "Cost and tokens that nobody reported are shown as not measured"
+          }
+        ],
+        "writeScope": [
+          "panel/index.html",
+          "src/panel.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 120
+        }
+      }
+    },
+    {
+      "id": "TM-214",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "The loop asks an outside reviewer by itself when the main ones are out",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-212"
+      ],
+      "evidence": "User request 2026-12-24: a free independent reviewer, and GitHub review as a first-class part of the mesh",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A pull request waiting for a review is sent outside when no independent main reviewer is free, and once per commit"
+          },
+          {
+            "id": "C2",
+            "text": "Findings enter the queue only after their evidence is checked"
+          },
+          {
+            "id": "C3",
+            "text": "A busy free model is tried again later within the daily budget"
+          }
+        ],
+        "writeScope": [
+          "src/loop-policy.mjs",
+          "src/external-review.mjs",
+          "test/loop-policy.test.mjs"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 250
+        }
+      }
     }
   ],
   "projects": [
