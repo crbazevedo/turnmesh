@@ -1,4 +1,6 @@
+import { admitTask } from './contract.mjs'
 import { computeExecutionWaves, renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
+import { planSlots } from './slots.mjs'
 
 /**
  * Validates and prepares a semantic decomposition of a complex feature/epic
@@ -105,5 +107,109 @@ export function applyDecompositionToRoadmap(doc, epic, childStories = [], { now 
       parallelWavesSpanned: childWaveIndices.size,
       workstreamsTouched: [...new Set(normalized.map((s) => s.workstreamId))]
     }
+  }
+}
+
+const isId = (v) => typeof v === 'string' && v.trim() !== ''
+const contractOf = (p) => ({ ...p.contract, taskId: p.id, project: p.project ?? p.contract?.project })
+
+/**
+ * Dependency check for the parts of one task (TM-218). The caller writes the
+ * parts; this checks them and says which can run at once.
+ *
+ * Part: { id, dependsOn?: [id], contract: { doneCriteria, writeScope, size }, project?, kind?, effort? }
+ * `done` lists finished ids; a part may also depend on one of those from outside the task.
+ *
+ * `waves` groups parts that can run at once. `sameFiles` lists pairs that do not
+ * depend on each other but write the same paths, so never run together.
+ */
+export function checkParts(parts, { done = [], limits = {} } = {}) {
+  const fail = (errors) => ({ ok: false, errors, waves: [], sameFiles: [] })
+  if (!Array.isArray(parts) || parts.length === 0) return fail(['parts must be a non-empty array'])
+  if (!Array.isArray(done)) return fail(['done must be an array of ids'])
+  if (parts.some((p) => !isId(p?.id))) return fail(['each part needs a string id'])
+
+  const errors = []
+  const byId = new Map()
+  for (const p of parts) {
+    if (byId.has(p.id)) errors.push(`duplicate part id: ${p.id}`)
+    byId.set(p.id, p)
+  }
+  const finished = new Set(done)
+  for (const p of parts) {
+    if (p.dependsOn !== undefined && !Array.isArray(p.dependsOn)) errors.push(`part ${p.id}: dependsOn must be an array`)
+    else for (const d of p.dependsOn ?? []) {
+      if (d === p.id) errors.push(`part ${p.id} cannot depend on itself`)
+      else if (!byId.has(d) && !finished.has(d)) errors.push(`part ${p.id} depends on unknown part ${d}`)
+    }
+    // A finished part was admitted when it started; it is not judged again.
+    if (finished.has(p.id)) continue
+    const verdict = admitTask(contractOf(p), { limits })
+    if (verdict.action !== 'admit') errors.push(`part ${p.id} must be ${verdict.action === 'split' ? 'split' : 'clarified'}: ${verdict.reasons.join('; ')}`)
+  }
+  if (errors.length) return fail(errors)
+
+  // Every size limit is lifted: only the overlap between two parts is asked here.
+  const open = { files: Number.MAX_SAFE_INTEGER, lines: Number.MAX_SAFE_INTEGER }
+  const clash = (a, b) => !finished.has(a.id) && !finished.has(b.id) &&
+    admitTask(contractOf(a), { active: [contractOf(b)], limits: open }).action === 'wait'
+  const depsOf = (p) => (p.dependsOn ?? []).filter((d) => byId.has(d))
+
+  const level = new Map()
+  const before = new Map() // id -> every part it depends on, directly or not
+  const waves = []
+  let left = [...parts]
+  while (left.length) {
+    const p = left.find((x) => depsOf(x).every((d) => level.has(d)))
+    if (!p) return fail([`dependency cycle among parts: ${left.map((x) => x.id).join(', ')}`])
+    left = left.filter((x) => x !== p)
+    before.set(p.id, new Set(depsOf(p).flatMap((d) => [d, ...before.get(d)])))
+    let w = Math.max(0, ...depsOf(p).map((d) => level.get(d) + 1))
+    while (waves[w]?.some((id) => clash(p, byId.get(id)))) w += 1
+    level.set(p.id, w)
+    ;(waves[w] ??= []).push(p.id)
+  }
+
+  const sameFiles = parts.flatMap((a, i) => parts.slice(i + 1)
+    .filter((b) => !before.get(a.id).has(b.id) && !before.get(b.id).has(a.id) && clash(a, b))
+    .map((b) => [a.id, b.id]))
+  return { ok: true, errors: [], waves, sameFiles }
+}
+
+/**
+ * Which parts to start now, and on which harness. Call it again each time a part
+ * finishes: a part waits for its own dependencies, never for a whole wave.
+ *
+ * `active` lists all running work as { id, harness }, parts of this task or not.
+ * `harnesses`, `maxActive`, `limits` and `now` are those of planSlots. A part
+ * that is in neither `done` nor `active` is offered, also after a failure.
+ */
+export function planParts({ parts, done = [], active = [], harnesses = {}, maxActive, limits, now } = {}) {
+  const stop = (errors) => ({ ok: false, errors, waves: [], sameFiles: [], assignments: [], held: [], idle: [], waiting: [], complete: false })
+  const check = checkParts(parts, { done, limits })
+  if (!check.ok) return stop(check.errors)
+  if (!Array.isArray(active)) return stop(['active must be an array'])
+
+  const finished = new Set(done)
+  const byId = new Map(parts.map((p) => [p.id, p]))
+  const running = active.filter((t) => !finished.has(t?.id))
+  const unplaced = running.filter((t) => byId.has(t?.id) && !isId(t.harness))
+  if (unplaced.length) return stop(unplaced.map((t) => `active part ${t.id} must name its harness`))
+
+  const busy = new Set(running.map((t) => t?.id))
+  const pending = parts.filter((p) => !finished.has(p.id) && !busy.has(p.id))
+  const unmet = (p) => (p.dependsOn ?? []).filter((d) => !finished.has(d))
+  const plan = planSlots({
+    ready: pending.filter((p) => unmet(p).length === 0),
+    active: running.map((t) => byId.has(t?.id) ? { ...byId.get(t.id), harness: t.harness } : t),
+    harnesses, maxActive, limits, now
+  })
+  return {
+    ...check,
+    assignments: plan.assignments,
+    held: plan.held,
+    idle: plan.idle,
+    waiting: pending.filter((p) => unmet(p).length).map((p) => ({ id: p.id, on: unmet(p) })),
+    complete: parts.every((p) => finished.has(p.id))
   }
 }
