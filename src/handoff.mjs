@@ -96,7 +96,7 @@ export function verifyAck(ack, expected) {
 
 /** Fences off a coordinator that lost the lease but is still running. */
 export function assertLease(lease, token) {
-  if (lease?.token && lease.token !== token) throw new Error(`lease held by ${lease.current} (${lease.token}); this session may no longer change state`)
+  if (lease?.token && lease.token !== token) throw new Error(`lease held by ${lease.current}; this session may no longer change state`)
 }
 
 /**

@@ -6,14 +6,17 @@ import { ensureParent } from './atomic.mjs'
  */
 export function appendEvent(logPath, event) {
   ensureParent(logPath)
-  const existing = readEvents(logPath)
-  const seq = existing.length + 1
+  // Damaged lines still count, so a number is never handed out twice.
+  const text = existsSync(logPath) ? readFileSync(logPath, 'utf8') : ''
+  const seq = Math.max(text.split('\n').filter(Boolean).length, ...readEvents(logPath).slice(-1).map((e) => Number(e.seq) || 0)) + 1
   const record = {
     seq,
     at: event.at || new Date().toISOString(),
     ...event
   }
-  appendFileSync(logPath, JSON.stringify(record) + '\n', 'utf8')
+  // A writer that died mid-line leaves no newline; start a fresh line instead of joining it.
+  const gap = text && !text.endsWith('\n') ? '\n' : ''
+  appendFileSync(logPath, gap + JSON.stringify(record) + '\n', 'utf8')
   return record
 }
 

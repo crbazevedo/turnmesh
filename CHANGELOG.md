@@ -2,6 +2,7 @@
 
 ## v0.8.0 (unreleased)
 - **Coordinator handoff before quota runs out (`src/handoff.mjs`):** forecasts an outage from measured quota readings, ranks possible successors, and moves control only after the successor repeats the current state correctly. If anything fails before the switch, the old coordinator stays in charge. Missing or stale readings never trigger a handoff. `turnmesh handoff-status` shows progress (PR #90).
+- **One coordinator at a time (`src/coordinator.mjs`):** `turnmesh coordinate <state-dir>` changes live tasks only for the session that holds the lease; any other session gets exit code 3. The check and the write share one lock, so overlapping changes cannot mix. It protects only harnesses that use this command.
 - **Retros and plannings as records (`src/rituals.mjs`, `rituals/`):** each one is a validated JSON file that the `turnmesh rituals` commands list, show, draft and add, and never overwrite, even when two runs overlap. Past retros and plannings were backfilled, and CI validates the records (PR #86, #92).
 - **Ritual reminders:** `turnmesh rituals due` reports a planning when a ready story was never planned, and a retro when work has finished since the last one and at least an hour has passed. `--write` records the planning; a retro still needs someone to write what went well or slipped (PR #92).
 - **Delivery analytics (`src/analytics.mjs`):** `turnmesh analytics` reports pull request lead time, cycle time per harness, work in progress, CI pass rate, progress over time, milestone forecasts and backlog health. Medians, rates and forecasts stay empty when there are fewer than three samples, and milestones with a blocked story get no forecast (PR #87).
@@ -17,7 +18,7 @@
 - **README check:** `turnmesh readme-check` fails when the README is over 120 lines or contains internal ticket IDs or hand-typed test counts. CI runs the same check, and `turnmesh release-check` includes it (PR #67, #74).
 - **QA and progress summaries:** `turnmesh qa report` gives the pass rate and groups repeated failures; `turnmesh retro-sync` summarizes roadmap progress. Both can print Markdown with `--md` (PR #82, #83, #85).
 - **Known limits:**
-  - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers, and must call the check that stops the old session from changing state.
+  - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
   - Review findings and task contracts are not wired into the automatic loop; they run only when called. Review triage trusts the recorded check results, and contracts use declared sizes that are not compared with the real change. The default size limits are starting points, not measured thresholds.
   - Nothing in TurnMesh runs the backlog refill workflow yet; its immediate trigger and fallback timer are only declared in the file.
   - `turnmesh analytics` reads pull request and CI history from a file you supply; it does not fetch them itself.

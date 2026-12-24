@@ -1,0 +1,180 @@
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { basename, join } from 'node:path'
+import { createJsonExclusive, ensureParent, readJsonSafe, writeJsonAtomic } from './atomic.mjs'
+import { appendEvent, projectState, readEvents } from './events.mjs'
+import { assertLease } from './handoff.mjs'
+
+/**
+ * Live coordination state shared by every harness (TM-135).
+ *
+ * `events.jsonl` is the log, `snapshot.json` its projection, `pointers.json` the
+ * task list and `last-availability.json` holds the lease. Each change checks the
+ * lease and writes under one lock, so a session that lost coordination cannot
+ * slip a change in, and concurrent writers cannot reuse an event number.
+ */
+export class LeaseError extends Error {}
+
+export function statePaths(dir) {
+  return {
+    log: join(dir, 'events.jsonl'),
+    snapshot: join(dir, 'snapshot.json'),
+    pointers: join(dir, 'pointers.json'),
+    availability: join(dir, 'last-availability.json'),
+    lock: join(dir, 'state.lock')
+  }
+}
+
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+/** 0 means released. A dead owner counts as released; unknown content was never a valid lock. */
+const isFree = (file) => {
+  const pid = Number(readFileSync(file, 'utf8'))
+  if (!Number.isInteger(pid) || pid <= 0) return true
+  try { process.kill(pid, 0); return false } catch (err) { return err.code === 'ESRCH' }
+}
+
+/**
+ * Runs a synchronous `fn` while holding the state lock. Not re-entrant.
+ *
+ * Locks are numbered files and only the highest number counts. Taking the lock
+ * means creating the next number, which one process can do, once the current
+ * one is free. Holders delete only lower numbers, so nobody can ever remove a
+ * lock that is in use, even while recovering from a crash.
+ * Known limit: if a holder crashes and the system gives its pid to another
+ * process, changes stay blocked until that process ends or the file is deleted.
+ */
+export function withStateLock(dir, fn, { timeoutMs = 5000 } = {}) {
+  const { lock } = statePaths(dir)
+  ensureParent(lock)
+  const prefix = `${basename(lock)}.`
+  const numbers = () => readdirSync(dir).filter((f) => f.startsWith(prefix) && /^\d+$/.test(f.slice(prefix.length))).map((f) => Number(f.slice(prefix.length)))
+  const top = () => Math.max(0, ...numbers())
+  const deadline = Date.now() + timeoutMs
+  let mine = null
+  while (mine === null) {
+    const n = top()
+    let free = n === 0
+    try { free ||= isFree(`${lock}.${n}`) } catch (err) { if (err.code !== 'ENOENT') throw err }
+    if (free && createJsonExclusive(`${lock}.${n + 1}`, process.pid)) {
+      // A slow process can recreate a number that was already used and cleaned up.
+      if (top() === n + 1) mine = n + 1
+      else rmSync(`${lock}.${n + 1}`, { force: true })
+    }
+    if (mine === null) {
+      if (Date.now() > deadline) throw new Error(`state is locked by another process; if no TurnMesh command is running, delete ${lock}.${n}`)
+      pause(15)
+    }
+  }
+  try {
+    for (const n of numbers()) if (n < mine) rmSync(`${lock}.${n}`, { force: true })
+    const out = fn()
+    if (typeof out?.then === 'function') throw new Error('withStateLock needs a synchronous function')
+    return out
+  } finally {
+    writeJsonAtomic(`${lock}.${mine}`, 0)
+  }
+}
+
+const readAvailability = (dir) => {
+  const { availability } = statePaths(dir)
+  if (!existsSync(availability)) return {}
+  try { return JSON.parse(readFileSync(availability, 'utf8')) || {} } catch { throw new Error(`cannot tell who holds the lease: ${availability} is unreadable`) }
+}
+
+/** Throws when the lease file is damaged: unknown must not read as "nobody holds it". */
+export const currentLease = (dir) => readAvailability(dir).coordinator || {}
+
+/** Appends events and refreshes the snapshot. Call it inside `withStateLock`. */
+export function recordEvents(dir, events) {
+  const { log, snapshot } = statePaths(dir)
+  const out = events.map((e) => appendEvent(log, e))
+  writeJsonAtomic(snapshot, projectState(readEvents(log)))
+  return out
+}
+
+/** Tasks in progress that this log never dispatched: another coordinator is still acting. */
+export function foreignTasks(items, events) {
+  const dispatched = new Set(events.filter((e) => e.type === 'task_dispatched').map((e) => e.taskId))
+  return items.filter((i) => i.status === 'em_curso' && !dispatched.has(i.id)).map((i) => i.id)
+}
+
+const need = (value, message) => {
+  if (typeof value !== 'string' || !value.trim()) throw new Error(message)
+  return value
+}
+
+/** Changes tasks as the coordinator. `token` is the lease token this session was given, if any. */
+export function changeTasks(dir, { action, ids = [], item = null, harness = null, note = null, link = null }, { token = null, now = () => new Date().toISOString() } = {}) {
+  const { log, pointers } = statePaths(dir)
+  return withStateLock(dir, () => {
+    const available = readAvailability(dir)
+    try { assertLease(available.coordinator, token) } catch (err) { throw new LeaseError(err.message) }
+    // A damaged task list must stop the change, never be replaced by an empty one.
+    const doc = JSON.parse(readFileSync(pointers, 'utf8'))
+    if (!Array.isArray(doc.items)) throw new Error('pointers.json needs an items array')
+    if (action === 'add') {
+      need(item?.id, 'add needs an item with an id')
+      const i = doc.items.findIndex((x) => x.id === item.id)
+      if (i >= 0) doc.items[i] = { ...doc.items[i], ...item }
+      else doc.items.push(item)
+      ids = [item.id]
+    }
+    if (!ids.length) throw new Error(`${action} needs at least one task id`)
+    const tasks = [...new Set(ids)].map((id) => {
+      const task = doc.items.find((i) => i.id === id)
+      if (!task) throw new Error(`task not found: ${id}`)
+      return task
+    })
+    const at = now()
+    const events = []
+    if (action === 'start') {
+      need(harness, 'start needs a harness')
+      if (available.harnesses?.[harness]?.enabled === false) throw new Error(`${harness} is disabled`)
+      for (const t of tasks) {
+        Object.assign(t, { status: 'em_curso', harness, startedAt: at, started_at: at })
+        events.push({ type: 'task_dispatched', taskId: t.id, harness, at })
+      }
+    } else if (action === 'close') {
+      need(note, 'close needs evidence')
+      for (const t of tasks) {
+        Object.assign(t, { status: 'concluida', evidence: note, finishedAt: at })
+        events.push({ type: 'task_completed', taskId: t.id, evidence: note, at })
+      }
+    } else if (action === 'block') {
+      need(note, 'block needs a reason')
+      for (const t of tasks) Object.assign(t, { status: 'bloqueada', block: note })
+    } else if (action === 'wait') {
+      need(note, 'wait needs a label')
+      for (const t of tasks) Object.assign(t, { status: 'aguardando_externo', externalDep: { kind: 'github', label: note, url: link } })
+    } else if (action === 'ready') {
+      for (const t of tasks) {
+        t.status = 'pronta'
+        delete t.startedAt
+        delete t.started_at
+        if (harness) t.harness = harness
+      }
+    } else if (action !== 'add') {
+      throw new Error(`unknown action: ${action}`)
+    }
+    const known = new Set(projectState(readEvents(log)).tasks.map((t) => t.id))
+    const added = tasks.filter((t) => !known.has(t.id)).map((t) => ({ type: 'task_added', at, task: { id: t.id, title: t.title, kind: t.kind, harness: t.harness, project: t.project } }))
+    doc.updated_at = at
+    recordEvents(dir, [...added, ...events])
+    writeJsonAtomic(pointers, doc)
+    return tasks
+  })
+}
+
+export function coordinatorStatus(dir) {
+  const { log, pointers } = statePaths(dir)
+  const lease = currentLease(dir)
+  const items = readJsonSafe(pointers, { items: [] }).items || []
+  const events = readEvents(log)
+  return {
+    coordinator: lease.current ?? null,
+    fenced: Boolean(lease.token), // the token itself is a credential for changing state, so it is never printed
+    sessionId: lease.sessionId ?? null,
+    lastSeq: events.at(-1)?.seq ?? 0,
+    active: items.filter((i) => i.status === 'em_curso').map((i) => ({ id: i.id, harness: i.harness ?? null })),
+    foreign: foreignTasks(items, events)
+  }
+}
