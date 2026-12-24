@@ -17,12 +17,13 @@ export function backoffMs(attempts = 1, baseMs = 15000, maxMs = 300000) {
   return Math.min(maxMs, baseMs * (2 ** exp))
 }
 
-/** Text ready for the word rules: no file paths or protocol versions, and joined names such as `quotaExceeded` split. */
+/** Text ready for the word rules: no file paths, options or protocol versions, and joined names such as `quotaExceeded` split. */
 const plain = (text) => text
   .replace(/\b(module|package) (['"`])[^'"`\n]{1,200}\2/gi, '$1')
   .replace(/[\\/][([][\w.-]+[)\]](?=[\\/])/g, '/x')
   .replace(/[\w@.~\\/-]+/g, (token) => {
     if (/^http\//i.test(token)) return 'http'
+    if (/^--[a-z]/i.test(token)) return '<option>'
     const isPath = /[\w-]\.(?:[a-z]\w{0,4}|svelte|gradle|graphql)$/i.test(token.slice(-200)) || token.split(/[\\/]/, 4).length > 3 || /^[^\\/]+[\\/][^\\/]+[\\/]/.test(token)
     return isPath ? '<path>' : token
   })
@@ -34,14 +35,14 @@ const words = (...list) => new RegExp(`(?<![a-z0-9]|[a-z0-9.][/\\\\])(?:${list.j
 
 /** An HTTP status where the words around it say so. Alone, the digits are usually a line number or a count. */
 const httpStatus = (code, name) => new RegExp(
-  `(?<![a-z0-9])(?:https?|status(?:[ _]?code)?|code|error|returned|received|response|got|with|request failed)(?: of)?["'\\s:=(]{1,4}${code}(?![\\w.:,]*\\d|\\s+(?:rows?|tests?|errors?|warnings?|issues?|problems?|records?|modules?|seconds?|files?|lines?|items?|results?|times?|bytes?|ms)\\b)|(?<![a-z0-9])e${code}(?![a-z0-9])|(?<![\\w:.]|\\S\\(|line )${code}\\W{0,3}(?:status|client|error|${name})(?![a-z0-9(])`)
+  `(?<![a-z0-9])(?:https?|status(?:[ _]?code)?|code|error|returned|received|response|got|with|request failed|rejected)(?: of)?["'\\s:=(]{1,4}${code}(?![\\w.:,]*\\d|\\s+(?:rows?|tests?|errors?|warnings?|issues?|problems?|records?|modules?|seconds?|files?|lines?|items?|results?|times?|bytes?|ms)\\b)|(?<![a-z0-9])e${code}(?![a-z0-9])|(?<![\\w:.]|\\S\\(|line )${code}\\W{0,3}(?:status|client|error|${name})(?![a-z0-9(])`)
 
 const RATE_LIMITED = [
   words('5-hour limit', 'rate[ _-]?limit(?:s|ed|ing)?', 'quotas?', 'too many requests', 'out of (?:usage )?credits'),
   /(?<![a-z0-9])limit(?![a-z0-9]).{0,200}(?<![a-z0-9])resets(?![a-z0-9])/, httpStatus(429, 'too many|rate|resource|quota')
 ]
 const AUTH_REQUIRED = [
-  words('o?auth', '(?:re-?)?authenticat(?:e|es|ed|ing|ion)', 'authori[sz](?:e|es|ed|ing|ation)', 'unauthori[sz]ed', 'unauthenticated', 'login', 'log in', 'not logged in', 'token (?:has |is )?expired'),
+  words('o?auth2?', 'invalid_grant', '(?:re-?)?authenticat(?:e|es|ed|ing|ion)', 'authori[sz](?:e|es|ed|ing|ation)', 'unauthori[sz]ed', 'unauthenticated', 'login', 'log in', 'not logged in', 'token (?:has |is )?(?:been )?expired'),
   httpStatus(401, 'unauthori[sz]ed|invalid|incorrect|missing|expired')
 ]
 const HUNG = [/sem resposta final|parada desde|parada em/, words('(?<!set |clear )timeouts?', 'timed out', 'etimedout', 'hung')]
