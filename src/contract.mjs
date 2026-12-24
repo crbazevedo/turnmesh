@@ -1,0 +1,98 @@
+/**
+ * Task contract and size-based admission (TM-130).
+ *
+ * A contract states, before work starts, what "done" means, which paths the
+ * task may write and how big the change is expected to be. Admission uses that
+ * declared size, never a judged difficulty. Anything undeclared is sent back
+ * for clarification: an unknown size is not a small one.
+ *
+ * Contract: { taskId, doneCriteria: [{ id, text }], writeScope: ['src/a.mjs', 'docs/'], size: { files, lines } }
+ * A scope entry ending in "/" covers a directory; any other entry is one file.
+ * An empty writeScope is an explicit promise to write nothing.
+ */
+
+/** Starting points, not measured thresholds. Override them per project. */
+export const DEFAULT_LIMITS = Object.freeze({ files: 10, lines: 500 })
+
+const isText = (v) => typeof v === 'string' && v.trim() !== ''
+const isCount = (v) => Number.isInteger(v) && v >= 0
+
+/** Why `entry` is not a normalized path inside the repository, or null. */
+function pathProblem(entry) {
+  if (!isText(entry) || entry !== entry.trim()) return 'must be a non-empty path'
+  if (/[\u0000-\u001f\u007f]/.test(entry)) return 'must not contain control characters'
+  if (/^[a-z]:/i.test(entry)) return 'must not name a drive'
+  const parts = entry.replace(/\/$/, '').split('/')
+  if (parts.some((p) => p === '' || p === '.' || p === '..')) return 'must be a normalized path inside the repository'
+  return null
+}
+
+/** Wildcards are refused only in declarations; real file names may contain brackets. */
+function scopeProblem(entry) {
+  return pathProblem(entry) ?? (/[*?[\]{}\\]/.test(entry) ? 'must not use wildcards or backslashes' : null)
+}
+
+export function contractGaps(contract) {
+  const gaps = []
+  if (!isText(contract?.taskId)) gaps.push('taskId is missing')
+  // Copies turn array holes, which some() and filter() skip, into visible undefined entries.
+  const criteria = Array.isArray(contract?.doneCriteria) ? [...contract.doneCriteria] : null
+  if (!criteria?.length) gaps.push('doneCriteria needs at least one criterion')
+  else {
+    if (criteria.some((c) => !isText(c?.id) || !isText(c?.text))) gaps.push('each done-criterion needs id and text')
+    if (new Set(criteria.map((c) => c?.id)).size !== criteria.length) gaps.push('done-criterion ids must be unique')
+  }
+  const scope = contract?.writeScope
+  if (!Array.isArray(scope)) gaps.push('writeScope is missing')
+  else for (const entry of scope) {
+    const problem = scopeProblem(entry)
+    if (problem) gaps.push(`writeScope entry ${JSON.stringify(entry)} ${problem}`)
+  }
+  for (const key of ['files', 'lines']) {
+    if (!isCount(contract?.size?.[key])) gaps.push(`size.${key} must be declared as a whole number`)
+  }
+  return gaps
+}
+
+/** Ignores case and Unicode form, because the default macOS filesystem does. */
+export function scopesOverlap(a, b) {
+  const norm = (p) => p.replace(/\/$/, '').normalize('NFC').toLowerCase()
+  return a.some((x) => b.some((y) => {
+    const [p, q] = [norm(x), norm(y)]
+    return p === q || p.startsWith(`${q}/`) || q.startsWith(`${p}/`)
+  }))
+}
+
+/**
+ * Decides clarify → split → wait → admit, in that order. `active` holds the
+ * contracts of tasks being worked on now; an active task whose scope is
+ * unreadable blocks admission, since overlap cannot be ruled out.
+ */
+export function admitTask(contract, { active = [], limits = {} } = {}) {
+  const max = { ...DEFAULT_LIMITS, ...limits }
+  for (const key of ['files', 'lines']) if (!isCount(max[key])) throw new Error(`limits.${key} must be a whole number`)
+  if (!Array.isArray(active)) throw new Error('active must be an array of contracts')
+
+  const gaps = contractGaps(contract)
+  if (gaps.length) return { action: 'clarify', reasons: gaps }
+
+  const oversize = ['files', 'lines'].filter((k) => contract.size[k] > max[k])
+  if (oversize.length) return { action: 'split', reasons: oversize.map((k) => `${k}: declared ${contract.size[k]}, limit ${max[k]}`) }
+
+  if (contract.writeScope.length) {
+    const conflicts = [...active].filter((other) => other?.taskId !== contract.taskId).flatMap((other) => {
+      const name = isText(other?.taskId) ? other.taskId : 'unnamed active task'
+      if (!Array.isArray(other?.writeScope) || [...other.writeScope].some(scopeProblem)) return [`${name} has no readable writeScope`]
+      return scopesOverlap(contract.writeScope, other.writeScope) ? [`write scope overlaps ${name}`] : []
+    })
+    if (conflicts.length) return { action: 'wait', reasons: conflicts }
+  }
+  return { action: 'admit', reasons: [] }
+}
+
+/** Files changed outside the declared scope. Exact case, so a mismatch is reported. */
+export function outOfScope(contract, changedFiles) {
+  const gaps = contractGaps(contract)
+  if (gaps.length) throw new Error(`invalid contract: ${gaps.join('; ')}`)
+  return changedFiles.filter((file) => pathProblem(file) !== null || !contract.writeScope.some((entry) => entry.endsWith('/') ? file.startsWith(entry) : file === entry))
+}
