@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T01:10:30.178Z",
+  "updatedAt": "2026-12-24T01:15:03.991Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1634,6 +1634,38 @@
       "execution": {
         "harness": "antigravity",
         "completedAt": "2026-12-24T01:10:30.178Z"
+      }
+    },
+    {
+      "id": "TM-097",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Full README refactor & reusable README Standard (docs/readme-standard.md, Claude-prescribed)",
+      "status": "concluida",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [
+        "TM-096"
+      ],
+      "execution": {
+        "harness": "claude",
+        "completedAt": "2026-12-24T01:15:03.991Z"
+      }
+    },
+    {
+      "id": "TM-098",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Major GitHub Pages v0.7.0 update (§20-§23, Grok-audited, duplicate §17 fixed)",
+      "status": "concluida",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [
+        "TM-096"
+      ],
+      "execution": {
+        "harness": "grok",
+        "completedAt": "2026-12-24T01:15:03.991Z"
       }
     }
   ],

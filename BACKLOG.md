@@ -69,8 +69,8 @@
 - **TM-015** `concluida` `P0` `docs` `L` @antigravity — English ReCoTurn manifesto, 7 archetypes & 6 tutorials _(migrated from BACKLOG.md)_
 - **PROP-02** `concluida` `P1` `code` `S` @antigravity — Ship ReCoTurn bench.mjs (1k/10k replay & fairness) _(migrated from BACKLOG.md)_
 
-## Docs, Live UI & Observability (100% · 21/21)
-### Live UI & GitHub Pages — 100% (21/21) · target 2026-12-24
+## Docs, Live UI & Observability (100% · 23/23)
+### Live UI & GitHub Pages — 100% (23/23) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
 - **UI-ROADMAP** `concluida` `P0` `code` `S` @antigravity [deps: TM-044] — Roadmap drawer showing real user stories & assignments _(painel/server.mjs + index.html live on :8770)_
@@ -92,6 +92,8 @@
 - **TM-080** `concluida` `P1` `default` `S` — Usage Mode Settings API & UI switcher (max_throughput, balanced, lean_conserve, research_only, release_freeze)
 - **TM-081** `concluida` `P1` `default` `M` [deps: TM-080] — Analytics & Stats dashboard tab (KPIs, project/taskType/harness/archetype breakdowns, honest measured flags)
 - **TM-095** `concluida` `P1` `default` `S` [deps: TM-094] — \[Layered Refactor\] Cutover & docs: update workflow.example.yaml & docs/index.html for layered control plane
+- **TM-097** `concluida` `P0` `default` `M` [deps: TM-096] — Full README refactor & reusable README Standard (docs/readme-standard.md, Claude-prescribed)
+- **TM-098** `concluida` `P0` `default` `M` [deps: TM-096] — Major GitHub Pages v0.7.0 update (§20-§23, Grok-audited, duplicate §17 fixed)
 
 ## Oficina Viva Audio & SDK Integration (0% · 0/1)
 ### Audio Attribution Safety & ReCoTurn Integration — 0% (0/1) · target 2026-12-28
