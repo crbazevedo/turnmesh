@@ -20,6 +20,7 @@ import { runQaScenario, summarizeQaResults, validateQaScenario } from './qa.mjs'
 import { computeWaveDigest } from './retro.mjs'
 import { projectHandoff } from './handoff.mjs'
 import { admitTask, outOfScope } from './contract.mjs'
+import { summarizeOutcomes, validateOutcome } from './outcome.mjs'
 import { parseReview, triageReview } from './review.mjs'
 import { createPlanning, createRetro, isRitualId, loadRituals, nextRitualSeq, ritualsDue, parseRetrosMarkdown, renderRitualMarkdown, validateRitual } from './rituals.mjs'
 import { validateStagingEnv, validateSyntheticUserPolicy } from './staging.mjs'
@@ -613,6 +614,19 @@ if (cmd === 'demo') {
   const digest = computeWaveDigest(JSON.parse(readFileSync(file, 'utf8')), { label })
   if (process.argv.includes('--md')) process.stdout.write(digest.markdown + '\n')
   else console.log(JSON.stringify(digest, null, 2))
+} else if (cmd === 'outcomes') {
+  const file = process.argv[3] || fileURLToPath(new URL('../roadmap.json', import.meta.url))
+  try {
+    const { stories } = JSON.parse(readFileSync(file, 'utf8'))
+    if (!Array.isArray(stories)) throw new Error('stories must be an array')
+    const outcomes = stories.map((s) => s?.execution?.outcome).filter((o) => o !== undefined)
+    const invalid = outcomes.filter((o) => !validateOutcome(o).ok).length
+    if (invalid) console.error(`Ignored ${invalid} invalid outcome(s); run roadmap validate for details`)
+    console.log(JSON.stringify(summarizeOutcomes(outcomes), null, 2))
+  } catch (err) {
+    console.error(`Failed to read outcomes (${file}): ${err.message}`)
+    process.exitCode = 2
+  }
 } else if (cmd === 'rituals') {
   try {
     runRituals(process.argv.slice(3))
@@ -624,5 +638,5 @@ if (cmd === 'demo') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | analytics [--gh-cache <file>] [--pointers <file>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | analytics [--gh-cache <file>] [--pointers <file>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcomes [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }
