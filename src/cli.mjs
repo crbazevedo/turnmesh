@@ -19,6 +19,7 @@ import { createMetaTask } from './task-types.mjs'
 import { listCatalog, matchTaskToAgents } from './archetypes.mjs'
 import { deriveDispatchState, planMultiHarnessDispatch } from './dispatch-policy.mjs'
 import { auditOuterLoops, OUTER_LOOP_FSMS, stepLoopFsm, validateLoopFsm } from './loop-fsm.mjs'
+import { prescribeStoryPlan } from './story-archetypes.mjs'
 import { readFileSync } from 'node:fs'
 import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
 import { runLoop } from './runner.mjs'
@@ -321,6 +322,16 @@ if (cmd === 'demo') {
 } else if (cmd === 'self-reflect') {
   const payload = JSON.parse(process.argv[3] || '{}')
   console.log(JSON.stringify(auditOuterLoops(payload), null, 2))
+} else if (cmd === 'story-plan') {
+  const raw = process.argv[3]
+  if (!raw) {
+    console.error("Usage: turnmesh story-plan '<story-json>' ['<overrides-json>']")
+    process.exitCode = 1
+  } else {
+    const story = JSON.parse(raw)
+    const overrides = process.argv[4] ? JSON.parse(process.argv[4]) : {}
+    console.log(JSON.stringify(prescribeStoryPlan(story, overrides), null, 2))
+  }
 } else if (cmd === 'events') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
