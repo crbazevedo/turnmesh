@@ -95,7 +95,7 @@ test('each tool is found or not, with its command, unmeasured quota and unknown 
   assert.equal(formatDoctor(machine()).match(/quota: unmeasured/g).length, 5)
   assert.deepEqual(r.accounts.slice(0, 3).map((a) => a.do), ['to check, run `claude auth status`', 'to check, run `grok usage --json`', 'to check, run `codex login status`'])
   assert.equal(of('gemini').state, 'missing')
-  assert.match(of('antigravity').do, /cannot start it/)
+  assert.match(of('antigravity').do, /only through a bridge you supply/)
   assert.deepEqual(r.accounts.map((a) => [a.name, a.state]), ['claude', 'grok', 'codex', 'antigravity'].map((n) => [n, 'unknown']))
   assert.equal(named(machine({ platform: 'darwin' }).harnesses, 'antigravity').state, 'missing')
 })

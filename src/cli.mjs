@@ -241,7 +241,7 @@ function demoText({ triageSummary, replayAtSeq5Tasks, finalEvents, budgets, task
   return [
     'TurnMesh demo: a rehearsed outage, on sample tasks. No AI tool is started and no account is used.',
     '',
-    'What happened (`run` starts command-line tools only, so it cannot start antigravity, which is an app)',
+    'What happened (antigravity is an app: `run` reaches it only through a local bridge that you supply, see "Antigravity" in the README)',
     `  - Outage: claude hit its usage limit, and is due back in ${budgets.claude.etaMin} minutes.`,
     `  - Work split: a large task, ${begun.parentId}, became ${parts.length} small ones. antigravity, at an estimated ${budgets.antigravity.estimatedPct}% of its own limit, started ${begun.id}; the others wait.`,
     `  - No work redone: ${triageSummary.byCategory.reconciled_completed ?? 0} task marked as failed had in fact finished; ${triageSummary.byCategory.superseded ?? 0} already replaced was archived.`,

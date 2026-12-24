@@ -80,7 +80,7 @@ function harnessItems({ find, exists, platform, env }) {
   return [...clis, {
     ...item('antigravity', found ? 'attention' : found === null ? 'unknown' : 'missing',
       found ? `app found at ${app}` : found === null ? 'app not looked for on this system' : 'app not found',
-      found ? 'use it by hand: it is an app, so `run` cannot start it' : 'only if you use it: install the Antigravity app; `run` cannot start it'),
+      found ? 'use it by hand: `run` reaches this app only through a bridge you supply (README, "Antigravity")' : 'only if you use it: install the Antigravity app; `run` needs a bridge you supply (README, "Antigravity")'),
     found, path: app, command: 'app, not a command line', telemetry: { measured: false, source: null }
   }]
 }
