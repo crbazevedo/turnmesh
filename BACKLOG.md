@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (95% · 75/79)
+## Control Plane & Outer Loops (96% · 76/79)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -16,7 +16,7 @@
 - **PROP-01** `concluida` `P0` `ops` `S` @antigravity — Ship CHANGELOG.md and GitHub Releases v0.4.0 / v0.1.49 _(migrated from BACKLOG.md)_
 - **PROP-03** `concluida` `P0` `sdlc` `S` @antigravity — Enable GitHub Actions CI in both repositories _(migrated from BACKLOG.md)_
 
-### Feature Block 1: Deterministic Outer Loops — 89% (34/38) · target 2026-12-23
+### Feature Block 1: Deterministic Outer Loops — 92% (35/38) · target 2026-12-23
 - **TM-007** `concluida` `P1` `code` `S` @antigravity — Reactive nextWakeup() planner _(commit 2da8902)_
 - **TM-028** `concluida` `P0` `sdlc` `M` @antigravity [deps: TM-007] — Deterministic loop-policy & RETROS.md _(PR #1 merged)_
 - **TM-035** `concluida` `P0` `code` `M` @antigravity [deps: TM-028] — 5-clock outer-loop topology & preset menu _(PR #7 & PR #8 merged)_
@@ -53,7 +53,7 @@
 - **TM-176** `concluida` `P1` `bug` `S` [deps: TM-173] — Self-reflection reads the real event log and reports idle gaps _(self-reflect {} answers ok:true; the live log has gaps of 108, 59 and 51 minutes nobody reported)_
 - **TM-177** `concluida` `P2` `bug` `S` [deps: TM-174] — A missing file or bad JSON gives one clear line, not a stack trace _(6 of 11 commands tried print a Node stack trace)_
 - **TM-183** `pronta` `P0` `bug` `M` [parallel] — Every usable harness slot gets work, and the loop measures how full they are _(On 2026-12-24 the live log shows 83 task starts for Claude, 4 for Grok and 0 for Antigravity, which was online: the loop never called the dispatch planner)_
-- **TM-184** `pronta` `P0` `code` `M` [parallel] — A catalog of routines the outer loops pick from in turn _(User request 2026-12-24: 23 routines to rotate through the outer loops, with different budgets)_
+- **TM-184** `concluida` `P0` `code` `M` — A catalog of routines the outer loops pick from in turn _(User request 2026-12-24: 23 routines to rotate through the outer loops, with different budgets)_
 - **TM-185** `pronta` `P0` `code` `M` [deps: TM-183, TM-184] — Discovery names a routine, stays within its budget and reports how the time was spent _(User request 2026-12-24: priority work comes first; report outer vs inner share, backlog fill per project and always-on time)_
 
 ### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (22/22) · target 2026-12-26
