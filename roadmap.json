@@ -4530,7 +4530,7 @@
       "workstreamId": "ws-control-plane",
       "title": "Self-reflection reads the real event log and reports idle gaps",
       "kind": "bug",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -4556,6 +4556,25 @@
         "size": {
           "files": 4,
           "lines": 160
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T11:22:59.888Z",
+          "commit": "36eafaedf0d0f34ed1a63d1c6a3df673840609b1",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 3
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-176"
         }
       }
     },
@@ -4653,6 +4672,125 @@
             "reReviewed": true
           },
           "taskId": "TM-178"
+        }
+      }
+    },
+    {
+      "id": "TM-179",
+      "milestoneId": "ms-tm-own-work",
+      "workstreamId": "ws-control-plane",
+      "title": "turnmesh run checks each result: your test command and the files it may touch",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-175"
+      ],
+      "evidence": "45% of 377 engineers name review capacity as the main bottleneck (vendor-sponsored LeadDev survey, 2026-11); run reports DONE whenever the tool exits 0",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A task may name a check command and the files it may change"
+          },
+          {
+            "id": "C2",
+            "text": "The result says whether the check passed in the task's own folder and which files were changed outside the list; a task that fails either is not reported as done"
+          },
+          {
+            "id": "C3",
+            "text": "A task without them is reported as not checked"
+          }
+        ],
+        "writeScope": [
+          "src/run.mjs",
+          "src/cli.mjs",
+          "test/",
+          "README.md",
+          "docs/"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 320
+        }
+      }
+    },
+    {
+      "id": "TM-180",
+      "milestoneId": "ms-tm-own-work",
+      "workstreamId": "ws-control-plane",
+      "title": "turnmesh run builds tasks from roadmap stories and their contracts",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [
+        "TM-179"
+      ],
+      "evidence": "On 2026-12-24 the land gate stopped TM-175 and TM-177 because hand-written prompts did not match the contracts",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "run takes story ids and builds each prompt from the story's criteria, allowed files and size"
+          },
+          {
+            "id": "C2",
+            "text": "A story that cannot be admitted is refused with the reason"
+          }
+        ],
+        "writeScope": [
+          "src/run.mjs",
+          "src/cli.mjs",
+          "test/",
+          "README.md"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 220
+        }
+      }
+    },
+    {
+      "id": "TM-181",
+      "milestoneId": "ms-tm-own-work",
+      "workstreamId": "ws-control-plane",
+      "title": "turnmesh run: a task can build on the work of another",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "M",
+      "dependsOn": [
+        "TM-179"
+      ],
+      "evidence": "Comparable tools schedule dependent tasks in waves; run refuses dependsOn today",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A task with dependsOn starts from the finished work of the tasks it names"
+          },
+          {
+            "id": "C2",
+            "text": "If one of them failed or its check did not pass, the task is not started and says why"
+          },
+          {
+            "id": "C3",
+            "text": "Work that does not combine cleanly stops the task and names both"
+          }
+        ],
+        "writeScope": [
+          "src/run.mjs",
+          "src/runner.mjs",
+          "src/worktree.mjs",
+          "src/cli.mjs",
+          "test/",
+          "README.md"
+        ],
+        "size": {
+          "files": 8,
+          "lines": 400
         }
       }
     },
