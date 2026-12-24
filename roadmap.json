@@ -2572,11 +2572,12 @@
         "writeScope": [
           "src/land-gate.mjs",
           "src/cli.mjs",
-          "test/land-gate.test.mjs"
+          "test/land-gate.test.mjs",
+          "src/contract.mjs"
         ],
         "size": {
-          "files": 3,
-          "lines": 150
+          "files": 4,
+          "lines": 260
         }
       }
     },

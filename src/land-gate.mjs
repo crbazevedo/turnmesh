@@ -58,20 +58,32 @@ export function branchChanges(base = 'origin/main', cwd = process.cwd()) {
 }
 
 /**
- * Files that differ from the reviewed code, or null if the commit is unknown or
- * not in this branch's own history. The reviewed code is first merged with what
- * the branch took from `base`, so a clean update is not a change, while a
- * hand-resolved conflict is.
+ * Files changed after the reviewed commit, or null if that commit is unknown or
+ * not on this branch's own line of work. Walks the commits one by one: an update
+ * from `base` counts only where it conflicted or was edited by hand, and any
+ * other commit counts in full, even if a later one undoes it.
  */
 export function changedSince(commit, base = 'origin/main', cwd = process.cwd()) {
   if (typeof commit !== 'string' || !/^[0-9a-f]{7,64}$/.test(commit)) return null
   const contains = (older, newer) => spawnSync('git', ['merge-base', '--is-ancestor', older, newer], { cwd }).status === 0
   // A commit already in the base holds none of this branch's work, so it can't be what was reviewed.
   if (!contains(commit, 'HEAD') || contains(commit, base)) return null
-  const taken = git(cwd, 'merge-base', '--end-of-options', base, 'HEAD').trim()
-  // Exit 1 means conflicts: the tree then holds conflict markers, so the resolved files show up as changed.
-  const merged = spawnSync('git', ['merge-tree', '--write-tree', '--no-messages', '--name-only', commit, taken], { cwd, encoding: 'utf8' })
-  const tree = (merged.stdout ?? '').split('\n')[0]
-  if (![0, 1].includes(merged.status) || !/^[0-9a-f]{40,64}$/.test(tree)) throw new Error('cannot compare with the reviewed commit (needs git 2.38 or later)')
-  return diff(cwd, tree, 'HEAD').map((c) => c.file)
+  const files = new Set()
+  let previous = git(cwd, 'rev-parse', '--verify', `${commit}^{commit}`).trim()
+  for (const row of git(cwd, 'rev-list', '--first-parent', '--reverse', '--parents', `${previous}..HEAD`).trim().split('\n').filter(Boolean)) {
+    const [sha, first, ...others] = row.split(' ')
+    if (first !== previous) return null
+    const update = others.length === 1 && contains(others[0], base) ? cleanMerge(cwd, first, others[0]) : { tree: first, conflicts: [] }
+    for (const file of [...update.conflicts, ...diff(cwd, update.tree, sha).map((c) => c.file)]) files.add(file)
+    previous = sha
+  }
+  return [...files]
+}
+
+/** What git alone makes of a merge, and the files it could not settle. */
+function cleanMerge(cwd, ours, theirs) {
+  const r = spawnSync('git', ['merge-tree', '--write-tree', '--no-messages', '--name-only', '-z', ours, theirs], { cwd, encoding: 'utf8' })
+  const [tree, ...conflicts] = (r.stdout ?? '').split('\0')
+  if (![0, 1].includes(r.status) || !/^[0-9a-f]{40,64}$/.test(tree)) throw new Error('cannot check an update from the base branch (needs git 2.38 or later)')
+  return { tree, conflicts: conflicts.filter(Boolean) }
 }

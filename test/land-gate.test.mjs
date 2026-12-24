@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { landGate } from '../src/land-gate.mjs'
+import { changedSince, landGate } from '../src/land-gate.mjs'
 
 const CLI = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
 const contract = { doneCriteria: [{ id: 'C1', text: 'works' }], writeScope: ['src/a.mjs'], size: { files: 1, lines: 10 } }
@@ -61,5 +61,34 @@ test('land-gate ties the review to the exact commit on the branch', () => {
     writeFileSync(join(dir, 'src/a.mjs'), lines({ 0: 'late', 19: 'theirs' })); commit('late fix')
     assert.equal(run().status, 1)
     assert.match(run().stdout, /changed after the review: src\/a.mjs/)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('each update from the base is judged on its own', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tm-since-'))
+  const raw = (...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t', '-c', 'commit.gpgsign=false', ...a], { cwd: dir, encoding: 'utf8' })
+  const git = (...a) => { const r = raw(...a); assert.equal(r.status, 0, r.stderr || r.stdout); return r.stdout.trim() }
+  const write = (file, text) => writeFileSync(join(dir, file), text)
+  const commit = (m) => { git('add', '-A'); git('commit', '-q', '-m', m); return git('rev-parse', 'HEAD') }
+  const onMain = (file, text) => { git('checkout', '-q', 'main'); write(file, text); commit('main'); git('checkout', '-q', 'work') }
+  const since = (sha) => changedSince(sha, 'main', dir)
+  try {
+    git('init', '-q', '-b', 'main'); write('a', 'one\n'); write('gone', 'x\ny\nz\n'); commit('base')
+    git('checkout', '-q', '-b', 'work'); write('a', 'shared\n'); rmSync(join(dir, 'gone')); write('own', '1\n')
+    const reviewed = commit('work')
+    // The base makes the same edit, then improves it: both updates are clean.
+    for (const text of ['shared\n', 'shared, improved\n']) { onMain('a', text); git('merge', '-q', '--no-edit', 'main') }
+    assert.deepEqual(since(reviewed), [])
+    // Deleted here, edited there: git leaves no conflict markers, but someone had to choose.
+    onMain('gone', 'x\ny\nz\nw\n')
+    assert.equal(raw('merge', '-q', '--no-edit', 'main').status, 1)
+    write('gone', 'x\ny\nz\nw\n'); const kept = commit('keep theirs')
+    assert.deepEqual(since(reviewed), ['gone'])
+    write('own', '2\n'); commit('late'); write('own', '1\n'); commit('undo')
+    assert.deepEqual(since(kept), ['own'], 'undone work still counts')
+    // Work merged in from another branch was not part of the review.
+    git('checkout', '-q', '-b', 'side', kept); write('side', 's\n'); const side = commit('side'); git('checkout', '-q', 'work'); git('merge', '-q', '--no-edit', 'side')
+    assert.deepEqual(since(kept).sort(), ['own', 'side'])
+    assert.equal(since(side), null, 'a commit from a merged side branch is not the reviewed line')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
