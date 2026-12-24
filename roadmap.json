@@ -2324,7 +2324,7 @@
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "Fetch GitHub history from the CLI for analytics",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P2",
       "effort": "S",
       "dependsOn": [
@@ -2349,6 +2349,156 @@
         "size": {
           "files": 3,
           "lines": 120
+        }
+      },
+      "execution": {
+        "harness": "claude",
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TM-137",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "at": "2026-12-24T03:10:39Z"
+        }
+      }
+    },
+    {
+      "id": "TM-138",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Compare the real change with the task contract before landing",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-136"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Reports files outside the declared scope and real size against the declared size"
+          },
+          {
+            "id": "C2",
+            "text": "Coordinator bookkeeping files are not reported"
+          }
+        ],
+        "writeScope": [
+          "src/contract.mjs",
+          "src/cli.mjs",
+          "test/contract.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 150
+        }
+      }
+    },
+    {
+      "id": "TM-139",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Record a review outcome from the CLI instead of editing the roadmap by hand",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [
+        "TM-134"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "One command validates and stores the outcome of a story"
+          },
+          {
+            "id": "C2",
+            "text": "An invalid outcome changes nothing"
+          }
+        ],
+        "writeScope": [
+          "src/outcome.mjs",
+          "src/cli.mjs",
+          "test/outcome.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 120
+        }
+      }
+    },
+    {
+      "id": "TM-140",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Recover the state lock when a crashed holder's pid was reused",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [
+        "TM-135"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A reused pid no longer blocks changes"
+          },
+          {
+            "id": "C2",
+            "text": "Two processes still never hold the lock together"
+          }
+        ],
+        "writeScope": [
+          "src/coordinator.mjs",
+          "test/coordinator.test.mjs"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 80
+        }
+      }
+    },
+    {
+      "id": "RCT-15",
+      "milestoneId": "ms-rc-v0149",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "Refuse a second writer on the same ReCoTurn log",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "RCT-14"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A second writer is refused before it can damage the log"
+          },
+          {
+            "id": "C2",
+            "text": "Existing single-writer code keeps working unchanged"
+          }
+        ],
+        "writeScope": [
+          "src/store.mjs",
+          "src/store.d.ts",
+          "test/store.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 150
         }
       }
     }

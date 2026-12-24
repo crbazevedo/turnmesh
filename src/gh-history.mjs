@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import { writeJsonAtomic } from './atomic.mjs'
 
 const run = promisify(execFile)
 
@@ -30,4 +31,14 @@ export async function fetchGhHistory({ repos, ghBin = 'gh', runLimit = 100, exec
     }
   }))
   return { fetchedAt: new Date().toISOString(), prs: parts.flatMap((p) => p.prs), runs: parts.flatMap((p) => p.runs) }
+}
+
+/** Refreshes `file`. The write comes last, so a failed fetch leaves the previous copy as it was. */
+export async function saveGhHistory(file, { repos, ...options }) {
+  if (!repos?.length) throw new Error('name at least one repository as owner/name')
+  const bad = repos.filter((r) => !/^\w[\w.-]*\/[\w.-]+$/.test(r))
+  if (bad.length) throw new Error(`not an owner/name repository: ${bad.join(', ')}`)
+  const history = await fetchGhHistory({ repos: [...new Map(repos.map((r) => [r.toLowerCase(), r])).values()], ...options })
+  writeJsonAtomic(file, history)
+  return { file, fetchedAt: history.fetchedAt, prs: history.prs.length, runs: history.runs.length }
 }
