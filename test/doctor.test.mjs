@@ -116,7 +116,7 @@ test('the next step follows from the facts', () => {
   assert.equal(machine({ tools: [...tools, 'grok'], files: both }).next.step, 'run')
   assert.equal(machine({ tools, files: { '/work/app/tasks.json': '{' } }).next.step, 'run')
   // A task file may name its own tool; a tool without a built-in command cannot start `init`.
-  const own = { '/work/app/tasks.json': '{"tools":{"mine":{"bin":"my-ai"},"claude":{"enabled":false}}}' }
+  const own = { '/work/app/tasks.json': '{"tools":{"mine":{"bin":"my-ai","args":["{prompt}"]},"claude":{"enabled":false}}}' }
   assert.equal(machine({ tools: ['git', 'my-ai'], files: own }).next.step, 'run')
   for (const [files, command] of [[tasks, /install `claude`/], [own, /install `my-ai`/], [{ '/work/app/tasks.json': '{"tools":{"grok":{}}}' }, /a "bin" and "args"/]]) {
     const { next } = machine({ files })
