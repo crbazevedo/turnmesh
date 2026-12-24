@@ -21,6 +21,7 @@
 - **Next stories (`src/refill.mjs`):** `turnmesh refill` lists recorded gaps to plan from: open review findings, blocked stories, open retro actions and reviews still owed. It never writes a story itself.
 - **Task folders keep work (`src/worktree.mjs`):** cleaning up after a task no longer deletes its commits or uncommitted edits. Whatever isn't in the main checkout stays, and the task's closing event says where in `work`. Files git ignores are still removed, and stashes are kept but not reported.
 - **Unknown usage stays unknown:** a task or outage without usage numbers is logged with `measured: false`, and totals and averages leave it out instead of counting it as zero. `totalTokens` is null until some task reports usage.
+- **Scheduler (`src/scheduler.mjs`):** a harness found out of quota gets no work in that same tick, and a known reset time is kept. Cancelled or superseded tasks no longer unblock the tasks that depend on them, and a split task counts as done only when all its parts are. `nextWakeup` waits when a tick could start nothing.
 - **Known limits:**
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
   - The loop policy uses contracts and review results only when the host passes them in. Review triage and `land-gate` trust the recorded results, and a pull request whose title names no story skips `land-gate`. The default size limits are starting points, not measured thresholds.
