@@ -28,7 +28,7 @@
     <a href="#why"><span>01</span>Why TurnMesh</a>
     <a href="#architecture"><span>02</span>Layered architecture</a>
     <p class="idx-group">Control Plane</p>
-    <a href="#outer-loops"><span>03</span>The six outer-loops</a>
+    <a href="#outer-loops"><span>03</span>The seven outer-loops</a>
     <a href="#cascade"><span>04</span>Zero-idle proactive cascade</a>
     <a href="#dispatch"><span>05</span>Fair multi-harness dispatch</a>
     <p class="idx-group">Intelligence &amp; Quality</p>
@@ -83,22 +83,23 @@
     </section>
 
     <section id="outer-loops">
-      <h2><span class="num">03</span>The six outer-loops</h2>
-      <p>Work does not run inside a single monolithic loop. TurnMesh coordinates six specialized outer-loops at independent cadences — each defined as a bounded state machine with explicit transitions:</p>
+      <h2><span class="num">03</span>The seven outer-loops</h2>
+      <p>Work does not run inside a single monolithic loop. TurnMesh coordinates seven specialized outer-loops at independent cadences — each defined as a bounded state machine with explicit transitions:</p>
       <table>
         <thead>
           <tr><th>Loop</th><th>Cadence</th><th>Purpose</th><th>Human / Agent Balance</th></tr>
         </thead>
         <tbody>
           <tr><td><strong>1. Execution (<code>job_shop</code>)</strong></td><td>10s</td><td>Drain ready work through preflight, dispatch, live orbits, CI checks, and guarded merges.</td><td>Deterministic control around agentic execution waves.</td></tr>
-          <tr><td><strong>2. Horizon (<code>proactive_horizon</code>)</strong></td><td>0s on empty*</td><td>Prevent idle queues by researching, assessing, and intaking new prioritized work immediately.</td><td>Research &amp; decomposition are agentic; scoring &amp; intake are deterministic.</td></tr>
+          <tr><td><strong>2. Horizon (<code>proactive_horizon</code>)</strong></td><td>15m*</td><td>Prevent idle queues by researching, assessing, and intaking new prioritized work.</td><td>Research &amp; decomposition are agentic; scoring &amp; intake are deterministic.</td></tr>
           <tr><td><strong>3. Rituals (<code>planning_rituals</code>)</strong></td><td>1h</td><td>Run retrospectives and backlog refinements on schedule, validating roadmap integrity afterward.</td><td>Synthesis is agentic; artifact validation is deterministic.</td></tr>
           <tr><td><strong>4. Improvement (<code>self_improve</code>)</strong></td><td>4h</td><td>Inspect telemetry, propose upgrades, and open reviewed pull requests behind CI gates.</td><td>Proposal is agentic; PR/CI guard is deterministic.</td></tr>
           <tr><td><strong>5. Reporting (<code>reporting</code>)</strong></td><td>30m</td><td>Capture live health snapshots and deliver concise human status digests.</td><td>Snapshot is deterministic; digest drafting is agentic.</td></tr>
-          <tr><td><strong>6. Reflection (<code>self_reflection</code>)</strong></td><td>5m</td><td>Audit the other five loops for passive ticks, silent edits, monopolies, and semantic drift.</td><td>Structural checks are deterministic; intent-vs-events RCA is agentic.</td></tr>
+          <tr><td><strong>6. Reflection (<code>self_reflection</code>)</strong></td><td>5m</td><td>Audit the other loops for passive ticks, silent edits, monopolies, and semantic drift.</td><td>Structural checks are deterministic; intent-vs-events RCA is agentic.</td></tr>
+          <tr><td><strong>7. Bug hunt (<code>bug_hunt</code>)</strong></td><td>1h*</td><td>Look for defects nobody has reported, reproduce them, and file them as stories.</td><td>The hunt is agentic; picking the area and recording the run are deterministic.</td></tr>
         </tbody>
       </table>
-      <p><em>* Triggers immediately when the ready queue hits empty (or drops below the configured low watermark), with a 15-minute safety fallback timer.</em></p>
+      <p><em>* Sooner when fewer than two tasks are ready.</em></p>
     </section>
 
     <section id="cascade">
@@ -184,6 +185,12 @@
 node src/cli.mjs doctor
 npm run demo
 npm test</code></pre>
+      <p>Then run your own tasks, several at once. Put this in <code>tasks.json</code>, inside your project:</p>
+      <pre><code>{ "tools": { "claude": {} }, "tasks": [{ "id": "docs", "prompt": "Document the public functions" }] }</code></pre>
+      <p>From the same folder, look at the plan, then start it. Replace <code>&lt;turnmesh&gt;</code> with the path to your clone:</p>
+      <pre><code>node &lt;turnmesh&gt;/src/cli.mjs run tasks.json        # shows the plan, starts nothing
+node &lt;turnmesh&gt;/src/cli.mjs run tasks.json --yes  # starts the tasks</code></pre>
+      <p>Each task gets its own git worktree from your last commit, so uncommitted changes are not included. The result says where its changes are. Claude Code's command is built in; other tools need <code>bin</code> and <code>args</code> with <code>{prompt}</code>. A tool runs on your account, with the permissions its command gives it.</p>
       <ul>
         <li><strong>Host sleep:</strong> ticks pause safely while the host sleeps and resume from the event log.</li>
         <li><strong>Human gates:</strong> public releases, spending, credentials, user-data deletion, and policy changes always wait for explicit human approval.</li>
