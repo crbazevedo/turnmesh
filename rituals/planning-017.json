@@ -1,0 +1,75 @@
+{
+  "schema": "ritual.v1",
+  "id": "planning-017",
+  "type": "planning",
+  "title": "Planning 017",
+  "at": "2026-12-24T04:25:17.666Z",
+  "window": {
+    "from": "2026-12-24T04:25:17.666Z",
+    "to": null,
+    "prs": []
+  },
+  "projects": [
+    "oficina",
+    "recoturn",
+    "turnmesh"
+  ],
+  "participants": [],
+  "summary": "5 stories committed across 3 projects",
+  "actions": [],
+  "committed": [
+    {
+      "storyId": "RCT-15",
+      "harness": null,
+      "effort": "S",
+      "priority": "P1"
+    },
+    {
+      "storyId": "RCT-16",
+      "harness": null,
+      "effort": "S",
+      "priority": "P2"
+    },
+    {
+      "storyId": "OV-03",
+      "harness": null,
+      "effort": "M",
+      "priority": "P2"
+    },
+    {
+      "storyId": "TM-154",
+      "harness": null,
+      "effort": "S",
+      "priority": "P2"
+    },
+    {
+      "storyId": "TM-155",
+      "harness": null,
+      "effort": "S",
+      "priority": "P2"
+    }
+  ],
+  "risks": [
+    "RCT-16 waits on RCT-15"
+  ],
+  "metrics": {
+    "at": "2026-12-24T04:25:17.666Z",
+    "total": 153,
+    "done": 146,
+    "ready": 5,
+    "inProgress": 0,
+    "blocked": 2,
+    "completionPct": 95,
+    "bugsTotal": 1,
+    "bugsClosed": 1,
+    "bottlenecks": [
+      "RCT-16"
+    ]
+  },
+  "links": [],
+  "sections": {
+    "wentWell": [],
+    "slipped": [],
+    "decisions": []
+  }
+}

@@ -4,7 +4,8 @@ import { existsSync, mkdirSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 function safeId(id) {
-  const safe = String(id).replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'task'
+  // Git refuses "..", a dot at either end and a final ".lock" in a branch name.
+  const safe = String(id).slice(0, 100).replace(/[^a-zA-Z0-9._-]+|\.{2,}/g, '-').replace(/^[-.]+|[-.]+$/g, '').replace(/\.lock$/i, '-lock') || 'task'
   // "a/b" and "a-b" are different tasks and must not share a folder.
   return safe === String(id) ? safe : `${safe}-${createHash('sha256').update(String(id)).digest('hex').slice(0, 8)}`
 }
@@ -31,7 +32,8 @@ export function createWorktree(repoDir, taskId, baseDir) {
   mkdirSync(baseDir, { recursive: true })
   const sid = safeId(taskId)
   for (let n = 1; ; n++) {
-    const name = n === 1 ? sid : `${sid}-${n}`
+    // No task name produces a "+", so a numbered name never belongs to another task.
+    const name = n === 1 ? sid : `${sid}+${n}`
     const branch = `turnmesh/${name}`
     const target = join(baseDir, name)
     if (existsSync(target)) {

@@ -140,3 +140,32 @@
 - Block a merge until the landing check passes and fixes were reviewed again.
 - List the tasks still owed a review by another vendor, and work through them when Grok is back.
 - Rehearse a real switch of coordinator, not only one on a copy.
+
+## Retro 009 — 2026-12-24 (Reviewing old code paid off more than adding new code)
+12 PRs merged since retro-008
+
+### What went well
+- An audit of eight older core files found 8 real bugs, all reproduced before any were fixed. The worst deleted finished work.
+- All 10 tasks where review found a problem had their fixes reviewed again, up from 3 of 9 in retro-008.
+- All 39 CI runs in the period passed.
+
+### What slipped
+- v0.8.0 was called ready to publish before anyone had looked for bugs in the older code. That was wrong, and it was corrected.
+- None of the 16 reviews came from another vendor, because Grok is out of quota until 27 December.
+- TM-148 took seven review rounds. Its contract listed one way to lose work, and review kept finding others.
+- No real switch of coordinator has happened, and ReCoTurn#18 and Oficina-Viva#7 still wait for the user.
+
+### Decisions
+- Before a release is called ready, the core files it ships are reviewed, not only the changes.
+- A standing rule is recorded once as a decision and is not carried as an open action.
+
+### Preventive actions (implemented now)
+- Block a merge until the landing check passes and fixes were reviewed again (retro-008 A3).
+- List the tasks still owed a review by another vendor; the list exists, the reviews wait for Grok on 27 December (retro-008 A4).
+- Make the merge rules automatic: CI and the merge check run before every merge, and the roadmap is validated in CI (retro-004 A2, retro-005 A1).
+- Keep these as standing rules instead of open tasks: review again after a fix, scope approvals to one item, check the panel script after editing it, never let ambiguity stall the loop, mark work in progress before editing, keep codex disabled (retro-002 A1, retro-004 A1, retro-005 A2, retro-005 A3, retro-006 A2, retro-006 A3).
+- Drop what no longer applies: the shell watchdog was replaced by the coordinator, Grok is logged in, and audits by a separate session replaced the periodic self-reflection (retro-002 A2, retro-004 A3, retro-006 A1).
+
+### Action items
+- Rehearse a real switch of coordinator once another harness has quota (retro-008 A5).
+- Audit the older loop and policy files the same way.
