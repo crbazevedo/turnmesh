@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createJsonExclusive } from '../src/atomic.mjs'
-import { createPlanning, createRetro, loadRituals, nextRitualSeq, ritualsDue, parseRetrosMarkdown, renderRitualMarkdown, validateRitual } from '../src/rituals.mjs'
+import { createPlanning, createRetro, loadRituals, nextRitualSeq, openActions, ritualsDue, parseRetrosMarkdown, renderRitualMarkdown, validateRitual } from '../src/rituals.mjs'
 
 const CLI = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
 const NOW = '2026-12-24T03:00:00.000Z'
@@ -160,4 +160,21 @@ test('adding a retro can be retried after a failed log write without duplicating
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('openActions follows references between retros and skips actions that have a story', () => {
+  const retro = (n, hour, actions) => ({ id: `retro-00${n}`, type: 'retro', at: `2026-12-24T0${hour}:00:00Z`, actions: actions.map(([id, status, text, storyId = null]) => ({ id, status, text, storyId })) })
+  const list = [
+    retro(3, 3, [['A1', 'done', 'Closed it (retro-001 A1).'], ['A2', 'open', 'Say it better (retro-001 A2, retro-002 A1)'], ['A3', 'open', 'Mentions retro-001 A3 (see notes)']]),
+    retro(1, 1, [['A1', 'open', 'one'], ['A2', 'open', 'two'], ['A3', 'open', 'three'], ['A4', 'open', 'four', 'T-1'], ['A5', 'open', 'five', 'T-9'], ['A6', 'open', 'too early (retro-003 A2)'], ['A7', 'done', 'seven'], ['A10', 'open', 'ten']]),
+    retro(2, 2, [['A1', 'open', 'again'], ['A2', 'open', 'self (retro-002 A2)']]),
+    { id: 'planning-001', type: 'planning', at: NOW, actions: [{ id: 'A1', status: 'open', text: 'not a retro' }] }
+  ]
+  const before = JSON.stringify(list)
+  assert.deepEqual(openActions(list, ROADMAP.stories).map((a) => `${a.retro} ${a.action}`), ['retro-001 A3', 'retro-001 A5', 'retro-001 A6', 'retro-001 A10', 'retro-002 A2', 'retro-003 A2', 'retro-003 A3'])
+  assert.equal(JSON.stringify(list), before, 'input order is kept')
+  assert.deepEqual(openActions([]), [])
+  const res = spawnSync(process.execPath, [CLI, 'rituals', 'open-actions'], { encoding: 'utf8' })
+  assert.equal(res.status, 0)
+  assert.equal(JSON.parse(res.stdout).some((a) => a.retro === 'retro-007'), false, 'retro 008 settled both')
 })
