@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (100% · 25/25)
+## Control Plane & Outer Loops (100% · 28/28)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -23,7 +23,7 @@
 - **TM-038** `concluida` `P1` `code` `S` @antigravity [deps: TM-035] — recommendPreset() advisor _(PR #9 merged)_
 - **TM-041** `concluida` `P1` `code` `M` @antigravity [deps: TM-038] — Persistent outer-loop driver with hysteresis _(PR #11 & PR #12 merged)_
 
-### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (7/7) · target 2026-12-26
+### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (10/10) · target 2026-12-26
 - **TM-050** `concluida` `P0` `code` `S` @antigravity [deps: TM-048] — Non-blocking await_gate in evaluateLoopPolicy() _(PR #20 merged (58719d0))_
 - **TM-052** `concluida` `P0` `sdlc` `M` @claude [deps: TM-050] — Upgrade release-check & loop-driver for drift & em_curso continuity _(PR #21 (Claude spec + Antigravity impl))_
 - **TM-055** `concluida` `P0` `research` `M` @gemini — Research model selection, thinking efforts & free credits across harnesses _(engine/artifacts/model-policy-audit.md)_
@@ -31,9 +31,12 @@
 - **TM-057** `concluida` `P0` `code` `M` @antigravity [deps: TM-050] — Continuous event-driven work-stealing stepOnEvent() (default mode) _(PR #26)_
 - **TM-067** `concluida` `P1` `code` `S` @antigravity [deps: TM-064] — Weighted proportional fair-share project allocator (P1/P1/P2 parallel) _(PR #34)_
 - **BUG-001** `concluida` `P0` `bug` `S` @antigravity — Fix watchdog skipping loop-policy on empty backlog (#44) _(Issue #44 + PR #46)_
+- **TM-085** `concluida` `P1` `default` `M` [deps: TM-084] — Compaction-safe deterministic dispatch-policy.mjs & CLI (reviewed by Claude + Grok)
+- **TM-086** `concluida` `P1` `default` `S` [deps: TM-085] — Implement deriveDispatchState() (Claude L-spec) & README/CLI Usage sync
+- **TM-087** `concluida` `P0` `default` `M` [deps: TM-086] — Hybrid deterministic+agentic outer-loop FSMs & self_reflection auditor (Claude + Grok)
 
-## Intake, Capabilities & SDLC (100% · 16/16)
-### Feature Block 2: Intake, Capabilities & CI — 100% (16/16) · target 2026-12-24
+## Intake, Capabilities & SDLC (100% · 17/17)
+### Feature Block 2: Intake, Capabilities & CI — 100% (17/17) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -50,6 +53,7 @@
 - **TM-077** `concluida` `P0` `feature` `M` @antigravity [deps: TM-076] — Bug intake & severity prioritization (createBugReport, prioritizeBugs) _(PR #46)_
 - **TM-082** `concluida` `P1` `default` `M` — Agent Archetypes (9 roles) & Specialist Experts (7 domains) catalog (src/archetypes.mjs)
 - **TM-083** `concluida` `P1` `default` `S` [deps: TM-082] — Task \<-\> Archetype/Skills/Experts Matchmaking engine & CLI (turnmesh match)
+- **TM-084** `concluida` `P1` `default` `S` [deps: TM-083] — Attach deterministic archetypeMatch on task_dispatched (scheduler.mjs)
 
 ## ReCoTurn SDK & Benchmarks (100% · 5/5)
 ### ReCoTurn v0.1.49: Topic, Store & Bench — 100% (5/5) · target 2026-12-23
@@ -94,9 +98,10 @@
 - **TM-078** `concluida` `P1` `default` `S` [deps: QA-01, STG-01] — Implement qa-scenario.v1 & stagingEnv/SYNTHETIC_QA validators
 - **TM-079** `concluida` `P1` `default` `S` [deps: TM-078] — Wire qa validate, staging validate & meta create into src/cli.mjs
 
-## Staging & Synthetic Users (100% · 4/4)
-### Staging Environments & Conversational Synthetic Users — 100% (4/4) · target 2026-12-28
+## Staging & Synthetic Users (100% · 5/5)
+### Staging Environments & Conversational Synthetic Users — 100% (5/5) · target 2026-12-28
 - **STG-01** `concluida` `P1` `research` `M` @gemini — Research first-class staging environments & prod synthetic users _(subagent aabe7e9d)_
 - **SYN-01** `concluida` `P1` `synthetic_eval` `M` @gemini — Research synthetic users for conversational journeys (ReCoTurn/Oficina) _(subagent aabe7e9d)_
 - **RCT-03** `concluida` `P1` `default` `S` [deps: SYN-01] — Implement 4 SYN-01 synthetic voice personas in ReCoTurn & wire into CI
 - **RCT-04** `concluida` `P1` `default` `S` [deps: RCT-03] — Wire omitted oficina-viva.test.mjs & topic.test.mjs into ReCoTurn CI (113/113)
+- **RCT-05** `concluida` `P1` `default` `S` [deps: RCT-04] — Grok-reviewed selective case-insensitive withdrawal after replay in OficinaRoom (114/114)

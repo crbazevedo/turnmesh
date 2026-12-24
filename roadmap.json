@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T00:38:22.817Z",
+  "updatedAt": "2026-12-24T00:52:01.350Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1425,6 +1425,96 @@
       "execution": {
         "harness": "antigravity",
         "completedAt": "2026-12-24T00:36:29.237Z"
+      }
+    },
+    {
+      "id": "TM-084",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Attach deterministic archetypeMatch on task_dispatched (scheduler.mjs)",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-083"
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/53",
+        "commitUrl": "https://github.com/crbazevedo/turnmesh/commit/9924505",
+        "completedAt": "2026-12-24T00:52:01.350Z"
+      }
+    },
+    {
+      "id": "TM-085",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Compaction-safe deterministic dispatch-policy.mjs & CLI (reviewed by Claude + Grok)",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-084"
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/54",
+        "commitUrl": "https://github.com/crbazevedo/turnmesh/commit/d282287",
+        "completedAt": "2026-12-24T00:52:01.350Z"
+      }
+    },
+    {
+      "id": "TM-086",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Implement deriveDispatchState() (Claude L-spec) & README/CLI Usage sync",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-085"
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/55",
+        "commitUrl": "https://github.com/crbazevedo/turnmesh/commit/eed3382",
+        "completedAt": "2026-12-24T00:52:01.350Z"
+      }
+    },
+    {
+      "id": "TM-087",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Hybrid deterministic+agentic outer-loop FSMs & self_reflection auditor (Claude + Grok)",
+      "status": "concluida",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [
+        "TM-086"
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/56",
+        "commitUrl": "https://github.com/crbazevedo/turnmesh/commit/4eb1bcd",
+        "completedAt": "2026-12-24T00:52:01.350Z"
+      }
+    },
+    {
+      "id": "RCT-05",
+      "milestoneId": "ms-staging-v070",
+      "workstreamId": "ws-staging",
+      "title": "Grok-reviewed selective case-insensitive withdrawal after replay in OficinaRoom (114/114)",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "RCT-04"
+      ],
+      "execution": {
+        "harness": "grok",
+        "prUrl": "https://github.com/crbazevedo/ReCoTurn/pull/8",
+        "commitUrl": "https://github.com/crbazevedo/ReCoTurn/commit/0e3c2b1",
+        "completedAt": "2026-12-24T00:52:01.350Z"
       }
     }
   ],
