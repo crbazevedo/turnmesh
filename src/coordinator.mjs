@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { createJsonExclusive, ensureParent, writeJsonAtomic } from './atomic.mjs'
@@ -220,6 +221,24 @@ export function changeTasks(dir, { action, ids = [], item = null, harness = null
     recordEvents(dir, [...added, ...events])
     writeJsonAtomic(pointers, doc)
     return tasks
+  })
+}
+
+/**
+ * Gives `tool` the coordinator role, only if nobody holds it. The token returned
+ * here is its one delivery: no refusal or status repeats it.
+ */
+export function claimCoordinator(dir, tool) {
+  need(tool, 'claim needs a tool')
+  return withStateLock(dir, () => {
+    const available = readAvailability(dir)
+    const held = available.coordinator
+    // Anything but an empty entry counts as held: unknown must not read as free.
+    if (held && (typeof held !== 'object' || held.current || held.token)) throw new LeaseError(`the coordinator role is already held${held.current ? ` by ${held.current}` : ''}; nothing changed`)
+    if (available.harnesses?.[tool]?.enabled === false) throw new Error(`${tool} is disabled`)
+    const token = randomUUID()
+    writeJsonAtomic(statePaths(dir).availability, { ...available, coordinator: { current: tool, token } })
+    return { coordinator: tool, token }
   })
 }
 

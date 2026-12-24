@@ -31,7 +31,7 @@ import { runQaScenario, summarizeQaResults, validateQaScenario } from './qa.mjs'
 import { externalReviewCommand, loadReviewConfig, readKey, reviewersNow } from './external-review.mjs'
 import { checkStateDir, createPanel, writeSample } from './panel.mjs'
 import { computeWaveDigest } from './retro.mjs'
-import { LeaseError, changeTasks, coordinatorStatus, currentLease, recordEvents, statePaths, withStateLock } from './coordinator.mjs'
+import { LeaseError, changeTasks, claimCoordinator,coordinatorStatus, currentLease, recordEvents, statePaths, withStateLock } from './coordinator.mjs'
 import { SILENCE_DEFAULTS, assertLease, assessCycle, assessSession, assessSilence, buildBrief, projectHandoff, silenceStep } from './handoff.mjs'
 import { admitTask, checkLanding, outOfScope, scopesOverlap } from './contract.mjs'
 import { branchChanges, changedSince, landGate, titleStories } from './land-gate.mjs'
@@ -117,11 +117,11 @@ const readBeat = (dir, lease) => {
 }
 
 /** The coordinator says it is alive, and optionally how long it will be busy. */
-function heartbeat(dir, { busyMin = null } = {}) {
+function heartbeat(dir, { busyMin = null, token = process.env.TM_LEASE || null } = {}) {
   return withStateLock(dir, () => {
     const lease = currentLease(dir)
     if (!lease.current) throw new Error('nobody holds the coordinator role')
-    try { assertLease(lease, process.env.TM_LEASE || null) } catch (err) { throw new LeaseError(err.message) }
+    try { assertLease(lease, token) } catch (err) { throw new LeaseError(err.message) }
     const now = Date.now()
     const busyUntil = busyMin ? now + Math.min(busyMin * 60000, SILENCE_DEFAULTS.longMs) : readBeat(dir, lease)?.busyUntil ?? null
     writeJsonAtomic(beatFile(dir), { mark: leaseMark(lease), at: now, busyUntil })
@@ -1119,11 +1119,16 @@ if (cmd === 'demo') {
   // Exit 3 means this session no longer coordinates and must stop.
   const [dir, action, target, value, link] = process.argv.slice(3)
   try {
-    if (!dir || !action) throw new Error("Usage: turnmesh coordinate <state-dir> <status | add '<json>' | start <id,id> <harness> | close <id,id> <evidence> | block <id> <reason> | wait <id> <label> [url] | ready <id,id> [harness]>; the lease token goes in TM_LEASE")
+    if (!dir || !action) throw new Error("Usage: turnmesh coordinate <state-dir> <status | claim <tool> | add '<json>' | start <id,id> <harness> | close <id,id> <evidence> | block <id> <reason> | wait <id> <label> [url] | ready <id,id> [harness]>; the lease token goes in TM_LEASE")
     // Using the lease token shows the holder is alive. A failed note must not fail the command.
     const alive = () => { try { if (process.env.TM_LEASE && currentLease(dir).token === process.env.TM_LEASE) heartbeat(dir) } catch { /* the command matters more */ } }
     if (action === 'status') { alive(); console.log(JSON.stringify(coordinatorStatus(dir), null, 2)) }
-    else {
+    else if (action === 'claim') {
+      const claim = claimCoordinator(dir, target)
+      // The claim counts as the first sign of life. A failed note must not lose the token.
+      try { heartbeat(dir, { token: claim.token }) } catch { /* the token matters more */ }
+      console.log(JSON.stringify(claim))
+    } else {
       const change = action === 'add'
         ? { action, item: parseJson(target ?? 'null', '<json>') }
         : { action, ids: (target || '').split(',').filter(Boolean), harness: ['start', 'ready'].includes(action) ? value : null, note: value, link }
@@ -1190,5 +1195,5 @@ if (cmd === 'demo') {
     console.error(`Unknown command: ${cmd}`)
     process.exitCode = 1
   }
-  console.log('Usage: turnmesh <init [tasks.json] | onboard [--have <names>] [--also <folder>] [--log <events.jsonl>] [--json] | run <tasks.json> [--yes] | panel <state-dir> [--sample] | external-review <status|openrouter|github> | decide <question> \'<json-object>\' [--log <events.jsonl>] | demo [--json] | soak | doctor [events.jsonl] [--json] | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | slots \'<json>\' | utilization <events.jsonl> [\'<json>\'] [--hours <n>] | loop-health <events.jsonl> [\'<json>\'] | loop-metrics <events.jsonl> [\'<json>\'] [--hours <n>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | heartbeat <state-dir> [--busy <minutes>] | handoff-watch <state-dir> [--limit <minutes>] | handoff-assess \'<json>\' | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect [\'<json>\'] [--log <events.jsonl>] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <init [tasks.json] | onboard [--have <names>] [--also <folder>] [--log <events.jsonl>] [--json] | run <tasks.json> [--yes] | panel <state-dir> [--sample] | external-review <status|openrouter|github> | decide <question> \'<json-object>\' [--log <events.jsonl>] | demo [--json] | soak | doctor [events.jsonl] [--json] | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | slots \'<json>\' | utilization <events.jsonl> [\'<json>\'] [--hours <n>] | loop-health <events.jsonl> [\'<json>\'] | loop-metrics <events.jsonl> [\'<json>\'] [--hours <n>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|claim|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | heartbeat <state-dir> [--busy <minutes>] | handoff-watch <state-dir> [--limit <minutes>] | handoff-assess \'<json>\' | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect [\'<json>\'] [--log <events.jsonl>] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }
