@@ -17,8 +17,9 @@ export function backoffMs(attempts = 1, baseMs = 15000, maxMs = 300000) {
   return Math.min(maxMs, baseMs * (2 ** exp))
 }
 
-/** Text ready for the word rules: no file paths, options or protocol versions, and joined names such as `quotaExceeded` split. */
+/** Text ready for the word rules: no stack frames, test names, file paths, options or protocol versions, and joined names such as `quotaExceeded` split. */
 const plain = (text) => text
+  .replace(/^[ \t]+at .*$|::\w+|\btest_\w+/gm, '')
   .replace(/\b(module|package) (['"`])[^'"`\n]{1,200}\2/gi, '$1')
   .replace(/[\\/][([][\w.-]+[)\]](?=[\\/])/g, '/x')
   .replace(/[\w@.~\\/-]+/g, (token) => {
@@ -35,7 +36,7 @@ const words = (...list) => new RegExp(`(?<![a-z0-9]|[a-z0-9.][/\\\\])(?:${list.j
 
 /** An HTTP status where the words around it say so. Alone, the digits are usually a line number or a count. */
 const httpStatus = (code, name) => new RegExp(
-  `(?<![a-z0-9])(?:https?|status(?:[ _]?code)?|code|error|returned|received|response|got|with|request failed|rejected)(?: of)?["'\\s:=(]{1,4}${code}(?![\\w.:,]*\\d|\\s+(?:rows?|tests?|errors?|warnings?|issues?|problems?|records?|modules?|seconds?|files?|lines?|items?|results?|times?|bytes?|ms)\\b)|(?<![a-z0-9])e${code}(?![a-z0-9])|(?<![\\w:.]|\\S\\(|line )${code}\\W{0,3}(?:status|client|error|${name})(?![a-z0-9(])`)
+  `(?<![a-z0-9])(?:https?|status(?:[ _]?code)?|code|error|returned|received|response|got|with|request failed|rejected)(?: of)?["'\\s:=(]{1,4}e?${code}(?![\\w.:,]*\\d|\\s+(?:rows?|tests?|errors?|warnings?|issues?|problems?|records?|modules?|seconds?|files?|lines?|items?|results?|times?|bytes?|ms)\\b)|(?<![\\w:.]|\\S\\(|line )${code}\\W{0,3}(?:status|client|error|${name})(?![a-z0-9(])`)
 
 const RATE_LIMITED = [
   words('5-hour limit', 'rate[ _-]?limit(?:s|ed|ing)?', 'quotas?', 'too many requests', 'out of (?:usage )?credits'),

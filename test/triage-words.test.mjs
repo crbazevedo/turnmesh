@@ -14,7 +14,8 @@ test('a crash is not hidden by look-alike words', () => all('process_crash', [
   'Found 429 errors in 12 files.\nexit code 2', 'Found 401 errors.\nexit code 2', "main.cpp(429): error C2065: 'x'\nexit code 2", 'main.cpp(401): error C2065\nexit code 2',
   '429 Error(s)\nexit code 1', '401 Error(s)\nexit code 1', 'query returned 429 rows\nexit code 1', 'error: 429 tests failed\nexit code 1', 'FAIL app/(auth)/page.test.tsx\nexit code 1', 'cd ./auth && npm test\nexit code 1',
   'SyntaxError at line 401: invalid syntax, exit code 1', 'failed at line 429: error in expression, exit code 1', 'compiled with 429 warnings, exit code 1', 'query returned 429,310 rows, exit code 1',
-  'Login.svelte:12:3 Unexpected token, exit code 1', 'auth.gradle: failed, exit code 1', "Cannot find module 'next-auth', exit code 1", '> mocha --timeout 10000\n1 failing\nexit code 1'
+  'Login.svelte:12:3 Unexpected token, exit code 1', 'auth.gradle: failed, exit code 1', "Cannot find module 'next-auth', exit code 1", '> mocha --timeout 10000\n1 failing\nexit code 1',
+  'src/app.py:1:10: E401 Multiple imports on one line\nexit code 1', 'TypeError: x\n    at Timeout._onTimeout (/app/a.js:1:2)\n    at listOnTimeout (node:internal/timers:581:17)\nexit code 1', 'FAILED tests/test_auth.py::test_login - assert 500 == 200\nexit code 1'
 ]))
 
 test('real quota, login and timeout failures are still recognised', () => {
