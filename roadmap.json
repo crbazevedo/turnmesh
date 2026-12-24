@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:51:07.755Z",
+  "updatedAt": "2026-12-24T00:24:01.178Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -31,6 +31,18 @@
       "project": "oficina",
       "name": "Oficina Viva Audio & SDK Integration",
       "order": 5
+    },
+    {
+      "id": "ws-qa",
+      "project": "turnmesh",
+      "name": "QA, Usability & Playwright",
+      "order": 6
+    },
+    {
+      "id": "ws-staging",
+      "project": "recoturn",
+      "name": "Staging & Synthetic Users",
+      "order": 7
     }
   ],
   "milestones": [
@@ -74,6 +86,18 @@
       "id": "ms-oficina-safety",
       "workstreamId": "ws-oficina",
       "title": "Audio Attribution Safety & ReCoTurn Integration",
+      "targetDate": "2026-12-28"
+    },
+    {
+      "id": "ms-qa-v070",
+      "workstreamId": "ws-qa",
+      "title": "QA & Usability Module (Playwright-first)",
+      "targetDate": "2026-12-27"
+    },
+    {
+      "id": "ms-staging-v070",
+      "workstreamId": "ws-staging",
+      "title": "Staging Environments & Conversational Synthetic Users",
       "targetDate": "2026-12-28"
     }
   ],
@@ -1108,6 +1132,140 @@
           "painel/index.html"
         ]
       }
+    },
+    {
+      "id": "BUG-001",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Fix watchdog skipping loop-policy on empty backlog (#44)",
+      "kind": "bug",
+      "effort": "S",
+      "priority": "P0",
+      "criticality": "critical",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "Issue #44 + PR #46"
+    },
+    {
+      "id": "TM-076",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "First-class task types registry (feature, bug, qa_usability, synthetic_eval...)",
+      "kind": "feature",
+      "effort": "S",
+      "priority": "P0",
+      "criticality": "high",
+      "status": "concluida",
+      "dependsOn": [
+        "TM-074"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #46"
+    },
+    {
+      "id": "TM-077",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Bug intake & severity prioritization (createBugReport, prioritizeBugs)",
+      "kind": "feature",
+      "effort": "M",
+      "priority": "P0",
+      "criticality": "high",
+      "status": "concluida",
+      "dependsOn": [
+        "TM-076"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #46"
+    },
+    {
+      "id": "QA-01",
+      "milestoneId": "ms-qa-v070",
+      "workstreamId": "ws-qa",
+      "title": "Research Playwright-first usability QA workflow & evidence schema",
+      "kind": "research",
+      "effort": "S",
+      "priority": "P1",
+      "criticality": "high",
+      "status": "em_curso",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "gemini"
+      },
+      "evidence": "subagent aabe7e9d"
+    },
+    {
+      "id": "QA-02",
+      "milestoneId": "ms-qa-v070",
+      "workstreamId": "ws-qa",
+      "title": "File GitHub issue for future multi-harness CUA support (#45)",
+      "kind": "ops",
+      "effort": "S",
+      "priority": "P1",
+      "criticality": "normal",
+      "status": "concluida",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/45"
+    },
+    {
+      "id": "QA-03",
+      "milestoneId": "ms-qa-v070",
+      "workstreamId": "ws-qa",
+      "title": "Add turnmesh-qa skill (Playwright scenarios, evidence, bug filing)",
+      "kind": "feature",
+      "effort": "M",
+      "priority": "P1",
+      "criticality": "high",
+      "status": "concluida",
+      "dependsOn": [
+        "TM-076"
+      ],
+      "assignment": {
+        "harness": "antigravity"
+      },
+      "evidence": "PR #46"
+    },
+    {
+      "id": "STG-01",
+      "milestoneId": "ms-staging-v070",
+      "workstreamId": "ws-staging",
+      "title": "Research first-class staging environments & prod synthetic users",
+      "kind": "research",
+      "effort": "M",
+      "priority": "P1",
+      "criticality": "normal",
+      "status": "em_curso",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "gemini"
+      },
+      "evidence": "subagent aabe7e9d"
+    },
+    {
+      "id": "SYN-01",
+      "milestoneId": "ms-staging-v070",
+      "workstreamId": "ws-staging",
+      "title": "Research synthetic users for conversational journeys (ReCoTurn/Oficina)",
+      "kind": "synthetic_eval",
+      "effort": "M",
+      "priority": "P1",
+      "criticality": "high",
+      "status": "em_curso",
+      "dependsOn": [],
+      "assignment": {
+        "harness": "gemini"
+      },
+      "evidence": "subagent aabe7e9d"
     }
   ],
   "projects": [

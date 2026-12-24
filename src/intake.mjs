@@ -418,3 +418,55 @@ export function selectNextResearchProjects(projects = [], stories = [], { maxPar
   candidates.sort((a, b) => (PRIORITY_RANK[a.priority] ?? 2) - (PRIORITY_RANK[b.priority] ?? 2) || a.name.localeCompare(b.name))
   return candidates.slice(0, Math.max(1, maxParallel))
 }
+
+const BUG_SEVERITY = {
+  sev0: { priority: 'P0', criticality: 'critical', rank: 0 },
+  sev1: { priority: 'P0', criticality: 'high', rank: 1 },
+  sev2: { priority: 'P1', criticality: 'normal', rank: 2 },
+  sev3: { priority: 'P2', criticality: 'low', rank: 3 }
+}
+
+/**
+ * Creates a structured, first-class Bug Report for TurnMesh bug intake & triage.
+ */
+export function createBugReport(input = {}) {
+  const id = assertNonEmptyString(input.id, 'id')
+  const title = assertNonEmptyString(input.title, 'title')
+  const project = assertNonEmptyString(input.project || 'turnmesh', 'project')
+  const severity = Object.hasOwn(BUG_SEVERITY, input.severity) ? input.severity : 'sev2'
+  const meta = BUG_SEVERITY[severity]
+  const githubIssueUrl = typeof input.githubIssueUrl === 'string' && /^https?:\/\//i.test(input.githubIssueUrl)
+    ? input.githubIssueUrl
+    : null
+
+  return Object.freeze({
+    id,
+    title,
+    project,
+    kind: 'bug',
+    severity,
+    priority: meta.priority,
+    criticality: meta.criticality,
+    reproSteps: Array.isArray(input.reproSteps) ? input.reproSteps.filter(Boolean) : [],
+    expected: typeof input.expected === 'string' ? input.expected.trim() : '',
+    actual: typeof input.actual === 'string' ? input.actual.trim() : '',
+    evidence: Array.isArray(input.evidence) ? input.evidence.filter(Boolean) : [],
+    environment: typeof input.environment === 'string' ? input.environment : 'local',
+    githubIssueUrl,
+    status: 'triaged',
+    escalateImmediate: severity === 'sev0' || severity === 'sev1',
+    createdAt: input.createdAt || new Date().toISOString()
+  })
+}
+
+/**
+ * Sorts bug reports by severity rank, then critical/project tie-breaking.
+ */
+export function prioritizeBugs(bugs = []) {
+  return [...(Array.isArray(bugs) ? bugs : [])]
+    .filter((b) => b && b.id)
+    .sort((a, b) =>
+      (BUG_SEVERITY[a.severity]?.rank ?? 2) - (BUG_SEVERITY[b.severity]?.rank ?? 2) ||
+      String(a.id).localeCompare(String(b.id))
+    )
+}
