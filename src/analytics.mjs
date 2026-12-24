@@ -108,8 +108,9 @@ export function computeAnalytics({ roadmap = {}, pointers = {}, prs = [], runs =
     const finished = list.filter((s) => s.status === 'concluida').length
     return { done: finished, total: list.length, pct: list.length ? Math.floor((finished * 100) / list.length) : null }
   }
-  const byId = new Map(stories.map((s) => [s.id, s]))
-  const waitingOn = (s) => (s.dependsOn || []).filter((d) => byId.has(d) && byId.get(d).status !== 'concluida')
+  // An archived or unknown dependency was never delivered, so it still blocks.
+  const finishedIds = new Set(done.map((s) => s.id))
+  const waitingOn = (s) => (s.dependsOn || []).filter((d) => !finishedIds.has(d))
   const blocking = {}
   for (const s of stories) if (s.status !== 'concluida') for (const d of waitingOn(s)) blocking[d] = (blocking[d] || 0) + 1
   const ready = stories.filter((s) => s.status === 'pronta' && !waitingOn(s).length).length

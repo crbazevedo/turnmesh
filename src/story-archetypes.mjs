@@ -70,6 +70,9 @@ export const STORY_ARCHETYPES = Object.freeze({
   })
 })
 
+/** Whole-word match that also accepts the everyday forms: bugs, crashes, fixed, adding. */
+const mentions = (text, keyword) => new RegExp(`\\b${keyword.replace(/[- ]/g, '[- ]')}(?:s|es|ed|d|ing)?\\b`).test(text)
+
 export function classifyStoryArchetype(story = {}) {
   const explicit = [story.archetype, story.taskType]
     .map((v) => String(v || '').trim().toLowerCase())
@@ -81,11 +84,11 @@ export function classifyStoryArchetype(story = {}) {
     .filter(Boolean)
     .join(' ')
     .toLowerCase()
+    // "Non-breaking" says the opposite of "breaking".
+    .replace(/\b(?:non|not|no|without|never)[- ]+(?:a |an |any )?(?:breaking|incompatible)\b/g, ' ')
 
   // Breaking contract precedence (Grok + Claude review fix): never let feature words outvote incompatible changes
-  const strongBreaking = ['breaking', 'incompatible', 'remove-api', 'remove api'].filter((kw) =>
-    new RegExp(`\\b${kw.replace(/[- ]/g, '[- ]')}\\b`).test(text)
-  )
+  const strongBreaking = ['breaking', 'incompatible', 'remove-api'].filter((kw) => mentions(text, kw))
   if (strongBreaking.length > 0) {
     return { archetype: STORY_ARCHETYPES.breaking_change, confidence: 0.9, matchedKeywords: strongBreaking }
   }
@@ -95,7 +98,7 @@ export function classifyStoryArchetype(story = {}) {
   let bestMatches = []
 
   for (const arch of Object.values(STORY_ARCHETYPES)) {
-    const matches = arch.keywords.filter((kw) => new RegExp(`\\b${kw.replace(/[-]/g, '[- ]')}\\b`).test(text))
+    const matches = arch.keywords.filter((kw) => mentions(text, kw))
     if (matches.length > bestScore) {
       bestScore = matches.length
       best = arch

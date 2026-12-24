@@ -326,6 +326,8 @@ export function computeExecutionWaves(doc, { project = null } = {}) {
     .filter((s) => isPlainObject(s) && wsIds.has(s.workstreamId) && s.status !== 'arquivada')
   const stIds = new Set(stories.map((s) => s.id))
   const storyMap = new Map(stories.map((s) => [s.id, s]))
+  // A dependency may sit in another project or be archived, so its status comes from the whole roadmap.
+  const finished = new Set((Array.isArray(doc?.stories) ? doc.stories : []).filter((s) => s?.status === 'concluida').map((s) => s.id))
 
   const memo = new Map()
   const visiting = new Set()
@@ -345,7 +347,7 @@ export function computeExecutionWaves(doc, { project = null } = {}) {
   const byWave = new Map()
   for (const s of stories) {
     const wave = waveOf(s.id)
-    const openDeps = (Array.isArray(s.dependsOn) ? s.dependsOn : []).filter((d) => storyMap.get(d)?.status !== 'concluida')
+    const openDeps = (Array.isArray(s.dependsOn) ? s.dependsOn : []).filter((d) => !finished.has(d))
     const node = {
       id: s.id,
       title: s.title,
@@ -397,12 +399,12 @@ export function projectByProject(doc, projectedWorkstreams = null) {
   const wsList = projectedWorkstreams || projectRoadmap({ ...doc, projects: undefined }).workstreams
   const declared = Array.isArray(doc?.projects) ? doc.projects.filter(isPlainObject) : []
   const byId = new Map(declared.map((p) => [p.id, p]))
-  const inferredIds = new Set([...byId.keys(), ...wsList.map((w) => w.project || 'general')])
+  const inferredIds = new Set([...byId.keys(), ...wsList.map((w) => w.project || 'turnmesh')])
 
   return [...inferredIds]
     .map((id) => {
       const meta = byId.get(id) || { id, name: id, priority: 'P2', criticality: 'normal' }
-      const pWs = wsList.filter((w) => (w.project || 'general') === id)
+      const pWs = wsList.filter((w) => (w.project || 'turnmesh') === id)
       const done = pWs.reduce((acc, w) => acc + w.done, 0)
       const total = pWs.reduce((acc, w) => acc + w.total, 0)
       const pct = calcPct(done, total)
