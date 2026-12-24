@@ -1,4 +1,5 @@
-const ACTIVE = new Set(['despachada', 'em_curso', 'revisao', 'integracao'])
+/** Statuses of a task that some harness is already working on. */
+export const ACTIVE = new Set(['despachada', 'em_curso', 'revisao', 'integracao'])
 
 export const POLICIES = {
   reconciled_completed: { action: 'reconcile_completed', toStatus: 'concluida', autoRecover: true, deepRca: false },
