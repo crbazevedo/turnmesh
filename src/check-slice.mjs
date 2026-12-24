@@ -9,18 +9,21 @@ import { isMain } from './is-main.mjs'
  * 2) every test/*.test.mjs file is run by scripts.test: named there, matched by
  *    a wildcard, or found by a bare `node --test`
  */
-const TAKES_VALUE = /\s(?:--test-(?:reporter|reporter-destination|name-pattern|skip-pattern|concurrency|timeout|shard)|--import|--require|-r|--loader)\s+(?:"[^"]*"|'[^']*'|\S+)/g
+const TAKES_VALUE = /\s(?:--test-(?:reporter|reporter-destination|name-pattern|skip-pattern|concurrency|timeout|shard|coverage-include|coverage-exclude)|--import|--require|-r|--loader)(?:\s+|=)(?:"[^"]*"|'[^']*'|\S+)/g
 const RUNS_NO_TESTS = new Set(['eslint', 'prettier', 'biome', 'tsc', 'echo'])
 
 /** The words of each command in the script that may run tests, without variables or option values. */
 const testCommands = (script) => script.split(/&&|\|\||[;|]/)
-  .map((command) => command.trim().replace(/^(?:npx\s+)?(?:cross-env\s+)?(?:\w+=\S*\s+)*/, '').replace(TAKES_VALUE, '').split(/[\s'"]+/).filter(Boolean))
+  .map((command) => command.trim().replace(/^(?:npx\s+)?(?:cross-env\s+)?(?:\w+=\S*\s+)*/, '').replace(TAKES_VALUE, '').match(/"[^"]*"|'[^']*'|\S+/g) ?? [])
   .filter(([program]) => program && !RUNS_NO_TESTS.has(basename(program)))
 
 const findsAll = ([program, ...args]) => basename(program) === 'node' && args.includes('--test') && args.every((arg) => arg.startsWith('-'))
 
-/** A path or wildcard from the script, as a pattern for paths inside the slice. */
-const pattern = (word) => new RegExp(`^${posix.normalize(word)
+/**
+ * A path or wildcard from the script, as a pattern for paths inside the slice. The
+ * shell reads an unquoted `**` as `*` when that finds something; node gets the rest.
+ */
+const pattern = (word, nested) => new RegExp(`^${posix.normalize(/^["']/.test(word) ? word.slice(1, -1) : nested ? word.replaceAll('**', '*') : word)
   .split(/(\*\*\/|\*)/).map((part) => part === '**/' ? '(?:.*/)?' : part === '*' ? '[^/]*' : part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('')}$`)
 
 export function checkSliceConsistency(sliceDir) {
@@ -40,7 +43,8 @@ export function checkSliceConsistency(sliceDir) {
   const testScript = String(pkg.scripts?.test || '')
   const commands = testCommands(testScript)
   if (existsSync(testDir) && !commands.some(findsAll)) {
-    const listed = commands.flat().map(pattern)
+    const nested = readdirSync(testDir, { recursive: true }).some((f) => /[\\/].*\.test\.mjs$/.test(f))
+    const listed = commands.flat().map((word) => pattern(word, nested))
     const files = readdirSync(testDir).filter((f) => f.endsWith('.test.mjs')).sort()
     for (const f of files) {
       if (!listed.some((re) => re.test(`test/${f}`))) {

@@ -35,20 +35,20 @@ export function scanSecrets(rootDir) {
   const skippedBinary = []
   for (const file of walk(rootDir)) {
     const rel = relative(rootDir, file)
-    if (rel === 'src/secret-scan.mjs') continue
     let text
     try {
       const st = lstatSync(file)
       if (st.isSymbolicLink()) text = readlinkSync(file)
       else if (BINARY.test(file)) { skippedBinary.push(rel); continue }
-      else if (st.isFile()) text = readFileSync(file, 'utf8').replaceAll('\0', '') // UTF-16 puts one between letters
+      else if (st.isFile()) text = readFileSync(file, 'utf8')
       else throw new Error('not a regular file')
     } catch (err) {
       unread.push({ file: rel, reason: err.code || err.message })
       continue
     }
+    const joined = text.includes('\0') ? text.replaceAll('\0', '') : '' // UTF-16 puts a NUL between letters
     for (const rule of RULES) {
-      const matches = text.match(rule.re)
+      const matches = text.match(rule.re) ?? joined.match(rule.re)
       if (matches?.length) {
         findings.push({ file: rel, rule: rule.id, label: rule.label, count: matches.length })
       }
