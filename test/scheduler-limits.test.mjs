@@ -18,7 +18,7 @@ test('a harness found out of quota gets no work in the same tick', () => {
   assert.equal(budgets.a.available, true, 'the caller\'s budgets are not changed')
 })
 
-test('stepOnEvent recognises an outage in the failure it is given', () => {
+test('stepOnEvent recognizes an outage in the failure it is given', () => {
   const state = { tasks: [ready('x', { status: 'em_curso', harness: 'a', block: 'old' }), ready('y')] }
   for (const why of [{ reason: 'You hit your 5-hour limit' }, { error: 'rate limit' }, { reason: 'exit code 1', error: '429 too many requests' }]) {
     const r = stepOnEvent(state, { type: 'task_failed', taskId: 'x', ...why }, { ...config, harnesses: ['a'] }, { now, budgets: { a: open } })
@@ -43,7 +43,7 @@ test('only finished work unblocks a dependent task', () => {
   const met = (...tasks) => depsDone({ dependsOn: ['d'] }, new Map(tasks.map((t) => [t.id, t])))
   const split = { id: 'd', status: 'arquivada', chunks: ['d1', 'd2'] }
   assert.equal(met({ id: 'd', status: 'concluida' }), true)
-  assert.equal(met({ id: 'd', status: 'arquivada' }), false, 'cancelled')
+  assert.equal(met({ id: 'd', status: 'arquivada' }), false, 'canceled')
   assert.equal(met(), false, 'missing')
   assert.equal(met(split, { id: 'd1', status: 'concluida' }, { id: 'd2', status: 'pronta' }), false, 'a part is open')
   assert.equal(met(split, { id: 'd1', status: 'concluida' }, { id: 'd2', status: 'concluida' }), true)

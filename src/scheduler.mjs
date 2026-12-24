@@ -11,7 +11,7 @@ export const DEFAULT_SCHEDULER_MODE = 'continuous_work_stealing'
 
 /**
  * Whether every dependency finished. A split task is finished when all its parts are.
- * Any other archived task (cancelled or superseded) never delivered, so it does not count.
+ * Any other archived task (canceled or superseded) never delivered, so it does not count.
  */
 export function depsDone(task, taskMap) {
   const done = (id, seen) => {
@@ -142,7 +142,7 @@ export function stepOnEvent(state, event = {}, config = {}, env = {}) {
 
   if (idx !== -1 && (event.type === 'task_completed' || event.type === 'task_failed' || event.type === 'task_cancelled')) {
     nextTasks[idx].status = event.type === 'task_completed' ? 'concluida' : event.type === 'task_failed' ? 'falhou' : 'arquivada'
-    // Triage reads `block`, as projectState stores it, so an outage here is recognised too.
+    // Triage reads `block`, as projectState stores it, so an outage here is recognized too.
     if (event.type === 'task_failed') {
       nextTasks[idx].block = [event.reason, event.error].filter(Boolean).join(': ') || 'unknown'
       nextTasks[idx].failureKind = event.failureKind || null

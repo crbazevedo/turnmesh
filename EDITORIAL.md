@@ -1,10 +1,29 @@
-# Princípios Editoriais
+# Editorial Principles
 
-Linha editorial inspirada em [Oficina Viva](https://crbazevedo.github.io/Oficina-Viva/) para toda documentação pública do **TurnMesh** e do **ReCoTurn**.
+Editorial line inspired by [Oficina Viva](https://crbazevedo.github.io/Oficina-Viva/) for all public documentation of **TurnMesh** and **ReCoTurn**.
 
-1. **Comece por uma cena concreta.** Abra sempre com um problema real e reconhecível — antes de termos técnicos, diagramas ou listas de API.
-2. **Frases curtas, voz ativa e zero hype.** Português claro e direto. Evite adjetivos vazios e jargão desnecessário.
-3. **Distinga fato, hipótese e limite.** Nunca invente métricas nem prometa comportamentos não verificados. Quando uma escolha tem custo, diga o custo explicitamente.
-4. **Exemplos executáveis e reproduzíveis.** Todo tutorial deve rodar localmente com comandos copiáveis e mostrar exatamente a saída esperada.
-5. **Figuras com propósito.** Diagramas, tabelas e blocos de código entram como `<figure>` com legenda (`<figcaption>`).
-6. **Tipografia serena e atemporal.** Coluna confortável (`min(90%, 740px)`), títulos em serif (`Georgia`), contraste calmo (`#143639` sobre `#f9f8f2`), detalhes em verde-petróleo (`#106452`) e filetes `#aec5bb`.
+1. **Start with a concrete scene.** Always open with a real, recognizable problem, before technical terms, diagrams or API lists.
+2. **Short sentences, active voice and zero hype.** Clear, direct US English. Avoid empty adjectives and needless jargon.
+3. **Separate fact, hypothesis and limit.** Never invent metrics or promise unverified behavior. When a choice has a cost, state the cost explicitly.
+4. **Executable, reproducible examples.** Every tutorial must run locally with copyable commands and show the exact expected output.
+5. **Figures with a purpose.** Diagrams, tables and code blocks go in as `<figure>` with a caption (`<figcaption>`).
+6. **Calm, timeless typography.** Comfortable column (`min(90%, 740px)`), serif headings (`Georgia`), quiet contrast (`#143639` on `#f9f8f2`), teal details (`#106452`) and `#aec5bb` rules.
+
+## Stored identifiers
+
+Some stored values are Portuguese words. Code compares them and existing logs contain them, so do not rename them.
+
+| Identifier | English meaning |
+|---|---|
+| `pronta` | ready |
+| `despachada` | dispatched |
+| `em_curso` | in progress |
+| `revisao` | in review |
+| `integracao` | in integration |
+| `aguardando_externo` | waiting on something external |
+| `bloqueada` | blocked |
+| `falhou` | failed |
+| `erro` | error (triage treats it as a failure) |
+| `concluida` | done |
+| `arquivada` | archived |
+| `diagnostico-de-falhas` | name of a skill: failure diagnosis |

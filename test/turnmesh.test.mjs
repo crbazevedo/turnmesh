@@ -16,7 +16,7 @@ import { planTick } from '../src/scheduler.mjs'
 import { backoffMs, classifyFailure } from '../src/triage.mjs'
 import { createWorktree, releaseWorktree } from '../src/worktree.mjs'
 
-test('event sourcing projeta estado e suporta time-travel replay', () => {
+test('event sourcing projects state and supports time-travel replay', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tm-ev-'))
   const log = join(dir, 'events.jsonl')
   try {
@@ -35,7 +35,7 @@ test('event sourcing projeta estado e suporta time-travel replay', () => {
   }
 })
 
-test('budget nunca inventa percentual para harness não medido', () => {
+test('budget never invents a percentage for an unmeasured harness', () => {
   const b = evaluateHarnessBudget({ harness: 'grok', samples: null, availability: { available: true } })
   assert.equal(b.measured, false)
   assert.equal(b.window5h.estimatedPct, null)
@@ -43,7 +43,7 @@ test('budget nunca inventa percentual para harness não medido', () => {
   assert.equal(b.chunkPolicy, 'M')
 })
 
-test('budget calibra teto real e define chunkPolicy S quando pressão >= 75%', () => {
+test('budget calibrates the real ceiling and sets chunkPolicy S when pressure >= 75%', () => {
   const now = Date.parse('2026-12-23T13:00:00Z')
   const b = evaluateHarnessBudget({
     harness: 'claude',
@@ -56,7 +56,7 @@ test('budget calibra teto real e define chunkPolicy S quando pressão >= 75%', (
   assert.ok(b.window5h.timeToOutageMin > 0)
 })
 
-test('chunker divide task L quando só há orçamento S disponível', () => {
+test('chunker splits an L task when only S budget is available', () => {
   const splits = planAdaptiveChunks(
     [{ id: 'big-1', title: 'Big feature', status: 'pronta', kind: 'code', effort: 'L' }],
     { claude: { chunkPolicy: 'none' }, antigravity: { chunkPolicy: 'S' } }
@@ -68,7 +68,7 @@ test('chunker divide task L quando só há orçamento S disponível', () => {
   assert.deepEqual(splits[0].chunks[1].dependsOn, ['big-1--spec'])
 })
 
-test('router skill-aware prefere harness com maior taxa empírica de aprovação', () => {
+test('skill-aware router prefers the harness with the higher empirical approval rate', () => {
   const budgets = {
     a: { available: true, chunkPolicy: 'L', window5h: { estimatedPct: 20 } },
     b: { available: true, chunkPolicy: 'L', window5h: { estimatedPct: 20 } }
@@ -89,7 +89,7 @@ test('router skill-aware prefere harness com maior taxa empírica de aprovação
   assert.equal(choice.harness, 'b')
 })
 
-test('triage aplica backoff exponencial e reconcilia transcripts concluídos', () => {
+test('triage applies exponential backoff and reconciles completed transcripts', () => {
   assert.equal(backoffMs(1, 1000, 10000), 1000)
   assert.equal(backoffMs(3, 1000, 10000), 4000)
   const rec = classifyFailure(
@@ -100,12 +100,13 @@ test('triage aplica backoff exponencial e reconcilia transcripts concluídos', (
   assert.equal(rec.policy.toStatus, 'concluida')
 })
 
-test('planTick integra triagem, chunking adaptativo e despacho respeitando failover', () => {
+test('planTick combines triage, adaptive chunking and dispatch, respecting failover', () => {
   const now = Date.parse('2026-12-23T13:30:00Z')
   const state = {
     tasks: [
       { id: 'big', title: 'Big', status: 'pronta', kind: 'code', effort: 'L', dependsOn: [] },
       { id: 'old', title: 'Old', status: 'falhou', harness: 'ag', runId: 'r1', block: 'sandbox' },
+      // Portuguese on purpose: it matches input ("superseded").
       { id: 'dup', title: 'Dup', status: 'falhou', harness: 'ag', block: 'Substituída.' }
     ],
     stats: {}
@@ -130,13 +131,13 @@ test('planTick integra triagem, chunking adaptativo e despacho respeitando failo
   assert.equal(dispatched.harness, 'ag')
 })
 
-test('enrichedEnv adiciona diretórios dos binários ao PATH', () => {
+test('enrichedEnv adds the binary directories to PATH', () => {
   const env = enrichedEnv(['/custom/node/bin/node', '/custom/claude/bin/claude'], { PATH: '/usr/bin:/bin' })
   assert.ok(env.PATH.startsWith('/custom/node/bin:/custom/claude/bin:'))
   assert.ok(env.PATH.endsWith('/usr/bin:/bin'))
 })
 
-test('worktree cria e remove branch isolada com segurança', () => {
+test('worktree creates and removes an isolated branch safely', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tm-wt-'))
   const repo = join(dir, 'repo')
   const wtBase = join(dir, 'wts')
@@ -159,7 +160,7 @@ test('worktree cria e remove branch isolada com segurança', () => {
   }
 })
 
-test('runLoop executa tarefas reais, recupera falha via triage/failover e gera scorecard', async () => {
+test('runLoop runs real tasks, recovers a failure via triage/failover and produces a scorecard', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'tm-loop-'))
   const log = join(dir, 'events.jsonl')
   try {
@@ -192,7 +193,7 @@ test('runLoop executa tarefas reais, recupera falha via triage/failover e gera s
   }
 })
 
-test('codex desabilitado para conservar créditos nunca recebe despacho', () => {
+test('codex, disabled to conserve credits, never gets a dispatch', () => {
   const choice = selectHarness(
     { id: 'c1', kind: 'code', effort: 'S' },
     ['codex', 'antigravity'],
@@ -209,7 +210,7 @@ test('codex desabilitado para conservar créditos nunca recebe despacho', () => 
   assert.equal(choice.harness, 'antigravity')
 })
 
-test('coordinator_handoff transfere coordenação via events.jsonl', () => {
+test('coordinator_handoff transfers coordination via events.jsonl', () => {
   const state = projectState([
     { seq: 1, at: '2026-12-23T13:00:00Z', type: 'coordinator_handoff', from: 'grok', to: 'antigravity', reason: 'rate_limit' }
   ])
@@ -217,7 +218,7 @@ test('coordinator_handoff transfere coordenação via events.jsonl', () => {
   assert.equal(state.coordinator.from, 'grok')
 })
 
-test('rca auto-consciente diagnostica pelo KB, expõe topologia e permite expandir KB', () => {
+test('self-aware rca diagnoses from the KB, exposes the topology and lets the KB grow', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tm-rca-'))
   const kbPath = join(dir, 'kb.json')
   try {
