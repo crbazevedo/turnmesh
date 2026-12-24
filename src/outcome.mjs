@@ -92,3 +92,21 @@ export function recordOutcome(doc, storyId, input, now = new Date().toISOString(
   const story = { ...stories[index], execution: { ...stories[index].execution, outcome } }
   return { ...doc, stories: stories.with(index, story) }
 }
+
+/**
+ * Finished stories that no other vendor has reviewed, oldest review first.
+ * Stories without a readable outcome are listed apart: nobody knows whether
+ * they were reviewed, which is neither fine nor owed.
+ */
+export function owedReviews(stories) {
+  const owed = []
+  const unrecorded = []
+  for (const s of Array.isArray(stories) ? stories : []) {
+    if (s?.status !== 'concluida') continue
+    const o = s.execution?.outcome
+    if (!validateOutcome(o).ok || o.taskId !== s.id) unrecorded.push(s.id)
+    else if (!o.independent) owed.push({ taskId: s.id, title: s.title ?? null, reviewer: o.reviewer, reviewedAt: o.at, openFindings: o.corrected.openFindings })
+  }
+  owed.sort((a, b) => Date.parse(a.reviewedAt) - Date.parse(b.reviewedAt))
+  return { owed, unrecorded }
+}

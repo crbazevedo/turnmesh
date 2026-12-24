@@ -47,8 +47,8 @@
 - **TM-118** `concluida` `P0` `default` `S` [deps: TM-112] — Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes _(turnmesh#82)_
 - **TM-119** `concluida` `P0` `default` `S` [deps: TM-118] — Wire resolveNodeDispatchEnvelope() into stepOuterLoopDriver() & harden CLI _(turnmesh#83)_
 
-## Intake, Capabilities & SDLC (98% · 39/40)
-### Feature Block 2: Intake, Capabilities & CI — 98% (39/40) · target 2026-12-24
+## Intake, Capabilities & SDLC (95% · 40/42)
+### Feature Block 2: Intake, Capabilities & CI — 95% (40/42) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -88,10 +88,12 @@
 - **TM-139** `concluida` `P2` `default` `S` [deps: TM-134] — Record a review outcome from the CLI instead of editing the roadmap by hand
 - **TM-140** `concluida` `P2` `default` `S` [deps: TM-135] — Recover the state lock when a crashed holder's pid was reused
 - **TM-141** `concluida` `P1` `default` `S` [deps: TM-138, TM-139] — One merge check: contract respected, findings closed, fixes reviewed again
-- **TM-142** `pronta` `P2` `default` `S` [parallel] [deps: TM-139] — List the tasks still owed a review by another vendor
+- **TM-142** `concluida` `P2` `default` `S` [deps: TM-139] — List the tasks still owed a review by another vendor
+- **TM-143** `pronta` `P1` `default` `S` [parallel] [deps: TM-141] — Run the merge check in CI for pull requests that name a story
+- **TM-144** `pronta` `P2` `default` `S` [parallel] [deps: TM-128] — List open retro actions that have no story
 
-## ReCoTurn SDK & Benchmarks (91% · 10/11)
-### ReCoTurn v0.1.49: Topic, Store & Bench — 91% (10/11) · target 2026-12-23
+## ReCoTurn SDK & Benchmarks (83% · 10/12)
+### ReCoTurn v0.1.49: Topic, Store & Bench — 83% (10/12) · target 2026-12-23
 - **RC-TOPIC** `concluida` `P0` `code` `S` @antigravity — Native optional topic support in Room _(99/99 tests pass)_
 - **RC-BENCH** `concluida` `P1` `code` `S` @antigravity [deps: RC-TOPIC] — Zero-dep bench.mjs (10k replay in 2.32ms) _(commit 33aab7b)_
 - **RC-EVAL** `concluida` `P2` `research` `M` @gemini [deps: RC-BENCH] — Research voice-turn evaluation dataset _(engine/artifacts/rc-eval-voice-dataset.md)_
@@ -103,6 +105,7 @@
 - **RCT-13** `concluida` `P1` `default` `S` [deps: RCT-11, RCT-12] — Tighten src/oficina-adapter.d.ts & wire tsc --noEmit into ReCoTurn CI _(ReCoTurn#16)_
 - **RCT-14** `concluida` `P1` `default` `S` [deps: RCT-13] — Verify openOficinaRoom persistence & crash recovery in verify.mjs _(ReCoTurn#17)_
 - **RCT-15** `pronta` `P1` `default` `S` [parallel] [deps: RCT-14] — Refuse writes from a stale ReCoTurn session
+- **RCT-16** `pronta` `P2` `default` `S` [deps: RCT-15] — Runnable example: a stale session is refused, reopens and continues
 
 ## Docs, Live UI & Observability (100% · 29/29)
 ### Live UI & GitHub Pages — 100% (29/29) · target 2026-12-24
@@ -136,9 +139,10 @@
 - **TM-126** `concluida` `P0` `default` `M` [deps: TM-125] — Rituals tab: browse retros & plannings, planned vs actual
 - **TM-127** `concluida` `P0` `default` `M` [deps: TM-125] — Stats overhaul: flow, quality, harness & forecast charts
 
-## Oficina Viva Audio & SDK Integration (0% · 0/1)
-### Audio Attribution Safety & ReCoTurn Integration — 0% (0/1) · target 2026-12-28
+## Oficina Viva Audio & SDK Integration (0% · 0/2)
+### Audio Attribution Safety & ReCoTurn Integration — 0% (0/2) · target 2026-12-28
 - **OV-01** `bloqueada` `P2` `rca` `M` @grok — Fix persistent audio attribution (turn nonce + seq dedup) _(ov-001-decision-record.md)_
+- **OV-02** `pronta` `P2` `default` `S` [parallel] — Check whether Oficina Viva reuses audio sessions by default
 
 ## QA, Usability & Playwright (100% · 9/9)
 ### QA & Usability Module (Playwright-first) — 100% (9/9) · target 2026-12-27

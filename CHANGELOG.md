@@ -15,12 +15,12 @@
 - **Dispatch planning that knows what is already running:** `turnmesh dispatch-plan --pointers <file>` skips tasks already in progress and counts each harness's current load. It warns about entries that are stale, have no timestamp or name an unknown harness (PR #67).
 - **Browser QA:** `turnmesh qa run` can drive Chromium when the optional Playwright package is installed, and otherwise exits with an install hint. Each step and the whole run have time limits, and `--emit-bug` writes a bug report on failure (PR #70, #76, #80).
 - **Bug intake:** `turnmesh bug-intake` turns bug details into structured reports sorted by severity, and `--roadmap` suggests stories without changing the roadmap. Severities written as `S0` to `S3` are now recognized instead of being treated as medium (PR #71, #74, #80).
-- **Review outcomes (`src/outcome.mjs`):** a finished story can record what review confirmed, what is still open, whether fixes were re-reviewed and whether the reviewer came from another vendor. `turnmesh outcome <story-id> '<json>'` records one and refuses an incomplete one; `turnmesh outcomes` summarizes them, and reports nothing measured below five tasks (PR #94).
+- **Review outcomes (`src/outcome.mjs`):** a finished story can record what review confirmed, what is still open, whether fixes were re-reviewed and whether the reviewer came from another vendor. `turnmesh outcome <story-id> '<json>'` records one and refuses an incomplete one; `turnmesh outcomes --owed` lists finished work that no other vendor has reviewed; `turnmesh outcomes` summarizes them all, and reports nothing measured below five tasks (PR #94).
 - **README check:** `turnmesh readme-check` fails when the README is over 120 lines or contains internal ticket IDs or hand-typed test counts. CI runs the same check, and `turnmesh release-check` includes it (PR #67, #74).
 - **QA and progress summaries:** `turnmesh qa report` gives the pass rate and groups repeated failures; `turnmesh retro-sync` summarizes roadmap progress. Both can print Markdown with `--md` (PR #82, #83, #85).
 - **Known limits:**
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
-  - The loop policy uses contracts and review results only when the host passes them in. Review triage trusts the recorded check results, and contracts use declared sizes that are not compared with the real change. The default size limits are starting points, not measured thresholds.
+  - The loop policy uses contracts and review results only when the host passes them in. Review triage and `land-gate` trust the recorded results, and nothing forces a merge to go through `land-gate`. The default size limits are starting points, not measured thresholds.
   - Nothing in TurnMesh runs the backlog refill workflow yet; its immediate trigger and fallback timer are only declared in the file.
 
 ## v0.7.0 (2026-12-24)
