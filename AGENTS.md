@@ -8,6 +8,7 @@ Needs Node 20 or later and Git. There are no packages to install. `turnmesh` is 
 ```bash
 node src/cli.mjs doctor          # what works on this machine, what is unknown, what to do next
 node src/cli.mjs demo            # an outage, a handover and a replay, with no AI tool and no quota
+node src/cli.mjs onboard         # find your AI tools, say what you have, list what does not work yet
 node src/cli.mjs                 # every command and its arguments
 ```
 
