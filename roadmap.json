@@ -3049,6 +3049,137 @@
           "lines": 100
         }
       }
+    },
+    {
+      "id": "TM-148",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Keep finished work when the runner cleans up a task folder",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "S",
+      "dependsOn": [],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Commits and uncommitted edits of a task are never deleted, whether it succeeded or failed"
+          },
+          {
+            "id": "C2",
+            "text": "The run log says where the kept work is"
+          },
+          {
+            "id": "C3",
+            "text": "A folder that is not a worktree on the expected branch is refused, not reused"
+          }
+        ],
+        "writeScope": [
+          "src/runner.mjs",
+          "src/worktree.mjs",
+          "src/soak.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 160
+        }
+      }
+    },
+    {
+      "id": "TM-149",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Record unknown usage as unknown, not as zero",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A task or outage event without usage numbers is marked measured:false and never shown as a measured 0"
+          },
+          {
+            "id": "C2",
+            "text": "Measured zeros and totals keep working"
+          }
+        ],
+        "writeScope": [
+          "src/runner.mjs",
+          "src/events.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 120
+        }
+      }
+    },
+    {
+      "id": "TM-150",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Scheduler: respect new outages, cancelled dependencies and exhausted harnesses",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A harness reported unavailable in a tick gets no work in that tick"
+          },
+          {
+            "id": "C2",
+            "text": "Cancelling a task does not start the tasks that depend on it"
+          },
+          {
+            "id": "C3",
+            "text": "With no harness available, the next wake-up waits for the earliest reset instead of repeating at once"
+          }
+        ],
+        "writeScope": [
+          "src/scheduler.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 160
+        }
+      }
+    },
+    {
+      "id": "TM-151",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Accept long output from CLI harnesses",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A successful run with more than 1 MiB of output is reported as successful with its full output"
+          },
+          {
+            "id": "C2",
+            "text": "Output over the limit is reported as such, not as a timeout"
+          }
+        ],
+        "writeScope": [
+          "src/adapters.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 60
+        }
+      }
     }
   ],
   "projects": [
