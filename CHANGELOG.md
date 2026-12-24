@@ -1,6 +1,11 @@
 # Changelog
 
-## v0.8.1 (unreleased)
+## v0.8.1 — 2026-12-24
+- `turnmesh run` can hand tasks to Antigravity through a local bridge that you supply; TurnMesh does not include one. It has been tested only against a fake server, never against Antigravity itself. See "Antigravity" in the README (TM-186).
+- Every errand in the rotation now gets a turn. Loop health tells `offline` (nothing is running the loops) apart from `overdue`, and the panel's Loops view keeps your scroll position and works with any number of projects (TM-215, TM-216).
+- The public roadmap, backlog, retros and plannings now carry only TurnMesh work.
+- New edge-case tests. Eight bugs they found are recorded as `test.todo` and are not fixed in this release.
+- The free outside reviewer has not yet completed a real review: the chosen model was busy or too slow.
 - `turnmesh external-review` asks a free OpenRouter model or a GitHub reviewer to review a pull request. Both are off by default, paid models are refused, and the panel shows them as reviewers in the Mesh (TM-212, TM-213).
 - The MIT license text is now in the repository (`LICENSE`); before, only the README and `package.json` named it.
 - `turnmesh panel <state-dir>` opens a local page over the live work; `--sample` shows it with an invented project. See `docs/panel.md`. (TM-207)
