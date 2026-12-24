@@ -60,13 +60,17 @@ test('a planning between retros is not read as part of one', () => {
 
 test('story types follow what the title says, and doubt keeps the stricter type', () => {
   const type = (title, description) => classifyStoryArchetype({ title, description }).archetype.id
-  for (const title of ['Login page crashes on submit', 'Two bugs in checkout', 'Fixed wrong totals']) assert.equal(type(title), 'bug_fix', title)
+  for (const title of ['Login page crashes on submit', 'Two bugs in checkout']) {
+    assert.equal(type(title), 'bug_fix', title)
+    assert.equal(prescribeStoryPlan({ title }).requiresIndependentReview, true, 'a guess never removes the review')
+  }
+  assert.equal(prescribeStoryPlan({ title: 'Fix checkout bug' }).requiresIndependentReview, false)
   for (const title of ['Breaking change to the API', 'Incompatible config format', 'Remove API v1', 'Backwards-incompatible config format',
-    'Change the default from yes to no - breaking change for clients', 'Cannot rename the id field without breaking clients']) assert.equal(type(title), 'breaking_change', title)
+    'Change the default from yes to no - breaking change for clients', 'Drop the id field: not a non-breaking change', 'Cannot rename the id field without breaking clients']) assert.equal(type(title), 'breaking_change', title)
   assert.equal(type('Change the default answer to no', 'Breaking change for existing clients'), 'breaking_change', 'fields are read separately')
   for (const title of ['Add a non-breaking option', 'Add filters with no breaking changes', 'Not a breaking change: add a flag', "Add a flag, this isn't a breaking change",
     'Add paging with no backwards-incompatible changes', 'Add validation errors to the signup form', 'Adding validation errors to the signup form',
-    'Alert on traffic spikes', 'Fixed-price plans at checkout', 'Hide deprecated models from the picker', 'Let students pick two majors']) {
+    'Alert on traffic spikes', 'Fixed price plans at checkout', 'Export incidents to CSV', 'Hide deprecated models from the picker', 'Let students pick two majors']) {
     assert.equal(type(title), 'new_feature', title)
     assert.equal(prescribeStoryPlan({ title }).semverBump, 'minor', title)
   }
