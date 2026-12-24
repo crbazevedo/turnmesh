@@ -1,0 +1,51 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { AGENT_ARCHETYPES, listCatalog, matchTaskToAgents, SPECIALIST_EXPERTS } from '../src/archetypes.mjs'
+
+test('catalog includes all requested engineering, design, data, AI/ML roles and deep experts', () => {
+  const roleIds = new Set(AGENT_ARCHETYPES.map((a) => a.id))
+  for (const required of [
+    'frontend_engineer',
+    'ui_designer',
+    'ux_researcher',
+    'product_designer',
+    'data_engineer',
+    'data_scientist',
+    'ai_engineer',
+    'ml_engineer',
+    'backend_engineer'
+  ]) {
+    assert.equal(roleIds.has(required), true, `missing archetype ${required}`)
+  }
+
+  const expertIds = new Set(SPECIALIST_EXPERTS.map((e) => e.id))
+  assert.equal(expertIds.has('expert_event_sourcing'), true)
+  assert.equal(expertIds.has('expert_event_driven'), true)
+  assert.equal(expertIds.has('expert_distributed_systems'), true)
+  assert.equal(listCatalog().archetypes.length, AGENT_ARCHETYPES.length)
+})
+
+test('matchTaskToAgents matches frontend/UI tasks and attaches event-sourcing/event-driven experts', () => {
+  const m1 = matchTaskToAgents({
+    title: 'Design cinematic dark mesh UI layout with animation',
+    tags: ['ui', 'mesh', 'animation']
+  })
+  assert.equal(m1.archetype.id, 'ui_designer')
+  assert.ok(m1.score > 0)
+
+  const m2 = matchTaskToAgents({
+    title: 'Harden event-sourcing replay projection and reactive SSE stream backpressure',
+    tags: ['event-sourcing', 'event-driven', 'backend']
+  })
+  assert.equal(m2.archetype.id, 'backend_engineer')
+  const expIds = m2.experts.map((e) => e.id)
+  assert.ok(expIds.includes('expert_event_sourcing'))
+  assert.ok(expIds.includes('expert_event_driven'))
+  assert.ok(m2.skills.includes('trace-debug'))
+
+  const m3 = matchTaskToAgents({
+    title: 'Build KPI throughput and ETA analytics metrics dashboard',
+    tags: ['stats', 'analytics', 'kpi', 'metrics']
+  })
+  assert.equal(m3.archetype.id, 'data_scientist')
+})

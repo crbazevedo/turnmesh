@@ -1,0 +1,244 @@
+/**
+ * First-class Agent Archetypes, Specialist Experts & Matchmaking Engine (`TM-082`, `TM-083`).
+ *
+ * Role archetypes cover end-to-end product & engineering disciplines.
+ * Deep specialist experts attach cross-cutting architectural/methodology rigor
+ * (Event Sourcing, Event-Driven Architectures, DDD, Distributed Systems, etc.).
+ */
+
+export const AGENT_ARCHETYPES = Object.freeze([
+  {
+    id: 'frontend_engineer',
+    label: 'Frontend Engineer',
+    category: 'role',
+    skills: ['turnmesh', 'turnmesh-qa'],
+    tools: ['playwright', 'node', 'browser'],
+    tags: ['frontend', 'ui', 'html', 'css', 'canvas', 'dom', 'browser', 'timeline', 'panel', 'settings', 'analytics'],
+    promptFocus: 'Build responsive, accessible, zero-bloat UI components with crisp state updates and deterministic DOM verification.'
+  },
+  {
+    id: 'ui_designer',
+    label: 'UI Designer',
+    category: 'role',
+    skills: ['turnmesh'],
+    tools: ['browser', 'image-generator'],
+    tags: ['ui', 'design', 'visual', 'layout', 'typography', 'color', 'animation', 'theme', 'dark', 'mesh', 'cinematic'],
+    promptFocus: 'Design high-signal visual hierarchies with restrained palettes, subtle motion, and zero visual clutter.'
+  },
+  {
+    id: 'ux_researcher',
+    label: 'UX Researcher',
+    category: 'role',
+    skills: ['turnmesh', 'turnmesh-qa'],
+    tools: ['browser', 'search_web'],
+    tags: ['ux', 'journey', 'usability', 'persona', 'synthetic', 'interview', 'heuristic', 'research', 'workflow'],
+    promptFocus: 'Map end-to-end user journeys, friction points, and measurable usability acceptance criteria using synthetic personas.'
+  },
+  {
+    id: 'product_designer',
+    label: 'Product Designer',
+    category: 'role',
+    skills: ['turnmesh', 'turnmesh-decompose'],
+    tools: ['browser', 'read_file'],
+    tags: ['product', 'roadmap', 'prioritization', 'onboarding', 'settings', 'ux', 'spec', 'scope', 'milestone'],
+    promptFocus: 'Translate north-star outcomes into crisp product flows, progressive disclosure, and well-scoped milestones.'
+  },
+  {
+    id: 'data_engineer',
+    label: 'Data Engineer',
+    category: 'role',
+    skills: ['turnmesh'],
+    tools: ['node', 'shell'],
+    tags: ['data', 'pipeline', 'etl', 'schema', 'jsonl', 'ndjson', 'telemetry', 'ingestion', 'warehouse', 'airflow', 'sql'],
+    promptFocus: 'Design append-only, schema-validated data pipelines with idempotent ingestion, replayability, and lineage.'
+  },
+  {
+    id: 'data_scientist',
+    label: 'Data Scientist',
+    category: 'role',
+    skills: ['turnmesh'],
+    tools: ['node', 'shell'],
+    tags: ['stats', 'analytics', 'kpi', 'metrics', 'cohort', 'experiment', 'ab-test', 'forecast', 'eta', 'throughput'],
+    promptFocus: 'Derive honest statistical KPIs, trend estimates, and confidence intervals; explicitly flag unmeasured data.'
+  },
+  {
+    id: 'ai_engineer',
+    label: 'AI Engineer',
+    category: 'role',
+    skills: ['turnmesh', 'turnmesh-expert-unblock'],
+    tools: ['node', 'search_web'],
+    tags: ['ai', 'llm', 'agent', 'prompt', 'routing', 'eval', 'voice', 'live', 'recoturn', 'orchestrator', 'multi-harness'],
+    promptFocus: 'Architect reliable agent loops, structured prompts, deterministic tool contracts, and replayable eval suites.'
+  },
+  {
+    id: 'ml_engineer',
+    label: 'ML Engineer',
+    category: 'role',
+    skills: ['turnmesh'],
+    tools: ['node', 'shell'],
+    tags: ['ml', 'model', 'inference', 'latency', 'benchmark', 'sagemaker', 'ranking', 'embedding', 'classifier', 'scoring'],
+    promptFocus: 'Optimize model selection, inference cost/latency budgets, offline benchmarks, and reproducible evaluation harnesses.'
+  },
+  {
+    id: 'backend_engineer',
+    label: 'Backend Engineer',
+    category: 'role',
+    skills: ['turnmesh', 'github-cli'],
+    tools: ['node', 'shell', 'git'],
+    tags: ['backend', 'api', 'server', 'cli', 'protocol', 'websocket', 'state', 'concurrency', 'scheduler', 'staging'],
+    promptFocus: 'Deliver minimal, zero-dependency, fault-tolerant APIs and CLI commands with strict validation and tests.'
+  }
+])
+
+export const SPECIALIST_EXPERTS = Object.freeze([
+  {
+    id: 'expert_event_sourcing',
+    label: 'Event Sourcing Specialist',
+    domain: 'architecture',
+    skills: ['recoturn-rca', 'trace-debug'],
+    tools: ['node', 'read_file'],
+    tags: ['event-sourcing', 'events', 'replay', 'fromevents', 'append-only', 'projection', 'hash', 'snapshot', 'jsonl'],
+    promptFocus: 'Verify immutable event invariants, strict sequence ordering, deterministic replay, and projection equivalence.'
+  },
+  {
+    id: 'expert_event_driven',
+    label: 'Event-Driven Architecture Specialist',
+    domain: 'architecture',
+    skills: ['trace-debug', 'diagnostico-de-falhas'],
+    tools: ['node', 'read_file'],
+    tags: ['event-driven', 'reactive', 'webhook', 'sse', 'stream', 'pub-sub', 'backpressure', 'wakeup', 'tick', 'async'],
+    promptFocus: 'Audit event ordering, stale callback rejection, idempotency keys, backpressure, and dead-letter recovery.'
+  },
+  {
+    id: 'expert_ddd_modeling',
+    label: 'Domain Modeling / DDD Specialist',
+    domain: 'modeling',
+    skills: ['recoturn-spec', 'turnmesh-decompose'],
+    tools: ['read_file'],
+    tags: ['ddd', 'schema', 'contract', 'domain', 'aggregate', 'invariant', 'bounded-context', 'taxonomy', 'first-class'],
+    promptFocus: 'Separate core domain concepts from transport/UI concerns with explicit first-class contracts and invariants.'
+  },
+  {
+    id: 'expert_distributed_systems',
+    label: 'Distributed Systems Specialist',
+    domain: 'systems',
+    skills: ['diagnostico-de-falhas', 'turnmesh-expert-unblock'],
+    tools: ['node', 'shell'],
+    tags: ['distributed', 'race', 'nonce', 'idempotency', 'consensus', 'lock', 'failover', 'retry', 'work-stealing', 'parallel'],
+    promptFocus: 'Eliminate race conditions, split-brain ownership, ambiguous attribution, and silent fallback failures.'
+  },
+  {
+    id: 'expert_qa_playwright',
+    label: 'QA & Usability Automation Specialist',
+    domain: 'methodology',
+    skills: ['turnmesh-qa'],
+    tools: ['playwright', 'browser'],
+    tags: ['qa', 'playwright', 'e2e', 'usability', 'staging', 'synthetic', 'regression', 'acceptance', 'bug', 'evidence'],
+    promptFocus: 'Author deterministic Playwright-first acceptance scenarios with failure digest deduplication and trace evidence.'
+  },
+  {
+    id: 'expert_security',
+    label: 'Security & Secret-Hygiene Specialist',
+    domain: 'systems',
+    skills: ['turnmesh'],
+    tools: ['node', 'shell'],
+    tags: ['security', 'secret', 'auth', 'hmac', 'token', 'pii', 'redact', 'sanitize', 'permission', 'sandbox'],
+    promptFocus: 'Enforce least privilege, HMAC gating, zero leaked secrets/PII, and strict input validation boundaries.'
+  },
+  {
+    id: 'expert_observability',
+    label: 'Observability & RCA Specialist',
+    domain: 'methodology',
+    skills: ['diagnostico-de-falhas', 'recoturn-rca', 'engine-meta'],
+    tools: ['node', 'read_file'],
+    tags: ['observability', 'rca', 'telemetry', 'trace', 'metrics', 'watchdog', 'monitoring', 'debug', 'retro', 'log'],
+    promptFocus: 'Instrument causal telemetry and root-cause diagnostics so regressions surface immediately without silent drift.'
+  }
+])
+
+function tokenize(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+}
+
+function scoreEntry(entry, haystackTokens, rawText) {
+  let score = 0
+  const matchedTags = []
+  for (const tag of entry.tags) {
+    if (haystackTokens.has(tag) || (tag.includes('-') && rawText.includes(tag))) {
+      score += 2
+      matchedTags.push(tag)
+    }
+  }
+  return { entry, score, matchedTags }
+}
+
+/**
+ * Deterministic Task <-> Archetype / Specialist Experts / Skills matchmaking.
+ * Returns primary archetype, ranked specialist experts, merged skills/tools,
+ * and explainable match reasons.
+ */
+export function matchTaskToAgents(task = {}, { maxExperts = 3 } = {}) {
+  const rawText = [
+    task.title,
+    task.description,
+    task.taskType,
+    task.kind,
+    task.project,
+    ...(Array.isArray(task.tags) ? task.tags : [])
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+
+  const tokens = new Set(tokenize(rawText))
+
+  const rankedRoles = AGENT_ARCHETYPES
+    .map((e) => scoreEntry(e, tokens, rawText))
+    .sort((a, b) => b.score - a.score)
+
+  const primary = rankedRoles[0].score > 0
+    ? rankedRoles[0]
+    : { entry: AGENT_ARCHETYPES.find((a) => a.id === 'backend_engineer'), score: 0, matchedTags: ['default'] }
+
+  const secondaryRoles = rankedRoles
+    .slice(1)
+    .filter((r) => r.score >= 2)
+    .slice(0, 2)
+
+  const experts = SPECIALIST_EXPERTS
+    .map((e) => scoreEntry(e, tokens, rawText))
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, maxExperts)
+
+  const skills = new Set(primary.entry.skills)
+  const tools = new Set(primary.entry.tools)
+  for (const ex of experts) {
+    for (const s of ex.entry.skills) skills.add(s)
+    for (const t of ex.entry.tools) tools.add(t)
+  }
+
+  return {
+    archetype: primary.entry,
+    secondaryArchetypes: secondaryRoles.map((r) => r.entry),
+    experts: experts.map((e) => e.entry),
+    skills: [...skills],
+    tools: [...tools],
+    score: primary.score + experts.reduce((sum, e) => sum + e.score, 0),
+    reasons: [
+      `primary:${primary.entry.id}(${primary.matchedTags.join(',') || 'default'})`,
+      ...experts.map((e) => `expert:${e.entry.id}(${e.matchedTags.join(',')})`)
+    ]
+  }
+}
+
+export function listCatalog() {
+  return {
+    archetypes: AGENT_ARCHETYPES,
+    experts: SPECIALIST_EXPERTS
+  }
+}
