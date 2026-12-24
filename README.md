@@ -11,7 +11,7 @@ Parallel coding, research, and review agents break quickly under context compact
 
 - **Replayable event log:** every decision appends to `events.jsonl` and deterministically reconstructs.
 - **Layered control plane:** declarative `workflow.yaml` FSMs wrap `skills + CLI` agentic leaves so delegation survives context compaction.
-- **An idle queue is a fault:** `loop-policy` names the next bug hunt, research or self-improvement run and its project. A run counts only once recorded with the work it filed.
+- **An idle queue is a fault:** `loop-policy` names the next bug hunt, research or self-improvement run (and its next weighted `routine`) for a project, pausing discovery under budget only while other work is ready. A run counts only once recorded with the work it filed.
 - **So is an idle harness:** given the live state of each harness, `loop-policy` fills every free slot at once and says why any other stays empty. `utilization` measures from the log how full they were.
 
 ## Demo
@@ -110,6 +110,7 @@ Full formalization and node-by-node diagrams: [crbazevedo.github.io/turnmesh](ht
 - `turnmesh rituals due` says whether a retro or planning is due; `--write` records a due planning. Retros need judgement: draft with `rituals new-retro`, then `rituals add <file>`.
 - `turnmesh analytics` reports flow, quality and forecasts with sample sizes, and `measured: false` when data is thin.
 - `turnmesh handoff-status events.jsonl` shows the latest automated coordinator handoff.
+- `turnmesh loop-metrics events.jsonl` reports outer vs inner time share, backlog fill, and always-on run/stop stretches from the event log.
 
 ## Docs & Links
 
