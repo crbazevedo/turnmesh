@@ -119,6 +119,11 @@
       "id": "ms-tm-us-english",
       "workstreamId": "ws-docs-ui",
       "title": "The panel and the repository read well in US English"
+    },
+    {
+      "id": "ms-tm-decisions",
+      "workstreamId": "ws-control-plane",
+      "title": "Fast model decisions where rules fall short, and rules wherever a decision has proved itself"
     }
   ],
   "stories": [
@@ -5728,7 +5733,7 @@
       "priority": "P0",
       "effort": "M",
       "dependsOn": [],
-      "evidence": "Mission given by Carlos on 2026-12-24; author and reviewer must be different harnesses. The README's own dispatch-plan example fails in a clean clone",
+      "evidence": "Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. The README's own dispatch-plan example fails in a clean clone",
       "contract": {
         "doneCriteria": [
           {
@@ -5769,8 +5774,10 @@
       "status": "pronta",
       "priority": "P0",
       "effort": "M",
-      "dependsOn": [],
-      "evidence": "Mission given by Carlos on 2026-12-24; author and reviewer must be different harnesses. doctor reports Node missing while running on Node",
+      "dependsOn": [
+        "TM-196"
+      ],
+      "evidence": "Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. doctor reports Node missing while running on Node",
       "contract": {
         "doneCriteria": [
           {
@@ -5794,6 +5801,7 @@
           "src/doctor.mjs",
           "src/sdlc.mjs",
           "src/cli.mjs",
+          "src/run.mjs",
           "test/doctor.test.mjs",
           "test/sdlc.test.mjs",
           "CHANGELOG.md"
@@ -5814,9 +5822,10 @@
       "priority": "P0",
       "effort": "M",
       "dependsOn": [
-        "TM-191"
+        "TM-191",
+        "TM-194"
       ],
-      "evidence": "Mission given by Carlos on 2026-12-24; author and reviewer must be different harnesses. demo prints raw JSON, and init writes nothing when Claude is missing",
+      "evidence": "Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. demo prints raw JSON, and init writes nothing when Claude is missing",
       "contract": {
         "doneCriteria": [
           {
@@ -5862,7 +5871,7 @@
         "TM-194",
         "TM-195"
       ],
-      "evidence": "Mission given by Carlos on 2026-12-24; author and reviewer must be different harnesses",
+      "evidence": "Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses",
       "contract": {
         "doneCriteria": [
           {
@@ -5876,16 +5885,22 @@
           {
             "id": "C3",
             "text": "The README gets a newcomer to both without reading source"
+          },
+          {
+            "id": "C4",
+            "text": "An agent with no knowledge of the project, given only the README and a clean clone, reaches the demo and its own task within ten minutes; the time and every stumble are recorded in the pull request"
           }
         ],
         "writeScope": [
           "README.md",
           "docs/quickstart.md",
           "docs/index.html",
-          "test/quickstart.test.mjs"
+          "test/quickstart.test.mjs",
+          "docs/claims.md",
+          "test/claims.test.mjs"
         ],
         "size": {
-          "files": 4,
+          "files": 6,
           "lines": 400
         }
       }
@@ -5899,8 +5914,10 @@
       "status": "pronta",
       "priority": "P1",
       "effort": "S",
-      "dependsOn": [],
-      "evidence": "Mission given by Carlos on 2026-12-24; author and reviewer must be different harnesses",
+      "dependsOn": [
+        "TM-191"
+      ],
+      "evidence": "Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses",
       "contract": {
         "doneCriteria": [
           {
@@ -5914,6 +5931,10 @@
           {
             "id": "C3",
             "text": "A skill describes how to sync a card, and works on a plain folder"
+          },
+          {
+            "id": "C4",
+            "text": "No default loop or routine names Obsidian as a requirement"
           }
         ],
         "writeScope": [
@@ -5943,7 +5964,7 @@
       "dependsOn": [
         "TM-190"
       ],
-      "evidence": "Mission given by Carlos on 2026-12-24; author and reviewer must be different harnesses",
+      "evidence": "Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses",
       "contract": {
         "doneCriteria": [
           {
@@ -5956,16 +5977,18 @@
           },
           {
             "id": "C3",
-            "text": "No marketing words"
+            "text": "Follows EDITORIAL.md: no superlatives, and no benefit stated without a source"
           }
         ],
         "writeScope": [
           "docs/architecture.md",
           "docs/index.html",
-          "README.md"
+          "README.md",
+          "docs/claims.md",
+          "test/claims.test.mjs"
         ],
         "size": {
-          "files": 3,
+          "files": 5,
           "lines": 250
         }
       }
@@ -6016,12 +6039,12 @@
       "priority": "P0",
       "effort": "M",
       "dependsOn": [],
-      "evidence": "Asked by Carlos on 2026-12-24",
+      "evidence": "Asked by the owner on 2026-12-24",
       "contract": {
         "doneCriteria": [
           {
             "id": "C1",
-            "text": "Docs, skills, messages, rituals and roadmap text are in US English, with facts, ids and dates unchanged"
+            "text": "Every tracked text file is in US English, with facts, ids and dates unchanged"
           },
           {
             "id": "C2",
@@ -6033,19 +6056,23 @@
           }
         ],
         "writeScope": [
-          "skills/",
-          "rituals/",
+          "skills/turnmesh-decompose/SKILL.md",
+          "skills/turnmesh-expert-unblock/SKILL.md",
+          "skills/turnmesh-qa/SKILL.md",
           "EDITORIAL.md",
-          "BACKLOG.md",
           "CHANGELOG.md",
-          "roadmap.json",
-          "src/",
-          "test/",
-          "kb/"
+          "src/cli.mjs",
+          "src/scheduler.mjs",
+          "src/triage.mjs",
+          "test/language.test.mjs",
+          "test/scheduler-limits.test.mjs",
+          "test/triage-words.test.mjs",
+          "test/turnmesh.test.mjs",
+          "test/yaml-subset.test.mjs"
         ],
         "size": {
-          "files": 30,
-          "lines": 700
+          "files": 13,
+          "lines": 300
         }
       }
     },
@@ -6057,9 +6084,9 @@
       "kind": "code",
       "status": "pronta",
       "priority": "P0",
-      "effort": "M",
+      "effort": "L",
       "dependsOn": [],
-      "evidence": "Asked by Carlos on 2026-12-24. Settings listed no modes; Mesh read a file last edited on 2026-12-23; the timeline had 14 columns and over 6,000 pixels of rows",
+      "evidence": "Asked by the owner on 2026-12-24. Settings listed no modes; Mesh read a file last edited on 2026-12-23; the timeline had 14 columns and over 6,000 pixels of rows",
       "contract": {
         "doneCriteria": [
           {
@@ -6080,7 +6107,9 @@
           }
         ],
         "writeScope": [
-          "(local panel, outside this repository)"
+          "painel/index.html",
+          "painel/server.mjs",
+          "engine/coordinator.mjs"
         ],
         "size": {
           "files": 3,
@@ -6112,7 +6141,7 @@
         ],
         "writeScope": [
           "live/",
-          "tests/"
+          "tests/live/"
         ],
         "size": {
           "files": 3,
@@ -6129,7 +6158,9 @@
       "status": "pronta",
       "priority": "P1",
       "effort": "S",
-      "dependsOn": [],
+      "dependsOn": [
+        "OV-07"
+      ],
       "evidence": "Reproduced on 2026-12-24 in the bug hunt",
       "contract": {
         "doneCriteria": [
@@ -6144,7 +6175,7 @@
         ],
         "writeScope": [
           "live/",
-          "tests/"
+          "tests/live/"
         ],
         "size": {
           "files": 3,
@@ -6176,7 +6207,7 @@
         ],
         "writeScope": [
           "previa/",
-          "tests/"
+          "tests/previa/"
         ],
         "size": {
           "files": 3,
@@ -6193,7 +6224,9 @@
       "status": "pronta",
       "priority": "P2",
       "effort": "S",
-      "dependsOn": [],
+      "dependsOn": [
+        "OV-09"
+      ],
       "evidence": "Reproduced on 2026-12-24 in the bug hunt",
       "contract": {
         "doneCriteria": [
@@ -6208,11 +6241,294 @@
         ],
         "writeScope": [
           "previa/",
-          "tests/"
+          "tests/previa/"
         ],
         "size": {
           "files": 3,
           "lines": 120
+        }
+      }
+    },
+    {
+      "id": "TM-198",
+      "milestoneId": "ms-tm-decisions",
+      "workstreamId": "ws-control-plane",
+      "title": "A framework for when to use a rule, a model decision, an agent or a person",
+      "kind": "docs",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [],
+      "evidence": "Asked by the owner on 2026-12-24. Prefer a research harness other than Claude when one has quota",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "docs/decisions.md says which of the four to use from cost of being wrong, reversibility, how often it happens, time allowed and whether the answer can be checked later"
+          },
+          {
+            "id": "C2",
+            "text": "It compares published patterns, such as cascades, abstention and routing, with a source for each and what does not apply here"
+          },
+          {
+            "id": "C3",
+            "text": "It defines the stages shadow, advice, act with veto and retired to a rule, with the measured evidence needed to move up and what moves a question back"
+          },
+          {
+            "id": "C4",
+            "text": "Each decision TurnMesh takes today is placed in the framework with a reason"
+          }
+        ],
+        "writeScope": [
+          "docs/decisions.md",
+          "docs/claims.md"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 350
+        }
+      }
+    },
+    {
+      "id": "TM-199",
+      "milestoneId": "ms-tm-decisions",
+      "workstreamId": "ws-control-plane",
+      "title": "turnmesh decide asks one typed question and records the answer",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [
+        "TM-198"
+      ],
+      "evidence": "Asked by the owner on 2026-12-24. A local version already runs beside the engine in shadow mode",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A question is data: name, version, choices or yes/no, instructions, thresholds and the rule that answers when the model is unsure, late or unavailable"
+          },
+          {
+            "id": "C2",
+            "text": "One HTTPS request with Node's own fetch, no retries, a timeout and a daily spending limit reserved before the call"
+          },
+          {
+            "id": "C3",
+            "text": "Each answer is recorded with version, confidence, latency, tokens, cost and the rule's answer, but not its input; no key is read from a file or printed"
+          },
+          {
+            "id": "C4",
+            "text": "Without a key every command behaves as it does today, and tests use a fake provider"
+          }
+        ],
+        "writeScope": [
+          "src/decide.mjs",
+          "src/cli.mjs",
+          "kb/decisions.json",
+          "test/decide.test.mjs",
+          "CHANGELOG.md"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 450
+        }
+      }
+    },
+    {
+      "id": "TM-200",
+      "milestoneId": "ms-tm-decisions",
+      "workstreamId": "ws-control-plane",
+      "title": "Trial: which story to start next",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-199"
+      ],
+      "evidence": "Asked by the owner on 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "At least 50 real choices are asked in shadow mode beside today's order, and nothing acts on them"
+          },
+          {
+            "id": "C2",
+            "text": "The report shows agreement, abstention, latency and cost, and which of the two choices was better by a measure written down before the trial"
+          },
+          {
+            "id": "C3",
+            "text": "It ends in a decision: promote, change the question, turn into a rule, or drop"
+          }
+        ],
+        "writeScope": [
+          "kb/decisions.json",
+          "docs/decisions/next-story.md"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 150
+        }
+      }
+    },
+    {
+      "id": "TM-201",
+      "milestoneId": "ms-tm-decisions",
+      "workstreamId": "ws-control-plane",
+      "title": "Trial: does a review still block the merge",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-199"
+      ],
+      "evidence": "Asked by the owner on 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Past reviews with a recorded number of open findings are asked first, with those numbers hidden"
+          },
+          {
+            "id": "C2",
+            "text": "The report counts missed blockers separately from false alarms; one missed blocker keeps the question out of the merge gate"
+          },
+          {
+            "id": "C3",
+            "text": "The merge gate never becomes looser because of a model's answer"
+          }
+        ],
+        "writeScope": [
+          "kb/decisions.json",
+          "docs/decisions/review-blocks.md"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 150
+        }
+      }
+    },
+    {
+      "id": "TM-202",
+      "milestoneId": "ms-tm-decisions",
+      "workstreamId": "ws-control-plane",
+      "title": "Trial: when to hand coordination over",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-199"
+      ],
+      "evidence": "Asked by the owner on 2026-12-24. The coordinator ran out 14 minutes after taking over on 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Recorded quota readings before past handoffs and outages are replayed through today's rule and the question"
+          },
+          {
+            "id": "C2",
+            "text": "The report compares lead time before each outage and needless handoffs"
+          },
+          {
+            "id": "C3",
+            "text": "The hard quota limit stays a rule whatever the result"
+          }
+        ],
+        "writeScope": [
+          "kb/decisions.json",
+          "docs/decisions/handoff-now.md"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 150
+        }
+      }
+    },
+    {
+      "id": "TM-203",
+      "milestoneId": "ms-tm-decisions",
+      "workstreamId": "ws-control-plane",
+      "title": "Proven decisions become rules",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-200",
+        "TM-201",
+        "TM-202"
+      ],
+      "evidence": "Asked by the owner on 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A command reads recorded answers and names questions stable enough to be a rule, with the cases it would get wrong"
+          },
+          {
+            "id": "C2",
+            "text": "A proposed rule is a normal change with tests from recorded cases, reviewed like any other"
+          },
+          {
+            "id": "C3",
+            "text": "A question replaced by a rule stops being asked, apart from an occasional sample that detects drift"
+          }
+        ],
+        "writeScope": [
+          "src/decide.mjs",
+          "src/cli.mjs",
+          "test/decide.test.mjs",
+          "docs/decisions.md",
+          "CHANGELOG.md"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 350
+        }
+      }
+    },
+    {
+      "id": "TM-204",
+      "milestoneId": "ms-tm-us-english",
+      "workstreamId": "ws-docs-ui",
+      "title": "A walkthrough video of real work",
+      "kind": "docs",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-197"
+      ],
+      "evidence": "Asked by the owner on 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A written script says what each scene shows and why it matters, before recording"
+          },
+          {
+            "id": "C2",
+            "text": "Recorded from the live panel while real tasks run; nothing on screen is simulated"
+          },
+          {
+            "id": "C3",
+            "text": "No personal path, email or session id is readable in any frame"
+          },
+          {
+            "id": "C4",
+            "text": "Nothing is published without the owner's approval"
+          }
+        ],
+        "writeScope": [
+          "painel/demo/"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 50
         }
       }
     }
