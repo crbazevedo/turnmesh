@@ -4494,6 +4494,7 @@
         ],
         "writeScope": [
           "src/init.mjs",
+          "src/run.mjs",
           "src/cli.mjs",
           "test/",
           "README.md"
