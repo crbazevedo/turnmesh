@@ -1,0 +1,53 @@
+{
+  "schema": "ritual.v1",
+  "id": "retro-003",
+  "type": "retro",
+  "title": "Retro 003: First-Class Roadmap & Live Mesh Visibility",
+  "at": "2026-12-23T22:10:03.000Z",
+  "window": {
+    "from": null,
+    "to": null,
+    "prs": []
+  },
+  "projects": [],
+  "participants": [],
+  "summary": "2 went well, 2 slipped, 3 actions",
+  "actions": [
+    {
+      "id": "A1",
+      "text": "Hardened `src/roadmap.mjs` and `src/cli.mjs` in **PR #15** (`TM-046`): cycle detection, strict schema/ref checks, exit code `1` on invalid docs/unknown subcommands, `fileURLToPath`, single `parallelizable` predicate (`status === 'pronta'`), `arquivada` excluded from denominator, 99% cap before `done === total`.",
+      "status": "done",
+      "owner": null,
+      "storyId": null
+    },
+    {
+      "id": "A2",
+      "text": "Keep handwritten `BACKLOG.md` untouched until legacy stories (`TM-001`–`TM-006`) are migrated into `roadmap.json`.",
+      "status": "done",
+      "owner": null,
+      "storyId": null
+    },
+    {
+      "id": "A3",
+      "text": "Always open the next `em_curso` pointer before closing or restarting the panel so the live Mesh accurately reflects active coordination work.",
+      "status": "done",
+      "owner": null,
+      "storyId": null
+    }
+  ],
+  "committed": [],
+  "risks": [],
+  "metrics": null,
+  "links": [],
+  "sections": {
+    "wentWell": [
+      "Replaced prose-only backlog status with first-class `roadmap.json` + `src/roadmap.mjs` + live `painel/server.mjs` API wiring (**PR #13**, **PR #14**) so clicking any milestone in **Roadmap** opens its real user stories, statuses, deps, and harness assignments.",
+      "**Claude adversarial review (`TM-045`)** caught **5 HIGH, 6 MEDIUM, 5 LOW** defects in `src/roadmap.mjs` and `src/cli.mjs` before wiring `validate` into CI (including cycle validation, exit codes, `em_curso` wrongly marked `[parallel]`, and `arquivada` inflating percentages)."
+    ],
+    "slipped": [
+      "**Window of empty `em_curso` during final panel wiring** meant the user didn't see `tm-044` orbiting on the live Mesh between merge of PR #13 and dispatch of `TM-045`.",
+      "**`roadmap validate` wasn't enforcing non-zero exit codes** and `renderBacklogMarkdown` risked dropping handwritten items from `BACKLOG.md` if overwritten prematurely."
+    ],
+    "decisions": []
+  }
+}
