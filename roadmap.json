@@ -6210,9 +6210,7 @@
       "status": "concluida",
       "priority": "P1",
       "effort": "S",
-      "dependsOn": [
-        "OV-07"
-      ],
+      "dependsOn": [],
       "evidence": "Reproduced on 2026-12-24 in the bug hunt",
       "contract": {
         "doneCriteria": [
