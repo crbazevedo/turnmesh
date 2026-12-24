@@ -7,11 +7,12 @@ const EFFORT_RANK = { S: 1, M: 2, L: 3 }
 /**
  * A reset time in epoch milliseconds, or null when it cannot be read. `Date` reads a
  * text without a year, such as "Dec 25 15:00", as 2001, so a year must be there.
+ * Numbers may be epoch seconds or milliseconds; anything before 2020 is not a reset time.
  */
 export function readResetTime(until) {
   if (typeof until !== 'number' && !/\b20\d\d(?!\d)/.test(until)) return null
-  const at = new Date(until).getTime()
-  return Number.isFinite(at) ? at : null
+  const at = new Date(typeof until === 'number' && until < 1e11 ? until * 1000 : until).getTime()
+  return at >= Date.UTC(2020) ? at : null
 }
 
 export function summarizeWindow(samples, now, windowMs) {

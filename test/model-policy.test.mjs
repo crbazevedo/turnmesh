@@ -69,13 +69,14 @@ test('a harness marked unavailable stays so until a reset time that has really p
     const b = evaluateHarnessBudget({ harness: 'grok', now, samples, availability: { available: false, until } })
     return [b.available, b.chunkPolicy, b.etaToAvailableMin, b.resetAt]
   }
-  for (const until of ['3pm', 'soon', 'Dec 25 15:00', {}, null, undefined, '', NaN]) {
+  for (const until of ['3pm', 'soon', 'Dec 25 15:00', {}, null, undefined, '', NaN, 0, 3600, Infinity]) {
     assert.deepEqual(read(until), [false, 'none', null, null], String(until))
     assert.deepEqual(read(until, []), [false, 'none', null, null], `${until}, measured`)
   }
   const later = '2026-12-24T01:30:00.000Z'
   assert.deepEqual(read(later), [false, 'none', 30, later])
   assert.deepEqual(read(Date.parse(later)), [false, 'none', 30, later], 'epoch milliseconds')
+  assert.deepEqual(read(Date.parse(later) / 1000), [false, 'none', 30, later], 'epoch seconds')
   assert.deepEqual(read('2026-12-24T00:59:00Z').slice(0, 3), [true, 'M', 0])
   assert.equal(evaluateHarnessBudget({ harness: 'grok', now, availability: { available: true, until: 'soon' } }).available, true)
 })
