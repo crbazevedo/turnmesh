@@ -51,3 +51,21 @@ test('planMultiHarnessDispatch enforces review independence, XL routing, S/M pro
   assert.equal(xl.skipped.length, 1)
   assert.equal(xl.skipped[0].taskId, 'dup')
 })
+
+test('deriveDispatchState derives load/assignedIds and warns on stale, missing timestamp, and unknown harness', async () => {
+  const { deriveDispatchState } = await import('../src/dispatch-policy.mjs')
+  const now = Date.parse('2026-12-24T01:00:00Z')
+  const res = deriveDispatchState({
+    items: [
+      { id: 'live-1', harness: 'Claude', status: 'em_curso', project: 'turnmesh', updatedAt: now - 60_000 },
+      { id: 'stale-1', harness: 'grok', status: 'em_curso', project: 'recoturn', updatedAt: now - 10_000_000 },
+      { id: 'nots-1', harness: 'antigravity', status: 'em_curso', project: 'turnmesh' },
+      { id: 'unk-1', harness: 'mystery', status: 'em_curso', project: 'turnmesh', updatedAt: now },
+      { id: 'done-1', harness: 'claude', status: 'concluida', project: 'turnmesh', updatedAt: now }
+    ]
+  }, { now })
+  assert.deepEqual(res.initialLoad, { claude: 1, antigravity: 1 })
+  assert.deepEqual(res.assignedIds.sort(), ['live-1', 'nots-1', 'stale-1', 'unk-1'])
+  assert.deepEqual(res.warnings.map((w) => w.reason).sort(), ['no_timestamp', 'stale', 'unknown_harness'])
+  assert.throws(() => deriveDispatchState({}), /items: Array/)
+})

@@ -104,3 +104,46 @@ export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_F
 
   return { assignments, skipped, unassigned, finalLoad: load }
 }
+
+/**
+ * Pure bridge from live `pointers.json` ({ items: [{ id, harness, status, project, updatedAt? }] })
+ * into `{ initialLoad, assignedIds, warnings }` for `planMultiHarnessDispatch()`.
+ * Survives context compaction without double-dispatching in-flight work.
+ */
+export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, now = Date.now(), staleMs = 7_200_000 } = {}) {
+  if (!pointers || !Array.isArray(pointers.items)) {
+    throw new Error('deriveDispatchState requires { items: Array }')
+  }
+  const initialLoad = {}
+  const assignedSet = new Set()
+  const warnings = []
+
+  for (const item of pointers.items) {
+    if (!item || item.status !== 'em_curso' || !item.id) continue
+    if (assignedSet.has(item.id)) continue
+    assignedSet.add(item.id)
+
+    const harness = String(item.harness || '').trim().toLowerCase()
+    if (!Object.hasOwn(fleet, harness)) {
+      warnings.push({ id: item.id, reason: 'unknown_harness', harness })
+      continue
+    }
+
+    const rawTs = item.updatedAt ?? item.updated_at ?? item.started_at
+    const tsMs = typeof rawTs === 'number' ? rawTs : (rawTs ? Date.parse(rawTs) : NaN)
+    if (!Number.isFinite(tsMs)) {
+      warnings.push({ id: item.id, reason: 'no_timestamp' })
+      initialLoad[harness] = (initialLoad[harness] || 0) + 1
+      continue
+    }
+
+    if (now - tsMs > staleMs) {
+      warnings.push({ id: item.id, reason: 'stale', harness })
+      continue
+    }
+
+    initialLoad[harness] = (initialLoad[harness] || 0) + 1
+  }
+
+  return { initialLoad, assignedIds: [...assignedSet], warnings }
+}
