@@ -1,9 +1,12 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { diagnose } from './doctor.mjs'
 import { checkReadme } from './readme-check.mjs'
 import { renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
+import { findProgram, inspectProject } from './run.mjs'
 
 function defaultEnv(extraPaths = []) {
   const localBin = join(homedir(), '.local', 'bin')
@@ -11,41 +14,35 @@ function defaultEnv(extraPaths = []) {
   return { ...process.env, PATH: parts.join(':') }
 }
 
-function probeBinary(name, args = ['--version'], env = defaultEnv()) {
-  const res = spawnSync(name, args, { encoding: 'utf8', env, timeout: 5000 })
-  if (res.error || res.status !== 0) {
-    return { tool: name, ok: false, version: null, error: res.error?.code || (res.stderr || '').trim().slice(0, 120) }
-  }
-  const line = (res.stdout || res.stderr || '').split(/\r?\n/)[0]?.trim() || 'ok'
-  return { tool: name, ok: true, version: line }
+/** First line of `--version`, or null when the program does not answer. */
+function readVersion(path) {
+  const res = spawnSync(path, ['--version'], { encoding: 'utf8', timeout: 5000 })
+  return res.status === 0 ? (res.stdout || res.stderr || '').split(/\r?\n/)[0].trim() || null : null
 }
 
 /**
- * Checks core SDLC toolchain availability before starting a loop so missing
- * binaries are caught early instead of triggering exit 127 during dispatch.
+ * The diagnosis of this machine and of the current folder. Starts only git and gh.
+ * `log` names an event log; by default events.jsonl in the folder, if there is one.
  */
-export function runDoctor({ extraPaths = [], checkGhAuth = true } = {}) {
-  const env = defaultEnv(extraPaths)
-  const checks = [
-    probeBinary('node', ['--version'], env),
-    probeBinary('git', ['--version'], env),
-    probeBinary('gh', ['--version'], env),
-    probeBinary('python3', ['--version'], env)
-  ]
-
-  let ghAuth = { checked: false, authenticated: false }
-  const ghCheck = checks.find((c) => c.tool === 'gh')
-  if (checkGhAuth && ghCheck?.ok) {
-    const auth = spawnSync('gh', ['auth', 'status'], { encoding: 'utf8', env, timeout: 5000 })
-    ghAuth = { checked: true, authenticated: auth.status === 0 }
-  }
-
-  return {
-    ok: checks.every((c) => c.ok),
-    checks,
-    ghAuth,
-    missing: checks.filter((c) => !c.ok).map((c) => c.tool)
-  }
+export function runDoctor({ log = null, cwd = process.cwd(), self = 'turnmesh' } = {}) {
+  return diagnose({
+    find: findProgram,
+    version: readVersion,
+    read: (file) => {
+      try { return readFileSync(resolve(cwd, file), 'utf8') } catch (err) {
+        if (err.code === 'ENOENT') return null
+        throw err
+      }
+    },
+    exists: existsSync,
+    project: inspectProject,
+    nodeVersion: process.version,
+    platform: process.platform,
+    env: process.env,
+    root: realpathSync(fileURLToPath(new URL('..', import.meta.url))),
+    cwd,
+    self
+  }, { log })
 }
 
 /**

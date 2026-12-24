@@ -210,7 +210,11 @@ function changedFiles(cwd, base) {
 /** The project a run would work on, or why it cannot. */
 export function inspectProject(dir) {
   const top = git(dir, 'rev-parse', '--show-toplevel')
-  if (!top.ok || !top.out) return { ok: false, error: `${resolve(dir)} is not inside a git project` }
+  if (!top.ok || !top.out) {
+    // Asked again in English, so a caller can tell why git refused.
+    const why = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: dir, env: { ...envFor(dir), LC_ALL: 'C' }, encoding: 'utf8' })
+    return { ok: false, error: `${resolve(dir)} is not inside a git project`, gitError: (why.stderr || '').trim() }
+  }
   const head = git(top.out, 'rev-parse', '--verify', 'HEAD')
   if (!head.ok) return { ok: false, error: 'the project has no commit yet, and every task starts from the last commit' }
   return { ok: true, top: top.out, head: head.out, dirty: git(top.out, 'status', '--porcelain').out !== '' }

@@ -7,14 +7,13 @@ import { spawnSync } from 'node:child_process'
 import { checkReleaseReadiness, runDoctor } from '../src/sdlc.mjs'
 import { renderBacklogMarkdown } from '../src/roadmap.mjs'
 
-test('runDoctor reports structured SDLC binary status', () => {
-  const report = runDoctor({ checkGhAuth: false })
-  assert.equal(Array.isArray(report.checks), true)
-  const nodeCheck = report.checks.find((c) => c.tool === 'node')
-  const gitCheck = report.checks.find((c) => c.tool === 'git')
-  assert.equal(nodeCheck.ok, true)
-  assert.equal(gitCheck.ok, true)
-  assert.equal(Array.isArray(report.missing), true)
+test('runDoctor reads this machine: the running Node is found even with an empty PATH', (t) => {
+  const PATH = process.env.PATH
+  t.after(() => { process.env.PATH = PATH })
+  process.env.PATH = ''
+  const node = runDoctor().core.find((c) => c.name === 'node')
+  assert.equal(node.state, 'ok')
+  assert.ok(node.detail.startsWith(`${process.version} `))
 })
 
 test('checkReleaseReadiness validates git cleanliness, version, and docs', () => {
