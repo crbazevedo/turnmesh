@@ -1,4 +1,5 @@
-import { readJsonSafe, writeJsonAtomic } from './atomic.mjs'
+import { readFileSync } from 'node:fs'
+import { writeJsonAtomic } from './atomic.mjs'
 
 /**
  * Self-awareness map of TurnMesh's own architecture:
@@ -19,8 +20,17 @@ export const TOPOLOGY = {
   'rca': { archetype: 'control-plane', file: 'src/rca.mjs', reads: ['kb/failure-modes.json', 'symptom'], writes: ['rca-report', 'kb/failure-modes.json'], dependsOn: ['atomic'] }
 }
 
+/** Reads the catalog. A missing file is a new, empty one; a damaged file is an error, so nobody writes over it or takes it for empty. */
 export function loadKb(kbPath) {
-  return readJsonSafe(kbPath, { version: 1, updatedAt: new Date().toISOString(), modes: [] })
+  let text
+  try { text = readFileSync(kbPath, 'utf8') } catch (err) {
+    if (err.code === 'ENOENT') return { version: 1, updatedAt: new Date().toISOString(), modes: [] }
+    throw err
+  }
+  let kb = null
+  try { kb = JSON.parse(text) } catch { /* reported below */ }
+  if (!Array.isArray(kb?.modes)) throw new Error(`the failure-mode catalog is damaged and was left as it is: ${kbPath}`)
+  return kb
 }
 
 export function diagnoseSymptom({ symptom = '', archetype = null, kbPath = null, kb = null } = {}) {
@@ -65,18 +75,15 @@ export function diagnoseSymptom({ symptom = '', archetype = null, kbPath = null,
 }
 
 export function addFailureMode(kbPath, entry) {
-  const kb = loadKb(kbPath)
-  if (!entry.id || !entry.archetype || !entry.pattern || !entry.title || !entry.remediation) {
+  if (!entry?.id || !entry.archetype || !entry.pattern || !entry.title || !entry.remediation) {
     throw new Error('Required fields: id, archetype, pattern, title, remediation')
   }
-  const idx = kb.modes.findIndex((m) => m.id === entry.id)
-  const record = {
-    checks: [],
-    autoRecover: false,
-    hits: 0,
-    ...entry
-  }
-  if (idx !== -1) kb.modes[idx] = { ...kb.modes[idx], ...record }
+  try { new RegExp(entry.pattern, 'i') } catch (err) { throw new Error(`pattern would never match anything: ${err.message}`) }
+  const kb = loadKb(kbPath)
+  const idx = kb.modes.findIndex((m) => m?.id === entry.id)
+  // An update keeps what the entry does not mention.
+  const record = { checks: [], autoRecover: false, hits: 0, ...kb.modes[idx], ...entry }
+  if (idx !== -1) kb.modes[idx] = record
   else kb.modes.push(record)
   kb.updatedAt = new Date().toISOString()
   writeJsonAtomic(kbPath, kb)
