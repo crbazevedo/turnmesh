@@ -69,3 +69,17 @@ test('stepLoopFsm fails closed on pending/unknown outcomes and enforces maxVisit
   assert.equal(loopOut.to, 'escalate_rca')
   assert.equal(loopOut.reason, 'max_visits_exceeded')
 })
+
+test('buildSemanticReflectionPrompt builds grounded prompt across all evidence sources', async () => {
+  const { buildSemanticReflectionPrompt, SEMANTIC_REFLECTION_SOURCES } = await import('../src/loop-fsm.mjs')
+  assert.ok(SEMANTIC_REFLECTION_SOURCES.includes('user_prompts'))
+  assert.ok(SEMANTIC_REFLECTION_SOURCES.includes('session_transcripts'))
+  const prompt = buildSemanticReflectionPrompt({
+    userPrompts: ['Never block on technical questions'],
+    specsSummary: 'OV-01 blocked on turnNonce',
+    observedEvents: [{ type: 'task_dispatched', harness: 'claude' }]
+  })
+  assert.match(prompt, /DECLARED USER INTENT/)
+  assert.match(prompt, /OBSERVED OUTER-LOOP EVENTS/)
+  assert.throws(() => buildSemanticReflectionPrompt({ userPrompts: [] }), /non-empty userPrompts/)
+})

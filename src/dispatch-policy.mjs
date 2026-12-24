@@ -43,11 +43,16 @@ function scoreHarnessForTask(harnessId, meta, task, activeLoad) {
   }
   if (harnessId === 'gemini') return -Infinity
 
+  // Hard promo-credit guard: never drain promotional credits on L/XL unless explicitly overridden (outage)
+  if (meta.promoCredits && isHighEffort && !task.allowPromoOverride) {
+    return -Infinity
+  }
+
   // Coding / review / spec / audit harnesses
   let score = 50
   if (meta.roles.includes(kind)) score += 20
   if (isHighEffort && harnessId === 'claude') score += 30
-  if ((kind === 'review' || kind === 'audit') && task.authorHarness && harnessId !== task.authorHarness) score += 60
+  if ((kind === 'review' || kind === 'audit') && task.authorHarness && harnessId !== task.authorHarness) score += 90
   if (meta.promoCredits && isPromoEligible) score += 10
   // Anti-monopoly fairness: penalize piling onto already-loaded harnesses
   score -= load * 28
