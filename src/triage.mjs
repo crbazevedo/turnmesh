@@ -19,7 +19,7 @@ export function backoffMs(attempts = 1, baseMs = 15000, maxMs = 300000) {
 
 /** Text ready for the word rules: no stack frames, test names, file paths, options or protocol versions, and joined names such as `quotaExceeded` split. */
 const plain = (text) => text
-  .replace(/^[ \t]+at .*$|::\w+|\btest_\w+/gm, '')
+  .replace(/^[ \t]+at .*$|\btest_\w+|\bTest[A-Z]\w+/gm, '')
   .replace(/\b(module|package) (['"`])[^'"`\n]{1,200}\2/gi, '$1')
   .replace(/[\\/][([][\w.-]+[)\]](?=[\\/])/g, '/x')
   .replace(/[\w@.~\\/-]+/g, (token) => {
