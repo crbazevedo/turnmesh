@@ -5915,10 +5915,13 @@
           "docs/memory.md",
           "skills/turnmesh-memory/",
           "examples/memory/",
-          "test/memory-docs.test.mjs"
+          "test/memory-docs.test.mjs",
+          "src/outer-loops.mjs",
+          "kb/routines.json",
+          "CHANGELOG.md"
         ],
         "size": {
-          "files": 6,
+          "files": 10,
           "lines": 300
         }
       }
