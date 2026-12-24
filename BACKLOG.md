@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (100% · 28/28)
+## Control Plane & Outer Loops (100% · 31/31)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -23,7 +23,7 @@
 - **TM-038** `concluida` `P1` `code` `S` @antigravity [deps: TM-035] — recommendPreset() advisor _(PR #9 merged)_
 - **TM-041** `concluida` `P1` `code` `M` @antigravity [deps: TM-038] — Persistent outer-loop driver with hysteresis _(PR #11 & PR #12 merged)_
 
-### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (10/10) · target 2026-12-26
+### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (13/13) · target 2026-12-26
 - **TM-050** `concluida` `P0` `code` `S` @antigravity [deps: TM-048] — Non-blocking await_gate in evaluateLoopPolicy() _(PR #20 merged (58719d0))_
 - **TM-052** `concluida` `P0` `sdlc` `M` @claude [deps: TM-050] — Upgrade release-check & loop-driver for drift & em_curso continuity _(PR #21 (Claude spec + Antigravity impl))_
 - **TM-055** `concluida` `P0` `research` `M` @gemini — Research model selection, thinking efforts & free credits across harnesses _(engine/artifacts/model-policy-audit.md)_
@@ -34,6 +34,9 @@
 - **TM-085** `concluida` `P1` `default` `M` [deps: TM-084] — Compaction-safe deterministic dispatch-policy.mjs & CLI (reviewed by Claude + Grok)
 - **TM-086** `concluida` `P1` `default` `S` [deps: TM-085] — Implement deriveDispatchState() (Claude L-spec) & README/CLI Usage sync
 - **TM-087** `concluida` `P0` `default` `M` [deps: TM-086] — Hybrid deterministic+agentic outer-loop FSMs & self_reflection auditor (Claude + Grok)
+- **TM-089** `concluida` `P0` `default` `M` [deps: TM-087] — Semantic self_reflection RCA prompt builder + live Claude/Grok RCA fixes
+- **TM-090** `concluida` `P1` `default` `S` [deps: TM-089] — Weighted proportional project fairness 2:2:1 in dispatch-policy.mjs (Grok RCA fix)
+- **TM-091** `concluida` `P1` `default` `M` [deps: TM-090] — Declarative workflows/outer-loops.yaml, zero-dep loader & Rule 3 layered SKILL.md
 
 ## Intake, Capabilities & SDLC (100% · 17/17)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (17/17) · target 2026-12-24
