@@ -1,0 +1,275 @@
+/**
+ * Hybrid Deterministic + Agentic Outer-Loop FSM & Self-Reflection Auditor (`TM-087`).
+ *
+ * Replaces prompt-only discipline with explicit state machines per outer-loop.
+ * Each state node is either:
+ *  - `deterministic`: pure JS policy/check (immune to context compaction)
+ *  - `agentic`: structured LLM/skill/tool invocation slot
+ *  - `gate`: human-approval checkpoint (never blocks unrelated projects)
+ *
+ * Also implements the 6th outer-loop (`self_reflection`): audits recent ticks
+ * and pointers for coordination bugs (passive heartbeats, silent edits,
+ * single-harness monopoly, stale pointers, untracked CI failures) and emits
+ * RCA-backed bug reports ready for intake into `roadmap.json` / GitHub Issues.
+ */
+
+import { createBugReport } from './intake.mjs'
+
+export const NODE_KINDS = Object.freeze(['deterministic', 'agentic', 'gate'])
+export const VALID_OUTCOMES = Object.freeze(['ok', 'fail', 'pending'])
+
+export const OUTER_LOOP_FSMS = Object.freeze({
+  job_shop: {
+    id: 'job_shop',
+    intervalSec: 10,
+    initial: 'preflight',
+    nodes: [
+      { id: 'preflight', kind: 'deterministic', policy: 'checkPanelAndCi', maxVisits: 3, onOk: 'derive_state', onFail: 'recover_infra' },
+      { id: 'recover_infra', kind: 'deterministic', policy: 'restartPanelOrFixCi', maxVisits: 2, onOk: 'preflight', onFail: 'escalate_rca' },
+      { id: 'derive_state', kind: 'deterministic', policy: 'deriveDispatchState', onOk: 'plan_dispatch' },
+      { id: 'plan_dispatch', kind: 'deterministic', policy: 'planMultiHarnessDispatch', onOk: 'mark_orbits' },
+      { id: 'mark_orbits', kind: 'deterministic', policy: 'upsertPointersEmCurso', onOk: 'execute_wave' },
+      { id: 'execute_wave', kind: 'agentic', skill: 'turnmesh', harnessPolicy: 'from_dispatch_plan', onOk: 'verify_ci', onFail: 'escalate_rca' },
+      { id: 'verify_ci', kind: 'deterministic', policy: 'ghPrChecksAndTests', onOk: 'merge_and_close', onFail: 'escalate_rca' },
+      { id: 'merge_and_close', kind: 'deterministic', policy: 'guardedSquashMerge', onOk: 'done' },
+      { id: 'escalate_rca', kind: 'agentic', skill: 'diagnostico-de-falhas', harnessPolicy: 'independent_review', onOk: 'done' }
+    ]
+  },
+  proactive_horizon: {
+    id: 'proactive_horizon',
+    intervalSec: 900,
+    initial: 'check_idle',
+    nodes: [
+      { id: 'check_idle', kind: 'deterministic', policy: 'shouldTriggerProactive', onOk: 'research_horizon', onFail: 'done' },
+      { id: 'research_horizon', kind: 'agentic', skill: 'turnmesh-decompose', harnessPolicy: 'gemini_or_meta', onOk: 'intake_proposals' },
+      { id: 'intake_proposals', kind: 'deterministic', policy: 'applyProposalToRoadmap', onOk: 'done' }
+    ]
+  },
+  planning_rituals: {
+    id: 'planning_rituals',
+    intervalSec: 3600,
+    initial: 'check_due',
+    nodes: [
+      { id: 'check_due', kind: 'deterministic', policy: 'isRetroOrRefinementDue', onOk: 'run_ritual', onFail: 'done' },
+      { id: 'run_ritual', kind: 'agentic', skill: 'engine-meta', harnessPolicy: 'claude_or_antigravity', onOk: 'record_artifacts' },
+      { id: 'record_artifacts', kind: 'deterministic', policy: 'validateRoadmapAndBacklog', onOk: 'done' }
+    ]
+  },
+  self_improve: {
+    id: 'self_improve',
+    intervalSec: 14400,
+    initial: 'collect_metrics',
+    nodes: [
+      { id: 'collect_metrics', kind: 'deterministic', policy: 'computeAnalyticsStats', onOk: 'propose_upgrade' },
+      { id: 'propose_upgrade', kind: 'agentic', skill: 'engine-meta', harnessPolicy: 'independent_review', onOk: 'open_pr' },
+      { id: 'open_pr', kind: 'deterministic', policy: 'branchPrCiGuard', onOk: 'done' }
+    ]
+  },
+  reporting: {
+    id: 'reporting',
+    intervalSec: 1800,
+    initial: 'snapshot',
+    nodes: [
+      { id: 'snapshot', kind: 'deterministic', policy: 'collectStatsAndHealth', onOk: 'notify_human' },
+      { id: 'notify_human', kind: 'agentic', skill: 'turnmesh', harnessPolicy: 'muse_or_chat', onOk: 'done' }
+    ]
+  },
+  self_reflection: {
+    id: 'self_reflection',
+    intervalSec: 300,
+    initial: 'audit_loops',
+    nodes: [
+      { id: 'audit_loops', kind: 'deterministic', policy: 'auditOuterLoops', onOk: 'triage_findings' },
+      { id: 'triage_findings', kind: 'deterministic', policy: 'prioritizeBugs', onOk: 'rca_and_file', onFail: 'done' },
+      { id: 'rca_and_file', kind: 'agentic', skill: 'diagnostico-de-falhas', harnessPolicy: 'independent_review', onOk: 'enqueue_fix' },
+      { id: 'enqueue_fix', kind: 'deterministic', policy: 'createBugCardsAndCommit', onOk: 'done' }
+    ]
+  }
+})
+
+/**
+ * Validates that every node in an outer-loop FSM has a legal kind and valid transitions.
+ */
+export function validateLoopFsm(fsm) {
+  const errors = []
+  if (!fsm || !fsm.id || !Array.isArray(fsm.nodes) || fsm.nodes.length === 0) {
+    return { ok: false, errors: ['fsm must have id and non-empty nodes array'] }
+  }
+  const ids = new Set(fsm.nodes.map((n) => n.id))
+  if (!ids.has(fsm.initial)) errors.push(`initial node "${fsm.initial}" not found`)
+  for (const n of fsm.nodes) {
+    if (!NODE_KINDS.includes(n.kind)) errors.push(`node "${n.id}" has invalid kind "${n.kind}"`)
+    for (const edge of ['onOk', 'onFail']) {
+      const target = n[edge]
+      if (target && target !== 'done' && target !== 'failed' && !ids.has(target)) {
+        errors.push(`node "${n.id}".${edge} points to unknown node "${target}"`)
+      }
+    }
+  }
+  return { ok: errors.length === 0, errors }
+}
+
+/**
+ * Advances an outer-loop FSM by one step (fail-closed), returning the next
+ * state node and an append-only transition trace record.
+ * - Accepts only `ok | fail | pending` (throws on invalid outcome).
+ * - `pending` holds on the current node (safe for human gates & async waits).
+ * - Unhandled `fail` transitions to `'failed'` (never `'done'`).
+ * - Enforces `node.maxVisits` (routes to `escalate_rca` if present, else `'failed'`).
+ */
+export function stepLoopFsm(fsm, { currentNode = fsm.initial, outcome = 'ok', visits = {}, now = new Date().toISOString() } = {}) {
+  if (!VALID_OUTCOMES.includes(outcome)) {
+    throw new Error(`Invalid FSM outcome "${outcome}". Expected one of: ${VALID_OUTCOMES.join(', ')}`)
+  }
+  const node = fsm.nodes.find((n) => n.id === currentNode)
+  if (!node) throw new Error(`Unknown FSM node "${currentNode}" in loop "${fsm.id}"`)
+
+  const nextVisits = { ...visits, [node.id]: (visits[node.id] || 0) + 1 }
+  let nextId
+  let reason = outcome
+  if (outcome === 'pending') {
+    nextId = node.id
+  } else if (node.maxVisits && nextVisits[node.id] > node.maxVisits) {
+    nextId = fsm.nodes.some((n) => n.id === 'escalate_rca') ? 'escalate_rca' : 'failed'
+    reason = 'max_visits_exceeded'
+  } else {
+    nextId = outcome === 'fail' ? (node.onFail || 'failed') : (node.onOk || 'done')
+  }
+
+  return {
+    loopId: fsm.id,
+    from: node.id,
+    kind: node.kind,
+    outcome,
+    reason,
+    to: nextId,
+    visits: nextVisits,
+    at: now,
+    traceEntry: {
+      loopId: fsm.id,
+      node: node.id,
+      kind: node.kind,
+      policy: node.policy || null,
+      skill: node.skill || null,
+      outcome,
+      reason,
+      next: nextId,
+      visitCount: nextVisits[node.id],
+      at: now
+    }
+  }
+}
+
+/**
+ * Self-Reflective Outer-Loop Auditor (`self_reflection`).
+ * Inspects real tick/session telemetry and emits structured RCA-backed bug
+ * findings covering the exact coordination failures seen in live runs.
+ */
+export function auditOuterLoops({
+  recentTicks = [],
+  edits = [],
+  dispatches = [],
+  eligibleHarnessCount = 2,
+  pointers = [],
+  ciFailures = [],
+  now = Date.now(),
+  staleMs = 7_200_000
+} = {}) {
+  const findings = []
+
+  // 1. Passive heartbeat drift (like BUG-001)
+  const passiveStreak = recentTicks.filter((t) => t && t.ranLoopPolicy === false).length
+  if (passiveStreak >= 2) {
+    findings.push(createBugReport({
+      id: 'SELF-HEARTBEAT-DRIFT',
+      title: `Watchdog emitted ${passiveStreak} passive ticks without running loop-policy`,
+      severity: 'S1',
+      project: 'turnmesh',
+      reproSteps: ['Inspect recentTicks where ranLoopPolicy === false'],
+      expected: 'Every tick executes deterministic loop-policy FSM node',
+      actual: `${passiveStreak} ticks skipped loop-policy`
+    }))
+  }
+
+  // 2. Silent code edits without live em_curso Mesh orbit
+  const silentEdits = edits.filter((e) => e && e.hasActivePointer === false)
+  if (silentEdits.length > 0) {
+    findings.push(createBugReport({
+      id: 'SELF-SILENT-EDIT',
+      title: `${silentEdits.length} code edit(s) occurred without an active em_curso orbit in pointers.json`,
+      severity: 'S2',
+      project: 'turnmesh',
+      reproSteps: ['Compare edit events against pointers.json em_curso entries'],
+      expected: 'Every code edit has a visible em_curso orbit before modifying files',
+      actual: `${silentEdits.length} edits were invisible in the live Mesh`
+    }))
+  }
+
+  // 3. Single-harness monopoly (only when >= 2 harnesses are eligible and >= 3 valid dispatches exist)
+  const validDispatches = dispatches.map((d) => String(d?.harness || '').trim().toLowerCase()).filter(Boolean)
+  if (eligibleHarnessCount >= 2 && validDispatches.length >= 3) {
+    const distinct = new Set(validDispatches)
+    if (distinct.size === 1) {
+      findings.push(createBugReport({
+        id: 'SELF-HARNESS-MONOPOLY',
+        title: `All ${validDispatches.length} recent dispatches went to "${[...distinct][0]}" (${eligibleHarnessCount} harnesses eligible)`,
+        severity: 'S2',
+        project: 'turnmesh',
+        reproSteps: ['Inspect dispatches[] harness distribution'],
+        expected: 'Work spreads across enabled harnesses via dispatch-policy.mjs',
+        actual: '100% routed to a single harness'
+      }))
+    }
+  }
+
+  // 4. Stale em_curso pointers
+  const stale = pointers.filter((p) => {
+    if (!p || p.status !== 'em_curso') return false
+    const ts = Date.parse(p.updatedAt || p.updated_at || '')
+    return Number.isFinite(ts) && now - ts > staleMs
+  })
+  if (stale.length > 0) {
+    findings.push(createBugReport({
+      id: 'SELF-STALE-POINTER',
+      title: `${stale.length} em_curso pointer(s) stale past ${Math.round(staleMs / 60000)}m`,
+      severity: 'S2',
+      project: 'turnmesh',
+      reproSteps: ['Check pointers.json items with status === "em_curso"'],
+      expected: 'Active pointers update or close before stale threshold',
+      actual: stale.map((s) => s.id).join(', ')
+    }))
+  }
+
+  // 5. Untracked CI failures vs linked bugs missing recorded RCA
+  const untrackedCi = ciFailures.filter((f) => f && !String(f.bugId || '').trim())
+  if (untrackedCi.length > 0) {
+    findings.push(createBugReport({
+      id: 'SELF-UNTRACKED-CI',
+      title: `${untrackedCi.length} CI failure(s) lack bug card linkage`,
+      severity: 'S1',
+      project: 'turnmesh',
+      reproSteps: ['Inspect ciFailures[] with missing bugId'],
+      expected: 'Every CI failure links a bug card',
+      actual: `${untrackedCi.length} unlinked CI failures`
+    }))
+  }
+  const incompleteRca = ciFailures.filter((f) => f && String(f.bugId || '').trim() && f.rcaRecorded === false)
+  if (incompleteRca.length > 0) {
+    findings.push(createBugReport({
+      id: 'SELF-INCOMPLETE-RCA',
+      title: `${incompleteRca.length} linked CI bug(s) missing recorded RCA evidence`,
+      severity: 'S2',
+      project: 'turnmesh',
+      reproSteps: ['Inspect ciFailures[] with bugId set and rcaRecorded === false'],
+      expected: 'Every linked CI bug records RCA root cause before closing',
+      actual: incompleteRca.map((f) => f.bugId).join(', ')
+    }))
+  }
+
+  return {
+    loopId: 'self_reflection',
+    ok: findings.length === 0,
+    findingCount: findings.length,
+    findings
+  }
+}

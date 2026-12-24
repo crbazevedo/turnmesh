@@ -1,0 +1,71 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { auditOuterLoops, OUTER_LOOP_FSMS, stepLoopFsm, validateLoopFsm } from '../src/loop-fsm.mjs'
+
+test('all 6 outer-loop FSMs (including self_reflection) validate cleanly', () => {
+  assert.ok(OUTER_LOOP_FSMS.self_reflection)
+  assert.equal(Object.keys(OUTER_LOOP_FSMS).length, 6)
+  for (const fsm of Object.values(OUTER_LOOP_FSMS)) {
+    const res = validateLoopFsm(fsm)
+    assert.equal(res.ok, true, `${fsm.id}: ${res.errors.join(', ')}`)
+  }
+  const bad = validateLoopFsm({ id: 'bad', initial: 'missing', nodes: [{ id: 'a', kind: 'magic' }] })
+  assert.equal(bad.ok, false)
+  assert.equal(bad.errors.length, 2)
+})
+
+test('stepLoopFsm advances deterministically across deterministic and agentic nodes', () => {
+  const s1 = stepLoopFsm(OUTER_LOOP_FSMS.job_shop, { currentNode: 'preflight', outcome: 'fail' })
+  assert.equal(s1.to, 'recover_infra')
+  assert.equal(s1.kind, 'deterministic')
+
+  const s2 = stepLoopFsm(OUTER_LOOP_FSMS.job_shop, { currentNode: 'execute_wave', outcome: 'ok' })
+  assert.equal(s2.to, 'verify_ci')
+  assert.equal(s2.kind, 'agentic')
+  assert.equal(s2.traceEntry.skill, 'turnmesh')
+})
+
+test('auditOuterLoops detects passive heartbeats, silent edits, monopoly, stale pointers, and untracked CI', () => {
+  const now = Date.parse('2026-12-24T01:00:00Z')
+  const clean = auditOuterLoops({
+    recentTicks: [{ ranLoopPolicy: true }],
+    edits: [{ hasActivePointer: true }],
+    dispatches: [{ harness: 'antigravity' }, { harness: 'claude' }, { harness: 'grok' }],
+    pointers: [{ id: 'a', status: 'em_curso', updatedAt: new Date(now - 60_000).toISOString() }],
+    ciFailures: [],
+    now
+  })
+  assert.equal(clean.ok, true)
+  assert.equal(clean.findingCount, 0)
+
+  const dirty = auditOuterLoops({
+    recentTicks: [{ ranLoopPolicy: false }, { ranLoopPolicy: false }],
+    edits: [{ hasActivePointer: false }],
+    dispatches: [{ harness: 'antigravity' }, { harness: 'antigravity' }, { harness: 'antigravity' }],
+    pointers: [{ id: 'old-1', status: 'em_curso', updatedAt: new Date(now - 9_000_000).toISOString() }],
+    ciFailures: [{ runId: 'r1' }],
+    now
+  })
+  assert.equal(dirty.ok, false)
+  assert.equal(dirty.findingCount, 5)
+  const ids = dirty.findings.map((f) => f.id)
+  assert.ok(ids.includes('SELF-HEARTBEAT-DRIFT'))
+  assert.ok(ids.includes('SELF-SILENT-EDIT'))
+  assert.ok(ids.includes('SELF-HARNESS-MONOPOLY'))
+  assert.ok(ids.includes('SELF-STALE-POINTER'))
+  assert.ok(ids.includes('SELF-UNTRACKED-CI'))
+})
+
+test('stepLoopFsm fails closed on pending/unknown outcomes and enforces maxVisits', () => {
+  const held = stepLoopFsm(OUTER_LOOP_FSMS.job_shop, { currentNode: 'execute_wave', outcome: 'pending' })
+  assert.equal(held.to, 'execute_wave')
+
+  const unhandled = stepLoopFsm(OUTER_LOOP_FSMS.job_shop, { currentNode: 'merge_and_close', outcome: 'fail' })
+  assert.equal(unhandled.to, 'failed')
+
+  assert.throws(() => stepLoopFsm(OUTER_LOOP_FSMS.job_shop, { currentNode: 'preflight', outcome: 'typo' }), /Invalid FSM outcome/)
+
+  const loopOut = stepLoopFsm(OUTER_LOOP_FSMS.job_shop, { currentNode: 'preflight', outcome: 'fail', visits: { preflight: 3 } })
+  assert.equal(loopOut.to, 'escalate_rca')
+  assert.equal(loopOut.reason, 'max_visits_exceeded')
+})

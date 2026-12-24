@@ -17,7 +17,8 @@ import { validateQaScenario } from './qa.mjs'
 import { validateStagingEnv, validateSyntheticUserPolicy } from './staging.mjs'
 import { createMetaTask } from './task-types.mjs'
 import { listCatalog, matchTaskToAgents } from './archetypes.mjs'
-import { planMultiHarnessDispatch } from './dispatch-policy.mjs'
+import { deriveDispatchState, planMultiHarnessDispatch } from './dispatch-policy.mjs'
+import { auditOuterLoops, OUTER_LOOP_FSMS, stepLoopFsm, validateLoopFsm } from './loop-fsm.mjs'
 import { readFileSync } from 'node:fs'
 import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
 import { runLoop } from './runner.mjs'
@@ -304,6 +305,22 @@ if (cmd === 'demo') {
     const tasks = Array.isArray(parsed) ? parsed : (parsed.tasks || [])
     console.log(JSON.stringify(planMultiHarnessDispatch(tasks, parsed.options || {}), null, 2))
   }
+} else if (cmd === 'loop-fsm') {
+  const loopId = process.argv[3]
+  if (!loopId) {
+    console.log(JSON.stringify(OUTER_LOOP_FSMS, null, 2))
+  } else if (!Object.hasOwn(OUTER_LOOP_FSMS, loopId)) {
+    console.error(`Unknown loopId: ${loopId}`)
+    process.exitCode = 1
+  } else {
+    const fsm = OUTER_LOOP_FSMS[loopId]
+    const validation = validateLoopFsm(fsm)
+    const payload = process.argv[4] ? JSON.parse(process.argv[4]) : null
+    console.log(JSON.stringify(payload ? stepLoopFsm(fsm, payload) : { ...fsm, validation }, null, 2))
+  }
+} else if (cmd === 'self-reflect') {
+  const payload = JSON.parse(process.argv[3] || '{}')
+  console.log(JSON.stringify(auditOuterLoops(payload), null, 2))
 } else if (cmd === 'events') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
