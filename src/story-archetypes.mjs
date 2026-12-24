@@ -79,7 +79,7 @@ function forms(word) {
   if (word.endsWith('ion')) return `${word.slice(0, -3)}(?:ions?|e|es|ed|ing)`
   return word.endsWith('e') ? `${word.slice(0, -1)}(?:e|es|ed|ing)` : `${word}(?:s|es|ed|ing)?`
 }
-const mentions = (text, keyword, form = (word) => word) => new RegExp(`\\b${keyword.split(/[- ]/).map(form).join('[- ]')}\\b`).test(text)
+const mentions = (text, keyword, form = (word) => word) => new RegExp(`\\b${keyword.split(/[- ]/).map(form).join('[- ]')}\\b${form === forms ? '(?!-\\w)' : ''}`).test(text)
 
 export function classifyStoryArchetype(story = {}) {
   const explicit = [story.archetype, story.taskType]
@@ -93,7 +93,7 @@ export function classifyStoryArchetype(story = {}) {
     .join(' ')
     .toLowerCase()
     // "Non-breaking" says the opposite of "breaking". Only the usual phrasings: a caller can always name the type.
-    .replace(/(?:\b(?:non|not|no|without|never)|n['’]t)[- ]+(?:(?:a|an|any|backwards?|introducing|making|causing)[- ]+){0,2}(?:breaking|incompatible)\b/g, ' ')
+    .replace(/(?:\b(?:non|not|no|without|never)|n['’]t)(?:-| +)(?:(?:a|an|any|backwards?|introducing|making|causing)(?:-| +)){0,2}(?:breaking|incompatible)\b/g, ' ')
 
   // Breaking contract precedence (Grok + Claude review fix): never let feature words outvote incompatible changes
   const strongBreaking = ['breaking', 'incompatible', 'remove-api'].filter((kw) => mentions(text, kw))

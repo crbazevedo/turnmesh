@@ -61,10 +61,10 @@ test('a planning between retros is not read as part of one', () => {
 test('story types follow what the title says', () => {
   const type = (title) => classifyStoryArchetype({ title }).archetype.id
   for (const title of ['Login page crashes on submit', 'Two bugs in checkout', 'Fixed wrong totals', 'Errors when saving']) assert.equal(type(title), 'bug_fix', title)
-  for (const title of ['Breaking change to the API', 'Breaking: drop Node 18', 'Incompatible config format', 'Remove API v1', 'Removed API v1', 'Removing API v1', 'Deprecating the old endpoint']) assert.equal(type(title), 'breaking_change', title)
+  for (const title of ['Breaking change to the API', 'Breaking: drop Node 18', 'Incompatible config format', 'Remove API v1', 'Change the default from yes to no - breaking change for clients', 'Removed API v1', 'Removing API v1', 'Deprecating the old endpoint']) assert.equal(type(title), 'breaking_change', title)
   assert.equal(type('Decoupling the scheduler from storage'), 'architecture_refactor')
   assert.equal(type('Add validation errors to the signup form'), 'new_feature', 'an exact word beats another form')
-  for (const title of ['Alert on traffic spikes', 'Warn users approaching their quota']) assert.equal(type(title), 'new_feature', title)
+  for (const title of ['Alert on traffic spikes', 'Warn users approaching their quota', 'Fixed-price plans at checkout']) assert.equal(type(title), 'new_feature', title)
   assert.equal(type('README: list supported platforms'), 'docs_or_research')
   assert.equal(type('Research approaches to caching'), 'docs_or_research')
   assert.equal(type('Migrate the database to Postgres'), 'architecture_refactor')
