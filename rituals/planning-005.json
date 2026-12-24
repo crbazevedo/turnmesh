@@ -1,0 +1,49 @@
+{
+  "schema": "ritual.v1",
+  "id": "planning-005",
+  "type": "planning",
+  "title": "Planning 005: META-012 intake wave",
+  "at": "2026-12-24T01:53:40.714Z",
+  "window": {
+    "from": "2026-12-24T01:53:40.714Z",
+    "to": null,
+    "prs": []
+  },
+  "projects": [
+    "recoturn",
+    "turnmesh"
+  ],
+  "participants": [
+    "antigravity"
+  ],
+  "summary": "3 stories committed across 2 projects",
+  "actions": [],
+  "committed": [
+    {
+      "storyId": "TM-121",
+      "harness": "claude",
+      "effort": "S",
+      "priority": "P1"
+    },
+    {
+      "storyId": "TM-122",
+      "harness": null,
+      "effort": "S",
+      "priority": "P1"
+    },
+    {
+      "storyId": "RCT-14",
+      "harness": "grok",
+      "effort": "S",
+      "priority": "P1"
+    }
+  ],
+  "risks": [],
+  "metrics": null,
+  "links": [],
+  "sections": {
+    "wentWell": [],
+    "slipped": [],
+    "decisions": []
+  }
+}

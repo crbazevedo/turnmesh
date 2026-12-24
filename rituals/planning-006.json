@@ -1,0 +1,117 @@
+{
+  "schema": "ritual.v1",
+  "id": "planning-006",
+  "type": "planning",
+  "title": "Planning 006: Rituals, Stats and measured review",
+  "at": "2026-12-24T02:11:08.299Z",
+  "window": {
+    "from": "2026-12-24T02:11:08.299Z",
+    "to": null,
+    "prs": []
+  },
+  "projects": [
+    "turnmesh"
+  ],
+  "participants": [
+    "claude"
+  ],
+  "summary": "10 stories committed across 1 project",
+  "actions": [],
+  "committed": [
+    {
+      "storyId": "TM-122",
+      "harness": null,
+      "effort": "S",
+      "priority": "P1"
+    },
+    {
+      "storyId": "TM-123",
+      "harness": null,
+      "effort": "M",
+      "priority": "P0"
+    },
+    {
+      "storyId": "TM-124",
+      "harness": null,
+      "effort": "M",
+      "priority": "P0"
+    },
+    {
+      "storyId": "TM-125",
+      "harness": null,
+      "effort": "S",
+      "priority": "P0"
+    },
+    {
+      "storyId": "TM-126",
+      "harness": null,
+      "effort": "M",
+      "priority": "P0"
+    },
+    {
+      "storyId": "TM-127",
+      "harness": null,
+      "effort": "M",
+      "priority": "P0"
+    },
+    {
+      "storyId": "TM-128",
+      "harness": null,
+      "effort": "S",
+      "priority": "P1"
+    },
+    {
+      "storyId": "TM-129",
+      "harness": null,
+      "effort": "S",
+      "priority": "P1"
+    },
+    {
+      "storyId": "TM-130",
+      "harness": null,
+      "effort": "M",
+      "priority": "P1"
+    },
+    {
+      "storyId": "TM-131",
+      "harness": null,
+      "effort": "S",
+      "priority": "P1"
+    }
+  ],
+  "risks": [
+    "TM-125 waits on TM-123, TM-124",
+    "TM-126 waits on TM-125",
+    "TM-127 waits on TM-125",
+    "TM-128 waits on TM-123, TM-126, TM-127",
+    "TM-129 waits on TM-124"
+  ],
+  "metrics": {
+    "at": "2026-12-24T02:11:08.299Z",
+    "total": 125,
+    "done": 114,
+    "ready": 10,
+    "inProgress": 0,
+    "blocked": 1,
+    "completionPct": 91,
+    "bugsTotal": 1,
+    "bugsClosed": 1,
+    "bottlenecks": [
+      "TM-125",
+      "TM-126",
+      "TM-127",
+      "TM-128",
+      "TM-129"
+    ]
+  },
+  "links": [],
+  "sections": {
+    "wentWell": [],
+    "slipped": [],
+    "decisions": [
+      "Coordination moved from Antigravity to Claude after Antigravity ran out of quota mid-tick.",
+      "Finish the interrupted rituals and Stats plan before new scope.",
+      "Adopt three ideas from the Minimal Oversight talk: raw vs corrected outcomes, task contracts, runnable review evidence."
+    ]
+  }
+}

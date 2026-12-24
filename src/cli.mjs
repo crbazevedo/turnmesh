@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runCliAdapter } from './adapters.mjs'
+import { computeAnalytics } from './analytics.mjs'
+import { writeJsonAtomic } from './atomic.mjs'
 import { evaluateHarnessBudget } from './budget.mjs'
 import { evaluateEvents } from './eval.mjs'
 import { appendEvent, projectState, readEvents } from './events.mjs'
@@ -17,6 +19,7 @@ import { projectRoadmap, renderBacklogMarkdown, validateRoadmap } from './roadma
 import { runQaScenario, summarizeQaResults, validateQaScenario } from './qa.mjs'
 import { computeWaveDigest } from './retro.mjs'
 import { parseReview, triageReview } from './review.mjs'
+import { createPlanning, createRetro, isRitualId, loadRituals, nextRitualSeq, parseRetrosMarkdown, renderRitualMarkdown, validateRitual } from './rituals.mjs'
 import { validateStagingEnv, validateSyntheticUserPolicy } from './staging.mjs'
 import { createMetaTask } from './task-types.mjs'
 import { listCatalog, matchTaskToAgents } from './archetypes.mjs'
@@ -97,6 +100,78 @@ function runDemo() {
     }, null, 2))
   } finally {
     rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+function runRituals(args) {
+  const usage = 'Usage: turnmesh rituals <list | show <id> [--md] | validate | import-retros [RETROS.md] | new-retro [--prs <file>] [--pointers <file>] | new-planning [--write] | add <file>> [--dir rituals] [--retros <file>] [--roadmap <file>]'
+  const flags = {}
+  const rest = []
+  for (let i = 0; i < args.length; i++) {
+    if (['--write', '--md'].includes(args[i])) flags[args[i]] = true
+    else if (args[i].startsWith('--')) {
+      if (!args[i + 1] || args[i + 1].startsWith('--')) throw new Error(`Missing value for ${args[i]}`)
+      flags[args[i]] = args[++i]
+    } else rest.push(args[i])
+  }
+  const repoFile = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url))
+  const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
+  const dir = flags['--dir'] || repoFile('rituals')
+  const [sub, arg] = rest
+  const { rituals, warnings } = loadRituals(dir)
+  const print = (value) => console.log(JSON.stringify(value, null, 2))
+
+  // Records are immutable once written: re-running never overwrites history.
+  const save = (ritual, { log = false } = {}) => {
+    const check = validateRitual(ritual)
+    if (!check.ok) throw new Error(`Invalid ritual ${ritual?.id}: ${check.errors.join('; ')}`)
+    const file = join(dir, `${ritual.id}.json`)
+    if (existsSync(file)) return false
+    // Log first and only once, so a failure at either step can simply be retried.
+    const retros = flags['--retros'] || (flags['--dir'] ? null : repoFile('RETROS.md'))
+    if (log && retros && ritual.type === 'retro') {
+      const seen = existsSync(retros) && readFileSync(retros, 'utf8').includes(`\n## Retro ${ritual.id.split('-')[1]} `)
+      if (!seen) appendFileSync(retros, `\n${renderRitualMarkdown(ritual)}`)
+    }
+    writeJsonAtomic(file, ritual)
+    return true
+  }
+  const finish = (ritual) => {
+    if (flags['--write']) {
+      if (!save(ritual, { log: true })) throw new Error(`${ritual.id} already exists`)
+    }
+    print(ritual)
+  }
+
+  if (sub === 'list') {
+    print(rituals.map((r) => ({ id: r.id, at: r.at, title: r.title, summary: r.summary, actionsOpen: r.actions.filter((a) => a.status === 'open').length })))
+  } else if (sub === 'show' && isRitualId(arg)) {
+    const ritual = rituals.find((r) => r.id === arg)
+    if (!ritual) throw new Error(`Ritual not found: ${arg}`)
+    if (flags['--md']) process.stdout.write(renderRitualMarkdown(ritual))
+    else print(ritual)
+  } else if (sub === 'validate') {
+    print({ ok: warnings.length === 0, count: rituals.length, warnings })
+    if (warnings.length) process.exitCode = 1
+  } else if (sub === 'import-retros') {
+    const parsed = parseRetrosMarkdown(readFileSync(arg || repoFile('RETROS.md'), 'utf8'))
+    print(flags['--write'] ? parsed.map((r) => ({ id: r.id, written: save(r) })) : parsed)
+  } else if (sub === 'new-retro') {
+    if (flags['--write']) throw new Error('new-retro only drafts: fill in what went well or slipped, then run rituals add <file>')
+    finish(createRetro({
+      roadmap: readJson(flags['--roadmap'] || repoFile('roadmap.json')),
+      prs: flags['--prs'] ? readJson(flags['--prs']) : [],
+      pointers: flags['--pointers'] ? readJson(flags['--pointers']) : null,
+      previous: rituals.find((r) => r.type === 'retro') || null,
+      seq: nextRitualSeq(rituals, 'retro')
+    }))
+  } else if (sub === 'new-planning') {
+    finish(createPlanning({ roadmap: readJson(flags['--roadmap'] || repoFile('roadmap.json')), seq: nextRitualSeq(rituals, 'planning') }))
+  } else if (sub === 'add' && arg) {
+    flags['--write'] = true
+    finish(readJson(arg))
+  } else {
+    throw new Error(usage)
   }
 }
 
@@ -348,6 +423,15 @@ if (cmd === 'demo') {
       }
     }
   }
+} else if (cmd === 'analytics') {
+  const opt = (name) => {
+    const i = process.argv.indexOf(name)
+    return i === -1 ? null : process.argv[i + 1]
+  }
+  const load = (name, fallback) => opt(name) ? JSON.parse(readFileSync(opt(name), 'utf8')) : fallback
+  const history = load('--gh-cache', { prs: [], runs: [] })
+  const roadmap = JSON.parse(readFileSync(opt('--roadmap') || fileURLToPath(new URL('../roadmap.json', import.meta.url)), 'utf8'))
+  console.log(JSON.stringify(computeAnalytics({ roadmap, pointers: load('--pointers', {}), prs: history.prs, runs: history.runs }), null, 2))
 } else if (cmd === 'staging') {
   const sub = process.argv[3] || 'validate'
   const file = process.argv[4]
@@ -497,9 +581,16 @@ if (cmd === 'demo') {
   const digest = computeWaveDigest(JSON.parse(readFileSync(file, 'utf8')), { label })
   if (process.argv.includes('--md')) process.stdout.write(digest.markdown + '\n')
   else console.log(JSON.stringify(digest, null, 2))
+} else if (cmd === 'rituals') {
+  try {
+    runRituals(process.argv.slice(3))
+  } catch (err) {
+    console.error(err.message)
+    process.exitCode = 1
+  }
 } else if (cmd === 'events') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | analytics [--gh-cache <file>] [--pointers <file>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | rituals <list|show|validate|import-retros|new-retro|new-planning|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }
