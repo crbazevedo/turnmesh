@@ -2541,7 +2541,7 @@
       "milestoneId": "ms-rc-v0149",
       "workstreamId": "ws-recoturn-sdk",
       "title": "Refuse writes from a stale ReCoTurn session",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -2872,7 +2872,7 @@
       "milestoneId": "ms-oficina-safety",
       "workstreamId": "ws-oficina",
       "title": "Optional: one audio session per utterance, off by default",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P2",
       "effort": "M",
       "dependsOn": [
@@ -2953,7 +2953,7 @@
       },
       "milestoneId": "ms-oficina-safety",
       "workstreamId": "ws-oficina",
-      "status": "pronta",
+      "status": "concluida",
       "dependsOn": []
     },
     {
@@ -2985,7 +2985,7 @@
       },
       "milestoneId": "ms-oficina-safety",
       "workstreamId": "ws-oficina",
-      "status": "pronta",
+      "status": "concluida",
       "dependsOn": []
     },
     {
@@ -3022,7 +3022,7 @@
       },
       "milestoneId": "ms-oficina-safety",
       "workstreamId": "ws-oficina",
-      "status": "pronta",
+      "status": "concluida",
       "dependsOn": []
     },
     {
@@ -5087,7 +5087,7 @@
       "workstreamId": "ws-recoturn-sdk",
       "title": "Implement interruption in the room, as the spec says",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
@@ -5126,7 +5126,7 @@
       "workstreamId": "ws-recoturn-sdk",
       "title": "Benchmark: yield to real interruptions, not to every uh-huh",
       "kind": "research",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P2",
       "effort": "M",
       "dependsOn": [
@@ -5160,7 +5160,7 @@
       "workstreamId": "ws-recoturn-sdk",
       "title": "Type declarations describe what the code really does",
       "kind": "bug",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P2",
       "effort": "S",
       "dependsOn": [],
@@ -5379,7 +5379,9 @@
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
-        "RCT-19"
+        "RCT-19",
+        "RCT-17",
+        "RCT-25"
       ],
       "evidence": "OpenAI Realtime, Pipecat and LiveKit cut the agent's context to what was played; ReCoTurn records only that a turn was cut, so a returning agent repeats itself or assumes it was heard",
       "contract": {
@@ -5420,7 +5422,7 @@
       "workstreamId": "ws-recoturn-sdk",
       "title": "A ready-made gate that ignores an uh-huh and lets a real interruption through",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
@@ -5535,6 +5537,87 @@
         "size": {
           "files": 7,
           "lines": 420
+        }
+      }
+    },
+    {
+      "id": "RCT-25",
+      "milestoneId": "ms-rc-interrupt",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "Giving someone the floor stays fast in a big room, as the README promises",
+      "kind": "bug",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [],
+      "evidence": "README audit, 2026-12-24, reproduced: 200 turns took 0.55 ms with 10 participants and 182 ms with 10,000, because each grant copies every participant and impression and sorts the whole queue",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "The audit's script no longer shows cost growing with the number of participants"
+          },
+          {
+            "id": "C2",
+            "text": "Queue order and replay are exactly as before"
+          },
+          {
+            "id": "C3",
+            "text": "The README states the cost that was measured, and names the store file by its real path"
+          }
+        ],
+        "writeScope": [
+          "src/room.mjs",
+          "test/",
+          "bench/",
+          "README.md",
+          "CHANGELOG.md"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 200
+        }
+      }
+    },
+    {
+      "id": "TM-187",
+      "milestoneId": "ms-tm-own-work",
+      "workstreamId": "ws-control-plane",
+      "title": "The handoff opens Antigravity by itself instead of waiting for the user",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-186"
+      ],
+      "evidence": "The quota guard started a real handoff on 2026-12-24 at 09:09 and stopped at asking the user to paste a message, though Antigravity accepts work by command",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "With Antigravity available, the successor session is opened without a person and must repeat the state correctly before the switch"
+          },
+          {
+            "id": "C2",
+            "text": "If it cannot, the current coordinator stays in charge and the reason is recorded"
+          },
+          {
+            "id": "C3",
+            "text": "The user is told which session to open"
+          }
+        ],
+        "writeScope": [
+          "src/handoff.mjs",
+          "src/antigravity.mjs",
+          "src/cli.mjs",
+          "test/",
+          "README.md",
+          "skills/turnmesh-handoff/"
+        ],
+        "size": {
+          "files": 7,
+          "lines": 350
         }
       }
     }

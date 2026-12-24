@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (98% · 78/80)
+## Control Plane & Outer Loops (96% · 78/81)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -80,7 +80,7 @@
 - **TM-118** `concluida` `P0` `default` `S` [deps: TM-112] — Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes _(turnmesh#82)_
 - **TM-119** `concluida` `P0` `default` `S` [deps: TM-118] — Wire resolveNodeDispatchEnvelope() into stepOuterLoopDriver() & harden CLI _(turnmesh#83)_
 
-### TurnMesh runs your own tasks on your own project — 86% (6/7)
+### TurnMesh runs your own tasks on your own project — 75% (6/8)
 - **TM-174** `concluida` `P1` `code` `M` [deps: TM-173] — Run your own tasks: turnmesh run \<tasks.json\> _(A newcomer following the README on 2026-12-24 found no command that runs their own work; runCliAdapter also blocks, so nothing could run in parallel)_
 - **TM-175** `concluida` `P1` `code` `S` [deps: TM-174] — turnmesh init finds the installed AI tools and writes a starter task file
 - **TM-179** `concluida` `P1` `code` `M` [deps: TM-175] — turnmesh run checks each result: your test command and the files it may touch _(45% of 377 engineers name review capacity as the main bottleneck (vendor-sponsored LeadDev survey, 2026-11); run reports DONE whenever the tool exits 0)_
@@ -88,6 +88,7 @@
 - **TM-181** `concluida` `P2` `code` `M` [deps: TM-179] — turnmesh run: a task can build on the work of another _(Comparable tools schedule dependent tasks in waves; run refuses dependsOn today)_
 - **TM-182** `concluida` `P2` `bug` `S` — Stories of different projects do not block each other over the same file name _(2026-12-24: the live signals held TM-181 (TurnMesh) because RCT-20 (ReCoTurn) also may change README.md, in another repository)_
 - **TM-186** `pronta` `P2` `code` `M` [parallel] — turnmesh run can hand tasks to Antigravity _(Antigravity built two stories and reviewed three today through its local agent API, but only through a private script; run supports command-line tools that wait for an answer)_
+- **TM-187** `pronta` `P1` `code` `M` [deps: TM-186] — The handoff opens Antigravity by itself instead of waiting for the user _(The quota guard started a real handoff on 2026-12-24 at 09:09 and stopped at asking the user to paste a message, though Antigravity accepts work by command)_
 
 ## Intake, Capabilities & SDLC (100% · 43/43)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24
@@ -135,8 +136,8 @@
 - **TM-144** `concluida` `P2` `default` `S` [deps: TM-128] — List open retro actions that have no story
 - **TM-145** `concluida` `P1` `default` `S` [deps: TM-143] — Run the merge check on work in another repository
 
-## ReCoTurn SDK & Benchmarks (55% · 11/20)
-### ReCoTurn v0.1.49: Topic, Store & Bench — 71% (10/14) · target 2026-12-23
+## ReCoTurn SDK & Benchmarks (76% · 16/21)
+### ReCoTurn v0.1.49: Topic, Store & Bench — 86% (12/14) · target 2026-12-23
 - **RC-TOPIC** `concluida` `P0` `code` `S` @antigravity — Native optional topic support in Room _(99/99 tests pass)_
 - **RC-BENCH** `concluida` `P1` `code` `S` @antigravity [deps: RC-TOPIC] — Zero-dep bench.mjs (10k replay in 2.32ms) _(commit 33aab7b)_
 - **RC-EVAL** `concluida` `P2` `research` `M` @gemini [deps: RC-BENCH] — Research voice-turn evaluation dataset _(engine/artifacts/rc-eval-voice-dataset.md)_
@@ -147,18 +148,19 @@
 - **RCT-12** `concluida` `P1` `default` `S` [deps: RCT-11] — Sync ReCoTurn README/docs import paths after RCT-11 src/ move _(ReCoTurn#15)_
 - **RCT-13** `concluida` `P1` `default` `S` [deps: RCT-11, RCT-12] — Tighten src/oficina-adapter.d.ts & wire tsc --noEmit into ReCoTurn CI _(ReCoTurn#16)_
 - **RCT-14** `concluida` `P1` `default` `S` [deps: RCT-13] — Verify openOficinaRoom persistence & crash recovery in verify.mjs _(ReCoTurn#17)_
-- **RCT-15** `pronta` `P1` `default` `S` [parallel] [deps: RCT-14] — Refuse writes from a stale ReCoTurn session
-- **RCT-16** `pronta` `P2` `default` `S` [deps: RCT-15] — Runnable example: a stale session is refused, reopens and continues
-- **RCT-17** `pronta` `P1` `bug` `S` [deps: RCT-15] — Oficina adapter keeps log and turn usable after a failed write, a bad return or a stale request _(Three reproduced defects, 2026-12-24)_
-- **RCT-21** `pronta` `P2` `bug` `S` [parallel] — Type declarations describe what the code really does _(2026-12-24: impress returns no seq or type, urgency is optional in request, state has participants, activeTargets returns objects, and register, negotiateNext, yieldCurrent and resolveReturn of OficinaRoom are not declared)_
+- **RCT-15** `concluida` `P1` `default` `S` [deps: RCT-14] — Refuse writes from a stale ReCoTurn session
+- **RCT-16** `pronta` `P2` `default` `S` [parallel] [deps: RCT-15] — Runnable example: a stale session is refused, reopens and continues
+- **RCT-17** `pronta` `P1` `bug` `S` [parallel] [deps: RCT-15] — Oficina adapter keeps log and turn usable after a failed write, a bad return or a stale request _(Three reproduced defects, 2026-12-24)_
+- **RCT-21** `concluida` `P2` `bug` `S` — Type declarations describe what the code really does _(2026-12-24: impress returns no seq or type, urgency is optional in request, state has participants, activeTargets returns objects, and register, negotiateNext, yieldCurrent and resolveReturn of OficinaRoom are not declared)_
 
-### ReCoTurn handles interruptions: people first, without yielding to every sound — 17% (1/6)
+### ReCoTurn handles interruptions: people first, without yielding to every sound — 57% (4/7)
 - **RCT-18** `concluida` `P1` `research` `S` — Spec: interrupt the current turn, people first _(https://arxiv.org/abs/2610.20172 ; spec approved 2026-12-24 (rct-18-interromper.md in the coordination vault, where ReCoTurn specs live))_
-- **RCT-19** `pronta` `P1` `code` `M` [parallel] [deps: RCT-18] — Implement interruption in the room, as the spec says
-- **RCT-20** `pronta` `P2` `research` `M` [deps: RCT-19] — Benchmark: yield to real interruptions, not to every uh-huh _(https://arxiv.org/abs/2610.20172)_
-- **RCT-22** `pronta` `P1` `code` `M` [deps: RCT-19] — An interrupted turn records what was actually heard, so the speaker can pick up from there _(OpenAI Realtime, Pipecat and LiveKit cut the agent's context to what was played; ReCoTurn records only that a turn was cut, so a returning agent repeats itself or assumes it was heard)_
-- **RCT-23** `pronta` `P1` `code` `M` [deps: RCT-20] — A ready-made gate that ignores an uh-huh and lets a real interruption through _(A 2026 benchmark puts voice agents near chance at telling the two apart; our own benchmark has only a word list, right on 12 of 20 interruptions and wrong on 14 of 25 uh-huhs)_
+- **RCT-19** `concluida` `P1` `code` `M` [deps: RCT-18] — Implement interruption in the room, as the spec says
+- **RCT-20** `concluida` `P2` `research` `M` [deps: RCT-19] — Benchmark: yield to real interruptions, not to every uh-huh _(https://arxiv.org/abs/2610.20172)_
+- **RCT-22** `pronta` `P1` `code` `M` [deps: RCT-19, RCT-17, RCT-25] — An interrupted turn records what was actually heard, so the speaker can pick up from there _(OpenAI Realtime, Pipecat and LiveKit cut the agent's context to what was played; ReCoTurn records only that a turn was cut, so a returning agent repeats itself or assumes it was heard)_
+- **RCT-23** `concluida` `P1` `code` `M` [deps: RCT-20] — A ready-made gate that ignores an uh-huh and lets a real interruption through _(A 2026 benchmark puts voice agents near chance at telling the two apart; our own benchmark has only a word list, right on 12 of 20 interruptions and wrong on 14 of 25 uh-huhs)_
 - **RCT-24** `pronta` `P2` `code` `M` [deps: RCT-22] — Nobody waits forever: the queue can age requests and avoid the same speaker twice in a row _(The queue sorts strictly by urgency, so a low-urgency request can wait forever behind a steady stream of urgent ones)_
+- **RCT-25** `pronta` `P1` `bug` `M` [parallel] — Giving someone the floor stays fast in a big room, as the README promises _(README audit, 2026-12-24, reproduced: 200 turns took 0.55 ms with 10 participants and 182 ms with 10,000, because each grant copies every participant and impression and sorts the whole queue)_
 
 ## Docs, Live UI & Observability (100% · 30/30)
 ### Live UI & GitHub Pages — 100% (30/30) · target 2026-12-24
@@ -193,14 +195,14 @@
 - **TM-127** `concluida` `P0` `default` `M` [deps: TM-125] — Stats overhaul: flow, quality, harness & forecast charts
 - **TM-178** `concluida` `P2` `code` `S` [deps: TM-174] — The website shows the seven outer loops and how to run your own tasks
 
-## Oficina Viva Audio & SDK Integration (17% · 1/6)
-### Audio Attribution Safety & ReCoTurn Integration — 17% (1/6) · target 2026-12-28
+## Oficina Viva Audio & SDK Integration (83% · 5/6)
+### Audio Attribution Safety & ReCoTurn Integration — 83% (5/6) · target 2026-12-28
 - **OV-01** `bloqueada` `P2` `rca` `M` @grok — Fix persistent audio attribution (turn nonce + seq dedup) _(ov-001-decision-record.md)_
 - **OV-02** `concluida` `P2` `default` `S` — Check whether Oficina Viva reuses audio sessions by default
-- **OV-03** `pronta` `P2` `default` `M` [parallel] [deps: OV-02] — Optional: one audio session per utterance, off by default
-- **OV-04** `pronta` `P1` `bug` `S` [parallel] — The voices work on current macOS, and the spoken test never fails by chance _(2026-12-24, macOS 27.3, fresh clone: \`make check\` fails. \`say -v '?'\` lists "Luciana (Portuguese (Brazil))" but sidecar/voz.py looks for exactly "Luciana", so the Codex mode cannot speak. In live/desafio.py, 2 of 60 random prompts last over the 12 s limit, which stops the paid rehearsal at random)_
-- **OV-05** `pronta` `P2` `ops` `S` [parallel] — The offline tests run by themselves on every pull request _(The repository has no CI: the failures of OV-04 were found by hand)_
-- **OV-06** `pronta` `P2` `feature` `M` [parallel] — After a meeting, see who spoke how much, who interrupted, and whether the proposal changed afterwards _(Council 17 and 18 notes: Caio used 71% of the voice time, Bia did not speak, and nobody could say whether an interruption changed the decision. https://arxiv.org/pdf/2606.00820 warns that many changes of answer are not caused by the others)_
+- **OV-03** `concluida` `P2` `default` `M` [deps: OV-02] — Optional: one audio session per utterance, off by default
+- **OV-04** `concluida` `P1` `bug` `S` — The voices work on current macOS, and the spoken test never fails by chance _(2026-12-24, macOS 27.3, fresh clone: \`make check\` fails. \`say -v '?'\` lists "Luciana (Portuguese (Brazil))" but sidecar/voz.py looks for exactly "Luciana", so the Codex mode cannot speak. In live/desafio.py, 2 of 60 random prompts last over the 12 s limit, which stops the paid rehearsal at random)_
+- **OV-05** `concluida` `P2` `ops` `S` — The offline tests run by themselves on every pull request _(The repository has no CI: the failures of OV-04 were found by hand)_
+- **OV-06** `concluida` `P2` `feature` `M` — After a meeting, see who spoke how much, who interrupted, and whether the proposal changed afterwards _(Council 17 and 18 notes: Caio used 71% of the voice time, Bia did not speak, and nobody could say whether an interruption changed the decision. https://arxiv.org/pdf/2606.00820 warns that many changes of answer are not caused by the others)_
 
 ## QA, Usability & Playwright (100% · 9/9)
 ### QA & Usability Module (Playwright-first) — 100% (9/9) · target 2026-12-27
