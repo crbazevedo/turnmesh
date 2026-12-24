@@ -70,8 +70,9 @@ export const STORY_ARCHETYPES = Object.freeze({
   })
 })
 
-/** Whole-word match that also accepts the everyday forms: bugs, crashes, fixed, adding. */
-const mentions = (text, keyword) => new RegExp(`\\b${keyword.replace(/[- ]/g, '[- ]')}(?:s|es|ed|d|ing)?\\b`).test(text)
+/** One word in its everyday forms: bug, bugs; fix, fixes, fixed; scale, scaling. */
+const forms = (word) => word.endsWith('e') ? `${word.slice(0, -1)}(?:e|es|ed|ing)` : `${word}(?:s|es|ed|ing)?`
+const mentions = (text, keyword) => new RegExp(`\\b${keyword.split(/[- ]/).map(forms).join('[- ]')}\\b`).test(text)
 
 export function classifyStoryArchetype(story = {}) {
   const explicit = [story.archetype, story.taskType]
@@ -85,7 +86,7 @@ export function classifyStoryArchetype(story = {}) {
     .join(' ')
     .toLowerCase()
     // "Non-breaking" says the opposite of "breaking".
-    .replace(/\b(?:non|not|no|without|never)[- ]+(?:a |an |any )?(?:breaking|incompatible)\b/g, ' ')
+    .replace(/\b(?:non|not|no|without|never)[- ]+(?:(?:a|an|any|introducing|making|causing)[- ]+){0,2}(?:breaking|incompatible)\b/g, ' ')
 
   // Breaking contract precedence (Grok + Claude review fix): never let feature words outvote incompatible changes
   const strongBreaking = ['breaking', 'incompatible', 'remove-api'].filter((kw) => mentions(text, kw))

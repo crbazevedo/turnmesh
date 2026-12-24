@@ -31,7 +31,7 @@ test('what is ready is the same in every view', () => {
 test('rework ignores failures of archived tasks', () => {
   const log = [
     { type: 'task_added', task: { id: 'a', title: 'a' } }, { type: 'task_added', task: { id: 'b', title: 'b' } },
-    { type: 'task_failed', taskId: 'b', reason: 'x' }, { type: 'task_failed', taskId: 'b', reason: 'x' }, { type: 'task_archived', taskId: 'b' }
+    { type: 'task_failed', taskId: 'b', reason: 'x' }, { type: 'task_failed', taskId: 'b', reason: 'x' }, { type: 'task_triaged', taskId: 'b', category: 'superseded', action: 'archive_superseded', toStatus: 'arquivada' }
   ].map((e, i) => ({ seq: i + 1, at: '2026-12-24T00:00:00Z', ...e }))
   assert.equal(evaluateEvents(log.slice(0, 4)).reworkRate, 1)
   const after = evaluateEvents(log)
@@ -61,8 +61,10 @@ test('a planning between retros is not read as part of one', () => {
 test('story types follow what the title says', () => {
   const type = (title) => classifyStoryArchetype({ title }).archetype.id
   for (const title of ['Login page crashes on submit', 'Two bugs in checkout', 'Fixed wrong totals', 'Errors when saving']) assert.equal(type(title), 'bug_fix', title)
-  for (const title of ['Breaking change to the API', 'Breaking: drop Node 18', 'Incompatible config format', 'Remove API v1']) assert.equal(type(title), 'breaking_change', title)
-  for (const title of ['Add a non-breaking option', 'Add filters with no breaking changes', 'Add paging without breaking clients', 'Not a breaking change: add a flag']) {
+  for (const title of ['Breaking change to the API', 'Breaking: drop Node 18', 'Incompatible config format', 'Remove API v1', 'Removed API v1', 'Removing API v1', 'Deprecating the old endpoint']) assert.equal(type(title), 'breaking_change', title)
+  assert.equal(type('Decoupling the scheduler from storage'), 'architecture_refactor')
+  assert.equal(type('Scaling the worker pool'), 'performance_or_sre')
+  for (const title of ['Add a non-breaking option', 'Add filters with no breaking changes', 'Add paging without breaking clients', 'Not a breaking change: add a flag', 'Add paging without introducing breaking changes', 'Add sorting without making any breaking changes']) {
     assert.equal(type(title), 'new_feature', title)
     assert.equal(prescribeStoryPlan({ title }).semverBump, 'minor', title)
   }
