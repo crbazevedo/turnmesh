@@ -469,6 +469,35 @@ for (const action of plan.actions) {
       </ul>
     </section>
 
+    <section id="outer-loops">
+      <h2><span class="num">20.1</span>Formalization of the six outer-loops</h2>
+      <p>Every TurnMesh outer-loop is an explicit, bounded state machine declared in <code>workflows/outer-loops.yaml</code> and validated zero-dep by <code>src/workflow-loader.mjs</code>. Fixed control-flow edges, retries (<code>maxVisits</code>), and human gates stay deterministic; semantic work lives strictly inside <code>agentic</code> leaf nodes.</p>
+      <pre><code>┌─────────────────────┬───────────┬──────────────────────────┬─────────────────────────────────────────┐
+│ Loop                │ Cadence   │ Deterministic Control    │ Agentic Leaves (skills + CLI)           │
+├─────────────────────┼───────────┼──────────────────────────┼─────────────────────────────────────────┤
+│ 1. job_shop         │ 10s       │ preflight, recover,      │ execute_wave (turnmesh)                 │
+│                     │           │ derive, plan, orbits,    │ escalate_rca (diagnostico-de-falhas)    │
+│                     │           │ verify_ci, merge         │                                         │
+├─────────────────────┼───────────┼──────────────────────────┼─────────────────────────────────────────┤
+│ 2. proactive_horizon│ 0s on     │ check_idle, prioritize,  │ research_horizon, assess_alternatives,  │
+│    (cascade)        │ empty*    │ propagate_deps_etas,     │ decompose_stories, execute_wave         │
+│                     │           │ classify, match, plan    │                                         │
+├─────────────────────┼───────────┼──────────────────────────┼─────────────────────────────────────────┤
+│ 3. planning_rituals │ 1h        │ check_due,               │ run_ritual (engine-meta: retro &amp;        │
+│                     │           │ record_artifacts         │ refinement)                             │
+├─────────────────────┼───────────┼──────────────────────────┼─────────────────────────────────────────┤
+│ 4. self_improve     │ 4h        │ collect_metrics,         │ propose_upgrade (engine-meta,           │
+│                     │           │ open_pr + human gate     │ independent review)                     │
+├─────────────────────┼───────────┼──────────────────────────┼─────────────────────────────────────────┤
+│ 5. reporting        │ 30m       │ snapshot (stats/health)  │ notify_human (digest via turnmesh/muse) │
+├─────────────────────┼───────────┼──────────────────────────┼─────────────────────────────────────────┤
+│ 6. self_reflection  │ 5m        │ audit_loops, triage,     │ rca_and_file (semantic RCA comparing    │
+│                     │           │ enqueue_fix              │ intent/specs/docs vs emitted events)    │
+└─────────────────────┴───────────┴──────────────────────────┴─────────────────────────────────────────┘
+  * workflows/proactive-cascade.yaml fires immediately on backlog.empty (15m fallback timer).</code></pre>
+      <p>Together they form a closed loop: <strong><code>job_shop</code></strong> drains ready work; <strong><code>proactive_horizon</code></strong> refills it at zero delay when empty; <strong><code>planning_rituals</code></strong> and <strong><code>self_improve</code></strong> elevate quality; <strong><code>reporting</code></strong> keeps humans informed; and <strong><code>self_reflection</code></strong> audits the other five loops for both structural defects and semantic drift.</p>
+    </section>
+
     <section id="semantic-self-reflection">
       <h2><span class="num">21</span>Semantic self-reflection &amp; live RCA</h2>
       <p>The 6th outer-loop (<code>self_reflection</code>) treats the orchestrator itself as a system under test across two layers:</p>
