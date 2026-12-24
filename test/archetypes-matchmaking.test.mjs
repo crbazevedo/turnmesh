@@ -22,6 +22,8 @@ test('catalog includes all requested engineering, design, data, AI/ML roles and 
   assert.equal(expertIds.has('expert_event_sourcing'), true)
   assert.equal(expertIds.has('expert_event_driven'), true)
   assert.equal(expertIds.has('expert_distributed_systems'), true)
+  assert.equal(expertIds.has('expert_sre_performance'), true)
+  assert.equal(expertIds.has('expert_data_governance'), true)
   assert.equal(listCatalog().archetypes.length, AGENT_ARCHETYPES.length)
 })
 
@@ -32,9 +34,10 @@ test('matchTaskToAgents matches frontend/UI tasks and attaches event-sourcing/ev
   })
   assert.equal(m1.archetype.id, 'ui_designer')
   assert.ok(m1.score > 0)
+  assert.equal(m1.catalogVersion, '1.1.0')
 
   const m2 = matchTaskToAgents({
-    title: 'Harden event-sourcing replay projection and reactive SSE stream backpressure',
+    title: 'Harden event sourcing replay projection and reactive SSE stream backpressure',
     tags: ['event-sourcing', 'event-driven', 'backend']
   })
   assert.equal(m2.archetype.id, 'backend_engineer')
@@ -48,4 +51,12 @@ test('matchTaskToAgents matches frontend/UI tasks and attaches event-sourcing/ev
     tags: ['stats', 'analytics', 'kpi', 'metrics']
   })
   assert.equal(m3.archetype.id, 'data_scientist')
+
+  // Claude review regressions: no substring false positive (collab-test != ab-test), no project-name leak
+  const m4 = matchTaskToAgents({
+    title: 'Run collab-test for release',
+    project: 'live'
+  })
+  assert.notEqual(m4.archetype.id, 'ai_engineer')
+  assert.notEqual(m4.archetype.id, 'data_scientist')
 })
