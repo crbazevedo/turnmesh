@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { createJsonExclusive, ensureParent, readJsonSafe, writeJsonAtomic } from './atomic.mjs'
@@ -25,11 +26,40 @@ export function statePaths(dir) {
 }
 
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-/** 0 means released. A dead owner counts as released; unknown content was never a valid lock. */
-const isFree = (file) => {
-  const pid = Number(readFileSync(file, 'utf8'))
+
+/**
+ * When a process started, as text that stays the same for its whole life, or
+ * null if unknown. A pid can be given to a new process; pid plus start cannot.
+ */
+export function processStart(pid) {
+  if (process.platform === 'linux') {
+    // Field 22, in clock ticks since boot. The name in field 2 may contain spaces or ")".
+    try { const stat = readFileSync(`/proc/${pid}/stat`, 'utf8'); return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19] || null } catch { return null }
+  }
+  const r = spawnSync('ps', ['-o', 'lstart=', '-p', String(pid)], { encoding: 'utf8', timeout: 2000, env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' } })
+  return (r.status === 0 && r.stdout.trim()) || null
+}
+
+let self = null
+const owner = () => (self ??= { pid: process.pid, start: processStart(process.pid) })
+
+/**
+ * 0 means released. A dead owner counts as released, and so does one whose pid
+ * now belongs to a process with another start. If either start is unknown, the
+ * lock stays taken. Unknown content was never a valid lock.
+ */
+const isFree = (file, confirmed) => {
+  const text = readFileSync(file, 'utf8')
+  let held
+  try { held = JSON.parse(text) } catch { return true }
+  const { pid, start = null } = typeof held === 'number' ? { pid: held } : held ?? {}
   if (!Number.isInteger(pid) || pid <= 0) return true
-  try { process.kill(pid, 0); return false } catch (err) { return err.code === 'ESRCH' }
+  try { process.kill(pid, 0) } catch (err) { if (err.code === 'ESRCH') return true }
+  if (!start || confirmed.has(text)) return false
+  const now = processStart(pid)
+  if (now && now !== start) return true
+  if (now) confirmed.add(text) // looked up once per wait, not on every retry
+  return false
 }
 
 /**
@@ -39,8 +69,8 @@ const isFree = (file) => {
  * means creating the next number, which one process can do, once the current
  * one is free. Holders delete only lower numbers, so nobody can ever remove a
  * lock that is in use, even while recovering from a crash.
- * Known limit: if a holder crashes and the system gives its pid to another
- * process, changes stay blocked until that process ends or the file is deleted.
+ * Where process start times can't be read, a crashed holder whose pid was reused
+ * still blocks changes until that process ends or the file is deleted.
  */
 export function withStateLock(dir, fn, { timeoutMs = 5000 } = {}) {
   const { lock } = statePaths(dir)
@@ -49,12 +79,13 @@ export function withStateLock(dir, fn, { timeoutMs = 5000 } = {}) {
   const numbers = () => readdirSync(dir).filter((f) => f.startsWith(prefix) && /^\d+$/.test(f.slice(prefix.length))).map((f) => Number(f.slice(prefix.length)))
   const top = () => Math.max(0, ...numbers())
   const deadline = Date.now() + timeoutMs
+  const confirmed = new Set()
   let mine = null
   while (mine === null) {
     const n = top()
     let free = n === 0
-    try { free ||= isFree(`${lock}.${n}`) } catch (err) { if (err.code !== 'ENOENT') throw err }
-    if (free && createJsonExclusive(`${lock}.${n + 1}`, process.pid)) {
+    try { free ||= isFree(`${lock}.${n}`, confirmed) } catch (err) { if (err.code !== 'ENOENT') throw err }
+    if (free && createJsonExclusive(`${lock}.${n + 1}`, owner())) {
       // A slow process can recreate a number that was already used and cleaned up.
       if (top() === n + 1) mine = n + 1
       else rmSync(`${lock}.${n + 1}`, { force: true })
