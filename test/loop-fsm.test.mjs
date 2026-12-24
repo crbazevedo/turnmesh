@@ -83,3 +83,16 @@ test('buildSemanticReflectionPrompt builds grounded prompt across all evidence s
   assert.match(prompt, /OBSERVED OUTER-LOOP EVENTS/)
   assert.throws(() => buildSemanticReflectionPrompt({ userPrompts: [] }), /non-empty userPrompts/)
 })
+
+test('workflows/outer-loops.yaml loads cleanly with zero deps and matches OUTER_LOOP_FSMS', async () => {
+  const { loadOuterLoopFsms } = await import('../src/workflow-loader.mjs')
+  const { fileURLToPath } = await import('node:url')
+  const yamlPath = fileURLToPath(new URL('../workflows/outer-loops.yaml', import.meta.url))
+  const loaded = loadOuterLoopFsms(yamlPath)
+  assert.deepEqual(Object.keys(loaded).sort(), Object.keys(OUTER_LOOP_FSMS).sort())
+  for (const [id, fsm] of Object.entries(OUTER_LOOP_FSMS)) {
+    assert.equal(loaded[id].initial, fsm.initial)
+    assert.equal(loaded[id].intervalSec, fsm.intervalSec)
+    assert.equal(loaded[id].nodes.length, fsm.nodes.length)
+  }
+})

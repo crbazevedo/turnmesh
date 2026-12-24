@@ -1,0 +1,147 @@
+version: 1
+kind: outer_loops
+loops:
+  job_shop:
+    intervalSec: 10
+    initial: preflight
+    nodes:
+      - id: preflight
+        kind: deterministic
+        policy: checkPanelAndCi
+        maxVisits: 3
+        onOk: derive_state
+        onFail: recover_infra
+      - id: recover_infra
+        kind: deterministic
+        policy: restartPanelOrFixCi
+        maxVisits: 2
+        onOk: preflight
+        onFail: escalate_rca
+      - id: derive_state
+        kind: deterministic
+        policy: deriveDispatchState
+        onOk: plan_dispatch
+      - id: plan_dispatch
+        kind: deterministic
+        policy: planMultiHarnessDispatch
+        onOk: mark_orbits
+      - id: mark_orbits
+        kind: deterministic
+        policy: upsertPointersEmCurso
+        onOk: execute_wave
+      - id: execute_wave
+        kind: agentic
+        skill: turnmesh
+        harnessPolicy: from_dispatch_plan
+        onOk: verify_ci
+        onFail: escalate_rca
+      - id: verify_ci
+        kind: deterministic
+        policy: ghPrChecksAndTests
+        gate: ci_checks_green
+        onOk: merge_and_close
+        onFail: escalate_rca
+      - id: merge_and_close
+        kind: deterministic
+        policy: guardedSquashMerge
+        gate: squash_merge_guard
+        onOk: done
+      - id: escalate_rca
+        kind: agentic
+        skill: diagnostico-de-falhas
+        harnessPolicy: independent_review
+        onOk: done
+
+  proactive_horizon:
+    intervalSec: 900
+    initial: check_idle
+    nodes:
+      - id: check_idle
+        kind: deterministic
+        policy: shouldTriggerProactive
+        onOk: research_horizon
+        onFail: done
+      - id: research_horizon
+        kind: agentic
+        skill: turnmesh-decompose
+        harnessPolicy: gemini_or_meta
+        onOk: intake_proposals
+      - id: intake_proposals
+        kind: deterministic
+        policy: applyProposalToRoadmap
+        onOk: done
+
+  planning_rituals:
+    intervalSec: 3600
+    initial: check_due
+    nodes:
+      - id: check_due
+        kind: deterministic
+        policy: isRetroOrRefinementDue
+        onOk: run_ritual
+        onFail: done
+      - id: run_ritual
+        kind: agentic
+        skill: engine-meta
+        harnessPolicy: claude_or_antigravity
+        onOk: record_artifacts
+      - id: record_artifacts
+        kind: deterministic
+        policy: validateRoadmapAndBacklog
+        onOk: done
+
+  self_improve:
+    intervalSec: 14400
+    initial: collect_metrics
+    nodes:
+      - id: collect_metrics
+        kind: deterministic
+        policy: computeAnalyticsStats
+        onOk: propose_upgrade
+      - id: propose_upgrade
+        kind: agentic
+        skill: engine-meta
+        harnessPolicy: independent_review
+        onOk: open_pr
+      - id: open_pr
+        kind: deterministic
+        policy: branchPrCiGuard
+        gate: human_approval
+        onOk: done
+
+  reporting:
+    intervalSec: 1800
+    initial: snapshot
+    nodes:
+      - id: snapshot
+        kind: deterministic
+        policy: collectStatsAndHealth
+        onOk: notify_human
+      - id: notify_human
+        kind: agentic
+        skill: turnmesh
+        harnessPolicy: muse_or_chat
+        onOk: done
+
+  self_reflection:
+    intervalSec: 300
+    initial: audit_loops
+    nodes:
+      - id: audit_loops
+        kind: deterministic
+        policy: auditOuterLoops
+        onOk: triage_findings
+      - id: triage_findings
+        kind: deterministic
+        policy: prioritizeBugs
+        onOk: rca_and_file
+        onFail: done
+      - id: rca_and_file
+        kind: agentic
+        skill: diagnostico-de-falhas
+        harnessPolicy: independent_review
+        onOk: enqueue_fix
+      - id: enqueue_fix
+        kind: deterministic
+        policy: createBugCardsAndCommit
+        onOk: done
