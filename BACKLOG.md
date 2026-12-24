@@ -148,8 +148,8 @@
 - **RCT-19** `pronta` `P1` `code` `M` [deps: RCT-18, RCT-17] — Implement interruption in the room, as the spec says
 - **RCT-20** `pronta` `P2` `research` `M` [deps: RCT-19] — Benchmark: yield to real interruptions, not to every uh-huh _(https://arxiv.org/abs/2610.20172)_
 
-## Docs, Live UI & Observability (97% · 29/30)
-### Live UI & GitHub Pages — 97% (29/30) · target 2026-12-24
+## Docs, Live UI & Observability (100% · 30/30)
+### Live UI & GitHub Pages — 100% (30/30) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
 - **UI-ROADMAP** `concluida` `P0` `code` `S` @antigravity [deps: TM-044] — Roadmap drawer showing real user stories & assignments _(painel/server.mjs + index.html live on :8770)_
@@ -179,7 +179,7 @@
 - **TM-125** `concluida` `P0` `default` `S` [deps: TM-123, TM-124] — Panel APIs for rituals & analytics
 - **TM-126** `concluida` `P0` `default` `M` [deps: TM-125] — Rituals tab: browse retros & plannings, planned vs actual
 - **TM-127** `concluida` `P0` `default` `M` [deps: TM-125] — Stats overhaul: flow, quality, harness & forecast charts
-- **TM-178** `pronta` `P2` `code` `S` [parallel] [deps: TM-174] — The website shows the seven outer loops and how to run your own tasks
+- **TM-178** `concluida` `P2` `code` `S` [deps: TM-174] — The website shows the seven outer loops and how to run your own tasks
 
 ## Oficina Viva Audio & SDK Integration (33% · 1/3)
 ### Audio Attribution Safety & ReCoTurn Integration — 33% (1/3) · target 2026-12-28
