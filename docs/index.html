@@ -57,26 +57,16 @@
 
     <section id="architecture">
       <h2><span class="num">02</span>Layered architecture</h2>
-      <p>Instead of ranking scripts above workflows, TurnMesh separates concerns into four layers:</p>
-      <pre><code>┌─────────────────────────────────────────────────────────────────┐
-│  Declarative Control Plane   (workflows/*.yaml)                 │
-│  Fixed edges · bounded retries · gate labels · fail-closed flow │
-└───────────────────────────────┬─────────────────────────────────┘
-                                ▼
-┌─────────────────────────────────────────────────────────────────┐
-│  Dispatch &amp; Matchmaking                                         │
-│  Project weights · promo-credit guards · expert matching        │
-└───────────────────────────────┬─────────────────────────────────┘
-                                ▼
-┌─────────────────────────────────────────────────────────────────┐
-│  Agentic Leaves   (skills + CLI across enabled harnesses)       │
-│  Coding · architecture specs · research · independent review    │
-└───────────────────────────────┬─────────────────────────────────┘
-                                ▼
-┌─────────────────────────────────────────────────────────────────┐
-│  State Files          (events · pointers · roadmap)             │
-│  Replay · analytics · self-reflection                           │
-└─────────────────────────────────────────────────────────────────┘</code></pre>
+      <p>Instead of ranking scripts above workflows, TurnMesh gives each concern its own part:</p>
+      <ul>
+        <li><strong>Outer loops</strong> say which kind of work is due.</li>
+        <li><strong>Workflows</strong> list the steps of each loop and give the next one.</li>
+        <li><strong>Control plane:</strong> decides which task may start, on which harness, and whether its result may land.</li>
+        <li><strong>Skills and CLIs</strong> do the work: instructions for agents, and the harness commands.</li>
+        <li><strong>Event log:</strong> records what happened, and replays into the current state.</li>
+        <li><strong>Human gates</strong> mark decisions that need a person. They are a convention, not a lock.</li>
+      </ul>
+      <p>The diagram and the file behind each term are in <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/architecture.md">docs/architecture.md</a>.</p>
       <p>The state is in files and the next step comes from code, so an agent that lost context can ask again. TurnMesh cannot make it ask.</p>
     </section>
 

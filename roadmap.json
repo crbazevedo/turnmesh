@@ -6033,6 +6033,25 @@
           "files": 5,
           "lines": 250
         }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TM-195",
+          "reviewer": "muse",
+          "independent": false,
+          "commit": "d08b9c55f6fe08b47b9bcb6dccc9ce8ed7383594",
+          "raw": {
+            "testsPassed": null,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "at": "2026-12-24T15:10:00Z"
+        }
       }
     },
     {

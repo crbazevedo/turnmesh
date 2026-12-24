@@ -49,26 +49,9 @@ If your project keeps a `roadmap.json`, a task can be just `{ "story": "<id>" }`
 
 ## Overall Architecture
 
-```text
-  ┌─────────────────────────────────────────────────────────────────────┐
-  │  Declarative Control Plane  (workflows/*.yaml, zero-dep loader)     │
-  │  edges · retries (maxVisits) · gate labels · fail-closed steps      │
-  └──────────────────────────────┬──────────────────────────────────────┘
-                                 ▼
-  ┌─────────────────────────────────────────────────────────────────────┐
-  │  Dispatch & Matchmaking  (dispatch-policy · archetypes · story-plan)│
-  │  project weights · promo guard · review preference · expert match   │
-  └──────────────────────────────┬──────────────────────────────────────┘
-                                 ▼
-  ┌─────────────────────────────────────────────────────────────────────┐
-  │  Agentic Leaves  (skills + CLI across enabled harnesses)            │
-  └──────────────────────────────┬──────────────────────────────────────┘
-                                 ▼
-  ┌─────────────────────────────────────────────────────────────────────┐
-  │  State Files  (events.jsonl · pointers.json · roadmap.json)         │
-  │  ─► replay · analytics · self-reflect (no dashboard in this repo)   │
-  └─────────────────────────────────────────────────────────────────────┘
-```
+Outer loops say what is due, workflows name the next step, and the control plane decides which task may start and where. Skills and harness CLIs do the work, and the event log records it. Human gates mark what needs a person.
+
+Diagram, definitions and the file behind each term: [`docs/architecture.md`](docs/architecture.md).
 
 ## The Seven Outer-Loops
 
