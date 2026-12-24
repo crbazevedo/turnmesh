@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (91% · 51/56)
+## Control Plane & Outer Loops (93% · 52/56)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -16,7 +16,7 @@
 - **PROP-01** `concluida` `P0` `ops` `S` @antigravity — Ship CHANGELOG.md and GitHub Releases v0.4.0 / v0.1.49 _(migrated from BACKLOG.md)_
 - **PROP-03** `concluida` `P0` `sdlc` `S` @antigravity — Enable GitHub Actions CI in both repositories _(migrated from BACKLOG.md)_
 
-### Feature Block 1: Deterministic Outer Loops — 76% (16/21) · target 2026-12-23
+### Feature Block 1: Deterministic Outer Loops — 81% (17/21) · target 2026-12-23
 - **TM-007** `concluida` `P1` `code` `S` @antigravity — Reactive nextWakeup() planner _(commit 2da8902)_
 - **TM-028** `concluida` `P0` `sdlc` `M` @antigravity [deps: TM-007] — Deterministic loop-policy & RETROS.md _(PR #1 merged)_
 - **TM-035** `concluida` `P0` `code` `M` @antigravity [deps: TM-028] — 5-clock outer-loop topology & preset menu _(PR #7 & PR #8 merged)_
@@ -34,7 +34,7 @@
 - **TM-155** `concluida` `P2` `default` `S` — Audit the older loop and policy files for real bugs
 - **TM-156** `concluida` `P1` `default` `S` [deps: TM-155] — Coordinator: refuse exhausted harnesses and report the real state
 - **TM-157** `concluida` `P1` `default` `S` [deps: TM-155] — Triage: read failures by whole words and measure real silence
-- **TM-158** `pronta` `P1` `default` `S` [parallel] [deps: TM-155] — Loop driver: keep failed loops and damaged state visible
+- **TM-158** `concluida` `P1` `default` `S` [deps: TM-155] — Loop driver: keep failed loops and damaged state visible
 - **TM-159** `pronta` `P1` `default` `S` [parallel] [deps: TM-155] — Loop state machine: waiting does not count as a visit
 - **TM-160** `pronta` `P2` `default` `S` [parallel] [deps: TM-155] — Count every active task, and only measured harnesses
 - **TM-161** `pronta` `P2` `default` `S` [parallel] [deps: TM-157] — Triage from what the run reported, not from words in its log

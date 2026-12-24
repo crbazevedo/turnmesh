@@ -324,7 +324,12 @@ if (cmd === 'demo') {
   console.log(JSON.stringify(evaluateLoopPolicy(payload), null, 2))
 } else if (cmd === 'loop') {
   const payload = JSON.parse(process.argv[3] || '{}')
-  console.log(JSON.stringify(stepOuterLoopDriver(payload), null, 2))
+  try {
+    console.log(JSON.stringify(stepOuterLoopDriver(payload), null, 2))
+  } catch (err) {
+    console.error(err.message)
+    process.exitCode = 1
+  }
 } else if (cmd === 'outer-loops') {
   const payload = JSON.parse(process.argv[3] || '{}')
   if (payload.listPresets) {
