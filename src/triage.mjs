@@ -1,4 +1,5 @@
-const ACTIVE = new Set(['despachada', 'em_curso', 'revisao', 'integracao'])
+/** Statuses of a task that some harness is already working on. */
+export const ACTIVE = new Set(['despachada', 'em_curso', 'revisao', 'integracao'])
 
 export const POLICIES = {
   reconciled_completed: { action: 'reconcile_completed', toStatus: 'concluida', autoRecover: true, deepRca: false },
@@ -50,7 +51,8 @@ const HUNG = [/sem resposta final|parada desde|parada em/, words('(?<!set |clear
 const matches = (rules, text) => rules.some((rule) => rule.test(text))
 
 /** The latest sign of life of a running task; -Infinity when no time is readable. */
-const lastSign = (item) => Math.max(...[item.dispatchedAt, item.startedAt, item.updatedAt].map((at) => Date.parse(at)).filter(Number.isFinite))
+export const lastSign = (item) => Math.max(...['dispatchedAt', 'startedAt', 'started_at', 'updatedAt', 'updated_at']
+  .map((key) => (typeof item[key] === 'number' ? item[key] : Date.parse(item[key]))).filter(Number.isFinite))
 
 export function classifyFailure(item, opts = {}) {
   const now = opts.now ?? Date.now()

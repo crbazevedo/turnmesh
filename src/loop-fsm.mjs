@@ -14,6 +14,7 @@
  */
 
 import { createBugReport } from './intake.mjs'
+import { lastSign } from './triage.mjs'
 import { AGENT_ARCHETYPES } from './archetypes.mjs'
 import { buildExpertPrompt } from './expert.mjs'
 
@@ -172,7 +173,7 @@ export function auditOuterLoops({
   recentTicks = [],
   edits = [],
   dispatches = [],
-  eligibleHarnessCount = 2,
+  eligibleHarnessCount = null,
   pointers = [],
   ciFailures = [],
   now = Date.now(),
@@ -208,9 +209,9 @@ export function auditOuterLoops({
     }))
   }
 
-  // 3. Single-harness monopoly (only when >= 2 harnesses are eligible and >= 3 valid dispatches exist)
+  // 3. Single-harness monopoly (>= 3 valid dispatches, and >= 2 eligible harnesses as counted by the caller, never assumed)
   const validDispatches = dispatches.map((d) => String(d?.harness || '').trim().toLowerCase()).filter(Boolean)
-  if (eligibleHarnessCount >= 2 && validDispatches.length >= 3) {
+  if (Number.isInteger(eligibleHarnessCount) && eligibleHarnessCount >= 2 && validDispatches.length >= 3) {
     const distinct = new Set(validDispatches)
     if (distinct.size === 1) {
       findings.push(createBugReport({
@@ -228,7 +229,7 @@ export function auditOuterLoops({
   // 4. Stale em_curso pointers
   const stale = pointers.filter((p) => {
     if (!p || p.status !== 'em_curso') return false
-    const ts = Date.parse(p.updatedAt || p.updated_at || '')
+    const ts = lastSign(p)
     return Number.isFinite(ts) && now - ts > staleMs
   })
   if (stale.length > 0) {

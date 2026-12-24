@@ -70,6 +70,19 @@ test('deriveDispatchState derives load/assignedIds and warns on stale, missing t
   assert.throws(() => deriveDispatchState({}), /items: Array/)
 })
 
+test('a task already dispatched, in review or in integration is not dispatched again after a restart', async () => {
+  const { deriveDispatchState } = await import('../src/dispatch-policy.mjs')
+  const now = Date.parse('2026-12-24T01:00:00Z')
+  const plan = (status) => {
+    const { initialLoad, assignedIds } = deriveDispatchState({ items: [{ id: 'T1', harness: 'claude', status, updatedAt: now - 1000 }] }, { now })
+    return [initialLoad, planMultiHarnessDispatch([{ id: 'T1', kind: 'code' }], { initialLoad, assignedIds }).assignments.length]
+  }
+  for (const status of ['despachada', 'em_curso', 'revisao', 'integracao']) assert.deepEqual(plan(status), [{ claude: 1 }, 0], status)
+  const again = deriveDispatchState({ items: [{ id: 'T2', harness: 'claude', status: 'em_curso', updatedAt: now - 10_000_000, startedAt: new Date(now - 60_000).toISOString() }] }, { now })
+  assert.deepEqual([again.initialLoad, again.warnings], [{ claude: 1 }, []], 'started again a minute ago')
+  for (const status of ['pronta', 'falhou', 'concluida', 'constructor', undefined]) assert.deepEqual(plan(status), [{}, 1], String(status))
+})
+
 test('promo harnesses never drain credits on L/XL tasks without explicit allowPromoOverride', () => {
   const plan = planMultiHarnessDispatch(
     [{ id: 'big-L', kind: 'code', effort: 'L' }],

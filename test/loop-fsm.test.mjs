@@ -42,6 +42,7 @@ test('auditOuterLoops detects passive heartbeats, silent edits, monopoly, stale 
     recentTicks: [{ ranLoopPolicy: false }, { ranLoopPolicy: false }],
     edits: [{ hasActivePointer: false }],
     dispatches: [{ harness: 'antigravity' }, { harness: 'antigravity' }, { harness: 'antigravity' }],
+    eligibleHarnessCount: 3,
     pointers: [{ id: 'old-1', status: 'em_curso', updatedAt: new Date(now - 9_000_000).toISOString() }],
     ciFailures: [{ runId: 'r1' }],
     now
@@ -54,6 +55,24 @@ test('auditOuterLoops detects passive heartbeats, silent edits, monopoly, stale 
   assert.ok(ids.includes('SELF-HARNESS-MONOPOLY'))
   assert.ok(ids.includes('SELF-STALE-POINTER'))
   assert.ok(ids.includes('SELF-UNTRACKED-CI'))
+})
+
+test('a task started again a minute ago is not a stale pointer', () => {
+  const now = Date.parse('2026-12-24T01:00:00Z')
+  const old = { id: 'T1', status: 'em_curso', updatedAt: new Date(now - 10_000_000).toISOString() }
+  const audit = (pointer) => auditOuterLoops({ pointers: [pointer], now }).findings.map((f) => f.id)
+  assert.deepEqual(audit(old), ['SELF-STALE-POINTER'])
+  assert.deepEqual(audit({ ...old, started_at: new Date(now - 60_000).toISOString() }), [])
+  assert.deepEqual(audit({ id: 'T1', status: 'em_curso' }), [], 'no date, nothing measured')
+})
+
+test('one harness getting all the work is a finding only when the eligible ones were counted', () => {
+  const dispatches = Array(4).fill({ harness: 'claude' })
+  const audit = (input) => auditOuterLoops({ dispatches, ...input }).findings.map((f) => f.title)
+  for (const input of [{}, { eligibleHarnessCount: null }, { eligibleHarnessCount: 1 }, { eligibleHarnessCount: 'unknown' }]) {
+    assert.deepEqual(audit(input), [], JSON.stringify(input))
+  }
+  assert.match(audit({ eligibleHarnessCount: 3 })[0], /3 harnesses eligible/)
 })
 
 test('stepLoopFsm fails closed on pending/unknown outcomes and enforces maxVisits', () => {

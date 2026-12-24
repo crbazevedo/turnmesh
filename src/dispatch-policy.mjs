@@ -7,6 +7,8 @@
  * get an exact, repeatable, load-balanced assignment matrix.
  */
 
+import { ACTIVE, lastSign } from './triage.mjs'
+
 export const DEFAULT_HARNESS_FLEET = Object.freeze({
   antigravity: { enabled: true, roles: ['code', 'ui', 'review', 'meta'], model: 'default', promoCredits: false, capacity: 3 },
   claude: { enabled: true, roles: ['review', 'spec', 'code', 'architecture'], model: 'claude-sonnet', promoCredits: false, capacity: 2 },
@@ -146,7 +148,8 @@ export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_F
 /**
  * Pure bridge from live `pointers.json` ({ items: [{ id, harness, status, project, updatedAt? }] })
  * into `{ initialLoad, assignedIds, warnings }` for `planMultiHarnessDispatch()`.
- * Survives context compaction without double-dispatching in-flight work.
+ * Survives context compaction without double-dispatching in-flight work: tasks
+ * dispatched, running, in review or in integration all count.
  */
 export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, now = Date.now(), staleMs = 7_200_000 } = {}) {
   if (!pointers || !Array.isArray(pointers.items)) {
@@ -157,7 +160,7 @@ export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, n
   const warnings = []
 
   for (const item of pointers.items) {
-    if (!item || item.status !== 'em_curso' || !item.id) continue
+    if (!item || !ACTIVE.has(item.status) || !item.id) continue
     if (assignedSet.has(item.id)) continue
     assignedSet.add(item.id)
 
@@ -167,8 +170,7 @@ export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, n
       continue
     }
 
-    const rawTs = item.updatedAt ?? item.updated_at ?? item.started_at
-    const tsMs = typeof rawTs === 'number' ? rawTs : (rawTs ? Date.parse(rawTs) : NaN)
+    const tsMs = lastSign(item)
     if (!Number.isFinite(tsMs)) {
       warnings.push({ id: item.id, reason: 'no_timestamp' })
       initialLoad[harness] = (initialLoad[harness] || 0) + 1
