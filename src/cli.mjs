@@ -8,7 +8,7 @@ import { runCliAdapter } from './adapters.mjs'
 import { evaluateHarnessBudget } from './budget.mjs'
 import { evaluateEvents } from './eval.mjs'
 import { appendEvent, projectState, readEvents } from './events.mjs'
-import { applyIntakeDecision, assessRoadmapImpact, createIntakeProposal, shouldTriggerProactive } from './intake.mjs'
+import { applyIntakeDecision, assessRoadmapImpact, createBugReport, createIntakeProposal, prioritizeBugs, shouldTriggerProactive } from './intake.mjs'
 import { evaluateLoopPolicy } from './loop-policy.mjs'
 import { stepOuterLoopDriver } from './loop-driver.mjs'
 import { evaluateOuterLoops, PRESET_MODES, recommendPreset, resolveOuterLoops } from './outer-loops.mjs'
@@ -19,6 +19,7 @@ import { createMetaTask } from './task-types.mjs'
 import { listCatalog, matchTaskToAgents } from './archetypes.mjs'
 import { deriveDispatchState, planMultiHarnessDispatch } from './dispatch-policy.mjs'
 import { auditOuterLoops, OUTER_LOOP_FSMS, stepLoopFsm, validateLoopFsm } from './loop-fsm.mjs'
+import { planProactiveCascade } from './workflow-loader.mjs'
 import { prescribeStoryPlan } from './story-archetypes.mjs'
 import { readFileSync } from 'node:fs'
 import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
@@ -342,6 +343,21 @@ if (cmd === 'demo') {
     const overrides = process.argv[4] ? JSON.parse(process.argv[4]) : {}
     console.log(JSON.stringify(prescribeStoryPlan(story, overrides), null, 2))
   }
+} else if (cmd === 'bug-intake') {
+  const raw = process.argv[3]
+  if (!raw) {
+    console.error("Usage: turnmesh bug-intake '<bug-json-or-array>'")
+    process.exitCode = 1
+  } else {
+    const parsed = JSON.parse(raw)
+    const list = (Array.isArray(parsed) ? parsed : [parsed]).map((b) => createBugReport(b))
+    console.log(JSON.stringify(prioritizeBugs(list), null, 2))
+  }
+} else if (cmd === 'cascade-plan') {
+  const file = process.argv[3] || fileURLToPath(new URL('../workflows/proactive-cascade.yaml', import.meta.url))
+  const res = planProactiveCascade(readFileSync(file, 'utf8'))
+  console.log(JSON.stringify(res, null, 2))
+  if (!res.ok) process.exitCode = 1
 } else if (cmd === 'events') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
