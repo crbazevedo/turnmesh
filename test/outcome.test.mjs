@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { recordOutcome, summarizeOutcomes, validateOutcome } from '../src/outcome.mjs'
+import { owedReviews, recordOutcome, summarizeOutcomes, validateOutcome } from '../src/outcome.mjs'
 import { validateRoadmap } from '../src/roadmap.mjs'
 
 const CLI = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
@@ -140,5 +140,26 @@ test('rituals new-retro reads the file gh-history writes', () => {
     }
     for (const data of [[pr], { prs: [pr], runs: [] }]) assert.deepEqual(JSON.parse(draft(data).stdout).window.prs, ['x#7'])
     assert.match(draft({ runs: [] }).stderr, /no pull request list/)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('owedReviews lists finished work no other vendor reviewed, oldest first', () => {
+  const story = (id, outcome, status = 'concluida') => ({ id, title: id, status, ...(outcome && { execution: { outcome } }) })
+  const own = (id, at) => make(id, { independent: false, reviewer: 'claude', at })
+  const stories = [
+    story('NEW', own('NEW', '2026-12-24T09:00:00Z')), story('OLD', own('OLD', '2026-12-24T10:00:00+02:00')), story('OK', make('OK')),
+    story('NONE'), story('BAD', { taskId: 'BAD' }), story('SWAPPED', own('OTHER', '2026-12-24T00:00:00Z')), story('OPEN', own('OPEN', '2026-12-24T00:00:00Z'), 'pronta'), null
+  ]
+  const { owed, unrecorded } = owedReviews(stories)
+  assert.deepEqual(owed.map((o) => o.taskId), ['OLD', 'NEW'])
+  assert.deepEqual(unrecorded, ['NONE', 'BAD', 'SWAPPED'])
+  assert.deepEqual(owedReviews(undefined), { owed: [], unrecorded: [] })
+  const dir = mkdtempSync(join(tmpdir(), 'turnmesh-owed-'))
+  try {
+    const file = join(dir, 'roadmap.json')
+    writeFileSync(file, JSON.stringify({ stories }))
+    const run = (...args) => spawnSync(process.execPath, [CLI, 'outcomes', ...args], { encoding: 'utf8' })
+    for (const args of [['--owed', file], [file, '--owed']]) assert.equal(JSON.parse(run(...args).stdout).owed.length, 2)
+    for (const args of [['--owned'], [file, '--owned']]) assert.equal(run(...args).status, 2, args.join())
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

@@ -22,7 +22,7 @@ import { LeaseError, changeTasks, coordinatorStatus } from './coordinator.mjs'
 import { projectHandoff } from './handoff.mjs'
 import { admitTask, checkLanding, outOfScope } from './contract.mjs'
 import { branchChanges, changedSince, landGate } from './land-gate.mjs'
-import { recordOutcome, summarizeOutcomes, validateOutcome } from './outcome.mjs'
+import { owedReviews, recordOutcome, summarizeOutcomes, validateOutcome } from './outcome.mjs'
 import { parseReview, triageReview } from './review.mjs'
 import { createPlanning, createRetro, isRitualId, loadRituals, nextRitualSeq, ritualsDue, parseRetrosMarkdown, renderRitualMarkdown, validateRitual } from './rituals.mjs'
 import { saveGhHistory } from './gh-history.mjs'
@@ -671,14 +671,18 @@ if (cmd === 'demo') {
     process.exitCode = 1
   }
 } else if (cmd === 'outcomes') {
-  const file = process.argv[3] || fileURLToPath(new URL('../roadmap.json', import.meta.url))
+  const args = process.argv.slice(3)
+  const owed = args.includes('--owed')
+  const file = args.find((a) => a !== '--owed') || fileURLToPath(new URL('../roadmap.json', import.meta.url))
   try {
+    const unknown = args.find((a) => a.startsWith('--') && a !== '--owed')
+    if (unknown) throw new Error(`unknown option ${unknown}`)
     const { stories } = JSON.parse(readFileSync(file, 'utf8'))
     if (!Array.isArray(stories)) throw new Error('stories must be an array')
     const outcomes = stories.map((s) => s?.execution?.outcome).filter((o) => o !== undefined)
     const invalid = outcomes.filter((o) => !validateOutcome(o).ok).length
     if (invalid) console.error(`Ignored ${invalid} invalid outcome(s); run roadmap validate for details`)
-    console.log(JSON.stringify(summarizeOutcomes(outcomes), null, 2))
+    console.log(JSON.stringify(owed ? owedReviews(stories) : summarizeOutcomes(outcomes), null, 2))
   } catch (err) {
     console.error(`Failed to read outcomes (${file}): ${err.message}`)
     process.exitCode = 2
@@ -711,5 +715,5 @@ if (cmd === 'demo') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | outcomes [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }
