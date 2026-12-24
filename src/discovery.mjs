@@ -21,12 +21,14 @@ const isText = (v) => typeof v === 'string' && v.trim() !== ''
  * What to look into next, or null when nothing is due or the mode allows none.
  * `runs` are `discovery_run` events. A low queue ignores the intervals.
  * `widen` means the last runs found nothing, so looking in the same places again
- * is not enough. `idleMinutes` is only given while nothing is ready or running.
+ * is not enough. `running` says a discovery is under way, so none is due.
+ * `idleMinutes` is only given while nothing is ready or running.
  */
-export function nextDiscovery({ mode, overrides, runs = [], projects, ready = 0, active = 0, lastActivityAt = null, now, ...opts }) {
+export function nextDiscovery({ mode, overrides, runs = [], projects, ready = 0, active = 0, running = false, lastActivityAt = null, now, ...opts }) {
   const o = { ...DISCOVERY_DEFAULTS, ...opts }
   if (!Array.isArray(projects) || !projects.length) throw new Error('nextDiscovery needs at least one project')
   const { loops } = resolveOuterLoops(mode, overrides)
+  if (running) return null
   const lastRun = (loop, project = null) => Math.max(-Infinity, ...runs.filter((r) => r.loop === loop && (project === null || r.project === project)).map((r) => ms(r.at)))
   const oldest = (list, at) => list.reduce((best, x) => (at(x) < at(best) ? x : best))
   const enabled = DISCOVERY_LOOPS.filter((id) => loops[id].enabled)
@@ -64,7 +66,7 @@ export function validateDiscoveryRun(run, stories, earlier = []) {
     const story = stories.find((s) => s.id === id)
     if (!story) errors.push(`${id} is not in the roadmap`)
     else if (!story.contract) errors.push(`${id} has no contract, so it could never start`)
-    else if (['concluida', 'arquivada'].includes(story.status)) errors.push(`${id} is already finished`)
+    else if (story.status !== 'pronta') errors.push(`${id} is ${story.status ?? 'without a status'}, not ready to start`)
     else if (earlier.some((r) => r.filed?.includes(id))) errors.push(`${id} was filed by an earlier run`)
     else {
       const res = admitTask({ ...story.contract, taskId: id })

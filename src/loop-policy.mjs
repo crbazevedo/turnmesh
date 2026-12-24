@@ -119,6 +119,8 @@ export function evaluateLoopPolicy(rawInput = {}) {
     if (activeTasks.length < maxActive && task) {
       return { action: 'dispatch_ready', reason: 'parallel_scope_free', priority: 5, taskId: task.id, ...heldInfo }
     }
+    // With a free slot, looking ahead does not wait for the running task.
+    if (activeTasks.length < maxActive && discovery?.due) return { ...discover('discovery_due', 5), ...heldInfo }
     return { action: 'monitor_active', reason: 'active_work', priority: 5, count: activeTasks.length, ...heldInfo, ...(lowWatermarkRefill ? { lowWatermarkRefill: true } : {}) }
   }
   // Looking ahead before the last ready task is taken is what keeps the queue from running dry.

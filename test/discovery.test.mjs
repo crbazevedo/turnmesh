@@ -13,7 +13,7 @@ const MIN = 60000
 const at = (min) => new Date(T0 + min * MIN).toISOString()
 const next = (over) => nextDiscovery({ mode: 'max_throughput', projects: ['turnmesh', 'recoturn'], now: T0, ...over })
 const contract = { doneCriteria: [{ id: 'C1', text: 'works' }], writeScope: ['src/'], size: { files: 1, lines: 10 } }
-const stories = [{ id: 'A', contract }, { id: 'B' }, { id: 'C', contract: { ...contract, writeScope: ['*'] } }]
+const stories = [{ id: 'A', status: 'pronta', contract }, { id: 'B', status: 'pronta' }, { id: 'C', status: 'pronta', contract: { ...contract, writeScope: ['*'] } }]
 const run = { loop: 'bug_hunt', project: 'turnmesh', looked: ['src/a.mjs'], filed: ['A'] }
 
 test('an idle queue is always given work, across every loop and project, for a whole day', () => {
@@ -45,6 +45,10 @@ test('discovery runs before the last ready task is taken, and new ambitions wait
   const recent = DISCOVERY_LOOPS.map((loop) => ({ loop, project: 'turnmesh', filed: ['A'], at: at(-5) }))
   assert.equal(evaluateLoopPolicy({ readyTasks: ready, discovery: next({ ready: 1, runs: recent }), now: T0 }).action, 'dispatch_ready')
   assert.equal(next({ ready: 5, runs: recent }), null)
+  const busy = (over) => evaluateLoopPolicy({ activeTasks: [{ id: 'X', startedAt: at(-1) }], discovery: next({ active: 1 }), now: T0, ...over }).action
+  assert.equal(busy({ maxActive: 2 }), 'run_discovery', 'a slot is free')
+  assert.equal(busy({ maxActive: 1 }), 'monitor_active')
+  assert.equal(next({ running: true }), null, 'one at a time')
   assert.equal(next({ ready: 5, runs: recent.map((r) => (r.loop === 'proactive_horizon' ? { ...r, at: at(-999) } : r)) }), null)
   assert.equal(next({ ready: 5, runs: recent.map((r) => (r.loop === 'bug_hunt' ? { ...r, at: at(-999) } : r)) }).loop, 'bug_hunt')
 })
@@ -66,8 +70,8 @@ test('a run counts only with startable work or a reason', () => {
   assert.match(validateDiscoveryRun({ ...run, filed: ['Z'] }, stories)[0], /not in the roadmap/)
   assert.match(validateDiscoveryRun({ ...run, filed: ['B'] }, stories)[0], /no contract/)
   assert.match(validateDiscoveryRun({ ...run, filed: ['C'] }, stories)[0], /wildcards/)
-  const with_ = (over) => validateDiscoveryRun(run, [{ id: 'A', contract, ...over }])[0]
-  assert.match(with_({ status: 'concluida' }), /already finished/)
+  const with_ = (over) => validateDiscoveryRun(run, [{ id: 'A', status: 'pronta', contract, ...over }])[0]
+  for (const status of ['concluida', 'bloqueada', 'em_curso', undefined]) assert.match(with_({ status }), /not ready to start/)
   assert.match(with_({ contract: { ...contract, size: { files: 50, lines: 5000 } } }), /could not start \(split\)/)
   assert.match(validateDiscoveryRun(run, stories, [run])[0], /earlier run/)
   assert.match(validateDiscoveryRun({ ...run, looked: [] }, stories)[0], /looked/)
