@@ -42,8 +42,8 @@
 - **TM-096** `concluida` `P1` `default` `S` [deps: TM-094, TM-095] — \[Layered Refactor\] Minor release v0.7.0 & Retro 006 (prescribed by architecture_refactor playbook)
 - **TM-101** `concluida` `P0` `default` `M` — Zero-dep proactive-cascade.yaml loader & dry-run DAG runner (turnmesh cascade-plan)
 
-## Intake, Capabilities & SDLC (94% · 17/18)
-### Feature Block 2: Intake, Capabilities & CI — 94% (17/18) · target 2026-12-24
+## Intake, Capabilities & SDLC (100% · 18/18)
+### Feature Block 2: Intake, Capabilities & CI — 100% (18/18) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -61,7 +61,7 @@
 - **TM-082** `concluida` `P1` `default` `M` — Agent Archetypes (9 roles) & Specialist Experts (7 domains) catalog (src/archetypes.mjs)
 - **TM-083** `concluida` `P1` `default` `S` [deps: TM-082] — Task \<-\> Archetype/Skills/Experts Matchmaking engine & CLI (turnmesh match)
 - **TM-084** `concluida` `P1` `default` `S` [deps: TM-083] — Attach deterministic archetypeMatch on task_dispatched (scheduler.mjs)
-- **TM-102** `pronta` `P1` `default` `S` [parallel] — CLI bug-intake & story-archetype prescription bridge into roadmap.json (turnmesh bug-intake)
+- **TM-102** `concluida` `P1` `default` `S` — CLI bug-intake & story-archetype prescription bridge into roadmap.json (turnmesh bug-intake)
 
 ## ReCoTurn SDK & Benchmarks (100% · 5/5)
 ### ReCoTurn v0.1.49: Topic, Store & Bench — 100% (5/5) · target 2026-12-23
@@ -71,8 +71,8 @@
 - **TM-015** `concluida` `P0` `docs` `L` @antigravity — English ReCoTurn manifesto, 7 archetypes & 6 tutorials _(migrated from BACKLOG.md)_
 - **PROP-02** `concluida` `P1` `code` `S` @antigravity — Ship ReCoTurn bench.mjs (1k/10k replay & fairness) _(migrated from BACKLOG.md)_
 
-## Docs, Live UI & Observability (96% · 23/24)
-### Live UI & GitHub Pages — 96% (23/24) · target 2026-12-24
+## Docs, Live UI & Observability (100% · 24/24)
+### Live UI & GitHub Pages — 100% (24/24) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
 - **UI-ROADMAP** `concluida` `P0` `code` `S` @antigravity [deps: TM-044] — Roadmap drawer showing real user stories & assignments _(painel/server.mjs + index.html live on :8770)_
@@ -96,7 +96,7 @@
 - **TM-095** `concluida` `P1` `default` `S` [deps: TM-094] — \[Layered Refactor\] Cutover & docs: update workflow.example.yaml & docs/index.html for layered control plane
 - **TM-097** `concluida` `P0` `default` `M` [deps: TM-096] — Full README refactor & reusable README Standard (docs/readme-standard.md, Claude-prescribed)
 - **TM-098** `concluida` `P0` `default` `M` [deps: TM-096] — Major GitHub Pages v0.7.0 update (§20-§23, Grok-audited, duplicate §17 fixed)
-- **TM-104** `pronta` `P1` `default` `S` [parallel] — Add Proactive Cascade & readme-check observability badges + v0.8.0 docs sync
+- **TM-104** `concluida` `P1` `default` `S` — Add Proactive Cascade & readme-check observability badges + v0.8.0 docs sync
 
 ## Oficina Viva Audio & SDK Integration (0% · 0/1)
 ### Audio Attribution Safety & ReCoTurn Integration — 0% (0/1) · target 2026-12-28
@@ -111,12 +111,12 @@
 - **TM-079** `concluida` `P1` `default` `S` [deps: TM-078] — Wire qa validate, staging validate & meta create into src/cli.mjs
 - **TM-103** `concluida` `P0` `default` `M` — Playwright-first CLI runner & failure-digest bug-report emitter (turnmesh qa run)
 
-## Staging & Synthetic Users (86% · 6/7)
-### Staging Environments & Conversational Synthetic Users — 86% (6/7) · target 2026-12-28
+## Staging & Synthetic Users (100% · 7/7)
+### Staging Environments & Conversational Synthetic Users — 100% (7/7) · target 2026-12-28
 - **STG-01** `concluida` `P1` `research` `M` @gemini — Research first-class staging environments & prod synthetic users _(subagent aabe7e9d)_
 - **SYN-01** `concluida` `P1` `synthetic_eval` `M` @gemini — Research synthetic users for conversational journeys (ReCoTurn/Oficina) _(subagent aabe7e9d)_
 - **RCT-03** `concluida` `P1` `default` `S` [deps: SYN-01] — Implement 4 SYN-01 synthetic voice personas in ReCoTurn & wire into CI
 - **RCT-04** `concluida` `P1` `default` `S` [deps: RCT-03] — Wire omitted oficina-viva.test.mjs & topic.test.mjs into ReCoTurn CI (113/113)
 - **RCT-05** `concluida` `P1` `default` `S` [deps: RCT-04] — Grok-reviewed selective case-insensitive withdrawal after replay in OficinaRoom (114/114)
 - **RCT-07** `concluida` `P0` `default` `M` — OficinaRoom + loadOficinaRoom() crash-replay soak suite for all 4 SYN-01 personas
-- **RCT-08** `pronta` `P1` `default` `S` [parallel] — Complete ReCoTurn v0.2.0 staging contract: sync oficina-adapter.d.ts & CI typecheck
+- **RCT-08** `concluida` `P1` `default` `S` — Complete ReCoTurn v0.2.0 staging contract: sync oficina-adapter.d.ts & CI typecheck

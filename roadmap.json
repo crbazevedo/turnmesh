@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T01:25:21.613Z",
+  "updatedAt": "2026-12-24T01:27:43.116Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1687,10 +1687,14 @@
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "CLI bug-intake & story-archetype prescription bridge into roadmap.json (turnmesh bug-intake)",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
-      "dependsOn": []
+      "dependsOn": [],
+      "execution": {
+        "harness": "antigravity",
+        "completedAt": "2026-12-24T01:27:43.116Z"
+      }
     },
     {
       "id": "TM-103",
@@ -1711,10 +1715,14 @@
       "milestoneId": "ms-ui-v050",
       "workstreamId": "ws-docs-ui",
       "title": "Add Proactive Cascade & readme-check observability badges + v0.8.0 docs sync",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
-      "dependsOn": []
+      "dependsOn": [],
+      "execution": {
+        "harness": "antigravity",
+        "completedAt": "2026-12-24T01:27:43.116Z"
+      }
     },
     {
       "id": "RCT-07",
@@ -1735,10 +1743,14 @@
       "milestoneId": "ms-staging-v070",
       "workstreamId": "ws-staging",
       "title": "Complete ReCoTurn v0.2.0 staging contract: sync oficina-adapter.d.ts & CI typecheck",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
-      "dependsOn": []
+      "dependsOn": [],
+      "execution": {
+        "harness": "gemini",
+        "completedAt": "2026-12-24T01:27:43.116Z"
+      }
     }
   ],
   "projects": [
