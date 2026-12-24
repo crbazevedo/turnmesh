@@ -72,7 +72,8 @@ export const STORY_ARCHETYPES = Object.freeze({
 
 // The two guesses below stay narrow on purpose. A title nobody recognizes gets the default
 // type, which asks for an independent review, and a bug guessed from another word form keeps it.
-const NOT_BREAKING = /(?<!(?:\b(?:no|not)|n['’]t)(?: a)? )\bnon-?breaking\b|(?:\b(?:no|not)|n['’]t)(?: (?:a|an|any))? (?:breaking|(?:backwards?[- ])?incompatible) changes?\b/g
+// "Non-breaking" is not trusted after any negation. "Export bugs to CSV" reads as a bug: a known cost.
+const NOT_BREAKING = /(?<!(?:\b(?:no|not|never|cannot|without|hardly)\b|n['’]t).*)\bnon-?breaking\b|(?:\b(?:no|not)|n['’]t)(?: (?:a|an|any))? (?:breaking|(?:backwards?[- ])?incompatible) changes?\b/g
 const BUG_WORDS = /\b(?:bugs|fixes|crashes|crashing)\b/
 
 export function classifyStoryArchetype(story = {}) {
