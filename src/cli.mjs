@@ -19,8 +19,8 @@ import { validateStagingEnv, validateSyntheticUserPolicy } from './staging.mjs'
 import { createMetaTask } from './task-types.mjs'
 import { listCatalog, matchTaskToAgents } from './archetypes.mjs'
 import { deriveDispatchState, planMultiHarnessDispatch } from './dispatch-policy.mjs'
-import { auditOuterLoops, OUTER_LOOP_FSMS, stepLoopFsm, validateLoopFsm } from './loop-fsm.mjs'
-import { planProactiveCascade } from './workflow-loader.mjs'
+import { auditOuterLoops, resolveOuterLoopFsms, stepLoopFsm, validateLoopFsm } from './loop-fsm.mjs'
+import { loadOuterLoopFsms, planProactiveCascade } from './workflow-loader.mjs'
 import { prescribeStoryPlan } from './story-archetypes.mjs'
 import { readFileSync } from 'node:fs'
 import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
@@ -29,6 +29,7 @@ import { planTick, nextWakeup } from './scheduler.mjs'
 import { checkReleaseReadiness, runDoctor } from './sdlc.mjs'
 
 const DEFAULT_KB = fileURLToPath(new URL('../kb/failure-modes.json', import.meta.url))
+const DEFAULT_OUTER_LOOPS_YAML = fileURLToPath(new URL('../workflows/outer-loops.yaml', import.meta.url))
 
 function runDemo() {
   const dir = mkdtempSync(join(tmpdir(), 'turnmesh-demo-'))
@@ -267,19 +268,68 @@ if (cmd === 'demo') {
       console.log(JSON.stringify(res, null, 2))
       if (!res.ok) process.exitCode = 1
     } else {
-      let driver = null
+      const emitIdx = process.argv.indexOf('--emit-bug')
+      const emitBugArg = emitIdx !== -1 ? process.argv[emitIdx + 1] : null
+      if (emitIdx !== -1 && (!emitBugArg || emitBugArg.startsWith('--'))) {
+        console.error('Missing file path for --emit-bug')
+        process.exitCode = 1
+      } else {
+      const emitBugPath = emitBugArg
+      const emitBug = emitBugPath
+        ? async ({ digest, scenarioId, stepIndex, error }) => {
+            const bug = createBugReport({
+              id: `QA-${digest.slice(0, 8).toUpperCase()}`,
+              title: `QA failure in ${scenarioId} step ${stepIndex}`,
+              severity: 'sev1',
+              project: scenario.project || 'turnmesh',
+              reproSteps: [`Run scenario ${scenarioId} (${file})`, `Fails at step ${stepIndex}`],
+              expected: 'Scenario step passes without error',
+              actual: error
+            })
+            writeFileSync(emitBugPath, JSON.stringify(bug, null, 2) + '\n', 'utf8')
+          }
+        : null
+      let pw = null
       try {
-        await import('playwright')
-        driver = null
+        pw = await import('playwright')
       } catch {
-        const res = await runQaScenario(scenario, { driver: null })
+        const res = await runQaScenario(scenario, { driver: null, emitBug })
         console.log(JSON.stringify({ ...res, hint: 'Install playwright as an optional peer to run UI steps.' }, null, 2))
         process.exitCode = res.exitCode
       }
-      if (driver) {
-        const res = await runQaScenario(scenario, { driver })
-        console.log(JSON.stringify(res, null, 2))
+      if (pw?.chromium) {
+        let browser = null
+        try {
+          browser = await pw.chromium.launch({ headless: true })
+          const page = await browser.newPage()
+          const driver = {
+            async run(step) {
+              if (step.action === 'goto') await page.goto(step.target)
+              else if (step.action === 'click') await page.click(step.target)
+              else if (step.action === 'type') await page.fill(step.target, String(step.value ?? ''))
+              else if (step.action === 'assertVisible') await page.locator(step.target).waitFor({ state: 'visible' })
+              else if (step.action === 'assertText') {
+                const txt = await page.locator(step.target).innerText()
+                if (!txt.includes(String(step.value ?? ''))) throw new Error(`Expected "${step.value}" in "${txt}"`)
+              } else if (step.action === 'waitIdle') await page.waitForLoadState('networkidle')
+              else throw new Error(`Unsupported QA action: ${step.action}`)
+            },
+            async close() { if (browser) { await browser.close(); browser = null } }
+          }
+          const res = await runQaScenario(scenario, { driver, emitBug })
+          console.log(JSON.stringify(res, null, 2))
+          process.exitCode = res.exitCode
+        } catch (err) {
+          console.log(JSON.stringify({ ok: false, scenarioId: scenario?.id || null, error: String(err?.message || err), hint: 'Ensure Playwright Chromium browser is installed (npx playwright install chromium).' }, null, 2))
+          process.exitCode = 1
+        } finally {
+          if (browser) { try { await browser.close() } catch { /* best-effort */ } }
+        }
+      } else if (pw) {
+        const res = await runQaScenario(scenario, { driver: null, emitBug })
+        console.log(JSON.stringify({ ...res, hint: 'Playwright module loaded without chromium launcher.' }, null, 2))
         process.exitCode = res.exitCode
+      }
       }
     }
   }
@@ -337,17 +387,18 @@ if (cmd === 'demo') {
     console.log(JSON.stringify(warnings.length ? { ...plan, warnings } : plan, null, 2))
   }
 } else if (cmd === 'loop-fsm') {
+  const { source, fsms } = resolveOuterLoopFsms({ yamlPath: DEFAULT_OUTER_LOOPS_YAML, loadFn: loadOuterLoopFsms })
   const loopId = process.argv[3]
   if (!loopId) {
-    console.log(JSON.stringify(OUTER_LOOP_FSMS, null, 2))
-  } else if (!Object.hasOwn(OUTER_LOOP_FSMS, loopId)) {
+    console.log(JSON.stringify({ source, fsms }, null, 2))
+  } else if (!Object.hasOwn(fsms, loopId)) {
     console.error(`Unknown loopId: ${loopId}`)
     process.exitCode = 1
   } else {
-    const fsm = OUTER_LOOP_FSMS[loopId]
+    const fsm = fsms[loopId]
     const validation = validateLoopFsm(fsm)
     const payload = process.argv[4] ? JSON.parse(process.argv[4]) : null
-    console.log(JSON.stringify(payload ? stepLoopFsm(fsm, payload) : { ...fsm, validation }, null, 2))
+    console.log(JSON.stringify(payload ? { ...stepLoopFsm(fsm, payload), source } : { ...fsm, source, validation }, null, 2))
   }
 } else if (cmd === 'self-reflect') {
   const payload = JSON.parse(process.argv[3] || '{}')
@@ -365,12 +416,32 @@ if (cmd === 'demo') {
 } else if (cmd === 'bug-intake') {
   const raw = process.argv[3]
   if (!raw) {
-    console.error("Usage: turnmesh bug-intake '<bug-json-or-array>'")
+    console.error("Usage: turnmesh bug-intake '<bug-json-or-array>' [--roadmap <roadmap.json>]")
     process.exitCode = 1
   } else {
     const parsed = JSON.parse(raw)
     const list = (Array.isArray(parsed) ? parsed : [parsed]).map((b) => createBugReport(b))
-    console.log(JSON.stringify(prioritizeBugs(list), null, 2))
+    const prioritized = prioritizeBugs(list)
+    const rIdx = process.argv.indexOf('--roadmap')
+    const rArg = rIdx !== -1 ? process.argv[rIdx + 1] : null
+    if (rIdx !== -1 && (!rArg || rArg.startsWith('--'))) {
+      console.error('Missing file path for --roadmap')
+      process.exitCode = 1
+    } else if (rArg) {
+      const roadmap = JSON.parse(readFileSync(rArg, 'utf8'))
+      const stories = (Array.isArray(prioritized) ? prioritized : prioritized.ordered || list).map((bug) => ({
+        id: bug.id,
+        title: bug.title,
+        status: 'pronta',
+        priority: bug.severity === 'sev0' || bug.severity === 'sev1' ? 'P0' : 'P1',
+        effort: 'S',
+        dependsOn: [],
+        taskType: 'bug'
+      }))
+      console.log(JSON.stringify({ prioritized, roadmapStoriesCount: (roadmap.stories || []).length, suggestedStories: stories }, null, 2))
+    } else {
+      console.log(JSON.stringify(prioritized, null, 2))
+    }
   }
 } else if (cmd === 'cascade-plan') {
   const file = process.argv[3] || fileURLToPath(new URL('../workflows/proactive-cascade.yaml', import.meta.url))
@@ -386,5 +457,5 @@ if (cmd === 'demo') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa validate <file> | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run> <file> [--emit-bug <out.json>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | cascade-plan [workflow.yaml] | readme-check [README.md] | loop-fsm [loopId] [\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }
