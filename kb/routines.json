@@ -58,8 +58,8 @@
     {
       "id": "maintain-obsidian-kb",
       "loop": "self_improve",
-      "title": "Keep the Obsidian knowledge base clean and updated",
-      "do": "Audit Obsidian KB notes for stale card statuses, broken wikilinks, duplicate entries, and missing frontmatter fields. Archive obsolete drafts and sync statuses with repository evidence.",
+      "title": "Keep the memory folder clean and updated, if the project has one",
+      "do": "If the project names no memory folder, record that and file nothing. Otherwise audit its notes for stale card statuses, broken links, duplicate entries and missing fields. Archive obsolete drafts and correct statuses that disagree with the event log or the roadmap.",
       "done": "Checklist of repaired links, updated note paths, and zero broken-reference findings.",
       "weight": 1,
       "maxMinutes": 25
