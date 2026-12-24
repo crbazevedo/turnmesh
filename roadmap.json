@@ -1067,7 +1067,8 @@
           "test/execution-telemetry.test.mjs",
           "src/roadmap.mjs",
           "painel/index.html"
-        ]
+        ],
+        "commitUrl": "https://github.com/crbazevedo/turnmesh/commit/5ed7206827eff08d428c58b4119308bed3f87e1a"
       }
     },
     {
@@ -1101,7 +1102,8 @@
           "src/decompose.mjs",
           "test/decompose.test.mjs",
           "skills/turnmesh-decompose/SKILL.md"
-        ]
+        ],
+        "commitUrl": "https://github.com/crbazevedo/turnmesh/commit/1cb6582f6365ee0bbfa5660c03089208816790e0"
       }
     },
     {
@@ -1130,7 +1132,8 @@
         ],
         "outputArtifacts": [
           "painel/index.html"
-        ]
+        ],
+        "commitUrl": "https://github.com/crbazevedo/turnmesh/commit/a74e04e956e6ee21f4cdb8de71a72c2010503572"
       }
     },
     {
