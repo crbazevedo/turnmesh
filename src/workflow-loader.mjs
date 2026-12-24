@@ -11,6 +11,10 @@ function parseScalar(raw) {
   if (s === 'false') return false
   if (s === 'null') return null
   if (/^-?\d+$/.test(s)) return Number(s)
+  if (s.startsWith('[') && s.endsWith(']')) {
+    const inner = s.slice(1, -1).trim()
+    return inner ? inner.split(',').map((item) => parseScalar(item)) : []
+  }
   if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
     return s.slice(1, -1)
   }
@@ -111,6 +115,8 @@ export function planProactiveCascade(yamlText) {
       if (!kv) continue
       const [k, v] = kv
       if (k === 'kind') cur.kind = parseScalar(v)
+      else if (k === 'archetype') cur.archetype = parseScalar(v)
+      else if (k === 'experts') cur.experts = parseScalar(v)
       else if (k === 'needs') {
         const inner = v.replace(/^\[|\]$/g, '').trim()
         cur.needs = inner ? inner.split(',').map((s) => s.trim()).filter(Boolean) : []

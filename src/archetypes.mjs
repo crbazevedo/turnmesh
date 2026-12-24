@@ -44,6 +44,24 @@ export const AGENT_ARCHETYPES = Object.freeze([
     promptFocus: 'Translate north-star outcomes into crisp product flows, progressive disclosure, and well-scoped milestones.'
   },
   {
+    id: 'product_manager',
+    label: 'Product Manager',
+    category: 'role',
+    skills: ['turnmesh', 'turnmesh-decompose'],
+    tools: ['search_web', 'read_file'],
+    tags: ['pm', 'vision', 'strategy', 'opportunity', 'alternative', 'hypothesis', 'north-star', 'stakeholder', 'prioritize', 'digest'],
+    promptFocus: 'Sharpen research prompts, frame tradeoffs and alternatives, prioritize by impact/effort, and write concise stakeholder digests.'
+  },
+  {
+    id: 'product_owner',
+    label: 'Product Owner',
+    category: 'role',
+    skills: ['turnmesh-decompose', 'turnmesh-qa'],
+    tools: ['read_file'],
+    tags: ['po', 'story', 'user-story', 'breakdown', 'acceptance', 'criteria', 'backlog', 'refinement', 'sprint', 'retro'],
+    promptFocus: 'Break feature requests into independent S/M user stories with clear acceptance criteria, DAG dependencies, and backlog hygiene.'
+  },
+  {
     id: 'data_engineer',
     label: 'Data Engineer',
     category: 'role',
