@@ -1,0 +1,68 @@
+{
+  "schema": "ritual.v1",
+  "id": "retro-012",
+  "type": "retro",
+  "title": "Retro 012: A reminder must not trigger itself",
+  "at": "2026-12-24T09:59:29.786Z",
+  "window": {
+    "from": "2026-12-24T08:47:39.177Z",
+    "to": "2026-12-24T09:59:29.786Z",
+    "prs": [
+      "turnmesh#129",
+      "turnmesh#130"
+    ]
+  },
+  "projects": [
+    "turnmesh"
+  ],
+  "participants": [],
+  "summary": "2 PRs merged since retro-011",
+  "actions": [
+    {
+      "id": "A1",
+      "text": "Rehearse a real switch of coordinator once another harness has quota (carried from retro-009).",
+      "status": "open",
+      "owner": "claude",
+      "storyId": "TM-147"
+    }
+  ],
+  "committed": [],
+  "risks": [],
+  "metrics": {
+    "at": "2026-12-24T09:59:29.786Z",
+    "total": 170,
+    "done": 165,
+    "ready": 3,
+    "inProgress": 0,
+    "blocked": 2,
+    "completionPct": 97,
+    "bugsTotal": 1,
+    "bugsClosed": 1,
+    "bottlenecks": [
+      "RCT-16"
+    ]
+  },
+  "links": [
+    {
+      "label": "turnmesh#129 feat(handoff): tested quota guard decisions, retro 011 (TM-171)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/129"
+    },
+    {
+      "label": "turnmesh#130 fix(rituals): a retro never makes the next one due (TM-172)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/130"
+    }
+  ],
+  "sections": {
+    "wentWell": [
+      "The quota guard's decisions moved into TurnMesh with tests, and the live guard uses them.",
+      "The false retro reminder was questioned before it was obeyed, so the rule was fixed instead of producing another empty retro."
+    ],
+    "slipped": [
+      "The loop policy and the rituals command had two different rules for when a retro is due, and neither noticed that a retro's own pull request counted as new work.",
+      "Most checks in the period found nothing to do: the remaining stories wait for an approval or for another harness to have quota."
+    ],
+    "decisions": [
+      "Each reminder has one rule, in one place, and is tested against the work it creates itself."
+    ]
+  }
+}

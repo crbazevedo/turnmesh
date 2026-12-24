@@ -218,3 +218,20 @@
 ### Action items
 - Move the quota guard's decisions into TurnMesh and test them.
 - Rehearse a real switch of coordinator once another harness has quota (carried from retro-009).
+
+## Retro 012 — 2026-12-24 (A reminder must not trigger itself)
+2 PRs merged since retro-011
+
+### What went well
+- The quota guard's decisions moved into TurnMesh with tests, and the live guard uses them.
+- The false retro reminder was questioned before it was obeyed, so the rule was fixed instead of producing another empty retro.
+
+### What slipped
+- The loop policy and the rituals command had two different rules for when a retro is due, and neither noticed that a retro's own pull request counted as new work.
+- Most checks in the period found nothing to do: the remaining stories wait for an approval or for another harness to have quota.
+
+### Decisions
+- Each reminder has one rule, in one place, and is tested against the work it creates itself.
+
+### Action items
+- Rehearse a real switch of coordinator once another harness has quota (carried from retro-009).
