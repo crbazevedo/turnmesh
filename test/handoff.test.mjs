@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { assertLease, forecastOutage, forecastWindow, HANDOFF_PHASES, projectHandoff, rankSuccessors, runHandoff, verifyAck } from '../src/handoff.mjs'
+import { assertLease, forecastOutage, forecastWindow, guardStep, HANDOFF_PHASES, projectHandoff, rankSuccessors, runHandoff, verifyAck } from '../src/handoff.mjs'
 
 const MIN = 60000
 const now = 1_000 * MIN
@@ -107,4 +107,56 @@ test('a manual successor pauses, then resumes from verify', async () => {
   await assert.rejects(runHandoff({ ...h.args, resumeAt: 'prepare' }), /cannot resume/)
   assert.equal(h.events.filter((e) => e.type === 'handoff_started').length, 1)
   assert.equal(projectHandoff([]), null)
+})
+
+test('a harness that bills past its plan needs a measured quota', () => {
+  const grok = { harness: 'grok', enabled: true, available: true, start: 'auto', billsPastPlan: true, headroomPct: null, headroomCeilingPct: 80, priority: 1 }
+  const manual = { harness: 'antigravity', enabled: true, available: true, start: 'manual', headroomPct: null, priority: 2 }
+  const { ranked, excluded } = rankSuccessors([grok, manual], { from: 'claude' })
+  assert.deepEqual(ranked.map((r) => r.harness), ['antigravity'])
+  assert.deepEqual(excluded, [{ harness: 'grok', reason: 'quota_unmeasured' }])
+  assert.equal(rankSuccessors([{ ...grok, headroomPct: 80 }], { from: 'claude' }).ranked[0].harness, 'grok')
+})
+
+const auto = { harness: 'grok', start: 'auto' }
+const manual = { harness: 'antigravity', start: 'manual' }
+const due = { measured: true, due: true, headroomPct: 5 }
+const at = Date.UTC(2026, 11, 24)
+const step = (x) => guardStep({ ranked: [auto, manual], now: at, ...x })
+
+test('guard acts on one window about to run out even if the other is unread', () => {
+  assert.deepEqual(step({ forecast: { measured: false, due: true, headroomPct: null } }).tryInOrder, ['grok', 'antigravity'])
+  assert.deepEqual(step({ forecast: { measured: false, due: false } }), { state: 'unmeasured', withdraw: null, tryInOrder: null })
+  assert.equal(step({ forecast: null }).state, 'unmeasured')
+})
+
+test('guard withdraws a waiting handoff once quota is back, and only then', () => {
+  const waiting = { status: 'waiting' }
+  assert.equal(step({ forecast: { measured: true, due: false, headroomPct: 30 }, handoff: waiting }).withdraw, 'quota_back')
+  assert.equal(step({ forecast: { measured: true, due: false, headroomPct: 29 }, handoff: waiting }).withdraw, null)
+  assert.equal(step({ forecast: { measured: true, due: false, headroomPct: 90 }, handoff: { status: 'concluded' } }).withdraw, null)
+})
+
+test('a waiting handoff gives way to an automatic successor, even inside the retry pause', () => {
+  const waiting = { forecast: due, handoff: { status: 'waiting' }, retryAt: at + 1 }
+  assert.deepEqual(step(waiting), { state: 'due', withdraw: 'automatic_successor', tryInOrder: ['grok', 'antigravity'] })
+  assert.deepEqual(step({ ...waiting, ranked: [manual] }), { state: 'due', withdraw: null, tryInOrder: null })
+  // One that just failed to start does not take the place of the one waiting.
+  assert.equal(step({ ...waiting, failedAt: { grok: at - 60000 } }).withdraw, null)
+})
+
+test('guard passes over a successor that failed, retries after a pause, and says when nobody is left', () => {
+  assert.deepEqual(step({ forecast: due, failedAt: { grok: at - 60000 } }).tryInOrder, ['antigravity'])
+  assert.deepEqual(step({ forecast: due, failedAt: { grok: at - 61 * 60000 } }).tryInOrder, ['grok', 'antigravity'])
+  assert.deepEqual(step({ forecast: due, ranked: [auto], failedAt: { grok: at - 60000 } }).tryInOrder, ['grok'], 'the only one is tried again')
+  assert.equal(step({ forecast: due, retryAt: at + 1 }).tryInOrder, null)
+  assert.deepEqual(step({ forecast: due, retryAt: at }).tryInOrder, ['grok', 'antigravity'])
+  assert.deepEqual(step({ forecast: due, ranked: [] }).tryInOrder, [])
+})
+
+test('guard never starts a second handoff beside one still moving, but not forever', () => {
+  const started = { type: 'handoff_started', id: 'H1', from: 'claude', to: 'antigravity', reason: 'quota', at: new Date(at - 120 * 60000).toISOString() }
+  const verifying = (minAgo) => projectHandoff([started, { type: 'handoff_step', id: 'H1', phase: 'verify', status: 'running', at: new Date(at - minAgo * 60000).toISOString() }])
+  assert.equal(step({ forecast: due, handoff: verifying(1) }).tryInOrder, null, 'accepted two hours after it started')
+  assert.deepEqual(step({ forecast: due, handoff: verifying(16) }).tryInOrder, ['grok', 'antigravity'], 'stalled')
 })
