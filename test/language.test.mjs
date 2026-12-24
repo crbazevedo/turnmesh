@@ -2,7 +2,8 @@
 // The Portuguese words and letters in this file are the detector itself.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -10,21 +11,12 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url))
 
 const LETTERS = /[àáâãçéêíóôõú]/iu
 // Words that are not English, for Portuguese written without accents. Stored status identifiers are not listed.
-const WORDS = /(?<![\p{L}\p{N}])(?:nao|uma|para|quando|tambem|voce|porque|sempre|ainda|agora|depois|sobre|pelo|pela|isso|esse|tarefas?|arquivos?|projeto|usuario|pedido|falhas?|parada|saiu|resposta|fila|passos|protocolo|estude|verifique|quebra)(?![\p{L}\p{N}])/iu
+const WORDS = /(?<![\p{L}\p{N}])(?:nao|uma|para|quando|tambem|voce|porque|sempre|ainda|agora|depois|sobre|pelo|pela|isso|esse|tarefas?|arquivos?|projeto|usuario|pedido|falhas?|parada|saiu|resposta|fila|passos|protocolo|estude|verifique|quebra|projeta|estado|suporta|valide|rode|regenere|abra|adicione)(?![\p{L}\p{N}])/iu
 
-// Folders that are not scanned: not part of the repository, or allowed for now.
-const SKIP_DIRS = new Set(['.git', '.claude', 'node_modules', 'jobs', 'reports',
-  'docs' // allowed for now: the website is being edited separately
-])
 const SKIP_FILES = new Set([
-  'roadmap.json', // allowed for now: story records are being edited separately
-  'README.md', // allowed for now: documentation being edited separately
-  'test/language.test.mjs', // holds the word list
-  // Local state that git ignores.
-  'pointers.json', 'queue.json', 'assignments.json'
+  'test/language.test.mjs' // holds the word list
 ])
 const TEXT = /(?:\.(?:md|mjs|cjs|js|json|ya?ml|html|css|txt)|(?:^|\/)\.gitignore)$/
-const IGNORED_STATE = /(?:^|\/)last-[^/]*\.json$/
 
 // Allowed in any file: names of people and places, and identifiers that code compares.
 // Add a name here, spelled exactly, if it is flagged by mistake.
@@ -41,12 +33,10 @@ const ALLOWED_IN = {
   'test/worktree.test.mjs': { why: 'a task id that is not ASCII, on purpose', strings: ["'ação'"] }
 }
 
-function textFiles(dir = '') {
-  return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
-    const path = dir ? `${dir}/${entry.name}` : entry.name
-    if (entry.isDirectory()) return SKIP_DIRS.has(entry.name) ? [] : textFiles(path)
-    return TEXT.test(path) && !SKIP_FILES.has(path) && !IGNORED_STATE.test(path) ? [path] : []
-  })
+/** Tracked files only: notes and state that git ignores are not repository text. */
+function textFiles() {
+  return execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0')
+    .filter((path) => TEXT.test(path) && !SKIP_FILES.has(path))
 }
 
 const read = (path) => readFileSync(join(ROOT, path), 'utf8').normalize('NFC')
@@ -73,6 +63,9 @@ test('the scan tells Portuguese from English and honors allowed names', () => {
   assert.ok(looksPortuguese('Estude o escopo'))
   assert.ok(looksPortuguese('sem acentos: nao ha'))
   assert.ok(looksPortuguese('revisão'))
+  assert.ok(looksPortuguese('event sourcing projeta estado e suporta replay'))
+  assert.ok(looksPortuguese('Valide e propague no `roadmap.json`'))
+  assert.ok(looksPortuguese('Abra GitHub Issue e adicione a story'))
   assert.ok(!looksPortuguese('A paragraph about status `concluida` at github.com'))
   assert.ok(looksPortuguese('Thanks, José'))
   assert.ok(!looksPortuguese('Thanks, José', ['José']))
