@@ -14,7 +14,8 @@ const TASK_FIELDS = ['id', 'title', 'prompt', 'kind', 'effort']
 const MAX_MINUTES = 24 * 60
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
-function findProgram(bin) {
+/** Full path of an installed program, or null. Does not start it. */
+export function findProgram(bin) {
   const found = bin.includes('/') ? [resolve(bin)] : (process.env.PATH || '').split(delimiter).filter(Boolean).map((dir) => resolve(dir, bin))
   return found.find((file) => {
     try { accessSync(file, constants.X_OK); return statSync(file).isFile() } catch { return false }

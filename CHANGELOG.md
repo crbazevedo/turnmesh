@@ -45,6 +45,7 @@
 - **Run your own tasks (`turnmesh run <tasks.json>`):** runs a task file with the AI tools you name, several at once, each task in its own git worktree from your last commit. Without `--yes` it only shows the plan. The result says where each task's changes are, or why it failed. Tasks cannot depend on each other yet.
 - **Website:** shows the seven outer loops and how to run your own tasks.
 - **Clear input errors:** a missing or unreadable file, or bad JSON, gets one line that names it instead of a stack trace.
+- **First steps (`turnmesh init`):** lists the installed AI tools without starting them and writes a starter task file for `turnmesh run`. It never overwrites a file.
 - **Known limits:**
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
   - The loop policy uses contracts and review results only when the host passes them in. Review triage and `land-gate` trust the recorded results, and a pull request whose title names no story skips `land-gate`. The default size limits are starting points, not measured thresholds.

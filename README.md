@@ -40,7 +40,7 @@ Run your own tasks, several at once. Put this in `tasks.json`:
 { "tools": { "claude": {} }, "tasks": [{ "id": "docs", "prompt": "Document the public functions" }] }
 ```
 
-Then, inside your project, `node <turnmesh>/src/cli.mjs run tasks.json` shows the plan and `--yes` starts it. Each task gets its own git worktree from your last commit, and the result says where its changes are. Claude Code's command is built in; other tools need `bin` and `args` with `{prompt}`. A tool runs on your account, with the permissions its command gives it.
+Or let `node <turnmesh>/src/cli.mjs init` find your installed AI tools and write a starter `tasks.json`. Then, inside your project, `node <turnmesh>/src/cli.mjs run tasks.json` shows the plan and `--yes` starts it. Each task gets its own git worktree from your last commit, and the result says where its changes are. Claude Code's command is built in; other tools need `bin` and `args` with `{prompt}`. A tool runs on your account, with the permissions its command gives it.
 
 ## Overall Architecture
 

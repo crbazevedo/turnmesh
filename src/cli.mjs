@@ -11,6 +11,7 @@ import { evaluateHarnessBudget } from './budget.mjs'
 import { evaluateEvents } from './eval.mjs'
 import { appendEvent, projectState, readEvents } from './events.mjs'
 import { recordDiscovery } from './discovery.mjs'
+import { findTools, writeStarter } from './init.mjs'
 import { applyIntakeDecision, assessRoadmapImpact, createBugReport, createIntakeProposal, prioritizeBugs, shouldTriggerProactive } from './intake.mjs'
 import { evaluateLoopPolicy } from './loop-policy.mjs'
 import { stepOuterLoopDriver } from './loop-driver.mjs'
@@ -37,7 +38,7 @@ import { prescribeStoryPlan } from './story-archetypes.mjs'
 import { readFileSync } from 'node:fs'
 import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
 import { refillCandidates } from './refill.mjs'
-import { inspectProject, planRun, runTasks } from './run.mjs'
+import { findProgram, inspectProject, planRun, runTasks } from './run.mjs'
 import { runLoop } from './runner.mjs'
 import { planTick, nextWakeup } from './scheduler.mjs'
 import { checkReleaseReadiness, runDoctor } from './sdlc.mjs'
@@ -263,6 +264,25 @@ function runRituals(args) {
   }
 }
 
+/** `turnmesh init [tasks.json]`: which AI tools are installed, and a first task file for them. */
+function initTasks(args) {
+  const [file = 'tasks.json'] = args
+  if (!file || file.startsWith('-') || args.length > 1) fail('Usage: turnmesh init [tasks.json]')
+  const tools = findTools()
+  for (const t of tools) console.log(`${t.name}: ${t.path ?? 'not found'}`)
+  for (const t of tools.filter((t) => t.path && !t.preset)) {
+    console.log(`${t.name} is left out: its command line is not known. To use it, add it to "tools" in a task file, with "bin" and "args".`)
+  }
+  const ready = tools.filter((t) => t.path && t.preset).map((t) => t.name)
+  if (!ready.length) fail(`Nothing was written. Install ${tools.filter((t) => t.preset).map((t) => t.name).join(' or ')}, make sure it is on your PATH, and run init again.`)
+  if (!orFail(() => writeStarter(file, ready))) fail(`${file} already exists and was left as it was. For another name: turnmesh init <file>`)
+
+  const quote = (text) => /^[\w./-]+$/.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`
+  // In a clone, `turnmesh` is not a command.
+  const self = findProgram('turnmesh') ? 'turnmesh' : `node ${quote(process.argv[1])}`
+  console.log(`\nWrote ${file}, with one example task to replace with your own.\nNext, inside your project, to see the plan: ${self} run ${quote(file)}`)
+}
+
 /** `turnmesh run <tasks.json> [--yes]`: the user's own tasks, on the project in the current folder. */
 async function runUserTasks(args) {
   const file = args.find((a) => !a.startsWith('-'))
@@ -394,6 +414,8 @@ if (cmd === 'demo') {
   const at = optValue('--at')
   if (at !== null && !/^\d+$/.test(at)) fail(`--at needs an event number, not "${at}"`)
   console.log(JSON.stringify(projectState(readLog(process.argv[3], { upToSeq: at === null ? null : Number(at) })), null, 2))
+} else if (cmd === 'init') {
+  initTasks(process.argv.slice(3))
 } else if (cmd === 'run') {
   await runUserTasks(process.argv.slice(3))
 } else if (cmd === 'doctor') {
@@ -881,5 +903,5 @@ if (cmd === 'demo') {
     console.error(`Unknown command: ${cmd}`)
     process.exitCode = 1
   }
-  console.log('Usage: turnmesh <run <tasks.json> [--yes] | demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <init [tasks.json] | run <tasks.json> [--yes] | demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }
