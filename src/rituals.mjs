@@ -84,6 +84,33 @@ export function loadRituals(dir) {
   return { rituals, warnings }
 }
 
+/**
+ * Open retro actions that no story covers, oldest first.
+ *
+ * Records never change, so a later retro settles an earlier action by ending
+ * its own action with a reference: "Move the lease (retro-007 A5)." A done
+ * action closes the earlier one and an open one takes its place. Parentheses
+ * holding anything else, as in "(see retro-007 A5)", are only a mention. A
+ * `storyId` that is not in the roadmap does not count as a story.
+ */
+export function openActions(rituals, stories = []) {
+  const planned = new Set(stories.map((s) => s?.id))
+  const retros = rituals.filter((r) => r.type === 'retro').sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || Number(seqOf(a.id)) - Number(seqOf(b.id)))
+  const open = new Map()
+  for (const r of retros) {
+    // Settle first: a retro can only refer to actions from the ones before it.
+    for (const a of r.actions) {
+      const group = /\(([^()]*)\)[.\s]*$/.exec(a.text)?.[1] ?? ''
+      const refs = group.split(/[,&]/).map((ref) => ref.trim())
+      if (refs.every((ref) => /^retro-\d{3,} \S+$/.test(ref))) refs.forEach((ref) => open.delete(ref))
+    }
+    for (const a of r.actions) {
+      if (a.status === 'open') open.set(`${r.id} ${a.id}`, { retro: r.id, at: r.at, action: a.id, text: a.text, owner: a.owner ?? null, storyId: a.storyId ?? null })
+    }
+  }
+  return [...open.values()].filter((a) => !planned.has(a.storyId))
+}
+
 export function nextRitualSeq(rituals, type) {
   return rituals.filter((r) => r.type === type).reduce((max, r) => Math.max(max, Number(seqOf(r.id))), 0) + 1
 }
