@@ -56,7 +56,7 @@ export function loopHealth({ mode = 'balanced', overrides, events = [], rituals 
     const reason = enabled && lateMs !== 0 ? holding(id, { mode: resolved, ready, priorityReady, outerShare }) : null
     const timing = !enabled ? 'off' : reason ? 'holding' : lateMs === null ? 'no_record' : lateMs === 0 ? 'on_time' : mayHaveWaited || lateMs < intervalSec * 1000 ? 'late' : 'overdue'
     const state = offline && (timing === 'late' || timing === 'overdue') ? 'offline' : timing
-    return { id, purpose, intervalSec: enabled ? intervalSec : null, state, ...(state === 'offline' && { aliveAt }), reason, lastAt, dueAt: dueMs !== null ? new Date(dueMs).toISOString() : null, lateMs, runsInWindow: recent.length, runs: recent.slice(-keep) }
+    return { id, purpose, intervalSec: enabled ? intervalSec : null, state, ...(aliveAt !== undefined && { aliveAt }), reason, lastAt, dueAt: dueMs !== null ? new Date(dueMs).toISOString() : null, lateMs, runsInWindow: recent.length, runs: recent.slice(-keep) }
   })
 }
 

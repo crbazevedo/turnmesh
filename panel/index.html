@@ -1312,9 +1312,12 @@ const LOOP_STATE = { on_time: ['●', 'On time', '#57b89c'], late: ['▲', 'Late
 function loopsNow() {
   const list = STATE?.outer?.loops || []
   return LOOP_ORDER.map((id) => list.find((l) => l.id === id)).filter(Boolean).map((l) => {
-    if (!['on_time', 'late', 'overdue'].includes(l.state) || l.id === 'job_shop') return l
+    if (!['on_time', 'late', 'overdue', 'offline'].includes(l.state) || l.id === 'job_shop') return l
     const late = Date.now() - Date.parse(l.dueAt)
-    return { ...l, state: late <= 0 ? 'on_time' : late < l.intervalSec * 1000 ? 'late' : 'overdue' }
+    const state = late <= 0 ? 'on_time' : late < l.intervalSec * 1000 ? 'late' : 'overdue'
+    // The same 10-minute rule the server applies: an open panel must notice that everything stopped.
+    const silent = state !== 'on_time' && 'aliveAt' in l && !(Date.now() - Date.parse(l.aliveAt ?? '') <= 600000)
+    return { ...l, state: silent ? 'offline' : state }
   })
 }
 const span = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 1 ? 'under a minute' : m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${Math.floor(m / 1440)} d` }

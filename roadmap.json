@@ -7207,7 +7207,7 @@
       "workstreamId": "ws-control-plane",
       "title": "The Loops view stays where you scroll, tells offline from overdue and works with any number of projects",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
@@ -7244,7 +7244,7 @@
       "workstreamId": "ws-control-plane",
       "title": "Every errand gets its turn, and a stopped scheduler shows as offline",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
@@ -7267,11 +7267,12 @@
           "src/loop-health.mjs",
           "src/panel.mjs",
           "test/routines.test.mjs",
-          "test/loop-health.test.mjs"
+          "test/loop-health.test.mjs",
+          "panel/index.html"
         ],
         "size": {
-          "files": 5,
-          "lines": 200
+          "files": 8,
+          "lines": 350
         }
       }
     },
@@ -7382,6 +7383,88 @@
         "size": {
           "files": 2,
           "lines": 200
+        }
+      }
+    },
+    {
+      "id": "TM-220",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Guided first setup: find the tools, ask what the user has, store keys safely and give tips in the first hours",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-216"
+      ],
+      "evidence": "User request 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Supported tools are found on the path, and in other folders only when the user allows it"
+          },
+          {
+            "id": "C2",
+            "text": "The user answers from a list what they have; keys are typed in the terminal, or read from the machine vault only with permission, and never echoed"
+          },
+          {
+            "id": "C3",
+            "text": "What is not wired yet, such as an outer loop that never ran, is named with the next step"
+          },
+          {
+            "id": "C4",
+            "text": "Tips about what to ask the coordinator appear during the first hours and can be turned off"
+          }
+        ],
+        "writeScope": [
+          "src/onboard.mjs",
+          "src/cli.mjs",
+          "skills",
+          "docs",
+          "panel/index.html",
+          "test/onboard.test.mjs"
+        ],
+        "size": {
+          "files": 8,
+          "lines": 700
+        }
+      }
+    },
+    {
+      "id": "TM-221",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Starting, resuming or handing over coordination turns the outer loops back on and checks them",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-216"
+      ],
+      "evidence": "User request 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Takeover runs a checklist that starts the watcher and the schedule of the new tool"
+          },
+          {
+            "id": "C2",
+            "text": "A loop left offline or overdue is reported in the handoff result"
+          }
+        ],
+        "writeScope": [
+          "src/handoff.mjs",
+          "src/loop-health.mjs",
+          "skills",
+          "test/handoff.test.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 300
         }
       }
     }

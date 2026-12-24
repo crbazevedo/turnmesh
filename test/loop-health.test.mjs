@@ -69,6 +69,7 @@ test('with no sign of life for over 10 minutes, a late loop is offline, not over
   assert.equal(state({}).state, 'overdue', 'without aliveAt nothing changes')
   assert.equal('aliveAt' in state({}), false)
   assert.equal(state({ aliveAt: ago(10) }).state, 'overdue')
+  assert.equal(state({ aliveAt: ago(1) }).aliveAt, ago(1), 'sent in every state, so an open panel can tell later')
   assert.deepEqual([state({ aliveAt: ago(11) }).state, state({ aliveAt: ago(11) }).aliveAt], ['offline', ago(11)])
   assert.deepEqual([state({ aliveAt: null }).state, state({ aliveAt: null }).aliveAt], ['offline', null])
   assert.equal(health({ events, aliveAt: null }).bug_hunt.state, 'offline', 'late too')
