@@ -9,10 +9,17 @@ const found = (loop, min, more = {}) => ({ type: 'discovery_run', loop, at: ago(
 const health = (o) => Object.fromEntries(loopHealth({ mode: 'max_throughput', now, ...o }).map((l) => [l.id, l]))
 
 test('lateness comes from the time a loop should have run', () => {
-  const state = (min) => health({ events: [found('bug_hunt', min)] }).bug_hunt
+  const state = (min) => health({ events: [found('bug_hunt', min)], eligibleSince: { bug_hunt: ago(9999) } }).bug_hunt
   assert.deepEqual([state(59).state, state(61).state, state(121).state], ['on_time', 'late', 'overdue'])
   assert.equal(state(61).lateMs, 60000)
   assert.equal(state(59).dueAt, ago(-1))
+})
+
+test('the moment a hold ends, a loop is late, not overdue', () => {
+  const events = [found('bug_hunt', 180)]
+  assert.equal(health({ events, priorityReady: true, outerShare: 0.3 }).bug_hunt.state, 'holding')
+  assert.equal(health({ events, outerShare: 0.3 }).bug_hunt.state, 'late')
+  assert.equal(health({ events, eligibleSince: { bug_hunt: ago(1) } }).bug_hunt.lateMs, 60000)
 })
 
 test('a loop without a record is not healthy, and one that is off is not late', () => {
@@ -24,10 +31,11 @@ test('a loop without a record is not healthy, and one that is off is not late', 
 
 test('a loop that waits by rule says why', () => {
   const events = [found('proactive_horizon', 60), found('bug_hunt', 300), { type: 'task_dispatched', at: ago(30), taskId: 'T1' }]
-  const full = health({ events, ready: 3, active: 1, outerShare: 0.1 })
+  const eligibleSince = { bug_hunt: ago(9999) }
+  const full = health({ events, ready: 3, active: 1, outerShare: 0.1, eligibleSince })
   assert.deepEqual([full.proactive_horizon.state, full.bug_hunt.state, full.job_shop.state], ['holding', 'overdue', 'on_time'])
   assert.match(full.proactive_horizon.reason, /enough work/)
-  assert.equal(health({ events, ready: 1, outerShare: 0.3 }).bug_hunt.state, 'overdue', 'only priority work makes it wait')
+  assert.equal(health({ events, ready: 1, outerShare: 0.3, eligibleSince }).bug_hunt.state, 'overdue', 'only priority work makes it wait')
   assert.match(health({ events, ready: 1, priorityReady: true, outerShare: 0.3 }).bug_hunt.reason, /share of the time/)
   assert.equal(health({ events, ready: 0 }).job_shop.state, 'holding', 'nothing to start')
   assert.equal(health({ events }).job_shop.state, 'late', 'a count nobody gave is not an empty queue')

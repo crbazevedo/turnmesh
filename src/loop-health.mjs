@@ -46,7 +46,7 @@ export function loopHealth({ mode = 'balanced', overrides, events = [], rituals 
     const lastAt = runs.at(-1)?.at ?? null
     const since = ms(eligibleSince[id])
     const dueMs = !enabled || lastAt === null ? null : Math.max(ms(lastAt) + intervalSec * 1000, since ?? 0)
-    const mayHaveWaited = since === null && ['job_shop', 'proactive_horizon'].includes(id)
+    const mayHaveWaited = since === null && (id === 'job_shop' || DISCOVERY_LOOPS.includes(id))
     // Work in progress is the job shop running, however long ago it started.
     const lateMs = enabled && id === 'job_shop' && active > 0 ? 0 : dueMs === null ? null : Math.max(0, now - dueMs)
     const reason = enabled && lateMs !== 0 ? holding(id, { mode: resolved, ready, priorityReady, outerShare }) : null
