@@ -1,6 +1,6 @@
 # Claims and sources
 
-Each claim in `README.md` and `docs/index.html`, as now worded. `test/claims.test.mjs` fails when a cited file, or the text cited in it, is gone. It does not judge whether the text still proves the claim: a reviewer does.
+Each claim in `README.md`, `docs/index.html` and `docs/quickstart.md`, as now worded. `test/claims.test.mjs` fails when a cited file, or the text cited in it, is gone. It does not judge whether the text still proves the claim: a reviewer does.
 
 Evidence starts with who does it. **Code:** this repository enforces or does it. **You run:** code decides, your agent acts. **Convention:** written in a skill or policy file, not enforced. **Not here:** the cited text is the nearest thing that shows the gap.
 
@@ -18,7 +18,10 @@ Evidence starts with who does it. **Code:** this repository enforces or does it.
 | `dispatch-plan` plans over a built-in list, penalizes load, prefers a reviewer other than a named author | qualified | You run: `src/dispatch-policy.mjs` has `score -= load * 28`; `src/dispatch-policy.mjs` has `harnessId !== task.authorHarness` | README example used `--pointers pointers.json`, a file a clean clone lacks. "Fairly" was unmeasured. |
 | It keeps L tasks off Grok, marked as promo credit | qualified | You run: `src/dispatch-policy.mjs` has `meta.promoCredits && isHighEffort && !task.allowPromoOverride` | Said it "protects promo credits". It also favors spending them on S and M, a task can override, and other tools started outside are not stopped. |
 | With `projectWeights`, weighted round-robin across projects; with `--pointers`, load is read from your task list | qualified | You run: `src/dispatch-policy.mjs` has `projectWeights ? orderTasksByProjectWeight`; `src/cli.mjs` has `deriveDispatchState(orFail` | Said both always happen. Both are opt-in. |
-| `doctor`, `npm run demo`, `npm test` work from a clone; `gh` and `python3` are not needed for them | qualified | Code: `src/doctor.mjs` has `(only for pull requests)`; `package.json` has `"demo": "node ./src/cli.mjs demo"` | `doctor` no longer requires `gh` or `python3`; it fails only when Node or git is unusable. |
+| `doctor`, `npm run demo`, `npm test` work from a clone; `gh` is not needed for them | qualified | Code: `src/doctor.mjs` has `(only for pull requests)`; `package.json` has `"demo": "node ./src/cli.mjs demo"` | `doctor` fails only when Node or git is unusable. The site said it also reports `python3`; it does not. |
+| The Quickstart's commands print the lines it shows, with stand-in tools | qualified | Code: `test/quickstart.test.mjs` has `Every promised line is printed` | New. No real AI tool and no network clone is run; its tables of failures are not run. |
+| A tool that says it is out of quota has its task moved to another in the same run | kept | Code: `src/scheduler.mjs` has `type: 'harness_unavailable'`; `test/quickstart.test.mjs` has `hands its task to another` | |
+| A task file cannot choose the tool; `gemini` takes no `code` task | kept | Code: `src/run.mjs` has `const TASK_FIELDS`; `src/router.mjs` has `gemini: Object.freeze(['research'` | |
 | `run` shows a plan, `--yes` starts it, one worktree per task, result says where changes are | kept | Code: `src/cli.mjs` has `Nothing was started`; `test/run.test.mjs` has `planRun` | |
 | Claude Code's command is built in and the example needs it signed in; others need `bin` and `args` | qualified | Code: `src/run.mjs` has `export const TOOL_PRESETS` | The example did not say what it needs. |
 | `init` looks for four tools; with none installed it still writes a task file with `bin`/`args` to fill in | qualified | Code: `src/init.mjs` has `const LOOKED_FOR`; `src/init.mjs` has `args: []` | Implied any installed tool would be set up, and that nothing is written without one. |
