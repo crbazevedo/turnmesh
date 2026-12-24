@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { homedir, tmpdir } from 'node:os'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runCliAdapter } from './adapters.mjs'
 import { computeAnalytics } from './analytics.mjs'
@@ -11,6 +11,7 @@ import { evaluateHarnessBudget } from './budget.mjs'
 import { evaluateEvents } from './eval.mjs'
 import { appendEvent, projectState, readEvents } from './events.mjs'
 import { recordDiscovery } from './discovery.mjs'
+import { formatDoctor, quote } from './doctor.mjs'
 import { findTools, writeStarter } from './init.mjs'
 import { applyIntakeDecision, assessRoadmapImpact, createBugReport, createIntakeProposal, prioritizeBugs, shouldTriggerProactive } from './intake.mjs'
 import { evaluateLoopPolicy } from './loop-policy.mjs'
@@ -280,10 +281,22 @@ function initTasks(args) {
   if (!ready.length) fail(`Nothing was written. Install ${tools.filter((t) => t.preset).map((t) => t.name).join(' or ')}, make sure it is on your PATH, and run init again.`)
   if (!orFail(() => writeStarter(file, ready))) fail(`${file} already exists and was left as it was. For another name: turnmesh init <file>`)
 
-  const quote = (text) => /^[\w./-]+$/.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`
-  // In a clone, `turnmesh` is not a command.
-  const self = findProgram('turnmesh') ? 'turnmesh' : `node ${quote(process.argv[1])}`
+  const self = selfCommand()
   console.log(`\nWrote ${file}, with one example task to replace with your own.\nNext, inside your project, to see the plan: ${self} run ${quote(file)}`)
+}
+
+// In a clone, `turnmesh` is not a command.
+const selfCommand = (path = process.argv[1]) => findProgram('turnmesh') ? 'turnmesh' : `node ${quote(path)}`
+
+/** `turnmesh doctor [events.jsonl] [--json]` */
+function doctor(args) {
+  const files = args.filter((a) => a !== '--json')
+  if (files.length > 1 || files.some((a) => !a || a.startsWith('-'))) fail('Usage: turnmesh doctor [events.jsonl] [--json]')
+  // Inside the clone, the short path is the one the documents use.
+  const inside = relative(process.cwd(), process.argv[1])
+  const report = runDoctor({ log: files[0] ?? null, self: selfCommand(inside.startsWith('..') ? process.argv[1] : inside) })
+  console.log(args.includes('--json') ? JSON.stringify(report, null, 2) : formatDoctor(report, { home: homedir() }))
+  if (!report.ok) process.exitCode = 1
 }
 
 /** `turnmesh run <tasks.json> [--yes]`: the user's own tasks, on the project in the current folder. */
@@ -441,7 +454,7 @@ if (cmd === 'demo') {
 } else if (cmd === 'run') {
   await runUserTasks(process.argv.slice(3))
 } else if (cmd === 'doctor') {
-  console.log(JSON.stringify(runDoctor(), null, 2))
+  doctor(process.argv.slice(3))
 } else if (cmd === 'release-check') {
   const dir = process.argv[3] || process.cwd()
   const report = checkReleaseReadiness(dir)
@@ -957,5 +970,5 @@ if (cmd === 'demo') {
     console.error(`Unknown command: ${cmd}`)
     process.exitCode = 1
   }
-  console.log('Usage: turnmesh <init [tasks.json] | run <tasks.json> [--yes] | demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | slots \'<json>\' | utilization <events.jsonl> [\'<json>\'] [--hours <n>] | loop-health <events.jsonl> [\'<json>\'] | loop-metrics <events.jsonl> [\'<json>\'] [--hours <n>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | handoff-assess \'<json>\' | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect [\'<json>\'] [--log <events.jsonl>] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <init [tasks.json] | run <tasks.json> [--yes] | demo | soak | doctor [events.jsonl] [--json] | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | slots \'<json>\' | utilization <events.jsonl> [\'<json>\'] [--hours <n>] | loop-health <events.jsonl> [\'<json>\'] | loop-metrics <events.jsonl> [\'<json>\'] [--hours <n>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | handoff-assess \'<json>\' | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect [\'<json>\'] [--log <events.jsonl>] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }
