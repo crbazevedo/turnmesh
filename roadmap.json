@@ -2570,7 +2570,7 @@
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "One merge check: contract respected, findings closed, fixes reviewed again",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -2597,6 +2597,25 @@
         "size": {
           "files": 4,
           "lines": 260
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T03:27:53.577Z",
+          "commit": "466dba132be1ef2a34e8f4944c8249b1497627da",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 3
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-141"
         }
       }
     },
