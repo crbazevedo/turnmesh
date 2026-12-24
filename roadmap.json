@@ -5847,10 +5847,11 @@
           "src/run.mjs",
           "test/init.test.mjs",
           "test/demo.test.mjs",
-          "CHANGELOG.md"
+          "CHANGELOG.md",
+          "src/doctor.mjs"
         ],
         "size": {
-          "files": 6,
+          "files": 7,
           "lines": 350
         }
       }
@@ -6338,10 +6339,10 @@
       "id": "TM-200",
       "milestoneId": "ms-tm-decisions",
       "workstreamId": "ws-control-plane",
-      "title": "Trial: which story to start next",
+      "title": "Trial: why a task failed, when no pattern matches",
       "kind": "code",
       "status": "pronta",
-      "priority": "P1",
+      "priority": "P0",
       "effort": "S",
       "dependsOn": [
         "TM-199"
@@ -6351,20 +6352,24 @@
         "doneCriteria": [
           {
             "id": "C1",
-            "text": "At least 50 real choices are asked in shadow mode beside today's order, and nothing acts on them"
+            "text": "Past failures with a cause confirmed by hand are asked in shadow, with the cause hidden; hostile text is among the cases"
           },
           {
             "id": "C2",
-            "text": "The report shows agreement, abstention, latency and cost, and which of the two choices was better by a measure written down before the trial"
+            "text": "The report shows errors by cause, unsure answers, latency, cost and the result of a trivial rival, with ranges"
           },
           {
             "id": "C3",
-            "text": "It ends in a decision: promote, change the question, turn into a rule, or drop"
+            "text": "Only listed fields are sent, and a case that does not fit the list is not asked"
+          },
+          {
+            "id": "C4",
+            "text": "It ends in a decision: limited use, change the question, turn into a rule, or drop"
           }
         ],
         "writeScope": [
           "kb/decisions.json",
-          "docs/decisions/next-story.md"
+          "docs/decisions/failure-cause.md"
         ],
         "size": {
           "files": 2,
@@ -6389,15 +6394,15 @@
         "doneCriteria": [
           {
             "id": "C1",
-            "text": "Past reviews with a recorded number of open findings are asked first, with those numbers hidden"
+            "text": "Past reviews with a recorded number of open findings are asked with those numbers hidden"
           },
           {
             "id": "C2",
-            "text": "The report counts missed blockers separately from false alarms; one missed blocker keeps the question out of the merge gate"
+            "text": "The report counts missed blockers separately from false alarms, and says how many real blockers there were"
           },
           {
             "id": "C3",
-            "text": "The merge gate never becomes looser because of a model's answer"
+            "text": "A review that cannot be parsed keeps blocking, whatever the model answers"
           }
         ],
         "writeScope": [
@@ -6529,6 +6534,45 @@
         "size": {
           "files": 2,
           "lines": 50
+        }
+      }
+    },
+    {
+      "id": "TM-205",
+      "milestoneId": "ms-tm-decisions",
+      "workstreamId": "ws-control-plane",
+      "title": "Trial: which story to start next, by comparing whole runs",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [
+        "TM-200",
+        "TM-201"
+      ],
+      "evidence": "Asked by the owner on 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Recorded queues are replayed as whole runs under today's order, a trivial order and the model's choices"
+          },
+          {
+            "id": "C2",
+            "text": "The measure is written down before the replay, and no story waits beyond an age limit"
+          },
+          {
+            "id": "C3",
+            "text": "What a replay cannot show is stated beside the result"
+          }
+        ],
+        "writeScope": [
+          "kb/decisions.json",
+          "docs/decisions/next-story.md"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 150
         }
       }
     }
