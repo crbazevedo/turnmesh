@@ -4338,7 +4338,7 @@
       "workstreamId": "ws-control-plane",
       "title": "An idle loop with an empty backlog is a failure",
       "kind": "bug",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [
@@ -4374,6 +4374,25 @@
         "size": {
           "files": 14,
           "lines": 470
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T10:57:28.619Z",
+          "commit": "5a452a2b7b79a0e39068139bc8b326d4da1a866b",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 5
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-173"
         }
       }
     }
