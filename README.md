@@ -109,7 +109,7 @@ Full formalization and node-by-node diagrams: [crbazevedo.github.io/turnmesh](ht
 
 - `turnmesh rituals due` says whether a retro or planning is due; `--write` records a due planning. Retros need judgement: draft with `rituals new-retro`, then `rituals add <file>`.
 - `turnmesh analytics` reports flow, quality and forecasts with sample sizes, and `measured: false` when data is thin.
-- `turnmesh handoff-status events.jsonl` shows the latest automated coordinator handoff.
+- `turnmesh handoff-status events.jsonl` shows the latest automated coordinator handoff. `turnmesh handoff-assess '<json>'` judges a new session's reply against the handoff checklist, or with `movedAt` its trial cycle; the self-driving handoff (`autoHandoffSteps`) moves the role only after one good cycle; `guardReturn` says when to hand it back if the new holder runs out of quota.
 - `turnmesh loop-metrics events.jsonl` reports outer vs inner time share, backlog fill, and always-on run/stop stretches from the event log.
 
 ## Docs & Links

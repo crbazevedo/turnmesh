@@ -127,6 +127,34 @@
       "title": "The loop sits idle with an empty backlog",
       "rootCause": "Discovery loops are defined but nothing runs them, or the tick treats a proactive action as optional.",
       "remediation": "Run the loop named by run_discovery, record it with discovery-record, and start the top story it filed."
+    },
+    {
+      "id": "FM-HANDOFF-STALL",
+      "archetype": "control-plane",
+      "pattern": "handoff.*(stall|drift|gave up|rolled back|no cycle)|successor.*(silent|never ticked)",
+      "title": "The new coordinator session stalls or never completes a cycle",
+      "rootCause": "The successor did not repeat the state, did not create its own tick, or its tick never ran a cycle after the role moved.",
+      "checks": [
+        "Run handoff-assess with the last reply to see what is missing",
+        "Confirm the old coordinator still holds the lease"
+      ],
+      "remediation": "Let the handoff fail or roll back, keep the old coordinator, and retry with another successor.",
+      "autoRecover": true,
+      "hits": 0
+    },
+    {
+      "id": "FM-COORDINATOR-QUOTA",
+      "archetype": "control-plane",
+      "pattern": "coordinator.*(ran out|out of|exhaust).*(quota|credits)|nobody returned the role|role (was )?not returned",
+      "title": "The new coordinator runs out of quota and the role is not returned",
+      "rootCause": "The successor hit its quota minutes after taking over, and nothing decided to give the role back.",
+      "checks": [
+        "Check who holds the lease and whether that harness has a known outage",
+        "Check the previous holder's measured quota headroom"
+      ],
+      "remediation": "Run guardReturn from outside the exhausted session; if it says return, compare-and-swap the lease to the previous holder with a fresh token and restart its tick.",
+      "autoRecover": false,
+      "hits": 1
     }
   ]
 }
