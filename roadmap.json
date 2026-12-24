@@ -3499,7 +3499,7 @@
       "milestoneId": "ms-tm-loops",
       "workstreamId": "ws-control-plane",
       "title": "Triage: read failures by whole words and measure real silence",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -3523,6 +3523,25 @@
         "size": {
           "files": 3,
           "lines": 100
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T04:55:07.140Z",
+          "commit": "6f58086e399464a16aceec4790767c0d1313d1cf",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 39
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-157"
         }
       }
     },
@@ -3621,6 +3640,41 @@
         "size": {
           "files": 4,
           "lines": 100
+        }
+      }
+    },
+    {
+      "id": "TM-161",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Triage from what the run reported, not from words in its log",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [
+        "TM-157"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "An adapter or runner that knows why a run stopped passes that on, and triage uses it before any text"
+          },
+          {
+            "id": "C2",
+            "text": "These no longer read as login problems: \"Collecting google-auth\", \"test auth::tests::x ... FAILED\", \"(reading 'login')\", \"FAIL: TestUserService/login\", \"LoginTests.test_x\""
+          }
+        ],
+        "writeScope": [
+          "src/triage.mjs",
+          "src/adapters.mjs",
+          "src/runner.mjs",
+          "src/events.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 160
         }
       }
     }
