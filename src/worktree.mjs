@@ -69,7 +69,7 @@ export function releaseWorktree(repoDir, { path, branch }, { keep = false } = {}
   const removed = !keep && head.ok && seen.length > 0 && made.ok && stray.ok && !stray.out && plain && settled && git(repoDir, '-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', path).ok
   const tips = made.out.split('\n').filter((sha) => sha === head.out || seen.includes(sha))
   const holding = made.ok && tips.length ? git(repoDir, 'for-each-ref', '--format=%(refname:lstrip=2)', ...tips.flatMap((sha) => ['--contains', sha]), 'refs/heads').out.split('\n').filter(Boolean) : []
-  if (!removed) return { path, branches: [...new Set([branch, ...holding])] }
+  if (!removed) return { path: existsSync(path) ? path : null, branches: [...new Set([branch, ...holding])] }
   const own = news(repoDir, [`refs/heads/${branch}`])
   if (own.ok && !own.out) git(repoDir, 'branch', '-D', branch)
   else if (own.ok && !holding.includes(branch)) holding.push(branch)

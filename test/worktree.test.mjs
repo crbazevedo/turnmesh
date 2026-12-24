@@ -70,6 +70,10 @@ test('releaseWorktree keeps commits, edits and new files, and removes the rest',
   spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t', 'rebase', '--autostash', '-x', 'false', 'HEAD~1'], { cwd: rebasing.path })
   assert.equal(releaseWorktree(repo, rebasing).path, rebasing.path, 'a rebase stopped halfway')
 
+  const gone = make('gone')
+  commit(gone.path, 'gone.txt'); git(repo, 'worktree', 'remove', gone.path)
+  assert.deepEqual(releaseWorktree(repo, gone), { path: null, branches: [gone.branch] })
+
   const merged = make('merged')
   commit(merged.path, 'merged.txt'); git(repo, 'merge', '-q', merged.branch)
   assert.equal(releaseWorktree(repo, merged), null)
