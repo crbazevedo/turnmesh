@@ -8,7 +8,9 @@
  *
  * Contract: { taskId, doneCriteria: [{ id, text }], writeScope: ['src/a.mjs', 'docs/'], size: { files, lines } }
  * A scope entry ending in "/" covers a directory; any other entry is one file.
- * An empty writeScope is an explicit promise to write nothing.
+ * An empty writeScope is an explicit promise to write nothing. Leave out files
+ * the coordinator updates when landing any task (roadmap, backlog, changelog):
+ * listing them would make every pair of tasks overlap.
  */
 
 /** Starting points, not measured thresholds. Override them per project. */
