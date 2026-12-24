@@ -6088,7 +6088,7 @@
       "workstreamId": "ws-control-plane",
       "title": "The loop asks an outside reviewer by itself when the main ones are out",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
@@ -6113,11 +6113,31 @@
         "writeScope": [
           "src/loop-policy.mjs",
           "src/external-review.mjs",
-          "test/loop-policy.test.mjs"
+          "test/loop-policy.test.mjs",
+          "panel/index.html"
         ],
         "size": {
           "files": 4,
-          "lines": 250
+          "lines": 380
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T19:02:25.302Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "e7f1441c91ee65b462e30d6077bd4628523e7ca6",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 4
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-214"
         }
       }
     },

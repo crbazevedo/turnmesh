@@ -137,8 +137,8 @@ export function modelProblem(catalog, id) {
  * Reviews one diff with the first free model on the list that answers.
  * Always resolves to `{ status, reason, findings }`; only a wrong call throws.
  */
-export async function reviewWithOpenRouter({ config, key, log, repo, pr = null, visibility, diff, files = {}, unread = [], fetchFn = fetch, now = Date.now }) {
-  const o = config.openrouter, base = { reviewer: 'openrouter', repo, pr }
+export async function reviewWithOpenRouter({ config, key, log, repo, pr = null, visibility, diff, files = {}, unread = [], commit = null, fetchFn = fetch, now = Date.now }) {
+  const o = config.openrouter, base = { reviewer: 'openrouter', repo, pr, ...(commit && { commit }) }
   const record = (type, more) => appendEvent(log, { type, at: new Date(now()).toISOString(), ...base, ...more })
   const stop = (reason, more = {}) => {
     record('external_review_unavailable', { reason, ...more })
@@ -247,12 +247,24 @@ export function reviewOnGitHub({ config, log, repo, pr, run = gh, now = Date.now
       return { status: 'completed', reason: null, findings, commit: head }
     }
     const pending = () => api('/requested_reviewers').users.some((u) => isReviewer(u, g.reviewer))
-    if (pending()) return { status: 'waiting', reason: null, findings: [], commit: head }
+    if (pending()) {
+      // Not an `external_review_` type: a look is not a new request, and the panel must not count it.
+      record('outside_review_polled', { commit: head })
+      return { status: 'waiting', reason: null, findings: [], commit: head }
+    }
     const today = new Date(now()).toISOString().slice(0, 10)
     const asked = readEvents(log).filter((e) => e.reviewer === 'github' && e.type === 'external_review_requested' && String(e.at).startsWith(today)).length
-    if (asked >= g.dailyLimit) { record('external_review_unavailable', { reason: 'daily_limit' }); return { status: 'unavailable', reason: 'daily_limit', findings: [] } }
+    if (asked >= g.dailyLimit) { record('external_review_unavailable', { reason: 'daily_limit', commit: head }); return { status: 'unavailable', reason: 'daily_limit', findings: [] } }
     record('external_review_requested', { commit: head })
-    api('/requested_reviewers', '-X', 'POST', '-f', `reviewers[]=${g.reviewer}`)
+    try {
+      api('/requested_reviewers', '-X', 'POST', '-f', `reviewers[]=${g.reviewer}`)
+    } catch {
+      // The request may have arrived all the same. If this look fails too, it stays outstanding.
+      if (!pending()) {
+        record('external_review_unavailable', { reason: 'request_failed', commit: head })
+        return { status: 'unavailable', reason: 'request_failed', findings: [] }
+      }
+    }
     if (pending()) { record('external_review_waiting', { commit: head }); return { status: 'waiting', reason: null, findings: [], commit: head } }
     record('external_review_unavailable', { reason: 'not_registered', commit: head })
     return { status: 'unavailable', reason: 'not_registered', findings: [] }
@@ -260,6 +272,42 @@ export function reviewOnGitHub({ config, log, repo, pr, run = gh, now = Date.now
     record('external_review_unavailable', { reason: 'github_error' })
     return { status: 'unavailable', reason: 'github_error', findings: [] }
   }
+}
+
+/** Failures that pass with time: a busy model, a server that did not answer, a spent budget. */
+const PASSING = /^(rate_limited|timeout|network|provider_error|catalog_unreachable|github_error|request_failed|minute_limit|daily_limit|http_(408|5\d\d))$/
+const MINUTE = 60_000
+
+/**
+ * Where one outside reviewer stands on one commit, from the event log: `due` (may be asked),
+ * `later` (busy, wait), `running`, `collect` (look for GitHub's answer), `done` or `gave_up`.
+ */
+export function commitReview(events, { repo, pr, commit }, reviewer, now = Date.now()) {
+  const mine = events.filter((e) => e?.reviewer === reviewer && e.repo === repo && String(e.pr) === String(pr) &&
+    // A failure to read the pull request has no commit; it delays for a while only.
+    (e.commit === commit || (!e.commit && e.reason === 'github_error' && now - Date.parse(e.at) < 240 * MINUTE)))
+  const done = mine.findLast((e) => e.type === 'external_review_completed')
+  if (done) return { state: 'done', review: done }
+  const last = mine.at(-1)
+  if (!last) return { state: 'due' }
+  const age = now - Date.parse(last.at)
+  const isOpen = (e) => /^(external_review_(requested|waiting)|outside_review_polled)$/.test(e?.type)
+  // A poll that failed does not withdraw a request GitHub already has.
+  const standing = reviewer === 'github' ? mine.findLast((e) => !(e.type === 'external_review_unavailable' && e.reason === 'github_error')) : last
+  const open = isOpen(standing)
+  if (open && reviewer === 'github') {
+    // Someone else may have asked, so there may be polls only.
+    // An attempt that failed for good does not start the clock of a later one.
+    const closed = mine.findLastIndex((e) => e.type === 'external_review_unavailable' && e.reason !== 'github_error')
+    const first = mine.slice(closed + 1).find(isOpen)
+    return { state: now - Date.parse(first.at) >= 24 * 60 * MINUTE ? 'gave_up' : age >= 10 * MINUTE ? 'collect' : 'running' }
+  }
+  if (open && age < 10 * MINUTE) return { state: 'running' }
+  const reasons = last.reason === 'no_model_answered' ? (last.tried ?? []).map((t) => t.reason) : [last.reason]
+  if (!open && !reasons.some((r) => PASSING.test(r))) return { state: 'gave_up' }
+  // The wait doubles with each round, so one commit does not use up the day's budget.
+  const rounds = mine.filter((e) => e.type === 'external_review_unavailable').length
+  return { state: age >= Math.min(15 * 2 ** Math.max(0, rounds - 1), 240) * MINUTE ? 'due' : 'later' }
 }
 
 /** One line per outside reviewer for the panel: what it did today and what is running. */
@@ -298,17 +346,19 @@ export async function externalReviewCommand({ action, repo, pr, configFile, log,
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? '') || !/^\d+$/.test(pr ?? '')) throw new Error('--repo owner/name and --pr <number> are needed')
   if (action === 'github') return reviewOnGitHub({ config, log, repo, pr: Number(pr), run })
   if (!config.openrouter.enabled || !secret) return reviewWithOpenRouter({ config, key: secret, log, repo, pr: Number(pr) })
-  let input
+  let input, head = null
   try {
     const visibility = JSON.parse(run(['api', `repos/${repo}`])).visibility?.toUpperCase()
-    const diff = run(['pr', 'diff', pr, '-R', repo]), head = JSON.parse(run(['api', `repos/${repo}/pulls/${pr}`])).head.sha, files = {}
+    // The head is read first: a push in between then gets its own review, instead of passing as reviewed.
+    head = JSON.parse(run(['api', `repos/${repo}/pulls/${pr}`])).head.sha
+    const diff = run(['pr', 'diff', pr, '-R', repo]), files = {}
     for (const name of changedFiles(diff).slice(0, 40)) {
       // A deleted or unreadable file is still in the diff.
       try { files[name] = run(['api', '-H', 'Accept: application/vnd.github.raw', `repos/${repo}/contents/${name.split('/').map(encodeURIComponent).join('/')}?ref=${head}`]) } catch { /* the diff has it */ }
     }
-    input = { visibility, diff, files, unread: changedFiles(diff).filter((name) => !(name in files)) }
+    input = { commit: head, visibility, diff, files, unread: changedFiles(diff).filter((name) => !(name in files)) }
   } catch {
-    appendEvent(log, { type: 'external_review_unavailable', reviewer: 'openrouter', repo, pr: Number(pr), reason: 'github_error' })
+    appendEvent(log, { type: 'external_review_unavailable', reviewer: 'openrouter', repo, pr: Number(pr), reason: 'github_error', ...(head && { commit: head }) })
     return { status: 'unavailable', reason: 'github_error', findings: [] }
   }
   return reviewWithOpenRouter({ config, key: secret, log, repo, pr: Number(pr), ...input, fetchFn })
