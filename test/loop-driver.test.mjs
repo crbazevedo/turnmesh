@@ -159,6 +159,18 @@ test('a loop whose promise rejects is logged as failed and stays due', async (t)
   assert.equal((await slow.settled).length, 1)
   assert.equal(saved().lastRunAt.job_shop, new Date(t0 + 3 * day).toISOString(), 'a later run is not undone')
 
+  for (const order of [[0, 1], [1, 0]]) {
+    writeFileSync(statePath, '{}')
+    const rejects = []
+    const hang = (loop) => (loop.id === 'job_shop' ? new Promise((_, r) => { rejects.push(r) }) : undefined)
+    const runs = [step(t0, hang), step(t0 + day, hang)]
+    for (const i of order) {
+      rejects[i](new Error('both fail'))
+      await runs[i].settled
+    }
+    assert.equal('job_shop' in saved().lastRunAt, false, `overlapping failures, order ${order}`)
+  }
+
   writeFileSync(statePath, '{}')
   const broken = step(t0 + 4 * day, fail)
   writeFileSync(statePath, '{broken')

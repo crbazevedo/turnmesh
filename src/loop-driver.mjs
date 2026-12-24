@@ -48,6 +48,10 @@ export function loadDriverState(statePath) {
   }
 }
 
+// Runs whose promise rejected, each with the run before it, so that a later
+// failure never goes back to a run that failed too.
+const failedRuns = new Map()
+
 /**
  * Fires the loops that are due. `onLoopDue` may return a promise. The step does
  * not wait for it: the loop counts as fired, and if the promise rejects, the
@@ -134,11 +138,14 @@ export function stepOuterLoopDriver({
     if (logPath) appendEvent(logPath, { type: 'outer_loop.error', loop, mode: nextMode, error, at })
     return { loop, error }
   }
+  const runKey = (loop, at) => JSON.stringify([statePath, loop, at])
   // Undoes this step's run time only. A later step may have run the loop again since.
   const undo = (saved, loop) => {
     if (saved.lastRunAt?.[loop] !== nowIso) return false
-    if (Object.hasOwn(state.lastRunAt, loop)) saved.lastRunAt[loop] = state.lastRunAt[loop]
-    else delete saved.lastRunAt[loop]
+    let last = state.lastRunAt[loop]
+    while (failedRuns.has(runKey(loop, last))) last = failedRuns.get(runKey(loop, last))
+    if (last === undefined) delete saved.lastRunAt[loop]
+    else saved.lastRunAt[loop] = last
     if (saved.watchdog?.at === nowIso) {
       saved.watchdog.fired = saved.watchdog.fired.filter((id) => id !== loop)
       saved.watchdog.errors.push(loop)
@@ -146,6 +153,7 @@ export function stepOuterLoopDriver({
     return true
   }
   const failLater = (loop, err) => {
+    if (state.lastRunAt[loop] !== nowIso) failedRuns.set(runKey(loop, nowIso), state.lastRunAt[loop])
     undo(finalState, loop)
     const failure = { loop, error: String(err?.message || err) }
     // Nobody may be listening, so a problem here is returned and never thrown.
