@@ -1,0 +1,257 @@
+{
+  "schema": "routines.v1",
+  "routines": [
+    {
+      "id": "keep-readme-updated",
+      "loop": "self_improve",
+      "title": "Keep README neat and updated",
+      "do": "Compare every CLI command, flag, and file path in README.md against current source and test files. Update stale examples and trim redundant sections so the quickstart runs verbatim.",
+      "done": "README.md diff plus passing output from running each documented quickstart command.",
+      "weight": 1,
+      "maxMinutes": 20
+    },
+    {
+      "id": "organize-repository",
+      "loop": "self_improve",
+      "title": "Keep the repository organized",
+      "do": "Inspect top-level files, scripts, and generated artifacts for misplaced, orphaned, or untracked temporary files. Move or remove stale entries and add ignore rules without breaking module imports.",
+      "done": "Clean git status, a list of relocated or removed paths, and passing npm test output.",
+      "weight": 1,
+      "maxMinutes": 25
+    },
+    {
+      "id": "test-least-tested",
+      "loop": "bug_hunt",
+      "title": "Test the least tested components",
+      "do": "List source modules in src/ with the fewest matching tests or uncovered error branches under test/. Write deterministic unit tests covering boundary inputs, failure paths, and edge cases.",
+      "done": "New or expanded test file and passing node --test output covering the targeted module.",
+      "weight": 3,
+      "maxMinutes": 40
+    },
+    {
+      "id": "find-and-report-bugs",
+      "loop": "bug_hunt",
+      "title": "Find and report bugs",
+      "do": "Audit high-churn modules, error handlers, and recent diffs for race conditions, silent failures, or broken invariants. Reproduce each defect with a minimal failing test or CLI trace before filing it.",
+      "done": "Reproducible failing test or log trace attached to each filed bug card or issue.",
+      "weight": 3,
+      "maxMinutes": 45
+    },
+    {
+      "id": "file-tech-debt-cards",
+      "loop": "proactive_horizon",
+      "title": "Create cards for technical debt",
+      "do": "Scan recent commits, TODO comments, and oversized functions for structural shortcuts or missing guards. Open scoped backlog cards naming target files, impact, and a checkable acceptance criterion.",
+      "done": "List of created or updated backlog card IDs with scope, target paths, and acceptance checks.",
+      "weight": 1,
+      "maxMinutes": 25
+    },
+    {
+      "id": "research-and-pay-tech-debt",
+      "loop": "self_improve",
+      "title": "Research then pay down technical debt",
+      "do": "Pick one high-impact debt card, inspect every caller and test that depends on it, and compare refactor options before editing. Apply the smallest safe simplification and verify all callers pass.",
+      "done": "Summary of evaluated options, code diff resolving the debt card, and passing test output.",
+      "weight": 2,
+      "maxMinutes": 60
+    },
+    {
+      "id": "maintain-obsidian-kb",
+      "loop": "self_improve",
+      "title": "Keep the Obsidian knowledge base clean and updated",
+      "do": "Audit Obsidian KB notes for stale card statuses, broken wikilinks, duplicate entries, and missing frontmatter fields. Archive obsolete drafts and sync statuses with repository evidence.",
+      "done": "Checklist of repaired links, updated note paths, and zero broken-reference findings.",
+      "weight": 1,
+      "maxMinutes": 25
+    },
+    {
+      "id": "organize-kb-structure",
+      "loop": "self_improve",
+      "title": "Improve knowledge organization in the KB",
+      "do": "Review KB folders, tags, and index notes to spot orphan files or overloaded topics. Merge redundant categories, add missing index links, and standardize note headings.",
+      "done": "Updated index notes showing zero orphan files and a summary of reclassified notes.",
+      "weight": 1,
+      "maxMinutes": 30
+    },
+    {
+      "id": "index-primary-sources",
+      "loop": "self_improve",
+      "title": "Index consulted papers and primary sources into the KB",
+      "do": "Collect papers, RFCs, and vendor docs cited in recent research runs that lack a KB note. Create a source note for each with URL, key claims, limits, and links to affected cards.",
+      "done": "List of new or updated KB source notes with verified links and tagged project references.",
+      "weight": 1,
+      "maxMinutes": 30
+    },
+    {
+      "id": "improve-kb-retrieval",
+      "loop": "self_improve",
+      "title": "Improve knowledge retrieval routines",
+      "do": "Run five representative lookup queries against the KB and failure-mode catalog and log misses or noisy hits. Refine keywords, aliases, and lookup helpers until all five return the right entry first.",
+      "done": "Before-and-after query table showing rank-1 hits for all five benchmark queries.",
+      "weight": 2,
+      "maxMinutes": 35
+    },
+    {
+      "id": "improve-long-term-memory",
+      "loop": "self_improve",
+      "title": "Improve long-term memory",
+      "do": "Review recent handoffs, retros, and transcripts for facts agents had to rediscover repeatedly. Promote durable invariants into persistent KB or agent docs and prune contradicted entries.",
+      "done": "Diff of updated memory files with each added invariant linked to its motivating retro or session.",
+      "weight": 2,
+      "maxMinutes": 35
+    },
+    {
+      "id": "reduce-complexity",
+      "loop": "self_improve",
+      "title": "Reduce complexity",
+      "do": "Find the module in src/ with the deepest nesting, duplicated helpers, or unused branches. Extract shared helpers or remove dead parameters without changing public behavior.",
+      "done": "Diff showing lower line or branch count in the target module and passing test output.",
+      "weight": 2,
+      "maxMinutes": 45
+    },
+    {
+      "id": "wire-dormant-features",
+      "loop": "proactive_horizon",
+      "title": "Wire dormant or unreachable features",
+      "do": "Search src/ for exported functions, CLI subcommands, or workflow stages that have no callers or entry points. Connect one validated capability to its live caller, or remove it if superseded.",
+      "done": "Diff wiring or deleting the dormant code plus a test exercising the live entry point.",
+      "weight": 2,
+      "maxMinutes": 45
+    },
+    {
+      "id": "watch-competitors-and-literature",
+      "loop": "proactive_horizon",
+      "title": "Watch competitors and related literature for improvements",
+      "do": "Inspect release notes, papers, and issue trackers of comparable agent orchestrators for patterns addressing current bottlenecks. Document concrete adoption candidates with trade-offs and user impact.",
+      "done": "Dated research note citing at least two primary URLs and one filed or rejected proposal.",
+      "weight": 2,
+      "maxMinutes": 40
+    },
+    {
+      "id": "audit-state-consistency",
+      "loop": "bug_hunt",
+      "title": "Keep event log, state, and data layers consistent",
+      "do": "Replay events.jsonl into projected state and compare it against snapshots, roadmap data, and atomic-write rules. Fix or file a bug for any projection drift or non-atomic state write.",
+      "done": "Replay verification output showing zero drift and passing tests for any repaired write path.",
+      "weight": 3,
+      "maxMinutes": 35
+    },
+    {
+      "id": "improve-docs-coverage",
+      "loop": "self_improve",
+      "title": "Improve documentation quality and coverage",
+      "do": "Scan public exports, CLI subcommands, and schemas for missing or ambiguous descriptions in docs/ and JSDoc. Add concise runnable examples and failure notes for each undocumented interface.",
+      "done": "Updated doc files with each added command example verified against current CLI output.",
+      "weight": 1,
+      "maxMinutes": 30
+    },
+    {
+      "id": "reduce-token-use",
+      "loop": "self_improve",
+      "title": "Reduce token use",
+      "do": "Measure prompt sizes, context payloads, and tool-output verbosity on recent runs to locate the largest token sinks. Trim repeated boilerplate or replace prose prompts with compact CLI output.",
+      "done": "Before-and-after byte or token comparison on a sample run with all checks still passing.",
+      "weight": 2,
+      "maxMinutes": 35
+    },
+    {
+      "id": "refine-skills-and-archetypes",
+      "loop": "self_improve",
+      "title": "Improve skills, agent archetypes, and failure modes",
+      "do": "Inspect recent failure traces and skill runs for misclassified archetypes or missing entries in kb/failure-modes.json. Update the skill steps, archetype tags, or failure-mode patterns and checks.",
+      "done": "Diff of updated skill or catalog files plus an rca or unit test matching the added symptom.",
+      "weight": 2,
+      "maxMinutes": 35
+    },
+    {
+      "id": "improve-workflows-and-tools",
+      "loop": "self_improve",
+      "title": "Improve internal workflows and tools for efficiency and steerability",
+      "do": "Review workflow YAML files, CLI diagnostics, and helper scripts for manual steps, unclear errors, or rigid defaults. Add fail-closed flags, dry-run output, or automated checks to speed operator feedback.",
+      "done": "Diff of the updated workflow or CLI helper with a recorded run showing the improved guard.",
+      "weight": 2,
+      "maxMinutes": 40
+    },
+    {
+      "id": "refine-outer-loop-design",
+      "loop": "self_improve",
+      "title": "Improve outer-loop design while keeping principles",
+      "do": "Audit outer-loop cadences, starvation rules, and handoff contracts against AGENTS.md principles such as CLI-first and honest telemetry. Propose or apply one bounded change preventing idle stalls or duplicate runs.",
+      "done": "Design note or diff checked against all five AGENTS.md principles and passing loop-policy tests.",
+      "weight": 2,
+      "maxMinutes": 40
+    },
+    {
+      "id": "run-evals-and-report",
+      "loop": "proactive_horizon",
+      "title": "Run evals and report how projects evolve",
+      "do": "Run project eval and benchmark commands against current event logs and compare scores against the prior baseline. Summarize per-project regressions, gains, and sample sizes.",
+      "done": "Timestamped eval report comparing current versus baseline scores with exact command output.",
+      "weight": 2,
+      "maxMinutes": 30
+    },
+    {
+      "id": "revise-north-stars",
+      "loop": "proactive_horizon",
+      "title": "Revise goals and north stars for pragmatic user value",
+      "do": "Review project north-star goals against recent user feedback, delivered outcomes, and real constraints. Rewrite vague targets into measurable milestones that deliver concrete value to end users.",
+      "done": "Updated roadmap goals with explicit user-value criteria and a list of pruned low-value items.",
+      "weight": 3,
+      "maxMinutes": 45
+    },
+    {
+      "id": "verify-reality-matches-promises",
+      "loop": "bug_hunt",
+      "title": "Check reality against principles, README, and docs",
+      "do": "Pick three concrete claims or invariants from AGENTS.md, README.md, and docs/ and test each directly against the running CLI and code. File a bug or fix any behavior that contradicts the documented promise.",
+      "done": "Verification table listing each claim, command run, observed output, and bug IDs for mismatches.",
+      "weight": 3,
+      "maxMinutes": 35
+    },
+    {
+      "id": "newcomer-clean-install-test",
+      "loop": "bug_hunt",
+      "title": "Act as a newcomer and test from a clean install",
+      "do": "Clone the repository into a fresh temporary folder with no prior state and follow the Quickstart steps verbatim. Log every failing command, missing dependency note, or confusing prompt.",
+      "done": "Full command transcript with exit codes from the clean directory and a bug card per failure.",
+      "weight": 3,
+      "maxMinutes": 40
+    },
+    {
+      "id": "replay-past-failure",
+      "loop": "bug_hunt",
+      "title": "Replay a past failure to verify its fix holds",
+      "do": "Pick one closed incident from RETROS.md, git history, or kb/failure-modes.json and recreate its trigger in an isolated test or temp dir. Confirm the current code prevents or recovers from the failure.",
+      "done": "Replay output showing expected recovery and a passing regression test for the incident.",
+      "weight": 3,
+      "maxMinutes": 30
+    },
+    {
+      "id": "review-delivered-value",
+      "loop": "proactive_horizon",
+      "title": "Review whether finished work delivered promised value",
+      "do": "Inspect recently completed stories and verify whether their shipped outputs solved the user problem or reduced failures in practice. File follow-up adjustments when a finished change missed its goal.",
+      "done": "Value review note citing each audited story, observed outcome, and any follow-up card opened.",
+      "weight": 3,
+      "maxMinutes": 35
+    },
+    {
+      "id": "audit-security-and-secrets",
+      "loop": "bug_hunt",
+      "title": "Check dependencies, secrets, and public repo security",
+      "do": "Scan tracked files, manifests, and recent diffs for secrets, personal paths, or unexpected dependencies. Review public workflows and CI permissions for unsafe triggers or exposed tokens.",
+      "done": "Clean secret-scan and zero-dependency check output plus remediation cards for any finding.",
+      "weight": 3,
+      "maxMinutes": 30
+    },
+    {
+      "id": "balance-harness-utilization",
+      "loop": "self_improve",
+      "title": "Balance work across harnesses using measured utilization",
+      "do": "Inspect measured usage percentages across enabled harnesses while keeping unmeasured harnesses marked unmeasured. Tune dispatch weights or routing caps when one measured harness is overloaded while peers sit idle.",
+      "done": "Before-and-after utilization snapshot and dispatch-plan output showing balanced allocation.",
+      "weight": 2,
+      "maxMinutes": 25
+    }
+  ]
+}

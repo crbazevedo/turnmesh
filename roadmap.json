@@ -5237,7 +5237,7 @@
       "workstreamId": "ws-control-plane",
       "title": "A catalog of routines the outer loops pick from in turn",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [],
@@ -5265,6 +5265,25 @@
         "size": {
           "files": 3,
           "lines": 480
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T12:05:09.496Z",
+          "commit": "e26349e8e3866a0b7447ecfac530acbb93e61db7",
+          "reviewer": "claude",
+          "independent": true,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-184"
         }
       }
     },
