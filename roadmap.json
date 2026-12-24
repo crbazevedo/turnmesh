@@ -2292,13 +2292,32 @@
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "Use task contracts and review triage in the automatic loop",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
         "TM-130",
         "TM-131"
-      ]
+      ],
+      "execution": {
+        "harness": "claude",
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TM-136",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 7
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "at": "2026-12-24T03:07:27Z"
+        }
+      }
     },
     {
       "id": "TM-137",
@@ -2310,7 +2329,28 @@
       "effort": "S",
       "dependsOn": [
         "TM-124"
-      ]
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "One command fetches merged PRs and CI runs for given repositories into the file analytics reads"
+          },
+          {
+            "id": "C2",
+            "text": "A failed fetch keeps the previous file and says so"
+          }
+        ],
+        "writeScope": [
+          "src/gh-history.mjs",
+          "src/cli.mjs",
+          "test/analytics.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 120
+        }
+      }
     }
   ],
   "projects": [

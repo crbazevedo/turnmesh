@@ -47,8 +47,8 @@
 - **TM-118** `concluida` `P0` `default` `S` [deps: TM-112] — Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes _(turnmesh#82)_
 - **TM-119** `concluida` `P0` `default` `S` [deps: TM-118] — Wire resolveNodeDispatchEnvelope() into stepOuterLoopDriver() & harden CLI _(turnmesh#83)_
 
-## Intake, Capabilities & SDLC (94% · 33/35)
-### Feature Block 2: Intake, Capabilities & CI — 94% (33/35) · target 2026-12-24
+## Intake, Capabilities & SDLC (97% · 34/35)
+### Feature Block 2: Intake, Capabilities & CI — 97% (34/35) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -82,7 +82,7 @@
 - **TM-133** `concluida` `P1` `default` `S` [deps: TM-128] — Load ritual records in turnmesh analytics
 - **TM-134** `concluida` `P1` `default` `S` [deps: TM-129] — Record review outcomes for the last five reviewed tasks
 - **TM-135** `concluida` `P1` `default` `M` [deps: TM-132] — Move the event log and coordinator lease check from the local engine into TurnMesh
-- **TM-136** `pronta` `P1` `default` `M` [parallel] [deps: TM-130, TM-131] — Use task contracts and review triage in the automatic loop
+- **TM-136** `concluida` `P1` `default` `M` [deps: TM-130, TM-131] — Use task contracts and review triage in the automatic loop
 - **TM-137** `pronta` `P2` `default` `S` [parallel] [deps: TM-124] — Fetch GitHub history from the CLI for analytics
 
 ## ReCoTurn SDK & Benchmarks (100% · 10/10)

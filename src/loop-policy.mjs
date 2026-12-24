@@ -1,10 +1,60 @@
+import { admitTask } from './contract.mjs'
+import { triageReview } from './review.mjs'
+
+/**
+ * Sorts open reviews into findings to fix (proven) and to check first. A review
+ * that cannot be read is never an approval, so it goes to the second group.
+ */
+function readReviews(reviews) {
+  const fix = []
+  const verify = []
+  for (const r of reviews) {
+    let t
+    try {
+      if (!Array.isArray(r?.findings)) throw new Error('findings must be an array')
+      t = triageReview(r.findings, { criteria: r.criteria ?? [], results: r.results ?? {} })
+    } catch (err) {
+      verify.push({ taskId: r?.taskId ?? null, findings: [], problem: err.message })
+      continue
+    }
+    if (t.fix.length) fix.push({ taskId: r.taskId ?? null, findings: t.fix.map((f) => f.id) })
+    else if (t.verify.length) verify.push({ taskId: r.taskId ?? null, findings: t.verify.map((f) => f.id) })
+  }
+  return { fix, verify }
+}
+
+/** Picks the first ready task that may start now, and explains why the others may not. */
+function admitReady(readyTasks, activeTasks, { requireContracts, limits }) {
+  const active = activeTasks.map((t) => ({ ...t?.contract, taskId: t?.id }))
+  const held = []
+  for (const task of readyTasks) {
+    if (task.contract === undefined && !requireContracts) {
+      if (!active.length) return { task, held }
+      continue // optional contracts, but nothing undeclared may start beside running work
+    }
+    let res
+    try {
+      res = admitTask({ ...task.contract, taskId: task.id }, { active, limits })
+    } catch (err) {
+      res = { action: 'clarify', reasons: [err.message] } // unusable limits hold the task, not the loop
+    }
+    if (res.action === 'admit') return { task, held }
+    held.push({ taskId: task.id, action: res.action, reasons: res.reasons })
+  }
+  return { task: null, held }
+}
+
 /**
  * Deterministic TurnMesh always-on loop policy.
  *
  * Eliminates ad-hoc reactions, stale active work, and silent idle loops by
  * evaluating live signals in a strict, total priority order.
+ *
+ * With contracts, a second task may start beside a running one (`maxActive`)
+ * when their write scopes are declared and do not overlap.
  */
-export function evaluateLoopPolicy(input = {}) {
+export function evaluateLoopPolicy(rawInput = {}) {
+  const input = rawInput ?? {}
   const rawNow = input.now
   const now = typeof rawNow === 'string'
     ? (Number.isFinite(Date.parse(rawNow)) ? Date.parse(rawNow) : Date.now())
@@ -13,7 +63,11 @@ export function evaluateLoopPolicy(input = {}) {
   const triageIssues = Number(input.triageIssues ?? 0)
   const failedCi = Array.isArray(input.failedCi) ? input.failedCi : []
   const activeTasks = Array.isArray(input.activeTasks) ? input.activeTasks : []
-  const readyTasks = Array.isArray(input.readyTasks) ? input.readyTasks : []
+  const runningIds = new Set(activeTasks.map((t) => t?.id))
+  const readyTasks = (Array.isArray(input.readyTasks) ? input.readyTasks : []).filter((t) => t?.id && !runningIds.has(t.id))
+  // Anything that isn't a list is one unreadable review, not "no reviews".
+  const reviews = Array.isArray(input.reviews) ? input.reviews : input.reviews == null ? [] : [null]
+  const maxActive = Number.isInteger(input.maxActive) ? input.maxActive : 1
   const pendingGates = Number(input.pendingGates ?? 0)
   const lowWatermark = Number(input.lowWatermark ?? 0)
   const lowWatermarkRefill = lowWatermark > 0 && readyTasks.length < lowWatermark
@@ -32,20 +86,38 @@ export function evaluateLoopPolicy(input = {}) {
     return { action: 'run_triage', reason: 'triage_issues', priority: 3, count: triageIssues }
   }
 
+  const { fix, verify } = readReviews(reviews)
+  if (fix.length > 0) {
+    return { action: 'fix_findings', reason: 'proven_findings', priority: 3.5, targets: fix.map((r) => r.taskId), reviews: fix }
+  }
+  if (verify.length > 0) {
+    return { action: 'verify_findings', reason: 'unchecked_findings', priority: 3.6, targets: verify.map((r) => r.taskId), reviews: verify }
+  }
+
   const stale = activeTasks.filter((t) => {
-    const rawStarted = t.started_at ?? t.dispatchedAt ?? t.startedAt
+    const rawStarted = t?.started_at ?? t?.dispatchedAt ?? t?.startedAt
     const started = typeof rawStarted === 'string' ? Date.parse(rawStarted) : rawStarted
     if (!Number.isFinite(started)) return true
     return (now - started) > staleTaskMs
   })
   if (stale.length > 0) {
-    return { action: 'diagnose_stale', reason: 'stale_active_task', priority: 4, taskIds: stale.map((t) => t.id) }
+    return { action: 'diagnose_stale', reason: 'stale_active_task', priority: 4, taskIds: stale.map((t) => t?.id ?? null) }
   }
+  const { task, held } = admitReady(readyTasks, activeTasks, { requireContracts: input.requireContracts === true, limits: input.limits ?? {} })
+  const heldInfo = held.length ? { held } : {}
   if (activeTasks.length > 0) {
-    return { action: 'monitor_active', reason: 'active_work', priority: 5, count: activeTasks.length, ...(lowWatermarkRefill ? { lowWatermarkRefill: true } : {}) }
+    // Beside running work, only a declared, non-overlapping scope may start.
+    if (activeTasks.length < maxActive && task) {
+      return { action: 'dispatch_ready', reason: 'parallel_scope_free', priority: 5, taskId: task.id, ...heldInfo }
+    }
+    return { action: 'monitor_active', reason: 'active_work', priority: 5, count: activeTasks.length, ...heldInfo, ...(lowWatermarkRefill ? { lowWatermarkRefill: true } : {}) }
   }
-  if (readyTasks.length > 0) {
-    return { action: 'dispatch_ready', reason: 'ready_tasks', priority: 6, taskId: readyTasks[0].id, ...(lowWatermarkRefill ? { lowWatermarkRefill: true } : {}) }
+  if (task) {
+    return { action: 'dispatch_ready', reason: 'ready_tasks', priority: 6, taskId: task.id, ...heldInfo, ...(lowWatermarkRefill ? { lowWatermarkRefill: true } : {}) }
+  }
+  if (held.length > 0) {
+    // Nothing is running, so every held task needs a contract or a split before it can start.
+    return { action: 'prepare_task', reason: held[0].action === 'split' ? 'task_too_big' : 'contract_incomplete', priority: 6.5, taskId: held[0].taskId, held }
   }
   if (now - lastRetroMs >= retroIntervalMs) {
     return { action: 'run_retro', reason: 'retro_due', priority: 7 }
