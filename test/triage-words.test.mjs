@@ -10,13 +10,14 @@ test('a crash is not hidden by look-alike words', () => all('process_crash', [
   'FAIL src/auth/login.test.mjs\nexit code 1', 'authored by the team, exit code 2', 'src/quota.mjs changed\nexit code 1', 'catalogin, exit code 1',
   'setTimeout is not defined, exit code 1', 'changhung crashed', 'took 401 ms, exit code 3', 'error: 4290 rows, exit code 1',
   'Tests  1 failed | 428 passed (429)\nexit code 1', 'Tests  1 failed | 400 passed (401)\nexit code 1', 'FAIL test/user-login-form.test.mjs\nexit code 1',
-  'login.test.mjs failed, exit code 1', 'in src/auth, exit code 1', 'C:\\repo\\auth\\quota.py crashed', 'cd /srv/login/app && exit code 1', 'clearTimeout(id), exit code 1'
+  'login.test.mjs failed, exit code 1', 'in src/auth, exit code 1', 'C:\\repo\\auth\\quota.py crashed', 'cd /srv/login/app && exit code 1', 'clearTimeout(id), exit code 1',
+  'Found 429 errors in 12 files.\nexit code 2', 'Found 401 errors.\nexit code 2', "main.cpp(429): error C2065: 'x'\nexit code 2", 'main.cpp(401): error C2065\nexit code 2'
 ]))
 
 test('real quota, login and timeout failures are still recognised', () => {
   all('rate_limit', ['You hit your 5-hour limit', 'rate limit', 'rate_limit: x', '{"type":"rate_limit_error"}', 'Rate limited', 'insufficient_quota', 'Quota exceeded.', 'HTTP 429', 'HTTP/1.1 429 Too Many Requests',
-    '429 too many requests', 'status: 429', '"status":429,', 'status_code=429', 'statusCode: 429', 'Error 429', 'API returned 429', 'quota (429) mid-tick', 'usage limit reached, resets 10am', 'out of credits', 'exit code 1: 429 rate exceeded', 'Error: quotaExceeded', 'RateLimitError: slow down', '429 status code (no body)', 'Request failed (429)', 'src/a.mjs:3 HTTP 429'])
-  all('auth_required', ['not logged in', 'Please login.', 'please log in', 'authentication_error', 'auth required', 'OAuth token expired', 'token has expired', 'Unauthorized', '401 Unauthorized', 'HTTP 401', 'status 401', 'Invalid API key · Please run /login', 'Failed to authenticate with the API', 'Authorization required', '401 Incorrect API key provided', 'UnauthorizedError', 'login failed at src/a.mjs:3'])
+    '429 too many requests', 'status: 429', '"status":429,', 'status_code=429', 'statusCode: 429', 'Error 429', 'API returned 429', 'quota (429) mid-tick', 'usage limit reached, resets 10am', 'out of credits', 'exit code 1: 429 rate exceeded', 'Error: quotaExceeded', 'RateLimitError: slow down', '429 status code (no body)', 'Request failed (429)', 'src/a.mjs:3 HTTP 429', 'npm error code E429', 'responded with a status of 429 ()', 'failed (429 client error)'])
+  all('auth_required', ['not logged in', 'Please login.', 'please log in', 'authentication_error', 'auth required', 'OAuth token expired', 'token has expired', 'Unauthorized', '401 Unauthorized', 'HTTP 401', 'status 401', 'Invalid API key · Please run /login', 'Failed to authenticate with the API', 'Authorization required', '401 Incorrect API key provided', 'UnauthorizedError', 'login failed at src/a.mjs:3', 'Error authenticating with the registry', 'User is not authorized', 'Failed to authorize the request', 'npm error code E401\nexit code 1', 'responded with a status of 401 ()'])
   all('timeout_unresponsive', ['timeout: the run was stopped at timeoutMs', 'request timed out', 'process hung', 'asyncio.exceptions.TimeoutError\nexit code 1', 'connect ETIMEDOUT 10.0.0.1:443', 'parada desde 10h'])
 })
 

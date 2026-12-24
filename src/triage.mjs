@@ -32,15 +32,15 @@ const words = (...list) => new RegExp(`(?<![a-z0-9]|[a-z0-9][/\\\\])(?:${list.jo
 
 /** An HTTP status where the words around it say so. Alone, the digits are usually a line number or a count. */
 const httpStatus = (code, name) => new RegExp(
-  `(?<![a-z0-9])(?:https?|status(?:[ _]?code)?|code|error|returned|response|got|request failed)["'\\s:=(]{1,4}${code}(?![\\w.:]*\\d)|(?<![\\w:.])${code}\\W{0,3}(?:status|client|error|${name})`)
+  `(?<![a-z0-9])(?:https?|status(?:[ _]?code)?|code|error|returned|response|got|request failed)(?: of)?["'\\s:=(]{1,4}${code}(?![\\w.:]*\\d)|(?<![a-z0-9])e${code}(?![a-z0-9])|(?<![\\w:.]|\\S\\()${code}\\W{0,3}(?:status|client|error|${name})(?![a-z0-9])`)
 
 const RATE_LIMITED = [
   words('5-hour limit', 'rate[ _-]?limit(?:s|ed|ing)?', 'quotas?', 'too many requests', 'out of (?:usage )?credits'),
   /\blimit\b.{0,200}\bresets\b/, httpStatus(429, 'too many|rate|resource|quota')
 ]
 const AUTH_REQUIRED = [
-  words('o?auth', 'authenticat(?:e|ed|ion)', 'authori[sz]ation', 'unauthori[sz]ed', 'unauthenticated', 'login', 'log in', 'not logged in', 'token (?:has |is )?expired'),
-  httpStatus(401, 'unauthori|invalid|incorrect|missing|expired')
+  words('o?auth', 'authenticat(?:e|es|ed|ing|ion)', 'authori[sz](?:e|es|ed|ing|ation)', 'unauthori[sz]ed', 'unauthenticated', 'login', 'log in', 'not logged in', 'token (?:has |is )?expired'),
+  httpStatus(401, 'unauthori[sz]ed|invalid|incorrect|missing|expired')
 ]
 const HUNG = [/sem resposta final|parada desde|parada em/, words('(?<!set |clear )timeouts?', 'timed out', 'etimedout', 'hung')]
 const matches = (rules, text) => rules.some((rule) => rule.test(text))
