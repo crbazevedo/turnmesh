@@ -80,15 +80,17 @@ test('ritualsDue asks for a retro only after new work, and a planning only for u
   const at = (min) => new Date(t0 + min * 60000).toISOString()
   const retro = { type: 'retro', at: at(0), committed: [] }
   const planning = { type: 'planning', at: at(0), committed: [{ storyId: 'A' }] }
-  const roadmap = { stories: [{ id: 'A', status: 'pronta' }, { id: 'B', status: 'concluida', execution: { completedAt: at(30) } }] }
+  const roadmap = { stories: [{ id: 'A', status: 'pronta' }, ...['B', 'C'].map((id) => ({ id, status: 'concluida', execution: { completedAt: at(30) } }))] }
   const types = (over) => ritualsDue({ rituals: [retro, planning], roadmap, now: t0 + 90 * 60000, ...over }).map((d) => d.type)
   assert.deepEqual(types(), ['retro'])
   assert.deepEqual(types({ now: t0 + 59 * 60000 }), [], 'interval not reached')
   assert.deepEqual(types({ roadmap: { stories: [] } }), [], 'nothing finished')
   assert.deepEqual(types({ roadmap: { stories: [] }, prs: [{ mergedAt: at(-5) }, { mergedAt: at(200) }] }), [], 'outside the window')
-  assert.deepEqual(types({ roadmap: { stories: [] }, prs: [{ mergedAt: at(5) }] }), ['retro'])
+  assert.deepEqual(types({ roadmap: { stories: [] }, prs: [{ mergedAt: at(5) }, { mergedAt: at(6) }] }), ['retro'])
+  const own = { stories: [roadmap.stories[1]] }
+  assert.deepEqual(types({ roadmap: own, prs: [{ mergedAt: at(5) }] }), [], 'the retro\'s own story and pull request')
   assert.deepEqual(types({ rituals: [retro] }), ['retro', 'planning'])
-  assert.deepEqual(types({ rituals: [] }), ['retro', 'planning'], 'first run')
+  assert.deepEqual(types({ rituals: [], roadmap: own }), ['retro'], 'first run')
 })
 
 test('rituals due --write records the planning once and never writes a retro', () => {

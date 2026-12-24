@@ -52,6 +52,9 @@ function admitReady(readyTasks, activeTasks, { requireContracts, limits }) {
  *
  * With contracts, a second task may start beside a running one (`maxActive`)
  * when their write scopes are declared and do not overlap.
+ *
+ * `retroDue` (true or false, from ritualsDue) says whether finished work awaits a
+ * retro. Without it only the time since `lastRetroAt` counts.
  */
 export function evaluateLoopPolicy(rawInput = {}) {
   const input = rawInput ?? {}
@@ -119,7 +122,7 @@ export function evaluateLoopPolicy(rawInput = {}) {
     // Nothing is running, so every held task needs a contract or a split before it can start.
     return { action: 'prepare_task', reason: held[0].action === 'split' ? 'task_too_big' : 'contract_incomplete', priority: 6.5, taskId: held[0].taskId, held }
   }
-  if (now - lastRetroMs >= retroIntervalMs) {
+  if (typeof input.retroDue === 'boolean' ? input.retroDue : now - lastRetroMs >= retroIntervalMs) {
     return { action: 'run_retro', reason: 'retro_due', priority: 7 }
   }
   if (pendingGates > 0 && input.allowProactive === false) {

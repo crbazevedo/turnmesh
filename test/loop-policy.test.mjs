@@ -102,3 +102,10 @@ test('malformed input holds work instead of crashing or being ignored', () => {
   assert.equal(policy({ reviews: { taskId: 'A' }, readyTasks: [{ id: 'ok' }] }).action, 'verify_findings')
   assert.equal(policy({ limits: { files: '10' }, readyTasks: [{ id: 'a', contract: contract('src/a.mjs') }] }).action, 'prepare_task')
 })
+
+test('retroDue decides about the retro when given; otherwise the clock does', () => {
+  const old = '2026-12-23T20:00:00.000Z'
+  assert.equal(policy({ lastRetroAt: old, retroDue: false }).action, 'trigger_proactive')
+  assert.equal(policy({ retroDue: true }).action, 'run_retro')
+  assert.equal(policy({ lastRetroAt: old, retroDue: null }).action, 'run_retro', 'unknown falls back to the clock')
+})

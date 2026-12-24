@@ -4279,6 +4279,39 @@
           "taskId": "TM-171"
         }
       }
+    },
+    {
+      "id": "TM-172",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "A retro is due only after new work",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-171"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "The pull request that delivers a retro never makes the next one due"
+          },
+          {
+            "id": "C2",
+            "text": "The loop policy follows the same rule when it is told whether a retro is due"
+          }
+        ],
+        "writeScope": [
+          "src/rituals.mjs",
+          "src/loop-policy.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 50
+        }
+      }
     }
   ],
   "projects": [
