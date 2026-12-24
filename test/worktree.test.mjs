@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative as pathRelative } from 'node:path'
 import { appendEvent, readEvents } from '../src/events.mjs'
 import { runLoop } from '../src/runner.mjs'
 import { createWorktree, releaseWorktree } from '../src/worktree.mjs'
@@ -60,16 +60,27 @@ test('releaseWorktree keeps commits, edits and new files, and removes the rest',
   git(stray.path, 'checkout', '-q', '--detach'); commit(stray.path, 'stray.txt'); git(stray.path, 'checkout', '-q', stray.branch)
   assert.equal(releaseWorktree(repo, stray).path, stray.path, 'a commit on no branch')
 
+  const marked = make('marked')
+  git(marked.path, 'update-index', '--assume-unchanged', 'a.txt'); writeFileSync(join(marked.path, 'a.txt'), 'edit')
+  assert.equal(releaseWorktree(repo, marked).path, marked.path, 'an edit git was told to ignore')
+
   const merged = make('merged')
   commit(merged.path, 'merged.txt'); git(repo, 'merge', '-q', merged.branch)
   assert.equal(releaseWorktree(repo, merged), null)
   assert.equal(git(repo, 'branch', '--list', merged.branch), '')
+
+  git(repo, 'config', 'core.logAllRefUpdates', 'false')
+  const unlogged = make('unlogged')
+  assert.equal(releaseWorktree(repo, unlogged).path, unlogged.path, 'no history to check')
 })
 
 test('createWorktree reuses only a real worktree on the expected branch', (t) => {
   const { repo, base, git } = setup(t)
   const wt = createWorktree(repo, 'x', base)
   assert.equal(createWorktree(repo, 'x', base).reused, true)
+  assert.notEqual(createWorktree(repo, 'a/b', base).path, createWorktree(repo, 'a-b', base).path)
+  const relative = createWorktree(repo, 'relative', pathRelative(process.cwd(), base))
+  assert.ok(existsSync(join(relative.path, 'a.txt')))
   git(wt.path, 'checkout', '-q', '-b', 'elsewhere')
   assert.match(createWorktree(repo, 'x', base).error, /not a worktree on turnmesh\/x/)
   const inside = join(repo, 'wts')

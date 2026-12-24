@@ -1,9 +1,12 @@
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 function safeId(id) {
-  return String(id).replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'task'
+  const safe = String(id).replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'task'
+  // "a/b" and "a-b" are different tasks and must not share a folder.
+  return safe === String(id) ? safe : `${safe}-${createHash('sha256').update(String(id)).digest('hex').slice(0, 8)}`
 }
 
 const git = (cwd, ...args) => {
@@ -22,6 +25,7 @@ function isWorktreeOn(repoDir, target, branch) {
 
 /** Earlier work kept under the same name is never touched: the next free name is used instead. */
 export function createWorktree(repoDir, taskId, baseDir) {
+  baseDir = resolve(baseDir)
   mkdirSync(baseDir, { recursive: true })
   const sid = safeId(taskId)
   for (let n = 1; ; n++) {
@@ -53,8 +57,10 @@ export function releaseWorktree(repoDir, { path, branch }) {
   const news = (cwd, revs, ...not) => git(cwd, 'rev-list', ...revs, '--not', main, ...not, '--')
   const made = news(path, [head.out, ...seen])
   const stray = news(path, [head.out, ...seen], '--branches')
+  // Git does not notice edits in files marked "assume unchanged" or "skip worktree".
+  const marked = git(path, 'ls-files', '-v').out.split('\n').some((row) => /^[a-zS] /.test(row))
   // Without --force git refuses a folder with edits. The setting makes it see new files too.
-  const removed = head.ok && made.ok && stray.ok && !stray.out && git(repoDir, '-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', path).ok
+  const removed = head.ok && seen.length > 0 && made.ok && stray.ok && !stray.out && !marked && git(repoDir, '-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', path).ok
   const tips = made.out.split('\n').filter((sha) => sha === head.out || seen.includes(sha))
   const holding = made.ok && tips.length ? git(repoDir, 'for-each-ref', '--format=%(refname:lstrip=2)', ...tips.flatMap((sha) => ['--contains', sha]), 'refs/heads').out.split('\n').filter(Boolean) : []
   if (!removed) return { path, branches: [...new Set([branch, ...holding])] }
