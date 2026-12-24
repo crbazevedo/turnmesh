@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { createJsonExclusive, ensureParent, writeJsonAtomic } from './atomic.mjs'
+import { readResetTime } from './budget.mjs'
 import { appendEvent, projectState, readEvents } from './events.mjs'
 import { assertLease } from './handoff.mjs'
 
@@ -168,7 +169,8 @@ export function changeTasks(dir, { action, ids = [], item = null, harness = null
       need(harness, 'start needs a harness')
       const entry = available.harnesses?.[harness]
       if (entry?.enabled === false) throw new Error(`${harness} is disabled`)
-      if (entry?.available === false && !(Date.parse(entry.until) <= Date.parse(at))) throw new Error(`${harness} is unavailable${entry.until ? ` until ${entry.until}` : ''}`)
+      const until = readResetTime(entry?.until)
+      if (entry?.available === false && (until === null || until > Date.parse(at))) throw new Error(`${harness} is unavailable${entry.until ? ` until ${entry.until}` : ''}`)
       for (const t of tasks) {
         Object.assign(t, { status: 'em_curso', harness, startedAt: at, started_at: at })
         events.push({ type: 'task_dispatched', taskId: t.id, harness, at })

@@ -1,4 +1,5 @@
 import { matchTaskToAgents } from './archetypes.mjs'
+import { readResetTime } from './budget.mjs'
 import { planAdaptiveChunks } from './chunker.mjs'
 import { selectHarness } from './router.mjs'
 import { triageTasks } from './triage.mjs'
@@ -59,14 +60,15 @@ export function planTick(state, config = {}, env = {}) {
     if (f.category === 'rate_limit' && f.harness) {
       // The budgets were read before this outage was known.
       const known = env.budgets?.[f.harness]
-      const reset = known?.available === false ? Date.parse(known.resetAt) || 0 : 0
+      const reset = known?.available === false ? readResetTime(known.resetAt) : now
       budgets[f.harness] = { ...budgets[f.harness], available: false, chunkPolicy: 'none' }
       emitted.push({
         type: 'harness_unavailable',
         measured: false, // seen in an error message, which carries no usage numbers
         harness: f.harness,
         reason: 'rate_limit',
-        until: new Date(reset > now ? reset : now + (config.defaultCooldownMs ?? 15 * 60000)).toISOString()
+        // An outage already known without a reset time stays that way. A new one gets a cooldown.
+        until: reset === null ? null : new Date(reset > now ? reset : now + (config.defaultCooldownMs ?? 15 * 60000)).toISOString()
       })
     }
   }
@@ -214,7 +216,7 @@ export function nextWakeup(state, config = {}, env = {}) {
 
   for (const [harness, b] of Object.entries(budgets)) {
     if (b?.cooldownUntil) consider(Date.parse(b.cooldownUntil), `cooldown:${harness}`)
-    if (b?.resetAt && b?.available === false) consider(Date.parse(b.resetAt), `quota_reset:${harness}`)
+    if (b?.resetAt && b?.available === false) consider(readResetTime(b.resetAt), `quota_reset:${harness}`)
   }
 
   if (earliestAt !== null) {

@@ -4,6 +4,17 @@ const FIVE_H_MS = 5 * 60 * 60 * 1000
 const SEVEN_D_MS = 7 * 24 * 60 * 60 * 1000
 const EFFORT_RANK = { S: 1, M: 2, L: 3 }
 
+/**
+ * A reset time in epoch milliseconds, or null when it cannot be read. `Date` reads a
+ * text without a year, such as "Dec 25 15:00", as 2001, so a year must be there.
+ * Numbers may be epoch seconds or milliseconds; anything before 2020 is not a reset time.
+ */
+export function readResetTime(until) {
+  if (typeof until !== 'number' && !/\b20\d\d(?!\d)/.test(until)) return null
+  const at = new Date(typeof until === 'number' && until < 1e11 ? until * 1000 : until).getTime()
+  return at >= Date.UTC(2020) ? at : null
+}
+
 export function summarizeWindow(samples, now, windowMs) {
   const since = now - windowMs
   const rows = (samples || []).filter((m) => m.ts >= since && m.ts <= now)
@@ -94,6 +105,7 @@ export const HARNESS_MODEL_TIERS = Object.freeze({
 
 /**
  * Selects model + reasoning effort for a task given harness quota pressure (`chunkPolicy`).
+ * Free credits count only for the models they cover.
  * Caps effort downward under mid/high pressure and never selects `max` reasoning effort.
  */
 export function resolveModelPolicy(task = {}, budget = {}) {
@@ -104,25 +116,28 @@ export function resolveModelPolicy(task = {}, budget = {}) {
   const isReview = task.kind === 'review'
   const baseKey = isReview ? 'review' : effort
   const base = tiers[baseKey] || tiers.M
+  const covered = (model) => Boolean(budget.freeCredits?.active && budget.freeCredits.models?.includes(model))
 
   if (chunkPolicy === 'S') {
-    const usePromo = Boolean(budget.freeCredits?.active && (isReview || effort === 'L'))
+    const usePromo = covered(base.model) && (isReview || effort === 'L')
+    const model = usePromo ? base.model : tiers.S.model
     return {
       harness,
-      model: usePromo ? base.model : tiers.S.model,
+      model,
       reasoningEffort: usePromo ? 'medium' : 'low',
       tier: usePromo ? 'promo_fallback' : 'S',
-      usingFreeCredits: usePromo
+      usingFreeCredits: covered(model)
     }
   }
   if (chunkPolicy === 'M') {
     const downgraded = base.reasoningEffort === 'high' ? 'medium' : base.reasoningEffort
+    const model = !isReview && effort === 'L' ? tiers.M.model : base.model
     return {
       harness,
-      model: !isReview && effort === 'L' ? tiers.M.model : base.model,
+      model,
       reasoningEffort: downgraded,
       tier: !isReview && effort === 'L' ? 'M' : baseKey,
-      usingFreeCredits: Boolean(budget.freeCredits?.active && budget.freeCredits?.models?.includes(base.model))
+      usingFreeCredits: covered(model)
     }
   }
   return {
@@ -130,7 +145,7 @@ export function resolveModelPolicy(task = {}, budget = {}) {
     model: base.model,
     reasoningEffort: base.reasoningEffort,
     tier: baseKey,
-    usingFreeCredits: Boolean(budget.freeCredits?.active && budget.freeCredits?.models?.includes(base.model))
+    usingFreeCredits: covered(base.model)
   }
 }
 
@@ -144,17 +159,12 @@ export function evaluateHarnessBudget({
 }) {
   let available = true
   let etaToAvailableMin = 0
-  let resetAt = availability?.until || null
-  if (availability?.available === false) {
-    if (availability.until) {
-      const leftMs = Date.parse(availability.until) - now
-      if (Number.isFinite(leftMs) && leftMs > 0) {
-        available = false
-        etaToAvailableMin = Math.ceil(leftMs / 60000)
-      }
-    } else {
-      available = false
-    }
+  const until = readResetTime(availability?.until)
+  const resetAt = until === null ? null : new Date(until).toISOString()
+  // Only a reset time that has passed makes it available again. One that is missing or unreadable does not.
+  if (availability?.available === false && (until === null || until > now)) {
+    available = false
+    etaToAvailableMin = resetAt ? Math.ceil((until - now) / 60000) : null
   }
 
   const measured = Array.isArray(samples)
