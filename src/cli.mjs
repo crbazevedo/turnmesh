@@ -159,8 +159,8 @@ function runRituals(args) {
   }
   const dir = flags['--dir'] || repoFile('rituals')
   const [sub, arg] = rest
-  // Only a command that writes may start a new folder.
-  const writes = sub === 'add' || (flags['--write'] && ['import-retros', 'new-planning', 'due'].includes(sub))
+  // Only a command that writes a record may start a new folder. `due` judges the history in it, so it needs one.
+  const writes = sub === 'add' || (flags['--write'] && ['import-retros', 'new-planning'].includes(sub))
   if (sub && sub !== 'import-retros' && !writes && !existsSync(dir)) throw new Error(`no such folder: ${dir}`)
   const { rituals, warnings } = loadRituals(dir)
   const print = (value) => console.log(JSON.stringify(value, null, 2))

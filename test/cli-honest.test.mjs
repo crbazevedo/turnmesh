@@ -38,7 +38,7 @@ test('a log or folder that is not there fails, and a real one is read', (t) => {
     refused([cmd], /Name the event log/)
   }
   for (const sub of ['list', 'validate', 'due', 'open-actions', 'new-retro', 'new-planning']) refused(['rituals', sub, '--dir', missing], /no such folder/)
-  for (const sub of ['list', 'validate', 'open-actions']) refused(['rituals', sub, '--write', '--dir', missing], /no such folder/)
+  for (const sub of ['list', 'validate', 'due', 'open-actions']) refused(['rituals', sub, '--write', '--dir', missing], /no such folder/)
   refused(['analytics', '--rituals', missing], /no such folder/)
   assert.equal(existsSync(missing), false)
 
