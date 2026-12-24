@@ -6,7 +6,7 @@ A local page that shows the work as it happens: who coordinates, what each tool 
 node src/cli.mjs panel --sample
 ```
 
-Run it from the TurnMesh clone. It opens an invented project, labeled **Sample data**, at `http://127.0.0.1:8770/`. For your own work, pass a state folder. From your project, with the clone next to it, `node ../turnmesh/src/cli.mjs coordinate` writes to that folder. Here it is `.turnmesh`; change it to yours:
+Run it from the TurnMesh clone. It opens an invented project, labeled **Sample data**, at `http://127.0.0.1:8770/`. For your own work, pass a state folder. From your project, with the clone next to it, `node ../turnmesh/src/cli.mjs coordinate .turnmesh <action>` writes to that folder. Here it is `.turnmesh`; change it to yours:
 
 ```bash
 node ../turnmesh/src/cli.mjs panel .turnmesh --roadmap roadmap.json
@@ -27,6 +27,6 @@ It reads the folder and changes nothing in it, except `settings.json` when you p
 | `last-handoff.json` | The progress of a coordinator handoff |
 | `settings.json` | The usage mode |
 | `quota-samples.jsonl` | Quota readings: `{"harness","window","usedPct","at"}`, `at` in milliseconds. After 15 minutes a reading is no longer shown as current |
-| `gh-history.json` | Pull requests and CI, from `node src/cli.mjs gh-history` |
+| `gh-history.json` | Pull requests and CI, from `node ../turnmesh/src/cli.mjs gh-history .turnmesh/gh-history.json owner/name`, run in your project |
 | `backlog-samples.jsonl` | How full the ready queue was: `{"at","ready":{"project":2}}` |
 | `decisions.jsonl` | Quick questions asked of a model, and their cost |
