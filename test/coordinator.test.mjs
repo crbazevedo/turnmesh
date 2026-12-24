@@ -113,3 +113,45 @@ test('a reused pid frees the lock; the same process or an unknown start keeps it
   assert.equal(take({ pid: 999999999, start }), 'ran')
   assert.deepEqual(withStateLock(dir, () => JSON.parse(readFileSync(`${p.lock}.1`, 'utf8'))), { pid: process.pid, start })
 })
+
+test('work is not started on a harness known to be unavailable', (t) => {
+  const { dir, p, tasks } = setup(t, { harnesses: {
+    spent: { available: false, until: '2026-12-27T00:00:00Z' }, open_ended: { available: false, until: null }, odd: { available: false, until: 'soon' }, back: { available: false, until: '2026-12-24T00:00:00Z' }
+  } })
+  const start = (harness) => changeTasks(dir, { action: 'start', ids: ['A'], harness }, { now: () => '2026-12-24T01:00:00.000Z' })
+  for (const h of ['spent', 'open_ended', 'odd']) assert.throws(() => start(h), /unavailable/, h)
+  assert.deepEqual([tasks()[0].status, existsSync(p.log)], ['pronta', false])
+  start('back')
+  start('never-recorded')
+  assert.equal(tasks()[0].status, 'em_curso')
+})
+
+test('status reports a damaged task list instead of an empty one', (t) => {
+  const { dir, p } = setup(t)
+  for (const text of ['{broken', '{}', 'null', '{"items":{}}']) {
+    writeFileSync(p.pointers, text)
+    assert.throws(() => coordinatorStatus(dir), text)
+  }
+  assert.notEqual(spawnSync(process.execPath, [CLI, 'coordinate', dir, 'status'], { encoding: 'utf8' }).status, 0)
+  rmSync(p.pointers)
+  assert.deepEqual(coordinatorStatus(dir).active, [], 'a folder with no list yet has no tasks')
+})
+
+test('the snapshot follows every change to a task', (t) => {
+  const { dir, p, tasks } = setup(t)
+  const same = (extra) => {
+    const seen = JSON.parse(readFileSync(p.snapshot, 'utf8')).tasks.find((x) => x.id === 'A')
+    assert.deepEqual([seen.status, seen.block ?? null, seen.harness ?? null], [tasks()[0].status, ...extra])
+  }
+  const change = (c) => changeTasks(dir, { ids: ['A'], ...c })
+  change({ action: 'start', harness: 'claude' }); same([null, 'claude'])
+  change({ action: 'block', note: 'needs a key' }); same(['needs a key', 'claude'])
+  change({ action: 'ready', harness: 'grok' }); same([null, 'grok'])
+  change({ action: 'wait', note: 'PR 1' }); same(['PR 1', 'grok'])
+  change({ action: 'add', item: { id: 'A', status: 'bloqueada', block: 'by hand' } }); same(['by hand', 'grok'])
+  const before = readEvents(p.log).length
+  change({ action: 'add', item: { id: 'A', title: 'renamed' } })
+  assert.equal(readEvents(p.log).length, before, 'no event when the status stays the same')
+  changeTasks(dir, { action: 'add', item: { id: 'N', status: 'bloqueada', block: 'new' } })
+  assert.equal(JSON.parse(readFileSync(p.snapshot, 'utf8')).tasks.find((x) => x.id === 'N').status, 'bloqueada')
+})
