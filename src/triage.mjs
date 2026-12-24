@@ -13,6 +13,9 @@ export const POLICIES = {
   unknown: { action: 'escalate_rca', toStatus: 'bloqueada', autoRecover: false, deepRca: true }
 }
 
+/** Why a run stopped, when the run itself knows. These need no guess from its text. */
+export const FAILURE_KINDS = Object.freeze(['rate_limit', 'auth_required', 'sandbox_blocked', 'command_not_found', 'timeout_unresponsive', 'process_crash'])
+
 export function backoffMs(attempts = 1, baseMs = 15000, maxMs = 300000) {
   const exp = Math.max(0, Number(attempts) - 1)
   return Math.min(maxMs, baseMs * (2 ** exp))
@@ -20,7 +23,7 @@ export function backoffMs(attempts = 1, baseMs = 15000, maxMs = 300000) {
 
 /** Text ready for the word rules: no stack frames, test names, file paths, options or protocol versions, and joined names such as `quotaExceeded` split. */
 const plain = (text) => text
-  .replace(/^[ \t]+at .*$|, line \d+, in \w+$|\btest_\w+|\bTest[A-Z]\w+|\b[\w.$]{1,100} is not (?:defined|a function)\b/gm, '')
+  .replace(/^[ \t]+at .*$|, line \d+, in \w+$|^[ \t]*(?:Collecting|Downloading|Installing) \S+|^[ \t]*test \S+ \.\.\. \w+|\(reading '[^'\n]{1,100}'\)|(?<![\w.])[\w.]{0,200}\btest_\w+|\bTest[A-Z]\w+(?:\/\S+)?|\b[\w.$]{1,100} is not (?:defined|a function)\b/gm, '')
   .replace(/\b(module|package) (['"`])[^'"`\n]{1,200}\2/gi, '$1')
   .replace(/[\\/][([][\w.-]+[)\]](?=[\\/])/g, '/x')
   .replace(/[\w@.~\\/-]+/g, (token) => {
@@ -83,6 +86,15 @@ export function classifyFailure(item, opts = {}) {
         evidence: `Active (${item.status}) without progress for ${ageSec}s (threshold ${staleSec}s).`,
         policy: POLICIES.timeout_unresponsive
       }
+    }
+  }
+  if (!ACTIVE.has(item.status) && FAILURE_KINDS.includes(item.failureKind)) {
+    return {
+      category: item.failureKind,
+      confidence: 'high',
+      evidence: text.slice(0, 200) || 'reported by the run',
+      ...(item.failureKind === 'process_crash' && { nextRetryAt: new Date(now + backoffMs(item.attempts || 1)).toISOString() }),
+      policy: POLICIES[item.failureKind]
     }
   }
   if (/substitu[ií]da|superseded|replaced by/.test(lower)) {

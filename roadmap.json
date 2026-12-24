@@ -3706,7 +3706,7 @@
       "milestoneId": "ms-tm-loops",
       "workstreamId": "ws-control-plane",
       "title": "Triage from what the run reported, not from words in its log",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P2",
       "effort": "S",
       "dependsOn": [
@@ -3728,11 +3728,31 @@
           "src/adapters.mjs",
           "src/runner.mjs",
           "src/events.mjs",
-          "test/"
+          "test/",
+          "src/scheduler.mjs"
         ],
         "size": {
-          "files": 6,
+          "files": 7,
           "lines": 160
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T05:08:51.749Z",
+          "commit": "bf88c3ac893a6c3b8a026c09e5f6a466f01cf992",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 3
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-161"
         }
       }
     }
