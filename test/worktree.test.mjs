@@ -51,6 +51,11 @@ test('releaseWorktree keeps commits, edits and new files, and removes the rest',
   git(back.path, 'checkout', '-q', '-b', 'side'); commit(back.path, 'side.txt'); git(back.path, 'checkout', '-q', back.branch)
   assert.deepEqual(releaseWorktree(repo, back), { path: null, branches: ['side'] })
 
+  const again = make('again')
+  commit(again.path, 'again.txt'); releaseWorktree(repo, again)
+  git(repo, 'worktree', 'add', '-q', again.path, again.branch)
+  assert.deepEqual(releaseWorktree(repo, make('again')), { path: null, branches: [again.branch] }, 'a kept branch opened again')
+
   const stray = make('stray')
   git(stray.path, 'checkout', '-q', '--detach'); commit(stray.path, 'stray.txt'); git(stray.path, 'checkout', '-q', stray.branch)
   assert.equal(releaseWorktree(repo, stray).path, stray.path, 'a commit on no branch')
