@@ -14,6 +14,8 @@ const git = (cwd, ...args) => {
   return { ok: r.status === 0, out: (r.stdout || '').trim(), error: (r.stderr || r.stdout || r.error?.message || 'git failed').trim() }
 }
 
+const UNFINISHED = ['rebase-merge', 'rebase-apply', 'sequencer', 'MERGE_HEAD', 'MERGE_AUTOSTASH', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'BISECT_LOG']
+
 /** Whether `target` is a worktree of `repoDir`, itself the top folder, with `branch` checked out. */
 function isWorktreeOn(repoDir, target, branch) {
   const top = git(target, 'rev-parse', '--show-toplevel')
@@ -60,8 +62,11 @@ export function releaseWorktree(repoDir, { path, branch }, { keep = false } = {}
   // Git does not notice edits in files marked "assume unchanged" or "skip worktree".
   const files = git(path, 'ls-files', '-v')
   const plain = files.ok && !files.out.split('\n').some((row) => /^[a-zS] /.test(row))
+  // An unfinished merge or rebase can hold edits that no branch, stash or file shows.
+  const dir = git(path, 'rev-parse', '--absolute-git-dir')
+  const settled = dir.ok && !UNFINISHED.some((name) => existsSync(join(dir.out, name)))
   // Without --force git refuses a folder with edits. The setting makes it see new files too.
-  const removed = !keep && head.ok && seen.length > 0 && made.ok && stray.ok && !stray.out && plain && git(repoDir, '-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', path).ok
+  const removed = !keep && head.ok && seen.length > 0 && made.ok && stray.ok && !stray.out && plain && settled && git(repoDir, '-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', path).ok
   const tips = made.out.split('\n').filter((sha) => sha === head.out || seen.includes(sha))
   const holding = made.ok && tips.length ? git(repoDir, 'for-each-ref', '--format=%(refname:lstrip=2)', ...tips.flatMap((sha) => ['--contains', sha]), 'refs/heads').out.split('\n').filter(Boolean) : []
   if (!removed) return { path, branches: [...new Set([branch, ...holding])] }

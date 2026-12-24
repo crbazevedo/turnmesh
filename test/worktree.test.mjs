@@ -65,6 +65,11 @@ test('releaseWorktree keeps commits, edits and new files, and removes the rest',
   git(marked.path, 'update-index', '--assume-unchanged', 'a.txt'); writeFileSync(join(marked.path, 'a.txt'), 'edit')
   assert.equal(releaseWorktree(repo, marked).path, marked.path, 'an edit git was told to ignore')
 
+  const rebasing = make('rebasing')
+  commit(rebasing.path, 'step.txt'); writeFileSync(join(rebasing.path, 'a.txt'), 'edit')
+  spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t', 'rebase', '--autostash', '-x', 'false', 'HEAD~1'], { cwd: rebasing.path })
+  assert.equal(releaseWorktree(repo, rebasing).path, rebasing.path, 'a rebase stopped halfway')
+
   const merged = make('merged')
   commit(merged.path, 'merged.txt'); git(repo, 'merge', '-q', merged.branch)
   assert.equal(releaseWorktree(repo, merged), null)
