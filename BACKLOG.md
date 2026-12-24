@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (99% · 67/68)
+## Control Plane & Outer Loops (94% · 68/72)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -16,7 +16,7 @@
 - **PROP-01** `concluida` `P0` `ops` `S` @antigravity — Ship CHANGELOG.md and GitHub Releases v0.4.0 / v0.1.49 _(migrated from BACKLOG.md)_
 - **PROP-03** `concluida` `P0` `sdlc` `S` @antigravity — Enable GitHub Actions CI in both repositories _(migrated from BACKLOG.md)_
 
-### Feature Block 1: Deterministic Outer Loops — 97% (32/33) · target 2026-12-23
+### Feature Block 1: Deterministic Outer Loops — 91% (32/35) · target 2026-12-23
 - **TM-007** `concluida` `P1` `code` `S` @antigravity — Reactive nextWakeup() planner _(commit 2da8902)_
 - **TM-028** `concluida` `P0` `sdlc` `M` @antigravity [deps: TM-007] — Deterministic loop-policy & RETROS.md _(PR #1 merged)_
 - **TM-035** `concluida` `P0` `code` `M` @antigravity [deps: TM-028] — 5-clock outer-loop topology & preset menu _(PR #7 & PR #8 merged)_
@@ -50,6 +50,8 @@
 - **TM-171** `concluida` `P1` `default` `S` [deps: TM-170] — Decide what the quota guard does in TurnMesh, with tests
 - **TM-172** `concluida` `P1` `default` `S` [deps: TM-171] — A retro is due only after new work
 - **TM-173** `concluida` `P0` `bug` `M` [deps: TM-172] — An idle loop with an empty backlog is a failure
+- **TM-176** `pronta` `P1` `bug` `S` [parallel] [deps: TM-173] — Self-reflection reads the real event log and reports idle gaps _(self-reflect {} answers ok:true; the live log has gaps of 108, 59 and 51 minutes nobody reported)_
+- **TM-177** `pronta` `P2` `bug` `S` [parallel] [deps: TM-174] — A missing file or bad JSON gives one clear line, not a stack trace _(6 of 11 commands tried print a Node stack trace)_
 
 ### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (22/22) · target 2026-12-26
 - **TM-050** `concluida` `P0` `code` `S` @antigravity [deps: TM-048] — Non-blocking await_gate in evaluateLoopPolicy() _(PR #20 merged (58719d0))_
@@ -74,6 +76,10 @@
 - **TM-115** `concluida` `P0` `default` `S` [deps: TM-112] — Bind product_manager, product_owner & experts to all agentic outer-loop nodes _(turnmesh#79)_
 - **TM-118** `concluida` `P0` `default` `S` [deps: TM-112] — Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes _(turnmesh#82)_
 - **TM-119** `concluida` `P0` `default` `S` [deps: TM-118] — Wire resolveNodeDispatchEnvelope() into stepOuterLoopDriver() & harden CLI _(turnmesh#83)_
+
+### TurnMesh runs your own tasks on your own project — 50% (1/2)
+- **TM-174** `concluida` `P1` `code` `M` [deps: TM-173] — Run your own tasks: turnmesh run \<tasks.json\> _(A newcomer following the README on 2026-12-24 found no command that runs their own work; runCliAdapter also blocks, so nothing could run in parallel)_
+- **TM-175** `pronta` `P1` `code` `S` [parallel] [deps: TM-174] — turnmesh init finds the installed AI tools and writes a starter task file
 
 ## Intake, Capabilities & SDLC (100% · 43/43)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24
@@ -121,8 +127,8 @@
 - **TM-144** `concluida` `P2` `default` `S` [deps: TM-128] — List open retro actions that have no story
 - **TM-145** `concluida` `P1` `default` `S` [deps: TM-143] — Run the merge check on work in another repository
 
-## ReCoTurn SDK & Benchmarks (83% · 10/12)
-### ReCoTurn v0.1.49: Topic, Store & Bench — 83% (10/12) · target 2026-12-23
+## ReCoTurn SDK & Benchmarks (63% · 10/16)
+### ReCoTurn v0.1.49: Topic, Store & Bench — 77% (10/13) · target 2026-12-23
 - **RC-TOPIC** `concluida` `P0` `code` `S` @antigravity — Native optional topic support in Room _(99/99 tests pass)_
 - **RC-BENCH** `concluida` `P1` `code` `S` @antigravity [deps: RC-TOPIC] — Zero-dep bench.mjs (10k replay in 2.32ms) _(commit 33aab7b)_
 - **RC-EVAL** `concluida` `P2` `research` `M` @gemini [deps: RC-BENCH] — Research voice-turn evaluation dataset _(engine/artifacts/rc-eval-voice-dataset.md)_
@@ -135,9 +141,15 @@
 - **RCT-14** `concluida` `P1` `default` `S` [deps: RCT-13] — Verify openOficinaRoom persistence & crash recovery in verify.mjs _(ReCoTurn#17)_
 - **RCT-15** `pronta` `P1` `default` `S` [parallel] [deps: RCT-14] — Refuse writes from a stale ReCoTurn session
 - **RCT-16** `pronta` `P2` `default` `S` [deps: RCT-15] — Runnable example: a stale session is refused, reopens and continues
+- **RCT-17** `pronta` `P1` `bug` `S` [deps: RCT-15] — Oficina adapter keeps log and turn usable after a failed write, a bad return or a stale request _(Three reproduced defects, 2026-12-24)_
 
-## Docs, Live UI & Observability (100% · 29/29)
-### Live UI & GitHub Pages — 100% (29/29) · target 2026-12-24
+### ReCoTurn handles interruptions: people first, without yielding to every sound — 0% (0/3)
+- **RCT-18** `pronta` `P1` `research` `S` [parallel] — Spec: interrupt the current turn, people first _(https://arxiv.org/abs/2610.20172)_
+- **RCT-19** `pronta` `P1` `code` `M` [deps: RCT-18, RCT-17] — Implement interruption in the room, as the spec says
+- **RCT-20** `pronta` `P2` `research` `M` [deps: RCT-19] — Benchmark: yield to real interruptions, not to every uh-huh _(https://arxiv.org/abs/2610.20172)_
+
+## Docs, Live UI & Observability (97% · 29/30)
+### Live UI & GitHub Pages — 97% (29/30) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
 - **UI-ROADMAP** `concluida` `P0` `code` `S` @antigravity [deps: TM-044] — Roadmap drawer showing real user stories & assignments _(painel/server.mjs + index.html live on :8770)_
@@ -167,6 +179,7 @@
 - **TM-125** `concluida` `P0` `default` `S` [deps: TM-123, TM-124] — Panel APIs for rituals & analytics
 - **TM-126** `concluida` `P0` `default` `M` [deps: TM-125] — Rituals tab: browse retros & plannings, planned vs actual
 - **TM-127** `concluida` `P0` `default` `M` [deps: TM-125] — Stats overhaul: flow, quality, harness & forecast charts
+- **TM-178** `pronta` `P2` `code` `S` [parallel] [deps: TM-174] — The website shows the seven outer loops and how to run your own tasks
 
 ## Oficina Viva Audio & SDK Integration (33% · 1/3)
 ### Audio Attribution Safety & ReCoTurn Integration — 33% (1/3) · target 2026-12-28
