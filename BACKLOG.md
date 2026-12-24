@@ -47,8 +47,8 @@
 - **TM-118** `concluida` `P0` `default` `S` [deps: TM-112] — Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes _(turnmesh#82)_
 - **TM-119** `concluida` `P0` `default` `S` [deps: TM-118] — Wire resolveNodeDispatchEnvelope() into stepOuterLoopDriver() & harden CLI _(turnmesh#83)_
 
-## Intake, Capabilities & SDLC (100% · 22/22)
-### Feature Block 2: Intake, Capabilities & CI — 100% (22/22) · target 2026-12-24
+## Intake, Capabilities & SDLC (79% · 23/29)
+### Feature Block 2: Intake, Capabilities & CI — 79% (23/29) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -71,9 +71,16 @@
 - **TM-108** `concluida` `P1` `default` `S` — BUG: createBugReport() should normalize S0..S3 aliases to sev0..sev3 (caught in live smoke test)
 - **TM-114** `concluida` `P1` `default` `S` [deps: TM-108] — Add bug-intake --roadmap bridge & sync v0.8.0 CLI usage help _(turnmesh#80)_
 - **TM-117** `concluida` `P1` `default` `S` [deps: TM-114] — Automate self-reflection wave digest (turnmesh retro-sync) feeding RETROS.md _(turnmesh#82)_
+- **TM-121** `concluida` `P1` `default` `S` [deps: TM-119, TM-120] — Cover stepOuterLoopDriver envelopes & --md CLI output with tests _(turnmesh#85)_
+- **TM-122** `pronta` `P1` `default` `S` [parallel] [deps: TM-121] — Prepare v0.8.0 CHANGELOG, version bump & release-check (no tag or publish)
+- **TM-123** `em_curso` `P0` `default` `M` — First-class retros & plannings: ritual.v1 records, CLI & backfill
+- **TM-128** `pronta` `P1` `default` `S` [deps: TM-123, TM-126, TM-127] — planning_rituals loop writes ritual records; document Rituals & Stats
+- **TM-129** `pronta` `P1` `default` `S` [deps: TM-124] — Record raw (pre-review) vs corrected outcome per task
+- **TM-130** `pronta` `P1` `default` `M` [parallel] — Task contract with done-criteria, write scope & size-based admission
+- **TM-131** `pronta` `P1` `default` `S` [parallel] — Reviews must return runnable evidence before auto-fix
 
-## ReCoTurn SDK & Benchmarks (100% · 9/9)
-### ReCoTurn v0.1.49: Topic, Store & Bench — 100% (9/9) · target 2026-12-23
+## ReCoTurn SDK & Benchmarks (100% · 10/10)
+### ReCoTurn v0.1.49: Topic, Store & Bench — 100% (10/10) · target 2026-12-23
 - **RC-TOPIC** `concluida` `P0` `code` `S` @antigravity — Native optional topic support in Room _(99/99 tests pass)_
 - **RC-BENCH** `concluida` `P1` `code` `S` @antigravity [deps: RC-TOPIC] — Zero-dep bench.mjs (10k replay in 2.32ms) _(commit 33aab7b)_
 - **RC-EVAL** `concluida` `P2` `research` `M` @gemini [deps: RC-BENCH] — Research voice-turn evaluation dataset _(engine/artifacts/rc-eval-voice-dataset.md)_
@@ -83,9 +90,10 @@
 - **RCT-11** `concluida` `P1` `default` `M` [deps: RCT-09] — Move core runtime {room,store,oficina-adapter}.{mjs,d.ts} into src/ & update exports/imports _(ReCoTurn#14)_
 - **RCT-12** `concluida` `P1` `default` `S` [deps: RCT-11] — Sync ReCoTurn README/docs import paths after RCT-11 src/ move _(ReCoTurn#15)_
 - **RCT-13** `concluida` `P1` `default` `S` [deps: RCT-11, RCT-12] — Tighten src/oficina-adapter.d.ts & wire tsc --noEmit into ReCoTurn CI _(ReCoTurn#16)_
+- **RCT-14** `concluida` `P1` `default` `S` [deps: RCT-13] — Verify openOficinaRoom persistence & crash recovery in verify.mjs _(ReCoTurn#17)_
 
-## Docs, Live UI & Observability (100% · 25/25)
-### Live UI & GitHub Pages — 100% (25/25) · target 2026-12-24
+## Docs, Live UI & Observability (86% · 25/29)
+### Live UI & GitHub Pages — 86% (25/29) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
 - **UI-ROADMAP** `concluida` `P0` `code` `S` @antigravity [deps: TM-044] — Roadmap drawer showing real user stories & assignments _(painel/server.mjs + index.html live on :8770)_
@@ -111,6 +119,10 @@
 - **TM-098** `concluida` `P0` `default` `M` [deps: TM-096] — Major GitHub Pages v0.7.0 update (§20-§23, Grok-audited, duplicate §17 fixed)
 - **TM-104** `concluida` `P1` `default` `S` — Add Proactive Cascade & readme-check observability badges + v0.8.0 docs sync
 - **TM-120** `concluida` `P1` `default` `S` [deps: TM-116, TM-117] — Add --md Markdown output to qa report & retro-sync + sync CLI usage help _(turnmesh#83)_
+- **TM-124** `pronta` `P0` `default` `M` [parallel] — Analytics module with sample sizes & GitHub history cache
+- **TM-125** `pronta` `P0` `default` `S` [deps: TM-123, TM-124] — Panel APIs for rituals & analytics
+- **TM-126** `pronta` `P0` `default` `M` [deps: TM-125] — Rituals tab: browse retros & plannings, planned vs actual
+- **TM-127** `pronta` `P0` `default` `M` [deps: TM-125] — Stats overhaul: flow, quality, harness & forecast charts
 
 ## Oficina Viva Audio & SDK Integration (0% · 0/1)
 ### Audio Attribution Safety & ReCoTurn Integration — 0% (0/1) · target 2026-12-28

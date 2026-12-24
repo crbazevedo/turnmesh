@@ -1,0 +1,44 @@
+{
+  "schema": "ritual.v1",
+  "id": "retro-002",
+  "type": "retro",
+  "title": "Retro 002: Cross-Harness Review Loop",
+  "at": "2026-12-23T21:48:59.000Z",
+  "window": {
+    "from": null,
+    "to": null,
+    "prs": []
+  },
+  "projects": [],
+  "participants": [],
+  "summary": "3 went well, 0 slipped, 2 actions",
+  "actions": [
+    {
+      "id": "A1",
+      "text": "Keep running Claude re-review after every bug-fix PR (`tm-031-claude-re-review` in progress).",
+      "status": "open",
+      "owner": null,
+      "storyId": null
+    },
+    {
+      "id": "A2",
+      "text": "Export `PANEL` properly before `node` in watchdog shell checks (caught when PR #3 tick printed `panel_down` falsely).",
+      "status": "open",
+      "owner": null,
+      "storyId": null
+    }
+  ],
+  "committed": [],
+  "risks": [],
+  "metrics": null,
+  "links": [],
+  "sections": {
+    "wentWell": [
+      "Parallelized **Claude adversarial review** alongside **Antigravity PR #2**, both visible live as `em_curso` in `pointers.json`.",
+      "Claude caught **3 HIGH, 6 MEDIUM, 2 LOW** real bugs that unit tests had missed (`intake.mjs` dependency ordering & `split_chunk` effort drop, `sdlc.mjs` ignored `git` exit status, `loop-policy.mjs` invalid timestamps).",
+      "All fixes landed cleanly in **PR #3** (`main @ 38eaa76`) with regression tests (**27/27 pass**, `CI/verify ✓ 4s`, `GitGuardian ✓ 1s`)."
+    ],
+    "slipped": [],
+    "decisions": []
+  }
+}

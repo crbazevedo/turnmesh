@@ -1,0 +1,57 @@
+{
+  "schema": "ritual.v1",
+  "id": "retro-006",
+  "type": "retro",
+  "title": "Retro 006",
+  "at": "2026-12-24T01:11:04.000Z",
+  "window": {
+    "from": null,
+    "to": null,
+    "prs": []
+  },
+  "projects": [],
+  "participants": [],
+  "summary": "4 went well, 4 slipped, 3 actions",
+  "actions": [
+    {
+      "id": "A1",
+      "text": "Keep running `self_reflection` semantic RCA periodically with expert agents (`claude` + `grok`).",
+      "status": "open",
+      "owner": null,
+      "storyId": null
+    },
+    {
+      "id": "A2",
+      "text": "Keep `codex` disabled until credits replenish, and enforce `PROMO_EFFORTS = {'S','M'}` + `allowPromoOverride` guard on Grok promo credits.",
+      "status": "open",
+      "owner": null,
+      "storyId": null
+    },
+    {
+      "id": "A3",
+      "text": "Always mark `em_curso` in `pointers.json` *before* editing **any** file and keep `gh pr checks N && gh pr merge N` mandatory.",
+      "status": "open",
+      "owner": null,
+      "storyId": null
+    }
+  ],
+  "committed": [],
+  "risks": [],
+  "metrics": null,
+  "links": [],
+  "sections": {
+    "wentWell": [
+      "Parallel independent reviews by **Claude** and **Grok (`gpt-6.3-astra`)** caught real subtle defects on *every* PR (`collab-test`→`ab-test`, self-review on 3 `L` reviews, fail-open promo credits, unbounded FSM retry cycle, `pending` failing open, snake_case `taskType`, `2:2:1` project starvation, `OficinaRoom` case-insensitive replay withdrawal).",
+      "Cross-project **`META`** violet orbits kept horizon research & semantic RCA visible in the live Mesh without cluttering project roadmaps.",
+      "Dogfooded `turnmesh story-plan` on `EPIC-LAYERED` to derive and execute `TM-094` → `TM-095` → `TM-096` (`v0.7.0`).",
+      "Live panel `Usage Mode` (`Settings`) detected `max_throughput` change in real time and `loop-policy` caught a real panel outage (`restart_panel`, P1)."
+    ],
+    "slipped": [
+      "**`BUG-001` (`Issue #44`):** Watchdog ticks drifted into passive `panel=200` heartbeats instead of calling `loop-policy` — fixed in `PR #46` + formalized in `self_reflection`.",
+      "Post-compaction delegation drift & brief silent edits (e.g. `TM-084`) — fixed structurally via `src/dispatch-policy.mjs`, `deriveDispatchState()`, and Rule 2/12 updates.",
+      "Naive slogan `skills + CLI > workflow.yaml` — replaced by layered architecture (`workflows/outer-loops.yaml` control plane → `skills + CLI` leaves).",
+      "`SEC-PATH` caught absolute home paths in `roadmap.json` before merge (`PR #47`); fixed to repo-relative paths."
+    ],
+    "decisions": []
+  }
+}
