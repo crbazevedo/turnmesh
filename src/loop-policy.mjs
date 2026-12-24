@@ -58,7 +58,8 @@ function admitReady(readyTasks, activeTasks, { requireContracts, limits }) {
  *
  * `discovery` (from nextDiscovery) names the discovery loop to run next. With it
  * the policy never answers that there is nothing to do: an idle queue returns
- * `run_discovery`, and one left idle too long comes back as `idle_breach`.
+ * `run_discovery`, and one left idle too long comes back as `idle_breach`. A
+ * discovery under way is an active task of kind `discovery`; only one runs at a time.
  */
 export function evaluateLoopPolicy(rawInput = {}) {
   const input = rawInput ?? {}
@@ -120,7 +121,7 @@ export function evaluateLoopPolicy(rawInput = {}) {
       return { action: 'dispatch_ready', reason: 'parallel_scope_free', priority: 5, taskId: task.id, ...heldInfo }
     }
     // With a free slot, looking ahead does not wait for the running task.
-    if (activeTasks.length < maxActive && discovery?.due) return { ...discover('discovery_due', 5), ...heldInfo }
+    if (activeTasks.length < maxActive && discovery?.due && !activeTasks.some((t) => t?.kind === 'discovery')) return { ...discover('discovery_due', 5), ...heldInfo }
     return { action: 'monitor_active', reason: 'active_work', priority: 5, count: activeTasks.length, ...heldInfo, ...(lowWatermarkRefill ? { lowWatermarkRefill: true } : {}) }
   }
   // Looking ahead before the last ready task is taken is what keeps the queue from running dry.

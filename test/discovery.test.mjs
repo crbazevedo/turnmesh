@@ -48,7 +48,8 @@ test('discovery runs before the last ready task is taken, and new ambitions wait
   const busy = (over) => evaluateLoopPolicy({ activeTasks: [{ id: 'X', startedAt: at(-1) }], discovery: next({ active: 1 }), now: T0, ...over }).action
   assert.equal(busy({ maxActive: 2 }), 'run_discovery', 'a slot is free')
   assert.equal(busy({ maxActive: 1 }), 'monitor_active')
-  assert.equal(next({ running: true }), null, 'one at a time')
+  assert.equal(busy({ maxActive: 2, activeTasks: [{ id: 'D', kind: 'discovery', startedAt: at(-1) }] }), 'monitor_active', 'one at a time')
+  assert.equal(busy({ activeTasks: [{ id: 'D', kind: 'discovery', startedAt: at(-60) }] }), 'diagnose_stale', 'a stuck one is noticed')
   assert.equal(next({ ready: 5, runs: recent.map((r) => (r.loop === 'proactive_horizon' ? { ...r, at: at(-999) } : r)) }), null)
   assert.equal(next({ ready: 5, runs: recent.map((r) => (r.loop === 'bug_hunt' ? { ...r, at: at(-999) } : r)) }).loop, 'bug_hunt')
 })
