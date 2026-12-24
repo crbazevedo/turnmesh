@@ -70,20 +70,10 @@ export const STORY_ARCHETYPES = Object.freeze({
   })
 })
 
-// Traffic spikes, news, approaching a limit: these mean something else in their other forms.
-const EXACT_ONLY = new Set(['spike', 'new', 'approach'])
-
-/**
- * One word in its everyday forms: bug, bugs; fix, fixes; scale, scaling; migration, migrate.
- * A form in -ed counts only as the first word ("Fixed totals"); elsewhere it describes ("deprecated models").
- */
-function forms(word) {
-  if (EXACT_ONLY.has(word)) return word
-  const stem = word.replace(/(?:ion|e)$/, '')
-  const endings = word.endsWith('ion') ? 'ions?|e|es|ing' : word.endsWith('e') ? 'e|es|ing' : '|s|es|ing'
-  return `(?:(?<=^)${stem}ed|${stem}(?:${endings}))`
-}
-const mentions = (text, keyword, form = (word) => word) => new RegExp(`\\b${keyword.split(/[- ]/).map(form).join('[- ]')}\\b${form === forms ? '(?!-\\w)' : ''}`).test(text)
+// The two guesses below stay narrow on purpose. A title nobody recognizes gets the default
+// type, which asks for an independent review; a wrong match can take that review away.
+const NOT_BREAKING = /\bnon-?breaking\b|(?:\b(?:no|not)|n['’]t)(?: (?:a|an|any))? (?:breaking|(?:backwards?[- ])?incompatible) changes?\b/g
+const BUG_WORDS = /\b(?:bugs|fixes|fixing|crashes|crashing|regressions|failures|incidents)\b|^fixed (?!-)/
 
 export function classifyStoryArchetype(story = {}) {
   const explicit = [story.archetype, story.taskType]
@@ -94,13 +84,14 @@ export function classifyStoryArchetype(story = {}) {
   }
   const text = [story.title, story.description, ...(Array.isArray(story.tags) ? story.tags : [])]
     .filter(Boolean)
-    .join(' ')
+    .join('\n')
     .toLowerCase()
-    // "Non-breaking" says the opposite of "breaking". Only the usual phrasings: a caller can always name the type.
-    .replace(/(?:\b(?:non|not|no|without|never)|n['’]t)(?:-| +)(?:(?:a|an|any|backwards?|introducing|making|causing)(?:-| +)){0,2}(?:breaking|incompatible)\b/g, ' ')
+    .replace(NOT_BREAKING, ' ')
 
   // Breaking contract precedence (Grok + Claude review fix): never let feature words outvote incompatible changes
-  const strongBreaking = ['breaking', 'incompatible', 'remove-api'].filter((kw) => mentions(text, kw))
+  const strongBreaking = ['breaking', 'incompatible', 'remove-api', 'remove api'].filter((kw) =>
+    new RegExp(`\\b${kw.replace(/[- ]/g, '[- ]')}\\b`).test(text)
+  )
   if (strongBreaking.length > 0) {
     return { archetype: STORY_ARCHETYPES.breaking_change, confidence: 0.9, matchedKeywords: strongBreaking }
   }
@@ -109,18 +100,17 @@ export function classifyStoryArchetype(story = {}) {
   let bestScore = 0
   let bestMatches = []
 
-  // Exact keywords decide. Other word forms count only when there were none, so they never outvote one.
-  for (const form of [undefined, forms]) {
-    for (const arch of Object.values(STORY_ARCHETYPES)) {
-      const matches = arch.keywords.filter((kw) => mentions(text, kw, form))
-      if (matches.length > bestScore) {
-        bestScore = matches.length
-        best = arch
-        bestMatches = matches
-      }
+  for (const arch of Object.values(STORY_ARCHETYPES)) {
+    const matches = arch.keywords.filter((kw) => new RegExp(`\\b${kw.replace(/[-]/g, '[- ]')}\\b`).test(text))
+    if (matches.length > bestScore) {
+      bestScore = matches.length
+      best = arch
+      bestMatches = matches
     }
-    if (bestScore) break
   }
+
+  const bugWord = bestScore === 0 && BUG_WORDS.exec(text)
+  if (bugWord) return { archetype: STORY_ARCHETYPES.bug_fix, confidence: 0.5, matchedKeywords: [bugWord[0].trim()] }
 
   return {
     archetype: best,

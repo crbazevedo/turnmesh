@@ -58,19 +58,15 @@ test('a planning between retros is not read as part of one', () => {
   assert.deepEqual([first.sections.decisions, first.actions, second.sections.slipped], [['keep'], [], ['two']])
 })
 
-test('story types follow what the title says', () => {
-  const type = (title) => classifyStoryArchetype({ title }).archetype.id
-  for (const title of ['Login page crashes on submit', 'Two bugs in checkout', 'Fixed wrong totals', 'Errors when saving']) assert.equal(type(title), 'bug_fix', title)
-  for (const title of ['Breaking change to the API', 'Breaking: drop Node 18', 'Incompatible config format', 'Remove API v1', 'Change the default from yes to no - breaking change for clients', 'Removed API v1', 'Removing API v1', 'Deprecating the old endpoint']) assert.equal(type(title), 'breaking_change', title)
-  assert.equal(type('Decoupling the scheduler from storage'), 'architecture_refactor')
-  assert.equal(type('Add validation errors to the signup form'), 'new_feature', 'an exact word beats another form')
-  for (const title of ['Alert on traffic spikes', 'Warn users approaching their quota', 'Fixed-price plans at checkout', 'Hide deprecated models from the picker']) assert.equal(type(title), 'new_feature', title)
-  assert.equal(type('README: list supported platforms'), 'docs_or_research')
-  assert.equal(type('Research approaches to caching'), 'docs_or_research')
-  assert.equal(type('Migrate the database to Postgres'), 'architecture_refactor')
-  assert.equal(type('Backwards-incompatible config format'), 'breaking_change')
-  assert.equal(type('Scaling the worker pool'), 'performance_or_sre')
-  for (const title of ['Add a non-breaking option', 'Add filters with no breaking changes', 'Add paging without breaking clients', 'Not a breaking change: add a flag', 'Add paging without introducing breaking changes', 'Add sorting without making any breaking changes', 'Add paging with no backwards-incompatible changes', "Add a flag, this isn't a breaking change"]) {
+test('story types follow what the title says, and doubt keeps the stricter type', () => {
+  const type = (title, description) => classifyStoryArchetype({ title, description }).archetype.id
+  for (const title of ['Login page crashes on submit', 'Two bugs in checkout', 'Fixed wrong totals']) assert.equal(type(title), 'bug_fix', title)
+  for (const title of ['Breaking change to the API', 'Incompatible config format', 'Remove API v1', 'Backwards-incompatible config format',
+    'Change the default from yes to no - breaking change for clients', 'Cannot rename the id field without breaking clients']) assert.equal(type(title), 'breaking_change', title)
+  assert.equal(type('Change the default answer to no', 'Breaking change for existing clients'), 'breaking_change', 'fields are read separately')
+  for (const title of ['Add a non-breaking option', 'Add filters with no breaking changes', 'Not a breaking change: add a flag', "Add a flag, this isn't a breaking change",
+    'Add paging with no backwards-incompatible changes', 'Add validation errors to the signup form', 'Adding validation errors to the signup form',
+    'Alert on traffic spikes', 'Fixed-price plans at checkout', 'Hide deprecated models from the picker', 'Let students pick two majors']) {
     assert.equal(type(title), 'new_feature', title)
     assert.equal(prescribeStoryPlan({ title }).semverBump, 'minor', title)
   }

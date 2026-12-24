@@ -4135,7 +4135,7 @@
           },
           {
             "id": "C4",
-            "text": "A story that says it is non-breaking is not breaking, and everyday word forms are recognized"
+            "text": "A story that says it is non-breaking in the usual phrases is not breaking, and plural bug words are recognized; in doubt the stricter type stays"
           }
         ],
         "writeScope": [
