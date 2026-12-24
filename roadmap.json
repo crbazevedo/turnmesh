@@ -3550,7 +3550,7 @@
       "milestoneId": "ms-tm-loops",
       "workstreamId": "ws-control-plane",
       "title": "Loop driver: keep failed loops and damaged state visible",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -3575,6 +3575,25 @@
         "size": {
           "files": 4,
           "lines": 190
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T04:58:49.645Z",
+          "commit": "55842cced5407bfa7e1f891f93bd2c9a3be81d6d",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-158"
         }
       }
     },
