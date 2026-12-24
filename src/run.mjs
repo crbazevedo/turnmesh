@@ -2,16 +2,18 @@ import { spawnSync } from 'node:child_process'
 import { accessSync, constants, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { envFor, startCliAdapter } from './adapters.mjs'
-import { contractGaps, outOfScope } from './contract.mjs'
+import { admitTask, contractGaps, outOfScope } from './contract.mjs'
 import { appendEvent } from './events.mjs'
 import { selectHarness } from './router.mjs'
 import { runLoop } from './runner.mjs'
+import { getTaskTypeMeta, isValidTaskType } from './task-types.mjs'
 
 /** Tools whose command line is known. Any other needs its own `bin` and `args`. */
 export const TOOL_PRESETS = Object.freeze({
   claude: Object.freeze({ bin: 'claude', args: Object.freeze(['-p', '--permission-mode', 'acceptEdits', '--', '{prompt}']) })
 })
 const TASK_FIELDS = ['id', 'title', 'prompt', 'kind', 'effort', 'check', 'files']
+const STORY_FIELDS = ['story', 'check', 'notes']
 const MAX_MINUTES = 24 * 60
 /** The files a task may change, in the form `contract.mjs` reads. Only `writeScope` is the user's. */
 const scopeOf = (files) => ({ taskId: 'run', doneCriteria: [{ id: 'files', text: 'changes only its files' }], writeScope: files, size: { files: 0, lines: 0 } })
@@ -25,12 +27,43 @@ export function findProgram(bin) {
   }) ?? null
 }
 
+/** Why a story cannot start now, or an empty list. */
+function storyProblems(story, stories) {
+  if (story.status === 'concluida') return ['is already done']
+  if (story.status !== 'pronta') return [`is ${story.status ?? 'without a status'}, not ready to start`]
+  if (!story.contract) return ['has no contract, so nothing says what done means or which files it may change']
+  const { action, reasons } = admitTask({ ...story.contract, taskId: story.id })
+  const waiting = [story.dependsOn ?? []].flat().filter((id) => stories.find((s) => s?.id === id)?.status !== 'concluida')
+  return [
+    ...(action === 'admit' ? [] : [`${action === 'split' ? 'is too large' : 'has an incomplete contract'}: ${reasons.join('; ')}`]),
+    ...(waiting.length ? [`waits on ${waiting.join(', ')}, not done yet`] : [])
+  ]
+}
+
+/** The task a story describes. `given` is its entry in the task file. */
+function storyTask({ id, title, kind, effort, evidence, contract }, given) {
+  const { doneCriteria, writeScope, size } = contract
+  const prompt = [
+    title ?? id,
+    `Done means:\n${doneCriteria.map((c) => `- ${c.text}`).join('\n')}`,
+    writeScope.length
+      ? `You may change only: ${writeScope.join(', ')}. Keep the whole change, tests included, within ${size.files} files and ${size.lines} lines, added plus removed.`
+      : 'Do not change any file.',
+    evidence && `Evidence: ${evidence}`,
+    given.notes
+  ].filter(Boolean).join('\n\n')
+  // Tools are chosen by what they can do, and for them a bug or a feature is code.
+  const toolKind = isValidTaskType(kind) && getTaskTypeMeta(kind).requiresCode ? 'code' : kind
+  return { id, title, prompt, kind: toolKind, effort, files: writeScope, ...('check' in given && { check: given.check }) }
+}
+
 /**
  * Reads a task file: `{ tools: { claude: {} }, tasks: [{ id, prompt, check, files }], minutes }`.
  * `check` is a program and its arguments; `files` are the paths the task may change. Both are optional.
+ * A task may instead be `{ story, check, notes }`. `roadmap` then gives the `stories`, or the `error` that kept them from being read.
  * Returns what would run, or every reason it cannot. Starts nothing.
  */
-export function planRun(input, { find = findProgram } = {}) {
+export function planRun(input, { find = findProgram, roadmap = () => ({ error: 'there is no roadmap to read stories from' }) } = {}) {
   const errors = []
   if (!isObject(input)) return { ok: false, errors: ['the task file must hold one JSON object'] }
   const minutes = input.minutes ?? 30
@@ -56,8 +89,24 @@ export function planRun(input, { find = findProgram } = {}) {
   const tasks = []
   const seen = new Set()
   if (!Array.isArray(input.tasks) || !input.tasks.length) errors.push('tasks must list at least one task')
-  for (const [i, given] of (Array.isArray(input.tasks) ? input.tasks : []).entries()) {
-    const task = isObject(given) ? given : {}
+  const entries = Array.isArray(input.tasks) ? input.tasks : []
+  const isStory = (given) => isObject(given) && 'story' in given
+  const { stories, error } = entries.some(isStory) ? roadmap() : {}
+  if (error) errors.push(error)
+  for (const [i, given] of entries.entries()) {
+    let task = isObject(given) ? given : {}
+    if (isStory(given)) {
+      const name = typeof given.story === 'string' && given.story ? given.story : `task ${i + 1}`
+      const extra = Object.keys(given).filter((key) => !STORY_FIELDS.includes(key))
+      if (extra.length) errors.push(`${name}: a story entry may only add check and notes, not ${extra.join(', ')}`)
+      if ('notes' in given && typeof given.notes !== 'string') errors.push(`${name}: notes must be text`)
+      if (error) continue
+      const story = stories.find((s) => s?.id === given.story)
+      const problems = story ? storyProblems(story, stories) : ['is not in roadmap.json as of the last commit']
+      errors.push(...problems.map((problem) => `${name}: ${problem}`))
+      if (problems.length) continue
+      task = storyTask(story, given)
+    }
     const at = typeof task.id === 'string' && task.id ? task.id : `task ${i + 1}`
     // The id names a folder, a branch and a log file, on disks that may ignore case.
     if (typeof task.id !== 'string' || !/^[a-z\d][\w-]{0,60}$/i.test(task.id)) errors.push(`${at}: id must be letters, digits, "-" or "_", up to 61`)
@@ -129,6 +178,19 @@ export function inspectProject(dir) {
   const head = git(top.out, 'rev-parse', '--verify', 'HEAD')
   if (!head.ok) return { ok: false, error: 'the project has no commit yet, and every task starts from the last commit' }
   return { ok: true, top: top.out, head: head.out, dirty: git(top.out, 'status', '--porcelain').out !== '' }
+}
+
+/** The stories of the project's roadmap in the commit every task starts from, or why they cannot be read. */
+export function readStories(project) {
+  if (!project.ok) return { error: project.error }
+  const file = git(project.top, 'show', `${project.head}:roadmap.json`)
+  if (!file.ok) return { error: 'the last commit has no roadmap.json at the top of the project' }
+  try {
+    const stories = JSON.parse(file.raw)?.stories
+    return Array.isArray(stories) ? { stories } : { error: 'roadmap.json in the last commit has no list of stories' }
+  } catch (err) {
+    return { error: `roadmap.json in the last commit is not valid JSON: ${err.message.replace(/\s+/g, ' ')}` }
+  }
 }
 
 function newRunDir(top, now) {

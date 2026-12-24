@@ -4741,7 +4741,7 @@
       "workstreamId": "ws-control-plane",
       "title": "turnmesh run builds tasks from roadmap stories and their contracts",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P2",
       "effort": "S",
       "dependsOn": [
@@ -4768,6 +4768,25 @@
         "size": {
           "files": 5,
           "lines": 220
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T11:40:01.484Z",
+          "commit": "0bb8a71c08c2ff4dfdca40ff7dbc5da349d24584",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-180"
         }
       }
     },

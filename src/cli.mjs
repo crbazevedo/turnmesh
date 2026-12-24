@@ -22,7 +22,7 @@ import { runQaScenario, summarizeQaResults, validateQaScenario } from './qa.mjs'
 import { computeWaveDigest } from './retro.mjs'
 import { LeaseError, changeTasks, coordinatorStatus } from './coordinator.mjs'
 import { projectHandoff } from './handoff.mjs'
-import { admitTask, checkLanding, outOfScope } from './contract.mjs'
+import { admitTask, checkLanding, outOfScope, scopesOverlap } from './contract.mjs'
 import { branchChanges, changedSince, landGate, titleStories } from './land-gate.mjs'
 import { owedReviews, recordOutcome, summarizeOutcomes, validateOutcome } from './outcome.mjs'
 import { parseReview, triageReview } from './review.mjs'
@@ -38,7 +38,7 @@ import { prescribeStoryPlan } from './story-archetypes.mjs'
 import { readFileSync } from 'node:fs'
 import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
 import { refillCandidates } from './refill.mjs'
-import { findProgram, inspectProject, planRun, runTasks } from './run.mjs'
+import { findProgram, inspectProject, planRun, readStories, runTasks } from './run.mjs'
 import { runLoop } from './runner.mjs'
 import { planTick, nextWakeup } from './scheduler.mjs'
 import { checkReleaseReadiness, runDoctor } from './sdlc.mjs'
@@ -288,9 +288,9 @@ async function runUserTasks(args) {
   const file = args.find((a) => !a.startsWith('-'))
   if (!file || args.some((a) => a !== file && a !== '--yes')) fail('Usage: turnmesh run <tasks.json> [--yes]')
   const input = orFail(() => readJson(file))
-  const plan = planRun(input)
-  if (!plan.ok) fail(`${file} cannot run:\n${plan.errors.map((e) => `- ${e}`).join('\n')}`)
   const project = inspectProject(process.cwd())
+  const plan = planRun(input, { roadmap: () => readStories(project) })
+  if (!plan.ok) fail(`${file} cannot run:\n${plan.errors.map((e) => `- ${e}`).join('\n')}`)
   if (!project.ok) fail(`Cannot run here: ${project.error}`)
 
   console.log(`Project: ${project.top} at commit ${project.head.slice(0, 7)}`)
@@ -300,6 +300,9 @@ async function runUserTasks(args) {
     console.log(`Task: ${t.id}: ${t.title}`)
     if (t.check) console.log(`      check: ${t.check.join(' ')}`)
     if (t.files) console.log(`      may change: ${t.files.join(', ') || 'nothing'}`)
+  }
+  for (const [i, a] of plan.tasks.entries()) for (const b of plan.tasks.slice(i + 1)) {
+    if (a.files && b.files && scopesOverlap(a.files, b.files)) console.log(`Note: ${a.id} and ${b.id} may change the same files. Each has its own copy, so their changes may conflict when you combine them.`)
   }
   if (!args.includes('--yes')) {
     console.log(`\nNothing was started. Each task would run in its own copy of the project, for up to ${plan.minutes} minutes${plan.tasks.some((t) => t.check) ? ', and its check for as long again' : ''}, on your own accounts for these tools.\nTo start: turnmesh run ${file} --yes`)
