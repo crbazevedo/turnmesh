@@ -450,13 +450,53 @@ for (const action of plan.actions) {
       <h2><span class="num">19</span>Explicit boundaries</h2>
       <ul>
         <li><strong>OS sleep:</strong> ticks pause while the host sleeps and resume safely from <code>events.jsonl</code>.</li>
-        <li><strong>Opaque vendor quotas:</strong> unexposed balances are learned reactively from <code>hit_limit</code> events.</li>
-        <li><strong>Human release gate:</strong> local repository without a remote configured. No public push occurs without explicit approval.</li>
+        <li><strong>Opaque vendor quotas:</strong> unexposed balances are learned reactively from <code>hit_limit</code> events and labeled <code>measured: false</code>.</li>
+        <li><strong>Human release gate:</strong> no public release, tag push, or irreversible external action occurs without explicit human approval.</li>
+      </ul>
+    </section>
+
+    <section id="layered-orchestration">
+      <h2><span class="num">20</span>Layered orchestration &amp; compaction-safe dispatch</h2>
+      <p>Early TurnMesh relied on a flat slogan (<code>skills + CLI &gt; workflow.yaml</code>). Live operation exposed its weakness: prompt-only rules drift under context compaction. As of <code>v0.7.0</code>, orchestration is <strong>layered</strong>:</p>
+      <pre><code>workflow.yaml (control plane: edges, retries, maxVisits, gates)
+  └─ agentic leaves (skills + CLI, matched to archetypes &amp; experts)
+       └─ events.jsonl (append-only log) ─► replay / analytics / self-reflection</code></pre>
+      <ul>
+        <li><strong>6 outer-loop FSMs</strong> declared in <code>workflows/outer-loops.yaml</code> and loaded zero-dep by <code>src/workflow-loader.mjs</code> with dual-run parity fallback (<code>resolveOuterLoopFsms()</code>): <code>job_shop</code>, <code>proactive_horizon</code>, <code>planning_rituals</code>, <code>self_improve</code>, <code>reporting</code>, and <code>self_reflection</code>.</li>
+        <li><strong>Fail-closed transitions:</strong> <code>stepLoopFsm()</code> accepts only <code>ok | fail | pending</code>; unhandled failures route to <code>failed</code>, and <code>maxVisits</code> caps prevent infinite recovery loops.</li>
+        <li><strong>Compaction-safe dispatch (<code>src/dispatch-policy.mjs</code>):</strong> <code>deriveDispatchState()</code> extracts live <code>initialLoad</code> and <code>assignedIds</code> from <code>pointers.json</code>; <code>planMultiHarnessDispatch()</code> balances work with weighted proportional project fairness (<code>2:2:1</code>), enforces review independence (<code>+90</code> off <code>authorHarness</code>), keeps <code>codex</code> disabled when configured, and protects promotional credits on <code>L/XL</code> work without explicit override.</li>
+      </ul>
+    </section>
+
+    <section id="semantic-self-reflection">
+      <h2><span class="num">21</span>Semantic self-reflection &amp; live RCA</h2>
+      <p>The 6th outer-loop (<code>self_reflection</code>) treats the orchestrator itself as a system under test across two layers:</p>
+      <ul>
+        <li><strong>Structural auditors (<code>auditOuterLoops()</code>):</strong> detects passive heartbeat drift, silent edits without live <code>em_curso</code> orbits, single-harness monopolies (when multiple harnesses are eligible), stale active pointers, unlinked CI failures (<code>SELF-UNTRACKED-CI</code>), and incomplete RCAs (<code>SELF-INCOMPLETE-RCA</code>).</li>
+        <li><strong>Semantic RCA (<code>buildSemanticReflectionPrompt()</code>):</strong> compares declared intent (<code>user_prompts</code>, <code>specs_and_artifacts</code>, <code>docs_and_skills</code>) against observed execution (<code>session_transcripts</code>, <code>outer_loop_events</code>, <code>roadmap_and_pointers</code>) using independent expert agents (Claude &amp; Grok) to catch drift before it compounds.</li>
+      </ul>
+    </section>
+
+    <section id="matchmaking-playbooks">
+      <h2><span class="num">22</span>Agent matchmaking &amp; adaptive story playbooks</h2>
+      <ul>
+        <li><strong>9 role archetypes &amp; 9 specialist experts (<code>src/archetypes.mjs</code>):</strong> spans Frontend, UI Design, UX Research, Product Design, Data Engineering, Data Science, AI/ML, and Backend — paired with specialists in Event Sourcing, Event-Driven Architecture, DDD, Distributed Systems, QA/Playwright, Security, Observability/RCA, SRE/Performance, and Data Governance/Privacy.</li>
+        <li><strong>Deterministic matchmaking (<code>matchTaskToAgents()</code>):</strong> token-bounded weighted matching (<code>tags &gt; title &gt; description</code>, <code>catalogVersion: '1.1.0'</code>), persisted once as <code>archetypeMatch</code> on <code>task_dispatched</code> so replay never recomputes assignments.</li>
+        <li><strong>Adjustable story playbooks (<code>src/story-archetypes.mjs</code>):</strong> classifies stories into 6 archetypes (<code>architecture_refactor</code>, <code>breaking_change</code>, <code>bug_fix</code>, <code>new_feature</code>, <code>performance_or_sre</code>, <code>docs_or_research</code>) and prescribes contract-aware SemVer bumps, required test layers, specialist experts, and execution stages — always overridable via <code>turnmesh story-plan</code>.</li>
+      </ul>
+    </section>
+
+    <section id="qa-staging-meta">
+      <h2><span class="num">23</span>QA, staging, synthetic users &amp; cross-project META orbits</h2>
+      <ul>
+        <li><strong>Playwright-first QA &amp; bug intake (<code>src/qa.mjs</code>, <code>src/intake.mjs</code>):</strong> validates declarative <code>qa-scenario.v1</code> specs and computes deterministic failure digests (<code>computeFailureDigest()</code>) before filing deduplicated bug cards and GitHub issues.</li>
+        <li><strong>Staging environments &amp; safe synthetic users (<code>src/staging.mjs</code>):</strong> enforces local-staging determinism (<code>allowExternalNet: false</code>, <code>redactPII: true</code>) and production synthetic-user guardrails (<code>SYNTHETIC_QA</code> flag, <code>X-TurnMesh-Synthetic</code> HMAC header, <code>syn-*</code> tenant prefix, <code>analytics: "drop"</code>, <code>&lt;= 5 req/min</code>).</li>
+        <li><strong>Cross-project META orbits &amp; live Stats/Settings:</strong> horizon research and semantic RCA stay outside individual project roadmaps via <code>meta_research</code> (<code>scope: "cross-project"</code>), appearing in the live Mesh as violet <code>META</code> orbits alongside the <code>Stats</code> (honest <code>measured: false</code> KPIs) and <code>Settings</code> (<code>max_throughput | balanced | lean_conserve | research_only | release_freeze</code>) tabs.</li>
       </ul>
     </section>
 
     <section id="literature">
-      <h2><span class="num">17</span>Literature &amp; references</h2>
+      <h2><span class="num">24</span>Literature &amp; references</h2>
       <ol class="refs">
         <li>Databricks (2026). <em>Omnigent — Open-source meta-harness for composing and governing coding agents.</em> <a href="https://omnigent.ai/">omnigent.ai</a></li>
         <li>Databricks (2026). <em>Mosaic AI Agent Framework &amp; Supervisor Agents.</em> <a href="https://www.databricks.com/">databricks.com</a></li>

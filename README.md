@@ -3,73 +3,71 @@
 [![CI](https://github.com/crbazevedo/turnmesh/actions/workflows/ci.yml/badge.svg)](https://github.com/crbazevedo/turnmesh/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-106452)](https://crbazevedo.github.io/turnmesh/)
 
-Lean, **CLI-first**, **event-sourced**, **resource-aware**, and **fault-tolerant** **multi-harness AI agent orchestrator**.
+A CLI-first multi-harness AI agent orchestrator with replayable state and zero runtime dependencies.
 
-Zero external runtime dependencies. Pure Node.js ESM.
+## Why
 
-## What Makes TurnMesh Different
+Running multiple coding, research, and review agents in parallel breaks quickly under context compaction, quota limits, and silent failures. TurnMesh keeps coordination explicit:
 
-1. **Skills + CLI > Workflow YAML > MCP > CUA** — deterministic, inspectable, composable CLI orchestration with `PATH`-enriched adapters (`enrichedEnv`) that eliminate `exit code 127` failures.
-2. **Event Sourcing & Time-Travel Replay** — append-only `events.jsonl` with deterministic state projection (`projectState(events)`) and replay at any sequence number (`turnmesh replay events.jsonl --at 5`).
-3. **Honest Resource-Awareness** — rolling `5h` / `7d` usage windows, empirical `hit_limit` cap calibration, and explicit `measured: false` for harnesses without local telemetry (never fabricates percentages).
-4. **Adaptive Effort-Aware Chunking** — when budgets tighten (`chunkPolicy: S`), oversized `L` tasks are automatically split into sequential, dependency-linked `S` chunks that fit inside available capacity.
-5. **Skill-Aware Pareto Routing** — scores `(harness, kind)` from real empirical approval rate (Laplace-smoothed), capacity headroom, latency, `homeHarness` affinity, and remaining budget — replacing static failover lists.
-6. **Systemic Failure Triage & Backoff** — classifies 9 failure classes (`reconciled_completed`, `superseded`, `rate_limit`, `auth_required`, `sandbox_blocked`, `command_not_found`, `timeout_unresponsive`, `process_crash`, `unknown`) with explicit recovery policies and exponential backoff.
+- **Replayable event log:** every decision is appended to `events.jsonl` and deterministically reconstructed.
+- **Compaction-safe dispatching:** declarative `workflow.yaml` outer-loops wrap `skills + CLI` agentic leaves so delegation survives context compaction.
+- **Honest budgets & failure triage:** tracks rolling usage windows without fabricating unexposed quotas, and classifies failures with explicit recovery paths.
+
+## Demo
+
+```bash
+$ node src/cli.mjs dispatch-plan '[{"id":"c1","kind":"code","effort":"M"},{"id":"r1","kind":"review","effort":"S","authorHarness":"antigravity"},{"id":"res1","kind":"research","effort":"S"}]'
+# Spreads work across enabled harnesses, reserves promo credits for S/M, keeps reviews independent.
+# Full interactive walkthrough: https://crbazevedo.github.io/turnmesh/
+```
 
 ## Quickstart
 
+Requires **Node.js >= 20** and `git`.
+
 ```bash
-npm test                                    # run zero-dependency test suite (79 tests)
-npm run demo                                # simulate outage, triage, adaptive chunking, routing & replay
-node src/cli.mjs doctor                     # check node, git, gh, python3 & gh auth
-node src/cli.mjs release-check .            # verify git cleanliness, roadmap_valid & backlog_in_sync
-node src/cli.mjs roadmap validate           # validate first-class roadmap.json invariants (exit 1 on error)
-node src/cli.mjs roadmap project            # compute workstream/milestone % & parallelizable queue
-node src/cli.mjs roadmap export-md          # regenerate derived BACKLOG.md view
-node src/cli.mjs qa validate scenario.json  # validate Playwright-first qa-scenario.v1 spec
-node src/cli.mjs staging validate env.json  # validate stagingEnv & SYNTHETIC_QA guardrails
-node src/cli.mjs meta create '<json>'       # create cross-project meta_research task for Mesh
-node src/cli.mjs archetypes                 # list 9 role archetypes & 9 specialist experts
-node src/cli.mjs match '<task-json>'        # deterministically match task -> archetype, experts, skills & tools
-node src/cli.mjs dispatch-plan '<json>'     # compaction-safe multi-harness assignment planner
-node src/cli.mjs outer-loops '{"advise":true}' # recommend preset from live budgets & backlog
+git clone https://github.com/crbazevedo/turnmesh.git && cd turnmesh
+node src/cli.mjs doctor
+npm run demo
+npm test
 ```
 
-## Capabilities & Model Policy (`v0.5.0`–`v0.6.0`)
-
-- **Explicit Role Separation (`src/router.mjs`):** coding/CLI harnesses (`antigravity`, `claude`, `grok`, `codex` — `enabled: false` supported end-to-end) vs non-code/CLI research (`gemini`) vs personal offload & user comms (`muse`).
-- **Resource-Aware Model Selection (`src/budget.mjs`):** `resolveModelPolicy(task, budget)` scales model tier & reasoning effort (`low`/`medium`/`high`) with quota pressure (`chunkPolicy`). Optional `freeCredits` keeps `measured: false` and applies `promoPreservePenalty` (`-0.12`) on `S/M` tasks so third-party promo credits (e.g., Grok Builder) are reserved for `L/review` or primary outages.
-- **Non-Blocking Outer Loops (`src/loop-policy.mjs`, `src/loop-driver.mjs`, `src/intake.mjs`):** 5 independent clocks (`job_shop`, `proactive_horizon`, `planning_rituals`, `self_improve`, `reporting`), 5 presets, persistent driver with hysteresis & structured watchdog snapshot. Pending human gates never stall the rest of the queue or proactive work.
-
-## Layout
+## How It Works
 
 ```text
-turnmesh/
-  src/
-    atomic.mjs       # Temp-file + rename atomic JSON helpers
-    events.mjs       # Append-only event store & deterministic projection
-    budget.mjs       # Rolling 5h/7d windows, empirical cap, chunkPolicy & resolveModelPolicy()
-    chunker.mjs      # Adaptive effort-aware task splitter (L -> S/M chunks)
-    triage.mjs       # 9-class failure diagnosis, RCA policies & backoff
-    router.mjs       # Capability- & skill-aware Pareto harness selector + promo credit reserve
-    scheduler.mjs    # Pure, zero-I/O fast control-plane tick & nextWakeup()
-    loop-policy.mjs  # Deterministic priority-ordered always-on loop policy (non-blocking gates)
-    outer-loops.mjs  # 5-clock topology, presets & recommendPreset() advisor
-    loop-driver.mjs  # Persistent outer-loop driver with hysteresis & watchdog snapshot
-    roadmap.mjs      # First-class roadmap.json validator, projector & BACKLOG.md exporter
-    intake.mjs       # Causal ETA impact, applyProposalToRoadmap() & proactive trigger
-    sdlc.mjs         # doctor & release-check (including roadmap_valid & backlog_in_sync)
-    adapters.mjs     # PATH-enriched CLI runner with timeouts
-    task-types.mjs   # First-class task types (incl. meta_research cross-project)
-    qa.mjs           # Playwright-first qa-scenario.v1 validator & failure digest
-    staging.mjs      # stagingEnv & safe SYNTHETIC_QA policy validators
-    archetypes.mjs   # 9 role archetypes, 9 specialist experts & matchmaking engine
-    dispatch-policy.mjs # Compaction-safe multi-harness dispatcher & deriveDispatchState()
-    cli.mjs          # Full CLI surface
-  roadmap.json       # Source of truth for workstreams, milestones, stories & dependencies
-  BACKLOG.md         # Derived read-only Markdown view generated by `roadmap export-md`
-  RETROS.md          # Structured retrospectives & preventive actions
-  test/              # 79 zero-dependency unit & integration tests
-  docs/              # English GitHub Pages docs & tutorials
-  workflow.example.yaml
+workflow.yaml (control plane: edges, retries, gates)
+  └─ agentic leaves (skills + CLI, matched to archetypes & experts)
+       └─ events.jsonl (append-only log) ─► replay / analytics / self-reflection
 ```
+
+- **Outer-loop FSM:** 6 declarative loops (`job_shop`, `proactive_horizon`, `planning_rituals`, `self_improve`, `reporting`, `self_reflection`) in [`workflows/outer-loops.yaml`](workflows/outer-loops.yaml).
+- **Dispatch policy:** resource- and complexity-aware planner with proportional project fairness and independent review routing ([`src/dispatch-policy.mjs`](src/dispatch-policy.mjs)).
+- **Archetypes & matchmaking:** role archetypes, specialist experts, and adjustable story playbooks ([`src/archetypes.mjs`](src/archetypes.mjs), [`src/story-archetypes.mjs`](src/story-archetypes.mjs)).
+- **Roadmap & intake:** structured milestones, dependencies, and bug intake in [`roadmap.json`](roadmap.json) with derived [`BACKLOG.md`](BACKLOG.md).
+- **QA & staging:** zero-dependency validators for Playwright-first scenarios, staging environments, and safe synthetic users ([`src/qa.mjs`](src/qa.mjs), [`src/staging.mjs`](src/staging.mjs)).
+
+## Harness Support
+
+| Harness | Role | Telemetry |
+|---|---|---|
+| Antigravity | Code, UI, review, cross-project meta | `unmeasured` (no local quota API) |
+| Claude CLI | Deep review, architecture specs, complex code | `measured` (when local logs exist) |
+| Grok CLI | Code & independent review (promo-credit aware) | `unmeasured` (no local quota API) |
+| Gemini | Research, docs, evals (non-code/CLI) | `unmeasured` |
+| Muse | Personal offload (email, calendar, comms) | `unmeasured` |
+| Codex | Supported; opt-out via `enabled: false` | `unmeasured` |
+
+## Status & Limits
+
+- **Maturity:** active pre-1.0 (`package.json`). Pure Node.js ESM, zero external runtime dependencies.
+- **Unattended:** preflight checks, triage, roadmap validation, unit/CI verification, and self-reflection audits.
+- **Human gates:** public releases, spending, credentials, user-data deletion, and legal/policy decisions.
+- **Known limits:** vendor CLIs do not expose exact remaining quota percentages; live UI CUA testing is planned (Playwright-first is active).
+
+## Docs & Links
+
+- **GitHub Pages (guides, architecture, CLI reference):** [crbazevedo.github.io/turnmesh](https://crbazevedo.github.io/turnmesh/)
+- **README Standard:** [`docs/readme-standard.md`](docs/readme-standard.md)
+- **Changelog:** [`CHANGELOG.md`](CHANGELOG.md)
+- **Retrospectives:** [`RETROS.md`](RETROS.md)
+- **License:** MIT
