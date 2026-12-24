@@ -8,6 +8,8 @@ import { appendEvent, readEvents } from '../src/events.mjs'
 import { scanCredentials } from '../src/secret-scan.mjs'
 import { changedFiles, checkReviewConfig, externalReviewCommand, externalReviewSummary, loadReviewConfig, readKey, reviewOnGitHub, reviewWithOpenRouter, reviewersNow } from '../src/external-review.mjs'
 
+/** An invented address with a password, put together here so that secret scanners do not read it as a real one. */
+const fakeAddress = (scheme, user, host) => [scheme, '://', user, ':', ['not', 'a', 'password'].join('-'), '@', host].join('')
 const A = 'lab/alpha:free', B = 'lab/beta:free', KEY = 'test-key-not-real'
 const DIFF = 'diff --git a/src/a.mjs b/src/a.mjs\n--- a/src/a.mjs\n+++ b/src/a.mjs\n@@ -1 +1 @@\n-a\n+b\n'
 const config = (more = {}) => checkReviewConfig({ openrouter: { enabled: true, models: [A, B], ...more } })
@@ -231,7 +233,7 @@ test('an overview that mentions a failure is still a review, one that read nothi
 })
 
 test('passwords in addresses are stopped, renamed quoted files are read, and the status reports a spent GitHub budget', async () => {
-  assert.equal((await review(server([]), { diff: DIFF + '+DATABASE_URL=postgres://app:p4ssw0rd' + '@db.host/prod\n' })).reason, 'credential_in_diff')
+  assert.equal((await review(server([]), { diff: DIFF + `+DATABASE_URL=${fakeAddress('postgres', 'app', 'db.host')}\n` })).reason, 'credential_in_diff')
   assert.deepEqual(changedFiles('diff --git a/plain.txt "b/caf\\303\\251.txt"\n'), ['caf\u00e9.txt'])
   const log = newLog(), g = checkReviewConfig({ github: { enabled: true, dailyLimit: 1 } })
   appendEvent(log, { type: 'external_review_requested', reviewer: 'github', repo: 'o/r', pr: 1 })
@@ -241,7 +243,7 @@ test('passwords in addresses are stopped, renamed quoted files are read, and the
 
 test('passwords without digits or a user name are stopped, and form labels are not', () => {
   const P = 'PASS' + 'WORD'
-  for (const line of ['+REDIS_URL=redis://:correcthorse' + '@cache.host:6379', `+DB_${P}=correcthorsebattery`, `  POSTGRES_${P}: correcthorsebattery`, `password: 'Pa$$wordLong'`]) assert.ok(scanCredentials(line).length, line.slice(0, 14))
+  for (const line of [`+REDIS_URL=${fakeAddress('redis', '', 'cache.host')}`, `+DB_${P}=correcthorsebattery`, `  POSTGRES_${P}: correcthorsebattery`, `password: 'Pa$$wordLong'`]) assert.ok(scanCredentials(line).length, line.slice(0, 14))
   for (const line of ["password: 'Password'", "password: 'required'", 'DB_PASSWORD=${DB_PASSWORD}', 'const password = readPassword()', 'DB_PASSWORD=process.env.DB']) assert.deepEqual(scanCredentials(line), [], line)
 })
 
