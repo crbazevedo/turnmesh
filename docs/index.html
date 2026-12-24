@@ -2,540 +2,193 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TurnMesh · Meta-harness architecture, field report, UI tour, and tutorials</title>
+<title>TurnMesh — Layered Multi-Harness Agent Orchestrator</title>
 <link rel="stylesheet" href="estilo.css">
 <body>
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="#"><span>◎</span>TurnMesh</a>
     <nav aria-label="Top sections">
-      <a href="#manifesto">Foundations</a>
-      <a href="#landscape">Landscape</a>
-      <a href="#field-report">Field Report</a>
-      <a href="#ai-stack">AI Stack</a>
+      <a href="#why">Why</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#outer-loops">Outer-Loops</a>
+      <a href="#dispatch">Dispatch</a>
+      <a href="#playbooks">Playbooks</a>
+      <a href="#quality">Quality</a>
       <a href="#ui">Live UI</a>
-      <a href="#tutorials">Tutorials</a>
-      <a href="#literature">Literature</a>
+      <a href="#quickstart">Quickstart</a>
     </nav>
   </div>
 </header>
 
 <div class="layout">
   <aside class="index" aria-label="Documentation index">
-    <p class="idx-title">Index</p>
-    <p class="idx-group">Part I · Foundations &amp; Ecosystem</p>
-    <a href="#manifesto"><span>01</span>Why multi-harness loops break</a>
-    <a href="#decisions"><span>02</span>Core design decisions</a>
-    <a href="#landscape"><span>03</span>Public landscape comparison</a>
-    <p class="idx-group">Part II · Field Report (Real Evidence)</p>
-    <a href="#field-report"><span>04</span>21 slices, 386 pointers, 0 stuck</a>
-    <p class="idx-group">Part III · Architecture &amp; Lifecycle</p>
-    <a href="#ai-stack"><span>05</span>Harnesses, LLMs &amp; decision layer</a>
-    <a href="#loops"><span>06</span>Multi-speed loops &amp; pure tick</a>
-    <a href="#rituals"><span>07</span>Delivery rituals</a>
-    <a href="#roadmap"><span>08</span>Roadmap &amp; pace-based ETAs</a>
-    <a href="#budget"><span>09</span>Honest budgeting &amp; chunking</a>
-    <p class="idx-group">Part IV · Live UI Tour</p>
-    <a href="#ui"><span>10</span>Mesh, Comando &amp; Roadmap views</a>
-    <p class="idx-group">Part V · Tutorials (Diagram + Code)</p>
-    <a href="#tutorials"><span>11</span>T1 · Quickstart &amp; replay</a>
-    <a href="#t2"><span>12</span>T2 · Soak test with worktrees</a>
-    <a href="#t3"><span>13</span>T3 · Authoring workflow.yaml</a>
-    <a href="#t4"><span>14</span>T4 · Self-aware RCA &amp; KB</a>
-    <a href="#t5"><span>15</span>T5 · Hygiene gates &amp; handoff</a>
-    <a href="#t6"><span>16</span>T6 · Resilient dispatch loop</a>
-    <p class="idx-group">Part VI · Reference &amp; Grounding</p>
-    <a href="#kb"><span>17</span>Failure mode catalog (KB)</a>
-    <a href="#metrics"><span>18</span>Fleet observability metrics</a>
-    <a href="#boundaries"><span>19</span>Explicit boundaries</a>
-    <a href="#literature"><span>20</span>Literature &amp; references</a>
+    <p class="idx-title">Guide</p>
+    <p class="idx-group">Foundations</p>
+    <a href="#why"><span>01</span>Why TurnMesh</a>
+    <a href="#architecture"><span>02</span>Layered architecture</a>
+    <p class="idx-group">Control Plane</p>
+    <a href="#outer-loops"><span>03</span>The six outer-loops</a>
+    <a href="#cascade"><span>04</span>Zero-idle proactive cascade</a>
+    <a href="#dispatch"><span>05</span>Fair multi-harness dispatch</a>
+    <p class="idx-group">Intelligence &amp; Quality</p>
+    <a href="#playbooks"><span>06</span>Archetypes &amp; playbooks</a>
+    <a href="#quality"><span>07</span>QA, staging &amp; reflection</a>
+    <p class="idx-group">Operations</p>
+    <a href="#ui"><span>08</span>Control-plane UI</a>
+    <a href="#quickstart"><span>09</span>Quickstart &amp; boundaries</a>
   </aside>
 
   <main>
   <article>
-    <p class="tag">TurnMesh &nbsp;/&nbsp; Layered workflow.yaml + CLI-first meta-harness · v0.7.0 · zero deps</p>
-    <h1>When one agent stops, the work should not stop with it</h1>
-    <p class="lead">It is 2:00 AM. Three slices are running in parallel. One harness hits its five-hour rate limit, another loses <code>node</code> from <code>PATH</code>, and a dashboard turns red over a task that already finished.</p>
-    <p><strong>TurnMesh</strong> is a lean, zero-dependency Node.js ESM meta-harness built for fault-tolerant, resource-aware, CLI-first multi-agent engineering. It coordinates multiple coding harnesses, offload agents, and durable memory over a single append-only event log — preferring <strong>skills + CLI &gt; workflow.yaml &gt; MCP &gt; CUA</strong>.</p>
+    <header class="hero">
+      <p class="tag">TurnMesh &nbsp;/&nbsp; Layered control plane · Zero runtime dependencies</p>
+      <h1>Keep parallel AI agents moving without losing the thread.</h1>
+      <p class="lead">Running multiple coding, research, and review agents in parallel breaks down under context compaction, opaque usage limits, and silent drift. TurnMesh keeps coordination explicit with declarative outer-loop workflows, replayable state, and independent review.</p>
+    </header>
 
-    <section id="manifesto">
-      <h2><span class="num">01</span>Why most multi-agent loops break</h2>
-      <p class="quote">The reliability of a fleet of AI agents is bounded less by peak model intelligence than by how honestly it classifies failure, budgets scarcity, and hands off authority.</p>
-      <div class="grid3">
-        <div class="card"><small>FAILURE BLINDNESS</small><b>One red label</b><p>Superseded tasks, <code>exit 127</code> missing binaries, rate limits, and real crashes all collapse into “failed”.</p></div>
-        <div class="card"><small>QUOTA BLINDNESS</small><b>Blind dispatch</b><p>Sending a large slice into a harness at 92% of its rolling window wastes turns and stalls the whole cycle.</p></div>
-        <div class="card"><small>COUPLING</small><b>Blocking loops</b><p>Mixing fast control checks with slow test suites blinds observability the moment one command hangs.</p></div>
-      </div>
-    </section>
-
-    <section id="decisions">
-      <h2><span class="num">02</span>Core design decisions</h2>
-      <div class="choices">
-        <p><b>CLI-first, zero CUA</b><span>Prefer CLI commands, skills, and declarative YAML over screen automation. Lower latency, fewer tokens, deterministic audits.</span></p>
-        <p><b>Pure control plane</b><span><code>planTick(state, config, env)</code> has zero side effects: it projects events, triages failures, downsizes chunks, and selects failover routes deterministically.</span></p>
-        <p><b>Honest budgeting</b><span>Rolling <code>5h</code> and <code>7d</code> windows report <code>measured: true</code> only from real local sources. Unexposed quotas mark <code>measured: false</code> and stay conservative.</span></p>
-        <p><b>Atomic event log</b><span>All coordination state derives from append-only <code>events.jsonl</code>. Any enabled harness can resume by reading the same log.</span></p>
-        <p><b>Isolated git worktrees</b><span>Parallel workers edit separate branches and directories; nothing touches <code>main</code> before verification and review pass.</span></p>
-        <p><b>Any-harness handoff</b><span>Coordination belongs to the log via <code>skills/turnmesh-handoff/SKILL.md</code>, never to a single chat window.</span></p>
-      </div>
-    </section>
-
-    <section id="landscape">
-      <h2><span class="num">03</span>Public landscape comparison</h2>
-      <p>Multi-agent orchestration spans several distinct layers. TurnMesh is deliberately small — focused on <strong>local, zero-dependency, resource-aware cross-harness coordination</strong> rather than cloud platforms or prompt-only role crews.</p>
-      <table>
-        <thead><tr><th>Tool</th><th>Primary layer</th><th>Strength</th><th>How TurnMesh differs</th></tr></thead>
-        <tbody>
-          <tr><td><strong>Omnigent</strong> (Databricks)</td><td>Open-source meta-harness</td><td>Composes multiple coding agents (Claude Code, Codex, Cursor) with shared live sessions and sandboxing.</td><td>TurnMesh targets a minimal zero-dep Node core focused on rolling quota budgeting, <code>hit_limit</code> calibration, and structured triage/RCA.</td></tr>
-          <tr><td><strong>Mosaic AI Agent Framework</strong></td><td>Enterprise platform</td><td>Unity Catalog governance, AI Gateway, MLflow tracing, Supervisor Agents.</td><td>Cloud/enterprise runtime; TurnMesh runs locally with zero external infrastructure.</td></tr>
-          <tr><td><strong>LangGraph</strong></td><td>Stateful graph runtime</td><td>Explicit cyclical graphs, checkpointing, human interrupts, time-travel debugging.</td><td>Library for building agent apps; TurnMesh coordinates heterogeneous external CLI harnesses.</td></tr>
-          <tr><td><strong>CrewAI</strong></td><td>Role-based orchestration</td><td>Fast prototyping with specialized roles, tasks, and Flows.</td><td>Opinionated Python app layer; TurnMesh emphasizes deterministic failure classes and worktree isolation.</td></tr>
-          <tr><td><strong>OpenAI Agents SDK</strong></td><td>Lightweight handoffs</td><td>Minimal loop and handoff primitives around native APIs (succeeding Swarm).</td><td>Single-vendor focus; TurnMesh stays harness-agnostic across CLI tools.</td></tr>
-          <tr><td><strong>AutoGen / MS Agent Framework</strong></td><td>Conversational / enterprise</td><td>Actor-style dialogue patterns evolving into unified enterprise framework.</td><td>TurnMesh routes tasks via explicit control-plane state rather than free-form chat convergence.</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section id="field-report">
-      <h2><span class="num">04</span>Field report: 21 slices, 386 pointers, zero stuck</h2>
-      <p>TurnMesh was forged by running itself while shipping <strong>ReCoTurn from <code>0.1.29</code> to <code>0.1.49</code></strong> in a single continuous multi-harness session. Every metric below comes directly from observed local logs:</p>
-
-      <div class="grid3">
-        <div class="card"><small>DELIVERY</small><b>21 slices shipped</b><p><code>0.1.29 → 0.1.49</code> consecutively, growing from 56 to 99 passing tests with zero regressions.</p></div>
-        <div class="card"><small>TRIAGE &amp; RECONCILIATION</small><b>386 pointers tracked</b><p>385 <code>concluida</code>, 1 <code>arquivada</code>, <strong>0</strong> stuck in <code>falhou</code> after reconciling 3 stale red pointers.</p></div>
-        <div class="card"><small>EMPIRICAL QUOTA</small><b>1 calibrated hit_limit</b><p>Recorded on Claude at <code>18,108,724</code> tokens / <code>328</code> msgs inside a rolling 5h window — grounding real budgeting.</p></div>
-      </div>
-
-      <h3>What real loops caught in production</h3>
+    <section id="why">
+      <h2><span class="num">01</span>Why TurnMesh</h2>
+      <p>Prompt instructions alone are fragile across long sessions. When context compacts, agents stop delegating, forget to track live work, or sit idle on an empty queue. TurnMesh turns those habits into explicit, inspectable software.</p>
       <ul>
-        <li><strong>Version &amp; test drift caught immediately (<code>0.1.30</code>):</strong> cross-harness review spotted that <code>package.json</code> still said <code>0.1.29</code> and omitted a new test file. That discovery produced <code>src/check-slice.mjs</code> to block drift automatically.</li>
-        <li><strong>Adversarial review beat self-grading (<code>0.1.41</code>–<code>0.1.45</code>):</strong> having Claude adversarially review slices built by Antigravity caught <strong>5 tampered-log validation bugs</strong>, a <strong>reentrant <code>#flush()</code> ordering blocker</strong>, a catch-up gap, and an unsubscribe identity bug — all fixed and verified with 0 blockers by <code>0.1.46</code>.</li>
-        <li><strong>Missing binary (<code>exit 127</code>) diagnosed accurately:</strong> <code>node</code> was absent from the default shell <code>$PATH</code>. Enriching <code>PATH</code> in <code>dispatch.mjs</code> and classifying <code>env_missing</code> ended blind retries.</li>
-        <li><strong>Pre-publish hygiene caught real leaks:</strong> <code>src/secret-scan.mjs</code> flagged absolute local home paths in documentation before any public push, driving both repos to <code>0 findings</code> and <code>readiness 100/100</code>.</li>
-        <li><strong>Credit protection held strictly:</strong> Codex remained registered with <code>enabled: false</code> (<code>conserve_credits</code>) and received zero dispatches throughout the entire run.</li>
+        <li><strong>Replayable state:</strong> every decision appends to an event log so the control plane can be inspected, audited, and reconstructed at any point.</li>
+        <li><strong>Layered orchestration:</strong> declarative YAML workflows own control flow, retries, and gates; skills and CLIs own semantic judgment inside bounded steps.</li>
+        <li><strong>Honest resource awareness:</strong> quotas that vendors do not expose are explicitly labeled unmeasured — never guessed.</li>
       </ul>
     </section>
 
-    <section id="ai-stack">
-      <h2><span class="num">05</span>Architecture: harnesses, LLMs &amp; decision layer</h2>
-      <p>For AI research engineers, TurnMesh keeps the <strong>control plane deterministic</strong> while treating coding harnesses, reasoning LLMs, and fast triage/decision checks as swappable workers behind narrow CLI contracts.</p>
-
-      <figure class="diagram">
-        <svg viewBox="0 0 720 278" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TurnMesh full architecture with harnesses, LLMs, decision layer, worktrees, and event log">
-          <defs>
-            <marker id="ma" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1 L 8 5 L 0 9 z" fill="#106452"/>
-            </marker>
-          </defs>
-          <!-- Top: Human + Memory + Offload -->
-          <rect x="12" y="12" width="696" height="58" rx="9" fill="#f3f1e8" stroke="#d5e2db"/>
-          <text x="26" y="30" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#526b67">COORDINATION &amp; MEMORY PLANE</text>
-          <rect x="26" y="36" width="162" height="26" rx="6" fill="#f6cc80" stroke="#d8ae61"/>
-          <text x="107" y="53" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">Human Approval Gate</text>
-          <rect x="206" y="36" width="162" height="26" rx="6" fill="#dfede4" stroke="#106452"/>
-          <text x="287" y="53" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">Obsidian (canonical memory)</text>
-          <rect x="386" y="36" width="150" height="26" rx="6" fill="#fffdf7" stroke="#aec5bb"/>
-          <text x="461" y="53" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">Muse (email/web offload)</text>
-          <rect x="554" y="36" width="140" height="26" rx="6" fill="#fffdf7" stroke="#aec5bb"/>
-          <text x="624" y="53" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">Live UI (SSE :8770)</text>
-
-          <!-- Middle: Deterministic control plane -->
-          <rect x="12" y="88" width="696" height="72" rx="9" fill="#102f32"/>
-          <text x="26" y="108" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#a8d5c2">TURNMESH PURE CONTROL PLANE (ZERO DEPS · DETERMINISTIC)</text>
-          <rect x="26" y="118" width="110" height="32" rx="6" fill="#1b484a"/>
-          <text x="81" y="138" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#e1f6ec">triage (9)</text>
-          <rect x="150" y="118" width="116" height="32" rx="6" fill="#1b484a"/>
-          <text x="208" y="138" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#e1f6ec">budget (5h/7d)</text>
-          <rect x="280" y="118" width="110" height="32" rx="6" fill="#1b484a"/>
-          <text x="335" y="138" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#e1f6ec">chunk L→M→S</text>
-          <rect x="404" y="118" width="116" height="32" rx="6" fill="#1b484a"/>
-          <text x="462" y="138" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#e1f6ec">skill router</text>
-          <rect x="534" y="118" width="160" height="32" rx="6" fill="#0d2528" stroke="#468378"/>
-          <text x="614" y="138" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#a8d5c2">events.jsonl + KB</text>
-
-          <!-- Arrows down to workers -->
-          <line x1="120" y1="160" x2="120" y2="188" stroke="#106452" stroke-width="1.6" marker-end="url(#ma)"/>
-          <line x1="290" y1="160" x2="290" y2="188" stroke="#106452" stroke-width="1.6" marker-end="url(#ma)"/>
-          <line x1="460" y1="160" x2="460" y2="188" stroke="#106452" stroke-width="1.6" marker-end="url(#ma)"/>
-          <line x1="614" y1="160" x2="614" y2="188" stroke="#7c968f" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ma)"/>
-
-          <!-- Bottom: Execution harnesses -->
-          <rect x="12" y="192" width="696" height="72" rx="9" fill="#eef4f0" stroke="#c3d7ce"/>
-          <text x="26" y="210" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#106452">EXECUTION HARNESSES &amp; MODELS (ISOLATED GIT WORKTREES)</text>
-          <rect x="26" y="218" width="158" height="34" rx="6" fill="#fffdf7" stroke="#106452"/>
-          <text x="105" y="239" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">Antigravity (builder)</text>
-          <rect x="200" y="218" width="158" height="34" rx="6" fill="#fffdf7" stroke="#106452"/>
-          <text x="279" y="239" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">Claude (reviewer / LLM)</text>
-          <rect x="374" y="218" width="158" height="34" rx="6" fill="#fffdf7" stroke="#106452"/>
-          <text x="453" y="239" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">Grok (local CLI worker)</text>
-          <rect x="548" y="218" width="146" height="34" rx="6" fill="#f3f1e8" stroke="#b9c6c0" stroke-dasharray="4 3"/>
-          <text x="621" y="239" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#526b67">Codex (disabled)</text>
-        </svg>
-        <figcaption>Figure 1 · Cross-harness adversarial separation: builders and reviewers run on distinct model families inside isolated git worktrees.</figcaption>
-      </figure>
-    </section>
-
-    <section id="loops">
-      <h2><span class="num">06</span>Multi-speed loops &amp; pure tick</h2>
-      <p>Fast control checks (<code>fast_control</code>, 10s / event-driven) never block on slower verification (<code>verify_and_review</code>, on change / 60s) or status reporting (<code>report</code>, 30m CLI + Obsidian).</p>
-      <figure class="diagram">
-        <svg viewBox="0 0 720 124" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three speed loops">
-          <rect x="16" y="24" width="214" height="76" rx="8" fill="#102f32"/>
-          <text x="123" y="49" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#f6cc80">fast_control · 10s</text>
-          <text x="123" y="70" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#e1f6ec">PIDs · triage · budget</text>
-          <text x="123" y="86" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#a8d5c2">reconcile · dispatch</text>
-          <rect x="253" y="24" width="214" height="76" rx="8" fill="#dfede4" stroke="#106452"/>
-          <text x="360" y="49" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#106452">verify_and_review · 60s</text>
-          <text x="360" y="70" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#143639">tests · check-slice</text>
-          <text x="360" y="86" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#355653">adversarial review</text>
-          <rect x="490" y="24" width="214" height="76" rx="8" fill="#f3f1e8" stroke="#c8d4ce"/>
-          <text x="597" y="49" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#526b67">report · 30m</text>
-          <text x="597" y="70" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#143639">CLI summary + Obsidian</text>
-          <text x="597" y="86" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#526b67">zero CUA required</text>
-        </svg>
-        <figcaption>Figure 2 · Decoupled loop speeds keep triage responsive even when a test suite or model review takes minutes.</figcaption>
-      </figure>
-    </section>
-
-    <section id="rituals">
-      <h2><span class="num">07</span>Delivery rituals</h2>
-      <figure class="diagram">
-        <svg viewBox="0 0 720 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TurnMesh rituals">
-          <rect x="8" y="24" width="76" height="44" rx="6" fill="#f3f1e8" stroke="#c8d4ce"/>
-          <text x="46" y="50" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#143639">Discovery</text>
-          <rect x="96" y="24" width="66" height="44" rx="6" fill="#dfede4" stroke="#aec5bb"/>
-          <text x="129" y="50" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#143639">Spec</text>
-          <rect x="174" y="24" width="68" height="44" rx="6" fill="#102f32"/>
-          <text x="208" y="50" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#e1f6ec">Build</text>
-          <rect x="254" y="24" width="68" height="44" rx="6" fill="#dfede4" stroke="#aec5bb"/>
-          <text x="288" y="50" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#143639">Verify</text>
-          <rect x="334" y="24" width="76" height="44" rx="6" fill="#f6cc80" stroke="#d8ae61"/>
-          <text x="372" y="50" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#143639">Review</text>
-          <rect x="422" y="24" width="64" height="44" rx="6" fill="#fffdf7" stroke="#aec5bb"/>
-          <text x="454" y="50" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#143639">RCA</text>
-          <rect x="498" y="24" width="76" height="44" rx="6" fill="#dfede4" stroke="#aec5bb"/>
-          <text x="536" y="50" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#143639">Wrap-up</text>
-          <rect x="586" y="24" width="124" height="44" rx="6" fill="#f3f1e8" stroke="#106452"/>
-          <text x="648" y="50" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#106452">Plan &amp; Retro</text>
-          <path d="M 648 68 L 648 92 L 46 92 L 46 71" fill="none" stroke="#106452" stroke-width="1.2" stroke-dasharray="4 3"/>
-        </svg>
-        <figcaption>Figure 3 · Every failed gate routes through RCA and feeds <code>kb/failure-modes.json</code> and <code>BACKLOG.md</code>.</figcaption>
-      </figure>
-    </section>
-
-    <section id="roadmap">
-      <h2><span class="num">08</span>Roadmap &amp; pace-based ETAs</h2>
-      <p>Empty task lists never imply 100% completion. Progress derives from explicit phase milestones, and release ETAs derive from measured slice throughput.</p>
-      <figure class="diagram">
-        <svg viewBox="0 0 720 162" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Roadmap swimlanes">
-          <text x="16" y="34" font-family="Georgia,serif" font-size="12.5" fill="#143639">Control Plane</text>
-          <rect x="130" y="18" width="220" height="24" rx="5" fill="#102f32"/>
-          <text x="240" y="34" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#e1f6ec">events · triage · budget</text>
-          <rect x="358" y="18" width="140" height="24" rx="5" fill="#106452"/>
-          <text x="428" y="34" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#e1f6ec">soak + handoff</text>
-          <rect x="506" y="18" width="190" height="24" rx="5" fill="#e6efe9" stroke="#aec5bb" stroke-dasharray="4 3"/>
-          <text x="601" y="34" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#455e5a">v0.5.0 public gate</text>
-          <text x="16" y="80" font-family="Georgia,serif" font-size="12.5" fill="#143639">Observability</text>
-          <rect x="200" y="64" width="210" height="24" rx="5" fill="#106452"/>
-          <text x="305" y="80" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#e1f6ec">orbital mesh · zoom</text>
-          <rect x="418" y="64" width="150" height="24" rx="5" fill="#f6cc80" stroke="#d8ae61"/>
-          <text x="493" y="80" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#4f3d16">swimlane ETAs</text>
-          <text x="16" y="126" font-family="Georgia,serif" font-size="12.5" fill="#143639">Docs &amp; Review</text>
-          <rect x="430" y="110" width="140" height="24" rx="5" fill="#f6cc80" stroke="#d8ae61"/>
-          <text x="500" y="126" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#4f3d16">GH Pages review</text>
-          <rect x="578" y="110" width="118" height="24" rx="5" fill="#e6efe9" stroke="#aec5bb" stroke-dasharray="4 3"/>
-          <text x="637" y="126" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#455e5a">human publish</text>
-        </svg>
-        <figcaption>Figure 4 · Milestones group parallel workstreams with explicit human publication gates.</figcaption>
-      </figure>
-    </section>
-
-    <section id="budget">
-      <h2><span class="num">09</span>Honest budgeting &amp; chunking</h2>
-      <figure class="diagram">
-        <svg viewBox="0 0 720 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Budget chunkPolicy L M S">
-          <text x="20" y="34" font-family="Georgia,serif" font-size="13" fill="#143639">High headroom</text>
-          <rect x="148" y="18" width="370" height="22" rx="5" fill="#e6efe9"/>
-          <rect x="148" y="18" width="106" height="22" rx="5" fill="#106452"/>
-          <text x="534" y="34" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#106452">chunkPolicy: L</text>
-          <text x="20" y="76" font-family="Georgia,serif" font-size="13" fill="#143639">Medium / unknown</text>
-          <rect x="148" y="60" width="370" height="22" rx="5" fill="#e6efe9"/>
-          <rect x="148" y="60" width="242" height="22" rx="5" fill="#d8ae61"/>
-          <text x="534" y="76" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#8b6920">chunkPolicy: M</text>
-          <text x="20" y="118" font-family="Georgia,serif" font-size="13" fill="#143639">Near limit (&ge;75%)</text>
-          <rect x="148" y="102" width="370" height="22" rx="5" fill="#e6efe9"/>
-          <rect x="148" y="102" width="322" height="22" rx="5" fill="#102f32"/>
-          <text x="534" y="118" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#143639">chunkPolicy: S → failover</text>
-        </svg>
-        <figcaption>Figure 5 · Unmeasured harnesses default conservatively to <code>M</code> until real local data calibrates them.</figcaption>
-      </figure>
-    </section>
-
-    <section id="ui">
-      <h2><span class="num">10</span>Live UI tour (real screenshots)</h2>
-      <p>Captured directly from the live loopback panel (<code>127.0.0.1:8770</code>, SSE-powered):</p>
-      <figure class="shot">
-        <img src="assets/turnmesh-mesh.png" alt="TurnMesh live orbital Mesh view">
-        <figcaption>Figure 6 · <strong>Mesh view</strong> — orbital topology with active coordinator, orbiting subagents, and 4-level semantic zoom down to skills and tools.</figcaption>
-      </figure>
-      <figure class="shot">
-        <img src="assets/turnmesh-comando.png" alt="TurnMesh live Comando view">
-        <figcaption>Figure 7 · <strong>Comando view</strong> — real-time coordinator decisions, ritual phase tracker, single-project tabs, and next-cycle status.</figcaption>
-      </figure>
-      <figure class="shot">
-        <img src="assets/turnmesh-roadmap.png" alt="TurnMesh live Roadmap view">
-        <figcaption>Figure 8 · <strong>Roadmap view</strong> — integrated swimlane timeline with pace-based release ETAs.</figcaption>
-      </figure>
-    </section>
-
-    <!-- TUTORIALS: 1 DIAGRAM + NARRATIVE + CODE EACH -->
-    <section id="tutorials">
-      <h2><span class="num">11</span>Tutorial 1 · Quickstart &amp; time-travel replay</h2>
-      <p>The fastest way to understand TurnMesh is to watch it fail and recover without any external API keys. Both <code>npm test</code> and <code>npm run demo</code> run inside temporary directories with deterministic inputs, leaving your working repository completely untouched.</p>
-      <p>Start with <code>npm test</code> to verify all 13 core invariants — event projection, honest unmeasured budgeting, <code>hit_limit</code> calibration, adaptive <code>L → S</code> chunking, skill-aware routing, disabled-harness protection (<code>codex</code>), log-based coordinator handoff, and self-aware RCA. Then run <code>npm run demo</code> to watch a simulated five-hour outage trigger automatic reconciliation, chunk downsizing, failover, and time-travel replay from <code>events.jsonl</code>.</p>
-      <figure class="diagram">
-        <svg viewBox="0 0 720 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tutorial 1 quickstart and replay">
-          <rect x="20" y="24" width="190" height="50" rx="7" fill="#102f32"/>
-          <text x="115" y="54" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#e1f6ec">events.jsonl (1..N)</text>
-          <rect x="255" y="24" width="210" height="50" rx="7" fill="#f6cc80" stroke="#d8ae61"/>
-          <text x="360" y="54" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#143639">projectState(events[0..k])</text>
-          <rect x="510" y="24" width="190" height="50" rx="7" fill="#dfede4" stroke="#106452"/>
-          <text x="605" y="54" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">exact fleet state at k</text>
-        </svg>
-        <figcaption>Figure 9 · Deterministic projection lets you rewind any scheduling decision offline.</figcaption>
-      </figure>
-      <figure><pre><code>npm test      # 13 unit &amp; integration tests (zero deps)
-npm run demo  # outage, reconciliation, L → S chunk split, and time-travel replay</code></pre>
-      <div class="out"># tests: 13 pass, 0 fail
-# demo: simulated 5h limit -> cooldown -> chunk L->S -> failover -> replay verified</div></figure>
-    </section>
-
-    <section id="t2">
-      <h2><span class="num">12</span>Tutorial 2 · Soak test with real git worktrees</h2>
-      <p>Unit tests prove logic; a soak test proves integration under real operating-system processes. Running <code>npm run soak</code> initializes a throwaway git repository, spawns actual subprocess workers inside isolated <code>git worktree</code> branches, injects a five-hour rate-limit failure on the first worker, and verifies that TurnMesh triages the failure, places the harness on cooldown, routes the task to a healthy fallback worker, emits an eval scorecard, and cleans up every temporary worktree.</p>
-      <p>This pattern is why parallel workers in TurnMesh never overwrite each other's files. Even if a worker crashes midway through editing, the main branch remains untouched until verification and adversarial review succeed.</p>
-      <figure class="diagram">
-        <svg viewBox="0 0 720 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tutorial 2 soak test failover">
-          <rect x="16" y="24" width="150" height="50" rx="7" fill="#f3f1e8" stroke="#c8d4ce"/>
-          <text x="91" y="54" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">Worker 1 (worktree)</text>
-          <rect x="194" y="24" width="144" height="50" rx="7" fill="#f6cc80" stroke="#d8ae61"/>
-          <text x="266" y="54" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#143639">hit_limit → cooldown</text>
-          <rect x="366" y="24" width="150" height="50" rx="7" fill="#dfede4" stroke="#106452"/>
-          <text x="441" y="54" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">Worker 2 (failover)</text>
-          <rect x="544" y="24" width="160" height="50" rx="7" fill="#102f32"/>
-          <text x="624" y="54" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#e1f6ec">eval scorecard OK</text>
-        </svg>
-        <figcaption>Figure 10 · Exercises real subprocesses, branch isolation, and automatic failover end-to-end.</figcaption>
-      </figure>
-      <figure><pre><code>npm run soak</code></pre></figure>
-    </section>
-
-    <section id="t3">
-      <h2><span class="num">13</span>Tutorial 3 · Authoring <code>workflow.yaml</code></h2>
-      <p>Fleet topology belongs in configuration, not hardcoded conditionals. In <code>workflow.yaml</code> you declare three distinct categories of collaborators: <strong>coding harnesses</strong> (<code>antigravity</code>, <code>grok</code>, <code>claude</code>, <code>codex</code>), <strong>personal offload agents</strong> (<code>muse</code> for email, calendar, and web lookups), and <strong>canonical memory</strong> (<code>obsidian</code> synchronized via harness skills).</p>
-      <p>Setting <code>enabled: false</code> with a human-readable <code>reason</code> (for example <code>conserve_credits</code> on <code>codex</code>) keeps the harness visible on dashboards and roadmaps while guaranteeing that <code>planTick()</code> never dispatches work to it.</p>
-      <figure class="diagram">
-        <svg viewBox="0 0 720 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tutorial 3 workflow yaml roles">
-          <rect x="16" y="24" width="210" height="50" rx="7" fill="#102f32"/>
-          <text x="121" y="54" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#e1f6ec">harnesses (enabled/disabled)</text>
-          <rect x="255" y="24" width="210" height="50" rx="7" fill="#dfede4" stroke="#106452"/>
-          <text x="360" y="54" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#143639">offload + canonical memory</text>
-          <rect x="494" y="24" width="210" height="50" rx="7" fill="#f6cc80" stroke="#d8ae61"/>
-          <text x="599" y="54" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#143639">guardrails &amp; loop intervals</text>
-        </svg>
-        <figcaption>Figure 11 · Change fleet priorities or pause low-credit harnesses declaratively without touching code.</figcaption>
-      </figure>
-      <figure><pre><code>harnesses:
-  codex: { enabled: false, reason: "conserve_credits" }
-offload_agents:
-  muse: { enabled: true, role: "agentic_offload" }
-knowledge_base:
-  provider: "obsidian"
-  role: "canonical_memory"
-guardrails:
-  atomic_state_writes: true
-  never_dispatch_disabled_harnesses: true
-  publish_without_approval: false</code></pre></figure>
-    </section>
-
-    <section id="t4">
-      <h2><span class="num">14</span>Tutorial 4 · Self-aware RCA &amp; extending the KB</h2>
-      <p>When a failure repeats, TurnMesh treats diagnosis as a structured lookup rather than an open-ended prompt. <code>node src/cli.mjs topology</code> prints every component's archetype, source file, and I/O dependencies. Passing a symptom string to <code>rca</code> matches it against <code>kb/failure-modes.json</code> and returns targeted checks and remediation steps — saving expensive reasoning tokens for genuinely novel bugs.</p>
-      <p>Whenever a novel root cause is resolved during an incident, record its signature, archetype, verification command, and fix directly into <code>kb/failure-modes.json</code>. Over time, the orchestrator compounds operational memory automatically.</p>
-      <figure class="diagram">
-        <svg viewBox="0 0 720 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tutorial 4 self-aware RCA">
-          <rect x="16" y="24" width="164" height="50" rx="7" fill="#f3f1e8" stroke="#c8d4ce"/>
-          <text x="98" y="54" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#143639">Symptom (exit 127)</text>
-          <rect x="206" y="24" width="164" height="50" rx="7" fill="#dfede4" stroke="#106452"/>
-          <text x="288" y="54" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#143639">topology + I/O map</text>
-          <rect x="396" y="24" width="150" height="50" rx="7" fill="#f6cc80" stroke="#d8ae61"/>
-          <text x="471" y="54" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#143639">failure-modes.json</text>
-          <rect x="572" y="24" width="132" height="50" rx="7" fill="#102f32"/>
-          <text x="638" y="54" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#e1f6ec">Checks + fix</text>
-        </svg>
-        <figcaption>Figure 12 · Each diagnosed incident can enrich <code>kb/failure-modes.json</code> for faster future triage.</figcaption>
-      </figure>
-      <figure><pre><code>node src/cli.mjs topology
-node src/cli.mjs rca "exit code 127 node not found"</code></pre></figure>
-    </section>
-
-    <section id="t5">
-      <h2><span class="num">15</span>Tutorial 5 · Hygiene gates &amp; coordinator handoff</h2>
-      <p>Before any slice is considered ready for human review or public release, three standalone CLI gates run with zero side effects: <code>check-slice.mjs</code> verifies that <code>package.json</code> versions match directory names and every test file is actually wired into <code>npm test</code>; <code>secret-scan.mjs</code> flags leaked tokens, API keys, and absolute local home paths; and <code>readiness.mjs</code> computes an objective 0–100 agent-readiness score.</p>
-      <p>If the current coordinating harness runs out of quota or becomes unreachable, another harness takes over cleanly by executing <code>skills/turnmesh-handoff/SKILL.md</code> — reading <code>events.jsonl</code>, <code>workflow.yaml</code>, and <code>kb/failure-modes.json</code> as the sole sources of truth, with zero dependence on hidden chat history.</p>
-      <figure class="diagram">
-        <svg viewBox="0 0 720 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tutorial 5 hygiene gates and handoff">
-          <rect x="16" y="24" width="160" height="50" rx="7" fill="#dfede4" stroke="#106452"/>
-          <text x="96" y="54" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#143639">check-slice.mjs</text>
-          <rect x="196" y="24" width="160" height="50" rx="7" fill="#dfede4" stroke="#106452"/>
-          <text x="276" y="54" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#143639">secret-scan.mjs</text>
-          <rect x="376" y="24" width="160" height="50" rx="7" fill="#f6cc80" stroke="#d8ae61"/>
-          <text x="456" y="54" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10.5" fill="#143639">readiness 100/100</text>
-          <rect x="556" y="24" width="148" height="50" rx="7" fill="#102f32"/>
-          <text x="630" y="54" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#e1f6ec">handoff skill</text>
-        </svg>
-        <figcaption>Figure 13 · Automated pre-publish checks plus log-based coordinator transfer between harnesses.</figcaption>
-      </figure>
-      <figure><pre><code>node src/check-slice.mjs &lt;slice-dir&gt;
-node src/secret-scan.mjs .
-node src/readiness.mjs .</code></pre></figure>
-    </section>
-
-    <section id="t6">
-      <h2><span class="num">16</span>Tutorial 6 · Embedding <code>planTick</code> in your own loop</h2>
-      <p>Because the control plane is pure JavaScript, you can embed TurnMesh directly inside a custom scheduler, CI runner, or reactive wakeup loop. Load events, project state, call <code>planTick()</code> to inspect the deterministic decisions, execute side effects (CLI dispatches) outside the pure planner, and write outcomes back atomically.</p>
-      <figure><pre><code>import { projectState, appendEvent } from './src/events.mjs'
-import { planTick } from './src/scheduler.mjs'
-
-const state = projectState(events)
-const plan = planTick(state, config, { now: Date.now() })
-
-for (const action of plan.actions) {
-  if (action.type === 'dispatch') {
-    await appendEvent(logPath, { type: 'task.dispatched', taskId: action.taskId, harness: action.harness })
-  }
-}</code></pre>
-      <figcaption>Separating planning from side effects lets you dry-run any policy change against historical logs before turning it loose on real workers.</figcaption></figure>
-    </section>
-
-    <section id="kb">
-      <h2><span class="num">17</span>Failure mode catalog (KB)</h2>
-      <p>TurnMesh classifies errors into concrete, actionable modes so automated recovery matches the actual root cause:</p>
-      <table>
-        <thead><tr><th>Mode</th><th>Typical symptom</th><th>Automated action</th></tr></thead>
-        <tbody>
-          <tr><td><code>hit_limit</code></td><td>Rolling 5h or 7d quota exhausted</td><td>Log calibration point, set cooldown, reroute to healthy harness.</td></tr>
-          <tr><td><code>env_missing</code></td><td>Exit code <code>127</code> (binary missing from <code>PATH</code>)</td><td>Enrich <code>PATH</code> from config or trigger RCA; do not blind retry.</td></tr>
-          <tr><td><code>superseded</code></td><td>Task completed by a later turn or transcript</td><td>Reconcile state and archive stale pointer automatically.</td></tr>
-          <tr><td><code>timeout</code></td><td>Subprocess silent past deadline</td><td>Terminate safely, downsize chunk <code>L → M → S</code>, retry with backoff.</td></tr>
-          <tr><td><code>stale_state</code></td><td>Interrupted atomic write or version drift</td><td>Recover from temp-rename write; run <code>check-slice.mjs</code>.</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section id="metrics">
-      <h2><span class="num">18</span>Fleet observability metrics</h2>
-      <ul>
-        <li><strong>Slice throughput:</strong> verified slices completed per hour/day — feeds real pace-based roadmap ETAs.</li>
-        <li><strong>Failover recovery time:</strong> elapsed seconds from a harness <code>hit_limit</code> or crash to the next healthy dispatch.</li>
-        <li><strong>Empirical approval rate:</strong> pass rate per harness after adversarial cross-harness review (used by <code>router.mjs</code>).</li>
-        <li><strong>Quota headroom honesty:</strong> share of active harnesses with <code>measured: true</code> vs. conservatively budgeted <code>measured: false</code>.</li>
-        <li><strong>Hygiene pass rate:</strong> percentage of slices passing <code>check-slice</code>, <code>secret-scan</code>, and <code>readiness</code> on first run.</li>
-      </ul>
-      <h3>Intake, deterministic loop policy &amp; PR workflow (v0.4.0)</h3>
-      <p>New initiatives run in a decoupled pre-discovery loop (<code>skills/turnmesh-intake</code>) and enter TurnMesh Core via <code>turnmesh intake-assess</code> / <code>turnmesh intake-apply</code> (<code>src/intake.mjs</code>), computing shifted milestone ETAs and deadline risks before opening a priority gate. On every tick, <code>turnmesh loop-policy</code> (<code>src/loop-policy.mjs</code>) chooses one strict deterministic action: <code>restart_panel → fix_ci → run_triage → diagnose_stale → monitor_active → dispatch_ready → run_retro → await_gate → trigger_proactive</code>. Changes flow through <strong>feature branch → PR → green CI → cross-harness review → squash merge</strong>, with retrospectives recorded in <code>RETROS.md</code> (see <a href="https://github.com/crbazevedo/turnmesh/pull/1">PR #1</a>). The master dogfooding protocol lives in <code>skills/turnmesh/SKILL.md</code>.</p>
-    </section>
-
-    <section id="boundaries">
-      <h2><span class="num">19</span>Explicit boundaries</h2>
-      <ul>
-        <li><strong>OS sleep:</strong> ticks pause while the host sleeps and resume safely from <code>events.jsonl</code>.</li>
-        <li><strong>Opaque vendor quotas:</strong> unexposed balances are learned reactively from <code>hit_limit</code> events and labeled <code>measured: false</code>.</li>
-        <li><strong>Human release gate:</strong> no public release, tag push, or irreversible external action occurs without explicit human approval.</li>
-      </ul>
-    </section>
-
-    <section id="layered-orchestration">
-      <h2><span class="num">20</span>Layered orchestration &amp; compaction-safe dispatch</h2>
-      <p>Early TurnMesh relied on a flat slogan (<code>skills + CLI &gt; workflow.yaml</code>). Live operation exposed its weakness: prompt-only rules drift under context compaction. As of <code>v0.7.0</code>, orchestration is <strong>layered</strong>:</p>
-      <pre><code>workflow.yaml (control plane: edges, retries, maxVisits, gates)
-  └─ agentic leaves (skills + CLI, matched to archetypes &amp; experts)
-       └─ events.jsonl (append-only log) ─► replay / analytics / self-reflection</code></pre>
-      <ul>
-        <li><strong>6 outer-loop FSMs</strong> declared in <code>workflows/outer-loops.yaml</code> and loaded zero-dep by <code>src/workflow-loader.mjs</code> with dual-run parity fallback (<code>resolveOuterLoopFsms()</code>): <code>job_shop</code>, <code>proactive_horizon</code>, <code>planning_rituals</code>, <code>self_improve</code>, <code>reporting</code>, and <code>self_reflection</code>.</li>
-        <li><strong>Fail-closed transitions:</strong> <code>stepLoopFsm()</code> accepts only <code>ok | fail | pending</code>; unhandled failures route to <code>failed</code>, and <code>maxVisits</code> caps prevent infinite recovery loops.</li>
-        <li><strong>Compaction-safe dispatch (<code>src/dispatch-policy.mjs</code>):</strong> <code>deriveDispatchState()</code> extracts live <code>initialLoad</code> and <code>assignedIds</code> from <code>pointers.json</code> (wired via <code>turnmesh dispatch-plan --pointers</code>); <code>planMultiHarnessDispatch()</code> balances work with weighted proportional project fairness (<code>2:2:1</code>), enforces review independence (<code>+90</code> off <code>authorHarness</code>), keeps <code>codex</code> disabled when configured, and protects promotional credits on <code>L/XL</code> work without explicit override.</li>
-        <li><strong>Zero-idle Proactive Cascade &amp; README gate:</strong> <code>workflows/proactive-cascade.yaml</code> triggers immediately (<code>0s</code> delay) on <code>backlog.empty</code> with dry-run DAG planning (<code>turnmesh cascade-plan</code>), while <code>src/readme-check.mjs</code> enforces the 120-line README Standard directly in CI.</li>
-      </ul>
+    <section id="architecture">
+      <h2><span class="num">02</span>Layered architecture</h2>
+      <p>Instead of ranking scripts above workflows, TurnMesh separates concerns into four clean layers:</p>
+      <pre><code>┌─────────────────────────────────────────────────────────────────┐
+│  Declarative Control Plane   (workflows/*.yaml)                 │
+│  Fixed edges · bounded retries · human gates · fail-closed flow │
+└───────────────────────────────┬─────────────────────────────────┘
+                                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  Dispatch &amp; Matchmaking                                         │
+│  Project weights · promo-credit guards · expert matching        │
+└───────────────────────────────┬─────────────────────────────────┘
+                                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  Agentic Leaves   (skills + CLI across enabled harnesses)       │
+│  Coding · architecture specs · research · independent review    │
+└───────────────────────────────┬─────────────────────────────────┘
+                                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  Append-Only Memory   (events · pointers · roadmap)             │
+│  Replay · live UI · analytics · self-reflection RCA             │
+└─────────────────────────────────────────────────────────────────┘</code></pre>
+      <p>This split gives you <strong>compaction immunity</strong> where correctness matters, and full creative flexibility where open-ended reasoning is required.</p>
     </section>
 
     <section id="outer-loops">
-      <h2><span class="num">20.1</span>Formalization of the six outer-loops</h2>
-      <p>Every TurnMesh outer-loop is an explicit, bounded state machine declared in <code>workflows/outer-loops.yaml</code> and validated zero-dep by <code>src/workflow-loader.mjs</code>. Fixed control-flow edges, retries (<code>maxVisits</code>), and human gates stay deterministic; semantic work lives strictly inside <code>agentic</code> leaf nodes.</p>
-      <pre><code>┌─────────────────────┬───────────┬──────────────────────────┬─────────────────────────────────────────┐
-│ Loop                │ Cadence   │ Deterministic Control    │ Agentic Leaves (skills + CLI)           │
-├─────────────────────┼───────────┼──────────────────────────┼─────────────────────────────────────────┤
-│ 1. job_shop         │ 10s       │ preflight, recover,      │ execute_wave (turnmesh)                 │
-│                     │           │ derive, plan, orbits,    │ escalate_rca (diagnostico-de-falhas)    │
-│                     │           │ verify_ci, merge         │                                         │
-├─────────────────────┼───────────┼──────────────────────────┼─────────────────────────────────────────┤
-│ 2. proactive_horizon│ 0s on     │ check_idle, prioritize,  │ research_horizon, assess_alternatives,  │
-│    (cascade)        │ empty*    │ propagate_deps_etas,     │ decompose_stories, execute_wave         │
-│                     │           │ classify, match, plan    │                                         │
-├─────────────────────┼───────────┼──────────────────────────┼─────────────────────────────────────────┤
-│ 3. planning_rituals │ 1h        │ check_due,               │ run_ritual (engine-meta: retro &amp;        │
-│                     │           │ record_artifacts         │ refinement)                             │
-├─────────────────────┼───────────┼──────────────────────────┼─────────────────────────────────────────┤
-│ 4. self_improve     │ 4h        │ collect_metrics,         │ propose_upgrade (engine-meta,           │
-│                     │           │ open_pr + human gate     │ independent review)                     │
-├─────────────────────┼───────────┼──────────────────────────┼─────────────────────────────────────────┤
-│ 5. reporting        │ 30m       │ snapshot (stats/health)  │ notify_human (digest via turnmesh/muse) │
-├─────────────────────┼───────────┼──────────────────────────┼─────────────────────────────────────────┤
-│ 6. self_reflection  │ 5m        │ audit_loops, triage,     │ rca_and_file (semantic RCA comparing    │
-│                     │           │ enqueue_fix              │ intent/specs/docs vs emitted events)    │
-└─────────────────────┴───────────┴──────────────────────────┴─────────────────────────────────────────┘
-  * workflows/proactive-cascade.yaml fires immediately on backlog.empty (15m fallback timer).</code></pre>
-      <p>Together they form a closed loop: <strong><code>job_shop</code></strong> drains ready work; <strong><code>proactive_horizon</code></strong> refills it at zero delay when empty; <strong><code>planning_rituals</code></strong> and <strong><code>self_improve</code></strong> elevate quality; <strong><code>reporting</code></strong> keeps humans informed; and <strong><code>self_reflection</code></strong> audits the other five loops for both structural defects and semantic drift.</p>
+      <h2><span class="num">03</span>The six outer-loops</h2>
+      <p>Work does not run inside a single monolithic loop. TurnMesh coordinates six specialized outer-loops at independent cadences — each defined as a bounded state machine with explicit transitions:</p>
+      <table>
+        <thead>
+          <tr><th>Loop</th><th>Cadence</th><th>Purpose</th><th>Human / Agent Balance</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>1. Execution (<code>job_shop</code>)</strong></td><td>10s</td><td>Drain ready work through preflight, dispatch, live orbits, CI checks, and guarded merges.</td><td>Deterministic control around agentic execution waves.</td></tr>
+          <tr><td><strong>2. Horizon (<code>proactive_horizon</code>)</strong></td><td>0s on empty*</td><td>Prevent idle queues by researching, assessing, and intaking new prioritized work immediately.</td><td>Research &amp; decomposition are agentic; scoring &amp; intake are deterministic.</td></tr>
+          <tr><td><strong>3. Rituals (<code>planning_rituals</code>)</strong></td><td>1h</td><td>Run retrospectives and backlog refinements on schedule, validating roadmap integrity afterward.</td><td>Synthesis is agentic; artifact validation is deterministic.</td></tr>
+          <tr><td><strong>4. Improvement (<code>self_improve</code>)</strong></td><td>4h</td><td>Inspect telemetry, propose upgrades, and open reviewed pull requests behind CI gates.</td><td>Proposal is agentic; PR/CI guard is deterministic.</td></tr>
+          <tr><td><strong>5. Reporting (<code>reporting</code>)</strong></td><td>30m</td><td>Capture live health snapshots and deliver concise human status digests.</td><td>Snapshot is deterministic; digest drafting is agentic.</td></tr>
+          <tr><td><strong>6. Reflection (<code>self_reflection</code>)</strong></td><td>5m</td><td>Audit the other five loops for passive ticks, silent edits, monopolies, and semantic drift.</td><td>Structural checks are deterministic; intent-vs-events RCA is agentic.</td></tr>
+        </tbody>
+      </table>
+      <p><em>* Triggers immediately when the ready queue hits empty (or drops below the configured low watermark), with a 15-minute safety fallback timer.</em></p>
     </section>
 
-    <section id="semantic-self-reflection">
-      <h2><span class="num">21</span>Semantic self-reflection &amp; live RCA</h2>
-      <p>The 6th outer-loop (<code>self_reflection</code>) treats the orchestrator itself as a system under test across two layers:</p>
+    <section id="cascade">
+      <h2><span class="num">04</span>Zero-idle proactive cascade</h2>
+      <p>An empty backlog is treated as a defect, not a resting state. When ready work drains, TurnMesh immediately triggers a nine-stage cascade defined declaratively in <code>workflows/proactive-cascade.yaml</code>:</p>
+      <pre><code>backlog.empty (or below low watermark)
+  └─► research opportunities         [agentic]
+        └─► assess alternatives      [agentic]
+              └─► prioritize &amp; intake [deterministic]
+                    └─► propagate deps &amp; ETAs [deterministic]
+                          └─► decompose into stories [agentic]
+                                └─► classify archetype [deterministic]
+                                      └─► match experts [deterministic]
+                                            └─► plan fair wave [deterministic]
+                                                  └─► execute wave [agentic]</code></pre>
+      <p>You can dry-run and validate the cascade DAG without touching any agents via <code>node src/cli.mjs cascade-plan</code>.</p>
+    </section>
+
+    <section id="dispatch">
+      <h2><span class="num">05</span>Fair multi-harness dispatch</h2>
+      <p>A single coordinator session naturally tends to hoard work on itself. TurnMesh replaces prompt reminders with a deterministic planner that balances both <strong>harnesses</strong> and <strong>projects</strong>:</p>
+      <table>
+        <thead>
+          <tr><th>Harness</th><th>Strength / Role</th><th>Quota Telemetry</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Antigravity</td><td>Code, UI, coordination, cross-project meta work</td><td>Unmeasured</td></tr>
+          <tr><td>Claude CLI</td><td>Deep review, architecture specs, complex changes</td><td>Measured when local logs exist</td></tr>
+          <tr><td>Grok CLI</td><td>Fast code &amp; independent review (promo-credit guard)</td><td>Unmeasured</td></tr>
+          <tr><td>Gemini</td><td>Research, documentation, evaluations (non-code)</td><td>Unmeasured</td></tr>
+          <tr><td>Muse</td><td>Personal offload (email, calendar, comms)</td><td>Unmeasured</td></tr>
+          <tr><td>Codex</td><td>Supported; opt-out via disabled flag to save credits</td><td>Unmeasured</td></tr>
+        </tbody>
+      </table>
       <ul>
-        <li><strong>Structural auditors (<code>auditOuterLoops()</code>):</strong> detects passive heartbeat drift, silent edits without live <code>em_curso</code> orbits, single-harness monopolies (when multiple harnesses are eligible), stale active pointers, unlinked CI failures (<code>SELF-UNTRACKED-CI</code>), and incomplete RCAs (<code>SELF-INCOMPLETE-RCA</code>).</li>
-        <li><strong>Semantic RCA (<code>buildSemanticReflectionPrompt()</code>):</strong> compares declared intent (<code>user_prompts</code>, <code>specs_and_artifacts</code>, <code>docs_and_skills</code>) against observed execution (<code>session_transcripts</code>, <code>outer_loop_events</code>, <code>roadmap_and_pointers</code>) using independent expert agents (Claude &amp; Grok) to catch drift before it compounds.</li>
+        <li><strong>Project fairness:</strong> weighted round-robin scheduling ensures a burst in one project cannot starve sibling projects.</li>
+        <li><strong>Review independence:</strong> code reviews and audits strongly prefer a different harness than the author.</li>
+        <li><strong>Compaction safety:</strong> live load and already-assigned IDs are derived straight from active pointers before every plan.</li>
       </ul>
     </section>
 
-    <section id="matchmaking-playbooks">
-      <h2><span class="num">22</span>Agent matchmaking &amp; adaptive story playbooks</h2>
+    <section id="playbooks">
+      <h2><span class="num">06</span>Archetypes &amp; adjustable playbooks</h2>
+      <p>Not every task deserves the same ceremony. TurnMesh pairs two lightweight catalogs:</p>
       <ul>
-        <li><strong>9 role archetypes &amp; 9 specialist experts (<code>src/archetypes.mjs</code>):</strong> spans Frontend, UI Design, UX Research, Product Design, Data Engineering, Data Science, AI/ML, and Backend — paired with specialists in Event Sourcing, Event-Driven Architecture, DDD, Distributed Systems, QA/Playwright, Security, Observability/RCA, SRE/Performance, and Data Governance/Privacy.</li>
-        <li><strong>Deterministic matchmaking (<code>matchTaskToAgents()</code>):</strong> token-bounded weighted matching (<code>tags &gt; title &gt; description</code>, <code>catalogVersion: '1.1.0'</code>), persisted once as <code>archetypeMatch</code> on <code>task_dispatched</code> so replay never recomputes assignments.</li>
-        <li><strong>Adjustable story playbooks (<code>src/story-archetypes.mjs</code>):</strong> classifies stories into 6 archetypes (<code>architecture_refactor</code>, <code>breaking_change</code>, <code>bug_fix</code>, <code>new_feature</code>, <code>performance_or_sre</code>, <code>docs_or_research</code>) and prescribes contract-aware SemVer bumps, required test layers, specialist experts, and execution stages — always overridable via <code>turnmesh story-plan</code>.</li>
+        <li><strong>Agent &amp; expert matchmaking:</strong> nine role archetypes (Frontend, UI, UX Research, Product Design, Data Engineering, Data Science, AI, ML, Backend) and nine specialist experts (Event Sourcing, Event-Driven, DDD, Distributed Systems, QA/Playwright, Security, Observability/RCA, SRE/Performance, Data Governance).</li>
+        <li><strong>User story playbooks:</strong> six story archetypes (<code>architecture_refactor</code>, <code>breaking_change</code>, <code>bug_fix</code>, <code>new_feature</code>, <code>performance_or_sre</code>, <code>docs_or_research</code>) prescribing starting recommendations for SemVer bump, test layers, required experts, and rollout stages — always overridable to fit context.</li>
       </ul>
     </section>
 
-    <section id="qa-staging-meta">
-      <h2><span class="num">23</span>QA, staging, synthetic users &amp; cross-project META orbits</h2>
+    <section id="quality">
+      <h2><span class="num">07</span>QA, staging &amp; semantic self-reflection</h2>
       <ul>
-        <li><strong>Playwright-first QA &amp; bug intake (<code>src/qa.mjs</code>, <code>src/intake.mjs</code>):</strong> validates declarative <code>qa-scenario.v1</code> specs and computes deterministic failure digests (<code>computeFailureDigest()</code>) before filing deduplicated bug cards and GitHub issues.</li>
-        <li><strong>Staging environments &amp; safe synthetic users (<code>src/staging.mjs</code>):</strong> enforces local-staging determinism (<code>allowExternalNet: false</code>, <code>redactPII: true</code>) and production synthetic-user guardrails (<code>SYNTHETIC_QA</code> flag, <code>X-TurnMesh-Synthetic</code> HMAC header, <code>syn-*</code> tenant prefix, <code>analytics: "drop"</code>, <code>&lt;= 5 req/min</code>).</li>
-        <li><strong>Cross-project META orbits &amp; live Stats/Settings:</strong> horizon research and semantic RCA stay outside individual project roadmaps via <code>meta_research</code> (<code>scope: "cross-project"</code>), appearing in the live Mesh as violet <code>META</code> orbits alongside the <code>Stats</code> (honest <code>measured: false</code> KPIs) and <code>Settings</code> (<code>max_throughput | balanced | lean_conserve | research_only | release_freeze</code>) tabs.</li>
+        <li><strong>Playwright-first UI QA:</strong> declarative scenarios run against an optional Playwright peer, normalize volatile error details, deduplicate repeated failures, and file structured bug reports.</li>
+        <li><strong>Safe staging &amp; synthetic users:</strong> local staging enforces offline determinism and PII redaction; production synthetic checks require explicit flagging, sandboxed tenant prefixes, dropped analytics, and strict rate limits.</li>
+        <li><strong>Semantic RCA:</strong> compares declared user intent, specs, and docs against actual outer-loop events and transcripts using independent expert reviewers, surfacing real inconsistencies before they compound.</li>
       </ul>
     </section>
 
-    <section id="literature">
-      <h2><span class="num">24</span>Literature &amp; references</h2>
-      <ol class="refs">
-        <li>Databricks (2026). <em>Omnigent — Open-source meta-harness for composing and governing coding agents.</em> <a href="https://omnigent.ai/">omnigent.ai</a></li>
-        <li>Databricks (2026). <em>Mosaic AI Agent Framework &amp; Supervisor Agents.</em> <a href="https://www.databricks.com/">databricks.com</a></li>
-        <li>LangChain (2025–2026). <em>LangGraph: Stateful, durable, cyclical multi-agent orchestration.</em></li>
-        <li>Stanford CS146S. <em>The Modern Software Developer.</em> — Agent-ready repos (<code>AGENTS.md</code>), readiness scoring, and hygiene gates.</li>
-        <li>Fowler, M. (2005). <em>Event Sourcing.</em> — Append-only logs enabling projection, auditability, and time-travel replay.</li>
-        <li>Dean, J., &amp; Barroso, L. A. (2013). <em>The Tail at Scale.</em> CACM, 56(2), 74–80.</li>
-        <li>Nygard, M. T. (2018). <em>Release It!</em> Pragmatic Bookshelf. — Circuit breakers, exponential backoff, and bulkhead isolation.</li>
-      </ol>
+    <section id="ui">
+      <h2><span class="num">08</span>Control-plane UI</h2>
+      <p>The local dashboard visualizes the mesh in real time: active subagents orbit the harnesses executing them, cross-project meta work carries its own violet orbit, external monitors (CI, webhooks, jobs) hang in sub-orbits, and dedicated tabs expose the live <strong>Comando</strong> feed, per-project <strong>Roadmap</strong> timeline, honest <strong>Stats</strong> KPIs, and persistent <strong>Settings</strong> (usage mode switcher).</p>
+      <div class="gallery">
+        <figure>
+          <img src="assets/turnmesh-mesh.png" alt="TurnMesh live Mesh view showing harnesses and orbiting subagents">
+          <figcaption>Mesh view — live harnesses and active task orbits.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/turnmesh-roadmap.png" alt="TurnMesh Roadmap view showing projects, milestones, and timelines">
+          <figcaption>Roadmap view — workstreams, milestones, and dependencies.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/turnmesh-comando.png" alt="TurnMesh Comando view showing coordinator decisions and phases">
+          <figcaption>Comando view — real-time coordinator decisions and cycle progress.</figcaption>
+        </figure>
+      </div>
+      <p><em>Note: screenshots capture the core Mesh, Roadmap, and Comando views; the newer Stats and Settings tabs share the same dark hairline interface.</em></p>
+    </section>
+
+    <section id="quickstart">
+      <h2><span class="num">09</span>Quickstart &amp; explicit boundaries</h2>
+      <pre><code>git clone https://github.com/crbazevedo/turnmesh.git &amp;&amp; cd turnmesh
+node src/cli.mjs doctor
+npm run demo
+npm test</code></pre>
+      <ul>
+        <li><strong>Host sleep:</strong> ticks pause safely while the host sleeps and resume from the event log.</li>
+        <li><strong>Human gates:</strong> public releases, spending, credentials, user-data deletion, and policy changes always wait for explicit human approval.</li>
+        <li><strong>Further reading:</strong> <a href="https://github.com/crbazevedo/turnmesh">Repository</a> · <a href="../README.md">README</a> · <a href="readme-standard.md">README Standard</a> · <a href="../CHANGELOG.md">Changelog</a> · <a href="../RETROS.md">Retrospectives</a></li>
+      </ul>
     </section>
   </article>
   </main>
@@ -544,8 +197,8 @@ for (const action of plan.actions) {
 <div class="layout" style="padding-top:0">
   <div></div>
   <footer>
-    <span>TurnMesh v0.7.0 · 91 tests · readiness 100/100</span>
-    <span>Editorial design inspired by <a href="https://crbazevedo.github.io/Oficina-Viva/">Oficina Viva</a> · <a href="../EDITORIAL.md">Editorial principles</a></span>
+    <span>TurnMesh · Zero runtime dependencies · MIT License</span>
+    <span>Editorial design inspired by <a href="https://crbazevedo.github.io/Oficina-Viva/">Oficina Viva</a></span>
   </footer>
 </div>
 </body>
