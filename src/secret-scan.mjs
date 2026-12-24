@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { isMain } from './is-main.mjs'
 
 const IGNORE_DIRS = new Set(['.git', 'node_modules', 'jobs'])
 const BINARY = /\.(png|jpg|jpeg|gif|pdf|sqlite|zip)$/i
@@ -57,7 +57,7 @@ export function scanSecrets(rootDir) {
   return { ok: findings.length === 0 && unread.length === 0, rootDir, findings, unread, skippedBinary }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const target = process.argv[2] || process.cwd()
   const res = scanSecrets(target)
   console.log(JSON.stringify(res, null, 2))

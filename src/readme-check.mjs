@@ -7,8 +7,7 @@
  *  3. Zero perishable hand-typed test counts (e.g. `91 tests`, `91/91`).
  */
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { resolve } from 'node:path'
+import { isMain } from './is-main.mjs'
 
 export function checkReadme(markdown, { maxLines = 120 } = {}) {
   const errors = []
@@ -28,7 +27,7 @@ export function checkReadme(markdown, { maxLines = 120 } = {}) {
   return { ok: errors.length === 0, lineCount: lines.length, errors }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const target = process.argv[2] || 'README.md'
   const res = checkReadme(readFileSync(target, 'utf8'))
   console.log(JSON.stringify(res, null, 2))

@@ -48,6 +48,14 @@ test('what was not scanned is never reported as clean', (t) => {
   assert.deepEqual([res.ok, res.findings, res.unread], [false, [], [{ file: 'locked.txt', reason: 'EACCES' }]])
 })
 
+test('a check started through a linked folder still runs', (t) => {
+  const dir = folder(t, { 'bad/leak.txt': TOKEN, 'bad/README.md': '91/91' })
+  symlinkSync(process.cwd(), join(dir, 'repo'), 'dir')
+  const run = (script, target) => spawnSync(process.execPath, [join(dir, 'repo/src', script), join(dir, target)], { encoding: 'utf8' })
+  for (const [script, target] of [['secret-scan.mjs', 'bad'], ['check-slice.mjs', 'bad'], ['readme-check.mjs', 'bad/README.md']]) assert.equal(run(script, target).status, 1, script)
+  assert.notEqual(run('readiness.mjs', 'bad').stdout, '')
+})
+
 test('check-slice compares the version when run from inside the folder', (t) => {
   const dir = folder(t, { '1.2.3/package.json': '{"version":"1.2.4"}' })
   const cli = spawnSync(process.execPath, [resolve('src/check-slice.mjs'), '.'], { cwd: join(dir, '1.2.3'), encoding: 'utf8' })
@@ -60,8 +68,9 @@ test('check-slice accepts a test file only by its full name', (t) => {
   })).errors.map((e) => e.split('/').pop())
   assert.deepEqual(missing('node --test test/secret-scan.test.mjs'), ['scan.test.mjs'])
   assert.deepEqual(missing('node --test ./test/scan.test.mjs "test/secret-scan.test.mjs"'), [])
-  for (const all of ['node --test', 'npm run lint && node --test --test-reporter=dot', 'node --test test/*.test.mjs']) assert.deepEqual(missing(all), [], all)
-  assert.equal(missing('node --test other/').length, 2)
+  for (const all of ['node --test', 'npm run lint && node --test --test-reporter=dot', 'node --test test/*.test.mjs', 'node --test "**/*.test.mjs"', 'NODE_ENV=test node --test', 'npx cross-env CI=1 node --test']) assert.deepEqual(missing(all), [], all)
+  assert.deepEqual(missing('node --test test/secret-*.test.mjs'), ['scan.test.mjs'])
+  for (const other of ['other/', 'other/*.test.mjs', 'other/scan.test.mjs other/secret-scan.test.mjs']) assert.equal(missing(`node --test ${other}`).length, 2, other)
   assert.equal(missing('echo --test').length, 2)
 })
 

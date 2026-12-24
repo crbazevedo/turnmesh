@@ -1,18 +1,22 @@
 #!/usr/bin/env node
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { basename, join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { basename, join, posix, resolve } from 'node:path'
+import { isMain } from './is-main.mjs'
 
 /**
  * TM-005: Prevents slice drift by asserting:
  * 1) package.json version matches folder basename (when semver-shaped)
- * 2) every test/*.test.mjs file is listed in scripts.test, unless it uses a
- *    wildcard or a bare `node --test`, which finds them all
+ * 2) every test/*.test.mjs file is run by scripts.test: named there, matched by
+ *    a wildcard, or found by a bare `node --test`
  */
-const findsAll = (script) => script.includes('*.test.mjs') || script.split(/&&|\|\||[;|]/).some((command) => {
-  const [program, ...args] = command.trim().split(/\s+/)
+const findsAll = (script) => script.split(/&&|\|\||[;|]/).some((command) => {
+  const [program, ...args] = command.trim().replace(/^(?:(?:npx\s+)?cross-env\s+)?(?:\w+=\S*\s+)*/, '').split(/\s+/)
   return basename(program) === 'node' && args.includes('--test') && args.every((arg) => arg.startsWith('-'))
 })
+
+/** A path or wildcard from the script, as a pattern for paths inside the slice. */
+const pattern = (word) => new RegExp(`^${posix.normalize(word)
+  .split(/(\*\*\/|\*)/).map((part) => part === '**/' ? '(?:.*/)?' : part === '*' ? '[^/]*' : part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('')}$`)
 
 export function checkSliceConsistency(sliceDir) {
   const folder = basename(resolve(sliceDir))
@@ -30,10 +34,10 @@ export function checkSliceConsistency(sliceDir) {
 
   const testScript = String(pkg.scripts?.test || '')
   if (existsSync(testDir) && !findsAll(testScript)) {
-    const listed = new Set(testScript.split(/[\s'"]+/).map((word) => basename(word)))
+    const listed = testScript.split(/[\s'"]+/).filter(Boolean).map(pattern)
     const files = readdirSync(testDir).filter((f) => f.endsWith('.test.mjs')).sort()
     for (const f of files) {
-      if (!listed.has(f)) {
+      if (!listed.some((re) => re.test(`test/${f}`))) {
         errors.push(`test file missing from scripts.test: test/${f}`)
       }
     }
@@ -42,7 +46,7 @@ export function checkSliceConsistency(sliceDir) {
   return { ok: errors.length === 0, folder, version: pkg.version, errors }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const dir = process.argv[2] || process.cwd()
   const res = checkSliceConsistency(dir)
   console.log(JSON.stringify(res, null, 2))

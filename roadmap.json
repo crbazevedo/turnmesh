@@ -3813,17 +3813,23 @@
           {
             "id": "C3",
             "text": "readme-check rejects \"91/91\" but not dates, paths or fractions"
+          },
+          {
+            "id": "C4",
+            "text": "A check started through a linked folder still runs"
           }
         ],
         "writeScope": [
           "src/secret-scan.mjs",
           "src/check-slice.mjs",
           "src/readme-check.mjs",
+          "src/readiness.mjs",
+          "src/is-main.mjs",
           "test/"
         ],
         "size": {
           "files": 6,
-          "lines": 160
+          "lines": 200
         }
       }
     },
