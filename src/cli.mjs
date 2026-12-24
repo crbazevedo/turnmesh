@@ -21,7 +21,7 @@ import { computeWaveDigest } from './retro.mjs'
 import { LeaseError, changeTasks, coordinatorStatus } from './coordinator.mjs'
 import { projectHandoff } from './handoff.mjs'
 import { admitTask, checkLanding, outOfScope } from './contract.mjs'
-import { branchChanges, changedSince, landGate } from './land-gate.mjs'
+import { branchChanges, changedSince, landGate, titleStories } from './land-gate.mjs'
 import { owedReviews, recordOutcome, summarizeOutcomes, validateOutcome } from './outcome.mjs'
 import { parseReview, triageReview } from './review.mjs'
 import { createPlanning, createRetro, isRitualId, loadRituals, nextRitualSeq, ritualsDue, parseRetrosMarkdown, renderRitualMarkdown, validateRitual } from './rituals.mjs'
@@ -107,6 +107,11 @@ function runDemo() {
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+}
+
+function gateStory(story, base) {
+  const outcome = story.execution?.outcome
+  return landGate({ taskId: story.id, contract: story.contract, outcome, changes: branchChanges(base), changedSinceReview: changedSince(outcome?.commit, base) })
 }
 
 function runRituals(args) {
@@ -611,15 +616,31 @@ if (cmd === 'demo') {
     const story = inline ? { contract: JSON.parse(target) } : JSON.parse(readFileSync('roadmap.json', 'utf8')).stories?.find((s) => s.id === target)
     if (!story) throw new Error(`no story ${target} in roadmap.json`)
     let res
-    if (cmd === 'land-gate') {
-      const outcome = story.execution?.outcome
-      res = landGate({ taskId: target, contract: story.contract, outcome, changes: branchChanges(base), changedSinceReview: changedSince(outcome?.commit, base) })
-    } else {
+    if (cmd === 'land-gate') res = gateStory(story, base)
+    else {
       if (!story.contract) throw new Error(`${target} has no contract in roadmap.json`)
       res = checkLanding(inline ? story.contract : { ...story.contract, taskId: target }, branchChanges(base))
     }
     console.log(JSON.stringify(res, null, 2))
     if (!res.ok) process.exitCode = 1
+  } catch (err) {
+    console.error(err.message)
+    process.exitCode = 2
+  }
+} else if (cmd === 'land-gate-pr') {
+  try {
+    const [title, base = 'origin/main'] = process.argv.slice(3)
+    if (title === undefined) throw new Error("Usage: turnmesh land-gate-pr '<pull request title>' [base-ref]")
+    const ids = titleStories(title)
+    if (!ids.length) console.log('Skipped: the title names no story, as in "fix: something (TM-12)".')
+    else {
+      const { stories = [] } = JSON.parse(readFileSync('roadmap.json', 'utf8'))
+      const missing = ids.filter((id) => !stories.some((s) => s.id === id))
+      if (missing.length) throw new Error(`not in roadmap.json: ${missing.join(', ')}`)
+      const results = ids.map((id) => gateStory(stories.find((s) => s.id === id), base))
+      console.log(JSON.stringify(results, null, 2))
+      if (results.some((r) => !r.ok)) process.exitCode = 1
+    }
   } catch (err) {
     console.error(err.message)
     process.exitCode = 2
@@ -715,5 +736,5 @@ if (cmd === 'demo') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }
