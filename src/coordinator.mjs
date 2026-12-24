@@ -135,8 +135,9 @@ const need = (value, message) => {
 }
 
 /** The task list. Damage must stop the caller, never read as an empty list. */
-const readTaskList = (dir) => {
+const readTaskList = (dir, { create = false } = {}) => {
   const { pointers } = statePaths(dir)
+  if (create && !existsSync(pointers)) return { items: [] } // the first `add` in a new state folder
   const doc = JSON.parse(readFileSync(pointers, 'utf8'))
   if (!Array.isArray(doc?.items)) throw new Error('pointers.json needs an items array')
   return doc
@@ -148,8 +149,10 @@ export function changeTasks(dir, { action, ids = [], item = null, harness = null
   return withStateLock(dir, () => {
     const available = readAvailability(dir)
     try { assertLease(available.coordinator, token) } catch (err) { throw new LeaseError(err.message) }
-    const doc = readTaskList(dir)
-    const logged = new Map(projectState(readEvents(log)).tasks.map((t) => [t.id, t]))
+    const history = readEvents(log)
+    // A folder with history but no task list is damage, not a new folder.
+    const doc = readTaskList(dir, { create: action === 'add' && !history.length })
+    const logged = new Map(projectState(history).tasks.map((t) => [t.id, t]))
     if (action === 'add') {
       need(item?.id, 'add needs an item with an id')
       const i = doc.items.findIndex((x) => x.id === item.id)
