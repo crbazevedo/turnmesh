@@ -3122,16 +3122,22 @@
           {
             "id": "C2",
             "text": "Measured zeros and totals keep working"
+          },
+          {
+            "id": "C3",
+            "text": "Averages use only the tasks and outages whose usage is known"
           }
         ],
         "writeScope": [
           "src/runner.mjs",
           "src/events.mjs",
+          "src/eval.mjs",
+          "src/budget.mjs",
           "test/"
         ],
         "size": {
-          "files": 4,
-          "lines": 120
+          "files": 6,
+          "lines": 140
         }
       }
     },
