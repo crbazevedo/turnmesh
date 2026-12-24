@@ -14,7 +14,9 @@
  */
 
 import { createBugReport } from './intake.mjs'
-import { lastSign } from './triage.mjs'
+import { ACTIVE, lastSign } from './triage.mjs'
+import { DISCOVERY_DEFAULTS, DISCOVERY_LOOPS } from './discovery.mjs'
+import { projectState } from './events.mjs'
 import { AGENT_ARCHETYPES } from './archetypes.mjs'
 import { buildExpertPrompt } from './expert.mjs'
 
@@ -176,9 +178,33 @@ export function stepLoopFsm(fsm, { currentNode = fsm.initial, outcome = 'ok', vi
 }
 
 /**
+ * Stretches longer than `breachMs` with no event and no task running, up to `now`.
+ * A task counts as running for `staleMs` after its last sign of life; without that
+ * limit, one forgotten task would hide every gap after it. State follows the order of
+ * the log, even where the clock stepped back. An event without a readable time gets
+ * the time of the one before it.
+ */
+function idleGaps(events, now, breachMs, staleMs) {
+  const time = (e) => new Date(e.at ?? NaN).getTime()
+  let at = events.map(time).find(Number.isFinite)
+  if (at === undefined) return []
+  const timed = events.map((event) => {
+    at = Number.isFinite(time(event)) ? time(event) : at
+    return { event: { ...event, at: new Date(at).toISOString() }, at }
+  })
+  const times = timed.map((e) => e.at).sort((a, b) => a - b)
+  return times.map((from, i) => ({ from, to: Math.min(times[i + 1] ?? now, now) })).filter((g) => g.to - g.from > breachMs).map((g) => {
+    const { tasks } = projectState(timed.slice(0, timed.findLastIndex((e) => e.at <= g.from) + 1).map((e) => e.event))
+    const signs = tasks.filter((t) => ACTIVE.has(t.status)).map((t) => lastSign(t) + staleMs)
+    return { from: Math.max(g.from, ...signs), to: g.to }
+  }).filter((g) => g.to - g.from > breachMs)
+}
+
+/**
  * Self-Reflective Outer-Loop Auditor (`self_reflection`).
  * Inspects real tick/session telemetry and emits structured RCA-backed bug
  * findings covering the exact coordination failures seen in live runs.
+ * `events` is a whole event log. With nothing to check, `ok` is false and `reason` says so.
  */
 export function auditOuterLoops({
   recentTicks = [],
@@ -187,8 +213,10 @@ export function auditOuterLoops({
   eligibleHarnessCount = null,
   pointers = [],
   ciFailures = [],
+  events = [],
   now = Date.now(),
-  staleMs = 7_200_000
+  staleMs = 7_200_000,
+  idleBreachMs = DISCOVERY_DEFAULTS.idleBreachMs
 } = {}) {
   const findings = []
 
@@ -281,9 +309,41 @@ export function auditOuterLoops({
     }))
   }
 
+  // 6. Idle time and discovery loops that never ran, from the event log
+  const gaps = idleGaps(events, now, idleBreachMs, staleMs)
+  if (gaps.length > 0) {
+    const minutes = (g) => Math.floor((g.to - g.from) / 60000)
+    findings.push(createBugReport({
+      id: 'SELF-IDLE-GAP',
+      title: `${gaps.length} idle gap(s) longer than ${Math.round(idleBreachMs / 60000)}m, the longest ${Math.max(...gaps.map(minutes))}m`,
+      severity: 'S2',
+      project: 'turnmesh',
+      reproSteps: ['Compare the times of consecutive events while no task is running'],
+      expected: 'An idle loop runs discovery before the idle limit',
+      actual: gaps.map((g) => `${minutes(g)}m from ${new Date(g.from).toISOString()} to ${new Date(g.to).toISOString()}`).join(', ')
+    }))
+  }
+  const neverRan = events.length ? DISCOVERY_LOOPS.filter((id) => !events.some((e) => e.type === 'discovery_run' && e.loop === id)) : []
+  if (neverRan.length > 0) {
+    findings.push(createBugReport({
+      id: 'SELF-DISCOVERY-NEVER-RAN',
+      title: `${neverRan.length} discovery loop(s) have no recorded run`,
+      severity: 'S2',
+      project: 'turnmesh',
+      reproSteps: ['Look for discovery_run events of each discovery loop'],
+      expected: 'Every discovery loop has a discovery_run event',
+      actual: neverRan.join(', ')
+    }))
+  }
+
+  // Dispatches can only be judged when the eligible harnesses were counted.
+  const judged = Number.isInteger(eligibleHarnessCount) ? dispatches : []
+  const nothingChecked = [recentTicks, edits, judged, pointers, ciFailures, events].every((list) => list.length === 0)
+
   return {
     loopId: 'self_reflection',
-    ok: findings.length === 0,
+    ok: !nothingChecked && findings.length === 0,
+    ...(nothingChecked && { reason: 'nothing to check: no telemetry or events were given' }),
     findingCount: findings.length,
     findings
   }
