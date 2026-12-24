@@ -1834,47 +1834,112 @@
       "milestoneId": "ms-tm-v060",
       "workstreamId": "ws-control-plane",
       "title": "Wire lowWatermark pre-refill into evaluateLoopPolicy() & YAML-backed loop-fsm CLI",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "S",
       "dependsOn": [
         "TM-105"
-      ]
+      ],
+      "evidence": "turnmesh#80"
     },
     {
       "id": "TM-113",
       "milestoneId": "ms-qa-v070",
       "workstreamId": "ws-qa",
       "title": "Optional Playwright QA driver adapter & failure-to-bug emission in turnmesh qa run",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [
         "TM-106"
-      ]
+      ],
+      "evidence": "turnmesh#80"
     },
     {
       "id": "TM-114",
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "Add bug-intake --roadmap bridge & sync v0.8.0 CLI usage help",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
         "TM-108"
-      ]
+      ],
+      "evidence": "turnmesh#80"
     },
     {
       "id": "RCT-11",
       "milestoneId": "ms-rc-v0149",
       "workstreamId": "ws-recoturn-sdk",
       "title": "Move core runtime {room,store,oficina-adapter}.{mjs,d.ts} into src/ & update exports/imports",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
         "RCT-09"
+      ],
+      "evidence": "ReCoTurn#14"
+    },
+    {
+      "id": "TM-115",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Bind product_manager, product_owner & experts to all agentic outer-loop nodes",
+      "status": "concluida",
+      "priority": "P0",
+      "effort": "S",
+      "dependsOn": [
+        "TM-112"
+      ],
+      "evidence": "turnmesh#79"
+    },
+    {
+      "id": "TM-118",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "S",
+      "dependsOn": [
+        "TM-112"
+      ]
+    },
+    {
+      "id": "TM-116",
+      "milestoneId": "ms-qa-v070",
+      "workstreamId": "ws-qa",
+      "title": "Add QA failure-digest & loop-health analytics summary (turnmesh qa report)",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [
+        "TM-113"
+      ]
+    },
+    {
+      "id": "TM-117",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Automate self-reflection wave digest (turnmesh retro-sync) feeding RETROS.md",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-114"
+      ]
+    },
+    {
+      "id": "RCT-12",
+      "milestoneId": "ms-rc-v0149",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "Sync ReCoTurn README/docs import paths after RCT-11 src/ move",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "RCT-11"
       ]
     }
   ],
