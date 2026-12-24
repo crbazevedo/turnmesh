@@ -50,6 +50,7 @@ const AUTH_REQUIRED = [
   words('o?auth2?', 'invalid_grant', 'bad credentials', '(?:re-?)?authenticat(?:e|es|ed|ing|ion)', 'authori[sz](?:e|es|ed|ing|ation)', 'unauthori[sz]ed', 'unauthenticated', 'login', 'log in', 'not logged in', 'token (?:has |is )?(?:been )?expired'),
   httpStatus(401, 'unauthori[sz]ed|invalid|incorrect|missing|expired')
 ]
+// The Portuguese words in the rules below match input (run logs and reasons). Keep them.
 const HUNG = [/sem resposta final|parada desde|parada em/, words('(?<!set |clear )timeouts?', 'timed out(?!["\']?\\s{0,3}[:=]\\s{0,3}(?:false|null|undefined|0))', 'etimedout', 'hung')]
 const matches = (rules, text) => rules.some((rule) => rule.test(text))
 

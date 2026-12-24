@@ -1,22 +1,22 @@
 ---
 name: turnmesh-decompose
-description: Refina, estuda e quebra features/épicos complexos (ou propostas grandes de research) em user stories menores (S/M), paralelizáveis, com workstreams, dependências DAG e propagação direta no roadmap.json e BACKLOG.md derivado. Use sempre que um pedido tiver múltiplos componentes ou esforço L.
+description: Refines, studies and breaks down complex features/epics (or large research proposals) into smaller (S/M), parallelizable user stories, with workstreams, DAG dependencies and direct propagation into roadmap.json and the derived BACKLOG.md. Use whenever a request has multiple components or effort L.
 ---
 
 # TurnMesh Story Decomposition (`turnmesh-decompose`)
 
-**Diferença importante:**
-- `src/chunker.mjs` fatia **tasks em execução** quando a cota está apertada (`L → S/M` por pressão de tokens).
-- `src/decompose.mjs` (`turnmesh-decompose`) quebra **features/épicos complexos** em **user stories menores (`S`/`M`)** com **workstreams, dependências e ondas paralelas** no `roadmap.json`.
+**Important difference:**
+- `src/chunker.mjs` slices **tasks in execution** when quota is tight (`L → S/M` under token pressure).
+- `src/decompose.mjs` (`turnmesh-decompose`) breaks **complex features/epics** into **smaller user stories (`S`/`M`)** with **workstreams, dependencies and parallel waves** in `roadmap.json`.
 
-## Protocolo (5 passos)
+## Protocol (5 steps)
 
-1. **Estude o escopo real antes de quebrar:** leia os arquivos/specs afetados; se houver ambiguidade técnica, use `turnmesh-expert-unblock` (não bloqueie em perguntas ao Carlos).
-2. **Defina fatias verticais `S`/`M` (evite `L`):** cada story precisa ser testável, reversível e idealmente entregável em um único PR.
-3. **Maximize paralelismo topológico e conceitual:**
-   - Separe stories independentes em **workstreams temáticas** (`paralelismo conceitual`).
-   - Evite dependências desnecessárias (`dependsOn` só quando houver bloqueio lógico real) para alargar as ondas `W0, W1, W2…` (`paralelismo topológico`).
-4. **Atribua harnesses respeitando capacidades e `freeCredits`:**
-   - Código/CLI → `antigravity`, `claude`, `grok --model gpt-6.3-astra` (créditos promo para `L/review`).
-   - Pesquisa/eval/docs review → `gemini` (não-código/não-CLI).
-5. **Valide e propague no `roadmap.json`:** execute `applyDecompositionToRoadmap()` (`src/decompose.mjs`), rode `turnmesh roadmap validate` e regenere `BACKLOG.md` via `turnmesh roadmap export-md`.
+1. **Study the real scope before breaking it down:** read the affected files/specs; if there is technical ambiguity, use `turnmesh-expert-unblock` (do not stall on questions to the user).
+2. **Define vertical `S`/`M` slices (avoid `L`):** each story must be testable, reversible and ideally deliverable in a single PR.
+3. **Maximize topological and conceptual parallelism:**
+   - Separate independent stories into **thematic workstreams** (`conceptual parallelism`).
+   - Avoid unnecessary dependencies (`dependsOn` only when there is a real logical blocker) to widen the waves `W0, W1, W2…` (`topological parallelism`).
+4. **Assign harnesses respecting capabilities and `freeCredits`:**
+   - Code/CLI → `antigravity`, `claude`, `grok --model gpt-6.3-astra` (promo credits for `L/review`).
+   - Research/eval/docs review → `gemini` (non-code/non-CLI).
+5. **Validate and propagate into `roadmap.json`:** run `applyDecompositionToRoadmap()` (`src/decompose.mjs`), run `turnmesh roadmap validate` and regenerate `BACKLOG.md` via `turnmesh roadmap export-md`.

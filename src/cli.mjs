@@ -111,9 +111,9 @@ function runDemo() {
     // Live tasks: one oversized L task, one failed task that actually finished, one superseded task
     appendEvent(log, { type: 'task_added', at: iso(-20), task: { id: 'feat-auth', title: 'Auth refactor', kind: 'code', harness: 'claude', effort: 'L' } })
     appendEvent(log, { type: 'task_added', at: iso(-15), task: { id: 'rev-old', title: 'Review with stale failure', kind: 'review', harness: 'antigravity', effort: 'S', runId: 'run-42' } })
-    appendEvent(log, { type: 'task_failed', at: iso(-10), taskId: 'rev-old', reason: 'Parada pedindo BypassSandbox' })
+    appendEvent(log, { type: 'task_failed', at: iso(-10), taskId: 'rev-old', reason: 'Stopped, asking for BypassSandbox' })
     appendEvent(log, { type: 'task_added', at: iso(-12), task: { id: 'rev-dup', title: 'Superseded retry', kind: 'review', harness: 'antigravity', effort: 'S' } })
-    appendEvent(log, { type: 'task_failed', at: iso(-9), taskId: 'rev-dup', reason: 'Substituída por outra tentativa.' })
+    appendEvent(log, { type: 'task_failed', at: iso(-9), taskId: 'rev-dup', reason: 'Superseded by another attempt.' })
 
     // Simulate Claude hitting its 5h window limit (so chunkPolicy = none; Antigravity is at 80% -> chunkPolicy = S)
     appendEvent(log, { type: 'harness_unavailable', at: iso(-5), harness: 'claude', reason: 'rate_limit', until: iso(15), window5hTokens: 18000000, window5hMessages: 320 })
@@ -247,7 +247,7 @@ function runRituals(args) {
   } else if (sub === 'due') {
     const roadmap = readJson(flags['--roadmap'] || repoFile('roadmap.json'))
     const due = ritualsDue({ rituals, roadmap, prs: readPrs() })
-    // A planning only states facts, so it can be recorded unattended. A retro needs someone's judgement.
+    // A planning only states facts, so it can be recorded unattended. A retro needs someone's judgment.
     if (flags['--write'] && due.some((d) => d.type === 'planning')) {
       const planning = createPlanning({ roadmap, seq: nextRitualSeq(rituals, 'planning') })
       if (!save(planning)) throw new Error(`${planning.id} already exists`)
