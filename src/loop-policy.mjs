@@ -1,4 +1,5 @@
 import { admitTask } from './contract.mjs'
+import { planSlots } from './slots.mjs'
 import { triageReview } from './review.mjs'
 
 /**
@@ -60,7 +61,11 @@ function admitReady(readyTasks, activeTasks, { requireContracts, limits }) {
  * `discovery` (from nextDiscovery) names the discovery loop to run next. With it
  * the policy never answers that there is nothing to do: an idle queue returns
  * `run_discovery`, and one left idle too long comes back as `idle_breach`. A
- * discovery under way is an active task of kind `discovery`; only one runs at a time.
+ * discovery under way is an active task of kind `discovery`; `maxDiscovery` (1) may run at a time.
+ *
+ * With `harnesses` (their live state, see planSlots) the policy fills every free
+ * slot at once: `fill_slots` names a harness for each task, and a slot left over
+ * goes to discovery. Each harness left idle comes with its reason.
  */
 export function evaluateLoopPolicy(rawInput = {}) {
   const input = rawInput ?? {}
@@ -112,10 +117,24 @@ export function evaluateLoopPolicy(rawInput = {}) {
   if (stale.length > 0) {
     return { action: 'diagnose_stale', reason: 'stale_active_task', priority: 4, taskIds: stale.map((t) => t?.id ?? null) }
   }
-  const { task, held } = admitReady(readyTasks, activeTasks, { requireContracts: input.requireContracts === true, limits: input.limits ?? {} })
-  const heldInfo = held.length ? { held } : {}
+  const slotInput = { active: activeTasks, harnesses: input.harnesses, maxActive, requireContracts: input.requireContracts === true, limits: input.limits ?? {}, now }
+  const slots = input.harnesses ? planSlots({ ...slotInput, ready: readyTasks }) : null
+  const { task, held } = slots ? { task: null, held: slots.held } : admitReady(readyTasks, activeTasks, { requireContracts: input.requireContracts === true, limits: input.limits ?? {} })
+  const heldInfo = { ...(held.length ? { held } : {}), ...(slots ? { idle: slots.idle } : {}) }
   const discovery = input.discovery ?? null
   const discover = (reason, priority) => ({ action: 'run_discovery', reason, priority, loop: discovery.loop, project: discovery.project, widen: discovery.widen === true, idleMinutes: discovery.idleMinutes ?? null })
+  if (slots) {
+    if (slots.assignments.length) return { action: 'fill_slots', reason: 'free_slots', priority: 5, assignments: slots.assignments, ...heldInfo }
+    const looking = activeTasks.filter((t) => t?.kind === 'discovery').length
+    if (discovery && looking < (input.maxDiscovery ?? 1)) {
+      // Reading and reporting writes nothing, so it can run beside anything.
+      const kind = discovery.loop === 'proactive_horizon' ? 'research' : 'audit'
+      const contract = { doneCriteria: [{ id: 'C1', text: 'the run is recorded' }], writeScope: [], size: { files: 0, lines: 0 } }
+      const [pick] = planSlots({ ...slotInput, ready: [{ id: 'discovery', kind, contract }] }).assignments
+      if (pick) return { ...discover(discovery.breach ? 'idle_breach' : 'idle_slots', 5.2), harness: pick.harness, ...heldInfo }
+    }
+    if (!activeTasks.length && held.every((h) => h.capacity) && (held.length || !slots.free)) return { action: 'wait_capacity', reason: 'no_usable_harness', priority: 5.4, ...heldInfo }
+  }
   if (activeTasks.length > 0) {
     // Beside running work, only a declared, non-overlapping scope may start.
     if (activeTasks.length < maxActive && task) {
@@ -132,7 +151,8 @@ export function evaluateLoopPolicy(rawInput = {}) {
   }
   if (held.length > 0) {
     // Nothing is running, so every held task needs a contract or a split before it can start.
-    return { action: 'prepare_task', reason: held[0].action === 'split' ? 'task_too_big' : 'contract_incomplete', priority: 6.5, taskId: held[0].taskId, held }
+    const first = held.find((h) => !h.capacity) ?? held[0]
+    return { action: 'prepare_task', reason: first.action === 'split' ? 'task_too_big' : 'contract_incomplete', priority: 6.5, taskId: first.taskId, held }
   }
   if (discovery?.breach) return discover('idle_breach', 6.8)
   if (typeof input.retroDue === 'boolean' ? input.retroDue : now - lastRetroMs >= retroIntervalMs) {

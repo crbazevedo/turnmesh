@@ -12,6 +12,7 @@ Parallel coding, research, and review agents break quickly under context compact
 - **Replayable event log:** every decision appends to `events.jsonl` and deterministically reconstructs.
 - **Layered control plane:** declarative `workflow.yaml` FSMs wrap `skills + CLI` agentic leaves so delegation survives context compaction.
 - **An idle queue is a fault:** `loop-policy` names the next bug hunt, research or self-improvement run and its project. A run counts only once recorded with the work it filed.
+- **So is an idle harness:** given the live state of each harness, `loop-policy` fills every free slot at once and says why any other stays empty. `utilization` measures from the log how full they were.
 
 ## Demo
 
