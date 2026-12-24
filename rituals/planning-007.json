@@ -1,0 +1,69 @@
+{
+  "schema": "ritual.v1",
+  "id": "planning-007",
+  "type": "planning",
+  "title": "Planning 007",
+  "at": "2026-12-24T02:56:42.783Z",
+  "window": {
+    "from": "2026-12-24T02:56:42.783Z",
+    "to": null,
+    "prs": []
+  },
+  "projects": [
+    "turnmesh"
+  ],
+  "participants": [],
+  "summary": "5 stories committed across 1 project",
+  "actions": [],
+  "committed": [
+    {
+      "storyId": "TM-133",
+      "harness": null,
+      "effort": "S",
+      "priority": "P1"
+    },
+    {
+      "storyId": "TM-134",
+      "harness": null,
+      "effort": "S",
+      "priority": "P1"
+    },
+    {
+      "storyId": "TM-135",
+      "harness": null,
+      "effort": "M",
+      "priority": "P1"
+    },
+    {
+      "storyId": "TM-136",
+      "harness": null,
+      "effort": "M",
+      "priority": "P1"
+    },
+    {
+      "storyId": "TM-137",
+      "harness": null,
+      "effort": "S",
+      "priority": "P2"
+    }
+  ],
+  "risks": [],
+  "metrics": {
+    "at": "2026-12-24T02:56:42.783Z",
+    "total": 131,
+    "done": 125,
+    "ready": 5,
+    "inProgress": 0,
+    "blocked": 1,
+    "completionPct": 95,
+    "bugsTotal": 1,
+    "bugsClosed": 1,
+    "bottlenecks": []
+  },
+  "links": [],
+  "sections": {
+    "wentWell": [],
+    "slipped": [],
+    "decisions": []
+  }
+}

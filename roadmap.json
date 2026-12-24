@@ -2098,7 +2098,25 @@
         "TM-123",
         "TM-126",
         "TM-127"
-      ]
+      ],
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TM-128",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "at": "2026-12-24T02:46:32Z"
+        }
+      }
     },
     {
       "id": "TM-129",
@@ -2110,7 +2128,25 @@
       "effort": "S",
       "dependsOn": [
         "TM-124"
-      ]
+      ],
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TM-129",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "at": "2026-12-24T02:54:13Z"
+        }
+      }
     },
     {
       "id": "TM-130",
@@ -2120,7 +2156,25 @@
       "status": "concluida",
       "priority": "P1",
       "effort": "M",
-      "dependsOn": []
+      "dependsOn": [],
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TM-130",
+          "reviewer": "grok",
+          "independent": true,
+          "raw": {
+            "testsPassed": null,
+            "confirmedFindings": 5
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "at": "2026-12-24T02:36:06Z"
+        }
+      }
     },
     {
       "id": "TM-131",
@@ -2130,7 +2184,25 @@
       "status": "concluida",
       "priority": "P1",
       "effort": "S",
-      "dependsOn": []
+      "dependsOn": [],
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TM-131",
+          "reviewer": "grok",
+          "independent": true,
+          "raw": {
+            "testsPassed": null,
+            "confirmedFindings": 3
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "at": "2026-12-24T02:34:34Z"
+        }
+      }
     },
     {
       "id": "TM-132",
@@ -2140,7 +2212,86 @@
       "status": "concluida",
       "priority": "P0",
       "effort": "M",
-      "dependsOn": []
+      "dependsOn": [],
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TM-132",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": null,
+            "confirmedFindings": 3
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "at": "2026-12-24T02:40:08Z"
+        }
+      }
+    },
+    {
+      "id": "TM-133",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Load ritual records in turnmesh analytics",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-128"
+      ]
+    },
+    {
+      "id": "TM-134",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Record review outcomes for the last five reviewed tasks",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-129"
+      ]
+    },
+    {
+      "id": "TM-135",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Move the event log and coordinator lease check from the local engine into TurnMesh",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-132"
+      ]
+    },
+    {
+      "id": "TM-136",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Use task contracts and review triage in the automatic loop",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-130",
+        "TM-131"
+      ]
+    },
+    {
+      "id": "TM-137",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Fetch GitHub history from the CLI for analytics",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [
+        "TM-124"
+      ]
     }
   ],
   "projects": [
