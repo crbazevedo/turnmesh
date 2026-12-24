@@ -16,7 +16,7 @@ export function refillCandidates({ stories, rituals = [] }) {
     ...stories.filter((s) => openFindings(s) > 0).map((s) => ({ kind: 'open_findings', source: s.id, text: s.title ?? null, openFindings: openFindings(s) })),
     ...stories.filter((s) => s?.status === 'bloqueada').map((s) => ({ kind: 'blocked_story', source: s.id, text: s.title ?? null, waitingFor: (s.dependsOn ?? []).filter((id) => !done.has(id)) })),
     ...openActions(rituals, stories).map((a) => ({ kind: 'retro_action', source: `${a.retro} ${a.action}`, text: a.text })),
-    ...owed.filter((o) => !(o.openFindings > 0)).map((o) => ({ kind: 'owed_review', source: o.taskId, text: o.title, reviewer: o.reviewer }))
+    ...owed.map((o) => ({ kind: 'owed_review', source: o.taskId, text: o.title, reviewer: o.reviewer }))
   ]
   // Without a valid outcome nobody knows whether a review is owed, so these are only counted.
   return { candidates, unknownReviews: unrecorded.length }

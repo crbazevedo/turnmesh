@@ -25,7 +25,7 @@ test('refillCandidates repeats recorded gaps with their source, most urgent firs
     reviewed('T-7', { independent: true, reviewer: 'grok', corrected: { testsPassed: true, openFindings: 2, reReviewed: true } })
   ]
   const { candidates, unknownReviews } = refillCandidates({ stories, rituals: [retro] })
-  assert.deepEqual(candidates.map((c) => [c.kind, c.source]), [['open_findings', 'T-3'], ['open_findings', 'T-7'], ['blocked_story', 'T-5'], ['retro_action', 'retro-001 A1'], ['owed_review', 'T-1']])
+  assert.deepEqual(candidates.map((c) => [c.kind, c.source]), [['open_findings', 'T-3'], ['open_findings', 'T-7'], ['blocked_story', 'T-5'], ['retro_action', 'retro-001 A1'], ['owed_review', 'T-1'], ['owed_review', 'T-3']])
   assert.deepEqual(candidates[2].waitingFor, ['T-6'])
   assert.equal(unknownReviews, 1)
   assert.throws(() => refillCandidates({}), /must be an array/)
