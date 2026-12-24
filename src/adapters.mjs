@@ -39,6 +39,11 @@ export function buildModelArgs(harness, modelPolicy = null) {
 }
 
 const EXIT_BY_ERROR = { ETIMEDOUT: 124, ENOENT: 127 }
+// Worded for triage, which reads this text to decide what to do next.
+const STOPPED = {
+  ETIMEDOUT: 'timeout: the run was stopped at timeoutMs',
+  ENOBUFS: 'output too large: the run was stopped at maxOutputBytes and its output is incomplete'
+}
 
 /**
  * Runs a harness CLI and waits for it. A run stopped by `timeoutMs` or by
@@ -58,8 +63,6 @@ export function runCliAdapter({ bin, args = [], harness = null, modelPolicy = nu
     exitCode: r.error ? EXIT_BY_ERROR[r.error.code] ?? 1 : r.status ?? 1,
     stdout: (r.stdout || '').trim(),
     stderr: (r.stderr || '').trim(),
-    error: r.error?.code === 'ENOBUFS'
-      ? 'output too large: the run was stopped at maxOutputBytes and its output is incomplete'
-      : r.error ? String(r.error.message || r.error) : null
+    error: r.error ? STOPPED[r.error.code] ?? String(r.error.message || r.error) : null
   }
 }

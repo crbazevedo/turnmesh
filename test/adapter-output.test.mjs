@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { runCliAdapter } from '../src/adapters.mjs'
+import { classifyFailure } from '../src/triage.mjs'
 
 const run = (script, opts) => runCliAdapter({ bin: process.execPath, args: ['-e', script], ...opts })
 
@@ -19,7 +20,7 @@ test('each way a run can stop is reported as itself', () => {
 
   const slow = run('setTimeout(() => {}, 60000)', { timeoutMs: 200 })
   assert.deepEqual([slow.ok, slow.exitCode], [false, 124])
-  assert.match(slow.error, /ETIMEDOUT/)
+  assert.equal(classifyFailure({ status: 'falhou', block: slow.error }).category, 'timeout_unresponsive')
 
   const missing = runCliAdapter({ bin: 'turnmesh-no-such-program' })
   assert.deepEqual([missing.ok, missing.exitCode], [false, 127])
