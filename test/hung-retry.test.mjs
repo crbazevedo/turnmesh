@@ -30,3 +30,15 @@ test('old text on a running task does not hide that it is stale', () => {
   const [failed] = triageTasks([{ id: 'x', status: 'falhou', dispatchedAt: at(-30), block: failures[0] }], { now }).findings
   assert.equal(failed.category, 'rate_limit', 'a failed task is still read by its text')
 })
+
+test('a retry is not judged by the earlier attempt\'s transcript or by its notes', () => {
+  const events = (runId) => [
+    { at: at(-60), type: 'task_added', task: { id: 'x', kind: 'code', note: 'Add a timeout to the client' } },
+    { at: at(-59), type: 'task_dispatched', taskId: 'x', harness: 'a', runId: 'r1' },
+    { at: at(-50), type: 'task_failed', taskId: 'x', reason: 'exit code 1' },
+    { at: at(-30), type: 'task_dispatched', taskId: 'x', harness: 'b', runId }
+  ]
+  const readTranscript = (t) => ({ ok: true, text: t.runId, steps: 1 })
+  const run = (runId, staleSec) => triageTasks(projectState(events(runId)).tasks, { now, staleSec, readTranscript }).findings.map((f) => f.category)
+  assert.deepEqual([run(undefined, 600), run('r2', 600), run(undefined, 3600)], [['timeout_unresponsive'], ['reconciled_completed'], []])
+})
