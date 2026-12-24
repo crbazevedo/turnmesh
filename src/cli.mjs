@@ -673,7 +673,7 @@ if (cmd === 'demo') {
   if (!log) fail('Usage: turnmesh loop-health <events.jsonl> \'{"mode":"balanced","ready":0,"active":0,"projects":[]}\'')
   const opts = process.argv[4] ? orFail(() => parseJson(process.argv[4], '<json>')) : {}
   const events = orFail(() => readEvents(log))
-  console.log(JSON.stringify({ loops: orFail(() => loopHealth({ rituals: loadRituals(fileURLToPath(new URL('../rituals', import.meta.url))).rituals, ...opts, events })), errands: orFail(() => errandRotation({ projects: opts.projects ?? [], events })) }, null, 2))
+  console.log(JSON.stringify({ loops: orFail(() => loopHealth({ rituals: loadRituals(fileURLToPath(new URL('../rituals', import.meta.url))).rituals, ...opts, events })), errands: orFail(() => errandRotation({ mode: opts.mode, overrides: opts.overrides, projects: opts.projects, events })) }, null, 2))
 } else if (cmd === 'loop-metrics') {
   const log = process.argv[3]
   if (!log) fail('Usage: turnmesh loop-metrics <events.jsonl> \'{"samples":[],"projects":[],"target":2}\' [--hours 24]')
