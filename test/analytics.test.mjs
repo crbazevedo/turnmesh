@@ -1,5 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { computeAnalytics, percentile, storyPrKey } from '../src/analytics.mjs'
 import { fetchGhHistory } from '../src/gh-history.mjs'
 
@@ -82,4 +87,20 @@ test('invalid intervals, foreign repos, future work and blocked milestones are n
   assert.equal(storyPrKey({ evidence: 'https://github.com/org/notturnmesh/pull/42' }), null)
   const stories = Array.from({ length: 100 }, (_, i) => ({ id: `S${i}`, milestoneId: 'm', status: i < 29 ? 'concluida' : 'pronta' }))
   assert.equal(computeAnalytics({ now: NOW, roadmap: { milestones: [{ id: 'm' }], stories } }).roadmap.milestones[0].pct, 29)
+})
+
+test('analytics CLI counts valid ritual records and reports the ones it ignored', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tm-analytics-'))
+  try {
+    const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
+    const roadmap = join(dir, 'roadmap.json')
+    writeFileSync(roadmap, JSON.stringify({ stories: [{ id: 'A', title: 'A', status: 'pronta' }] }))
+    const rituals = join(dir, 'rituals')
+    spawnSync(process.execPath, [cli, 'rituals', 'due', '--write', '--dir', rituals, '--roadmap', roadmap])
+    writeFileSync(join(rituals, 'retro-001.json'), '{}')
+    const res = spawnSync(process.execPath, [cli, 'analytics', '--roadmap', roadmap, '--rituals', rituals], { encoding: 'utf8' })
+    const out = JSON.parse(res.stdout).rituals
+    assert.deepEqual([out.plannings, out.retros], [1, 0])
+    assert.match(res.stderr, /Ignored 1 invalid ritual/)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })

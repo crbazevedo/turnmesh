@@ -20,7 +20,7 @@
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers, and must call the check that stops the old session from changing state.
   - Review findings and task contracts are not wired into the automatic loop; they run only when called. Review triage trusts the recorded check results, and contracts use declared sizes that are not compared with the real change. The default size limits are starting points, not measured thresholds.
   - Nothing in TurnMesh runs the backlog refill workflow yet; its immediate trigger and fallback timer are only declared in the file.
-  - `turnmesh analytics` reads pull request and CI history from a file you supply, and does not yet load ritual records, so its ritual figures stay empty.
+  - `turnmesh analytics` reads pull request and CI history from a file you supply; it does not fetch them itself.
 
 ## v0.7.0 (2026-12-24)
 - **Layered Orchestration Control Plane (`workflows/outer-loops.yaml`, `src/workflow-loader.mjs`, `src/loop-fsm.mjs`):** replaced the flat `skills + CLI > workflow.yaml` slogan with a layered architecture — declarative `workflow.yaml` control-plane FSMs wrapping `skills + CLI` agentic leaves across all 6 outer-loops (`job_shop`, `proactive_horizon`, `planning_rituals`, `self_improve`, `reporting`, and **`self_reflection`**). Fail-closed `stepLoopFsm()`, `maxVisits` cycle guards, and dual-run parity loader `resolveOuterLoopFsms()` (`TM-087`, `TM-091`, `TM-094`, `TM-095`, PR #56, #60, #63, #64).
