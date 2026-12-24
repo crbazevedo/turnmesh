@@ -4681,7 +4681,7 @@
       "workstreamId": "ws-control-plane",
       "title": "turnmesh run checks each result: your test command and the files it may touch",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
@@ -4713,6 +4713,25 @@
         "size": {
           "files": 6,
           "lines": 320
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T11:34:10.774Z",
+          "commit": "01b6afff3c13c937a1b38e3ba4575076e47b4fb4",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 4
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-179"
         }
       }
     },
