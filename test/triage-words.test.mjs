@@ -21,6 +21,12 @@ test('a crash is not hidden by look-alike words', () => all('process_crash', [
   '    --- FAIL: TestUserService/login (0.00s)\nexit code 1', 'FAIL: test_rejects_empty (tests.test_views.LoginTests.test_rejects_empty)\nexit code 1'
 ]))
 
+test('look-alikes are ignored in every field', () => {
+  const line = 'test auth::tests::x ... FAILED'
+  assert.equal(classifyFailure({ status: 'falhou', block: 'exit code 101' }, { logText: line }).category, 'process_crash')
+  assert.equal(classifyFailure({ status: 'falhou', block: line, error: 'exit code 101' }).category, 'process_crash')
+})
+
 test('real quota, login and timeout failures are still recognised', () => {
   all('rate_limit', ['You hit your 5-hour limit', 'rate limit', 'rate_limit: x', '{"type":"rate_limit_error"}', 'Rate limited', 'insufficient_quota', 'Quota exceeded.', 'HTTP 429', 'HTTP/1.1 429 Too Many Requests',
     '429 too many requests', 'status: 429', '"status":429,', 'status_code=429', 'statusCode: 429', 'Error 429', 'API returned 429', 'quota (429) mid-tick', 'usage limit reached, resets 10am', 'out of credits', 'exit code 1: 429 rate exceeded', 'Error: quotaExceeded', 'RateLimitError: slow down', '429 status code (no body)', 'Request failed (429)', 'src/a.mjs:3 HTTP 429', 'npm error code E429', 'responded with a status of 429 ()', 'failed (429 client error)', 'The server responded with 429', 'API quota/rate limit exceeded', '{"type":"usage_limit_reached","resets_at":1766570400}', 'HTTPError: 429', 'Downloading https://example.com/pkg.tgz failed: 429 Too Many Requests\nexit code 1', '<Response [429]>\nexit code 1', 'API Error: Request rejected (429) · this may be a temporary capacity issue'])
