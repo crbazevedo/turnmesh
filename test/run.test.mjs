@@ -216,6 +216,61 @@ test('a check has a time limit, and what it left behind ends with it', async (t)
   for (const id of ['slow', 'left']) assert.throws(() => process.kill(Number(readFileSync(join(run, id), 'utf8')), 0), /ESRCH/)
 })
 
+const contract = { doneCriteria: [{ id: 'C1', text: 'It greets' }, { id: 'C2', text: 'It is tested' }], writeScope: ['app.txt', 'test/'], size: { files: 2, lines: 40 } }
+const story = (id, over) => ({ id, title: `Story ${id}`, kind: 'bug', effort: 'S', status: 'pronta', dependsOn: [], contract, ...over })
+
+test('a story becomes a task, and one that cannot be admitted is refused', () => {
+  const stories = [
+    story('S-1', { evidence: 'Users asked', dependsOn: ['S-2'] }), story('S-2', { status: 'concluida' }), story('S-3', { status: 'bloqueada' }),
+    story('S-4', { contract: undefined }), story('S-5', { contract: { ...contract, size: { files: 2 } } }),
+    story('S-6', { contract: { ...contract, size: { files: 2, lines: 9000 } } }), story('S-7', { dependsOn: ['S-1', 'S-2', 'gone'] }),
+    story('S-8', { kind: 'research', contract: { ...contract, writeScope: [] } })
+  ]
+  const plan = (...tasks) => planRun({ ...ok, tasks }, { ...has, roadmap: () => ({ stories }) })
+  assert.deepEqual(plan({ story: 'S-1', check: ['npm', 'test'], notes: 'Be brief' }).tasks, [{
+    id: 'S-1', title: 'Story S-1', kind: 'code', effort: 'S', check: ['npm', 'test'], files: ['app.txt', 'test/'],
+    prompt: 'Story S-1\n\nDone means:\n- It greets\n- It is tested\n\nYou may change only: app.txt, test/. Keep the whole change, tests included, within 2 files and 40 lines, added plus removed.\n\nEvidence: Users asked\n\nBe brief'
+  }])
+  const [free] = plan({ story: 'S-8' }).tasks
+  assert.deepEqual([free.kind, free.files], ['research', []])
+  assert.match(free.prompt, /Do not change any file/)
+  for (const [id, why] of [
+    ['S-9', /^S-9: is not in roadmap/], ['S-2', /already done/], ['S-3', /is bloqueada, not ready/], ['S-4', /has no contract/],
+    ['S-5', /incomplete contract: size\.lines/], ['S-6', /too large: lines: declared 9000, limit 500/], ['S-7', /waits on S-1, gone, not done/]
+  ]) {
+    const { errors } = plan({ story: id }, { id: 'other', prompt: 'x' })
+    assert.equal(errors.length, 1, id)
+    assert.match(errors[0], why)
+  }
+  assert.match(plan({ story: 'S-1', prompt: 'x' }).errors[0], /may only add check and notes, not prompt/)
+  assert.match(plan({ story: 'S-1', notes: 1 }).errors[0], /notes must be text/)
+  assert.match(plan({ story: 'S-1', check: 'npm test' }).errors[0], /check must list/)
+  assert.match(plan({ story: 'S-1' }, { story: 'S-1' }).errors[0], /used twice/)
+})
+
+test('stories are read from the last commit, and overlapping ones still run', (t) => {
+  const p = project(t, 'echo "$1"; echo new > app.txt', [{ story: 'S-1' }, { story: 'S-2' }])
+  const commit = (text) => { writeFileSync(join(p.repo, 'roadmap.json'), text); p.git('add', '-A'); p.git('commit', '-qm', 'roadmap') }
+  const refused = (why) => {
+    const r = p.run('--yes')
+    assert.equal(r.status, 1)
+    assert.match(r.stderr, why)
+    assert.equal(r.stderr.trim().split('\n').length, 2, r.stderr)
+    assert.equal(existsSync(p.runs), false)
+  }
+  refused(/no roadmap\.json/)
+  commit('{\n"stories": [\noops')
+  refused(/not valid JSON/)
+  commit('{}')
+  refused(/no list of stories/)
+  commit(JSON.stringify({ stories: [story('S-1'), story('S-2')] }))
+  writeFileSync(join(p.repo, 'roadmap.json'), 'an edit that is not committed')
+  const r = p.run('--yes')
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+  assert.match(r.stdout, /Note: S-1 and S-2 may change the same files/)
+  assert.match(readFileSync(r.stdout.match(/what it said: (.+)/)[1], 'utf8'), /^Story S-1\n\nDone means:\n- It greets/)
+})
+
 for (const [signal, during] of [['SIGINT', 'tool'], ['SIGHUP', 'tool'], ['SIGINT', 'check']]) test(`stopping it also stops what it started: ${signal} during the ${during}`, async (t) => {
   const wait = 'sleep 60 & echo $! > ../../pid; wait'
   const p = project(t, during === 'tool' ? wait : 'true', [{ id: 'a', prompt: 'x', check: ['sh', '-c', wait] },{ id: 'b', prompt: 'x' }], { capacity: 1 })
