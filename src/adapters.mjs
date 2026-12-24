@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { closeSync, existsSync, fstatSync, openSync, readSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { dirname, resolve } from 'node:path'
 
 /**
  * Enriches PATH with explicitly configured CLI binary directories
@@ -76,10 +76,10 @@ export function runCliAdapter({ bin, args = [], harness = null, modelPolicy = nu
 }
 
 /** The environment for work in `cwd`. Inherited values that name another folder would send edits there. */
-function envFor(cwd, envPaths) {
+export function envFor(cwd, envPaths = []) {
   const env = enrichedEnv(envPaths)
-  for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'OLDPWD', 'INIT_CWD']) delete env[name]
-  return { ...env, PWD: cwd }
+  for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_NAMESPACE', 'GIT_PREFIX', 'OLDPWD', 'INIT_CWD']) delete env[name]
+  return { ...env, PWD: resolve(cwd) }
 }
 
 /** The end of an open file, without reading the rest. */

@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { envFor } from './adapters.mjs'
 
 function safeId(id) {
   // Git refuses "..", a dot at either end and a final ".lock" in a branch name.
@@ -11,7 +12,7 @@ function safeId(id) {
 }
 
 const git = (cwd, ...args) => {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+  const r = spawnSync('git', args, { cwd, env: envFor(cwd), encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
   return { ok: r.status === 0, out: (r.stdout || '').trim(), error: (r.stderr || r.stdout || r.error?.message || 'git failed').trim() }
 }
 
@@ -42,7 +43,7 @@ export function createWorktree(repoDir, taskId, baseDir, baseRef = 'HEAD') {
     }
     if (git(repoDir, 'show-ref', '--verify', '--quiet', `refs/heads/${branch}`).ok) continue
     const r = git(repoDir, 'worktree', 'add', '-b', branch, target, baseRef)
-    return r.ok ? { ok: true, path: target, branch, reused: false } : { ok: false, path: null, branch, error: r.error }
+    return r.ok ? { ok: true, path: target, branch, reused: false, base: git(target, 'rev-parse', 'HEAD').out } : { ok: false, path: null, branch, error: r.error }
   }
 }
 
@@ -50,15 +51,15 @@ export function createWorktree(repoDir, taskId, baseDir, baseRef = 'HEAD') {
  * Removes a task folder and its branch only as far as nothing is lost. Returns
  * what was kept as `{ path, branches }`, or null. Uncommitted edits, and commits
  * on no branch, keep the folder. Commits missing from the main checkout's HEAD
- * keep their branch, whichever branch the task made them on. Files git ignores
+ * and from `base`, where the task started, keep their branch, whichever branch the task made them on. Files git ignores
  * go with the folder; `keep` only reports; stashes stay in the repository but are not reported.
  */
-export function releaseWorktree(repoDir, { path, branch }, { keep = false } = {}) {
+export function releaseWorktree(repoDir, { path, branch, base = null }, { keep = false } = {}) {
   const main = git(repoDir, 'rev-parse', '--verify', 'HEAD').out
   // Every commit this folder had checked out. Only those already in `main` are safe without a branch.
   const seen = git(path, 'log', '-g', '--format=%H', 'HEAD', '--').out.split('\n').filter(Boolean)
   const head = git(path, 'rev-parse', '--verify', 'HEAD')
-  const news = (cwd, revs, ...not) => git(cwd, 'rev-list', ...revs, '--not', main, ...not, '--')
+  const news = (cwd, revs, ...not) => git(cwd, 'rev-list', ...revs, '--not', main, ...(base ? [base] : []), ...not, '--')
   const made = news(path, [head.out, ...seen])
   const stray = news(path, [head.out, ...seen], '--branches')
   // Git does not notice edits in files marked "assume unchanged" or "skip worktree".

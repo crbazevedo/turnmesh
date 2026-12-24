@@ -76,15 +76,19 @@ test('tasks run at once, each in its own copy, and the project stays as it was',
 
 test('every task gets the planned commit and an environment that names its own folder', (t) => {
   // The first task moves the project on, as a user would; the second must not notice.
-  const p = project(t, '[ "$1" = a ] && (cd ../../../../app && git commit -q --allow-empty -m later); git rev-parse HEAD; printenv PWD GIT_DIR', [{ id: 'one', prompt: 'a' }, { id: 'two', prompt: 'b' }], { capacity: 1 })
+  const p = project(t, '[ "$1" = a ] && (cd ../../../../app && git commit -q --amend -m later); git rev-parse HEAD; printenv PWD GIT_DIR', [{ id: 'one', prompt: 'a' }, { id: 'constructor', prompt: 'b' }], { capacity: 1 })
   const start = p.git('rev-parse', 'HEAD').trim()
   const input = JSON.parse(readFileSync(p.file, 'utf8'))
   writeFileSync(p.file, JSON.stringify({ ...input, tools: { claude: { ...input.tools.claude, bin: 'tool' } } }))
-  const r = spawnSync(process.execPath, [CLI, 'run', p.file, '--yes'], { cwd: p.repo, encoding: 'utf8', env: { ...process.env, PATH: `..:${process.env.PATH}`, PWD: p.repo } })
+  writeFileSync(join(p.repo, 'staged.txt'), 'x')
+  p.git('add', 'staged.txt')
+  const r = spawnSync(process.execPath, [CLI, 'run', p.file, '--yes'], { cwd: p.repo, encoding: 'utf8', env: { ...process.env, PATH: `..:${process.env.PATH}`, PWD: p.repo, GIT_INDEX_FILE: join(p.repo, '.git', 'index') } })
   assert.notEqual(p.git('rev-parse', 'HEAD').trim(), start)
+  assert.match(p.git('show', '--stat', 'HEAD'), /staged\.txt/, 'what the user staged stayed staged')
+  assert.equal(r.stdout.match(/changed no files/g)?.length, 2, r.stdout + r.stderr)
   const said = [...r.stdout.matchAll(/what it said: (.+)/g)].map((m) => readFileSync(m[1], 'utf8').trim().split('\n'))
   assert.deepEqual(said.map((s) => s[0]), [start, start], r.stdout + r.stderr)
-  assert.deepEqual(said.map((s) => s[1].split('/').at(-1)), ['one-a1', 'two-a1'])
+  assert.deepEqual(said.map((s) => s[1].split('/').at(-1)), ['one-a1', 'constructor-a1'])
   assert.deepEqual(said.map((s) => s.length), [2, 2])
 })
 

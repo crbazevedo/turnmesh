@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { accessSync, constants, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
-import { startCliAdapter } from './adapters.mjs'
+import { envFor, startCliAdapter } from './adapters.mjs'
 import { appendEvent } from './events.mjs'
 import { selectHarness } from './router.mjs'
 import { runLoop } from './runner.mjs'
@@ -78,7 +78,7 @@ export function planRun(input, { find = findProgram } = {}) {
 const OPEN = Object.freeze({ available: true, chunkPolicy: 'L', measured: false })
 
 const git = (cwd, ...args) => {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  const r = spawnSync('git', args, { cwd, env: envFor(cwd), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   return { ok: r.status === 0, out: (r.stdout || '').trim() }
 }
 
@@ -112,7 +112,7 @@ export async function runTasks(plan, project, { onStart = () => {}, onEnd = () =
   for (const task of plan.tasks) appendEvent(logPath, { type: 'task_added', task })
   const byName = new Map(plan.tools.map((t) => [t.name, t]))
   const running = new Set()
-  const outputs = {}
+  const outputs = Object.create(null)
   signal?.addEventListener('abort', () => { for (const run of running) run.stop() })
   const timeoutMs = plan.minutes * 60000
 
@@ -159,7 +159,7 @@ export async function runTasks(plan, project, { onStart = () => {}, onEnd = () =
     }))
   })
 
-  const work = {}
+  const work = Object.create(null)
   for (const line of readFileSync(logPath, 'utf8').split('\n').filter(Boolean)) {
     const event = JSON.parse(line)
     if (event.work) (work[event.taskId] ??= []).push(event.work)
