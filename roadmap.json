@@ -4530,7 +4530,7 @@
       "workstreamId": "ws-control-plane",
       "title": "Self-reflection reads the real event log and reports idle gaps",
       "kind": "bug",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -4556,6 +4556,25 @@
         "size": {
           "files": 4,
           "lines": 160
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T11:22:59.888Z",
+          "commit": "36eafaedf0d0f34ed1a63d1c6a3df673840609b1",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 3
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-176"
         }
       }
     },

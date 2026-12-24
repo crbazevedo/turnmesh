@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (97% · 70/72)
+## Control Plane & Outer Loops (95% · 71/75)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -16,7 +16,7 @@
 - **PROP-01** `concluida` `P0` `ops` `S` @antigravity — Ship CHANGELOG.md and GitHub Releases v0.4.0 / v0.1.49 _(migrated from BACKLOG.md)_
 - **PROP-03** `concluida` `P0` `sdlc` `S` @antigravity — Enable GitHub Actions CI in both repositories _(migrated from BACKLOG.md)_
 
-### Feature Block 1: Deterministic Outer Loops — 94% (33/35) · target 2026-12-23
+### Feature Block 1: Deterministic Outer Loops — 97% (34/35) · target 2026-12-23
 - **TM-007** `concluida` `P1` `code` `S` @antigravity — Reactive nextWakeup() planner _(commit 2da8902)_
 - **TM-028** `concluida` `P0` `sdlc` `M` @antigravity [deps: TM-007] — Deterministic loop-policy & RETROS.md _(PR #1 merged)_
 - **TM-035** `concluida` `P0` `code` `M` @antigravity [deps: TM-028] — 5-clock outer-loop topology & preset menu _(PR #7 & PR #8 merged)_
@@ -50,7 +50,7 @@
 - **TM-171** `concluida` `P1` `default` `S` [deps: TM-170] — Decide what the quota guard does in TurnMesh, with tests
 - **TM-172** `concluida` `P1` `default` `S` [deps: TM-171] — A retro is due only after new work
 - **TM-173** `concluida` `P0` `bug` `M` [deps: TM-172] — An idle loop with an empty backlog is a failure
-- **TM-176** `pronta` `P1` `bug` `S` [parallel] [deps: TM-173] — Self-reflection reads the real event log and reports idle gaps _(self-reflect {} answers ok:true; the live log has gaps of 108, 59 and 51 minutes nobody reported)_
+- **TM-176** `concluida` `P1` `bug` `S` [deps: TM-173] — Self-reflection reads the real event log and reports idle gaps _(self-reflect {} answers ok:true; the live log has gaps of 108, 59 and 51 minutes nobody reported)_
 - **TM-177** `concluida` `P2` `bug` `S` [deps: TM-174] — A missing file or bad JSON gives one clear line, not a stack trace _(6 of 11 commands tried print a Node stack trace)_
 
 ### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (22/22) · target 2026-12-26
@@ -77,9 +77,12 @@
 - **TM-118** `concluida` `P0` `default` `S` [deps: TM-112] — Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes _(turnmesh#82)_
 - **TM-119** `concluida` `P0` `default` `S` [deps: TM-118] — Wire resolveNodeDispatchEnvelope() into stepOuterLoopDriver() & harden CLI _(turnmesh#83)_
 
-### TurnMesh runs your own tasks on your own project — 100% (2/2)
+### TurnMesh runs your own tasks on your own project — 40% (2/5)
 - **TM-174** `concluida` `P1` `code` `M` [deps: TM-173] — Run your own tasks: turnmesh run \<tasks.json\> _(A newcomer following the README on 2026-12-24 found no command that runs their own work; runCliAdapter also blocks, so nothing could run in parallel)_
 - **TM-175** `concluida` `P1` `code` `S` [deps: TM-174] — turnmesh init finds the installed AI tools and writes a starter task file
+- **TM-179** `pronta` `P1` `code` `M` [parallel] [deps: TM-175] — turnmesh run checks each result: your test command and the files it may touch _(45% of 377 engineers name review capacity as the main bottleneck (vendor-sponsored LeadDev survey, 2026-11); run reports DONE whenever the tool exits 0)_
+- **TM-180** `pronta` `P2` `code` `S` [deps: TM-179] — turnmesh run builds tasks from roadmap stories and their contracts _(On 2026-12-24 the land gate stopped TM-175 and TM-177 because hand-written prompts did not match the contracts)_
+- **TM-181** `pronta` `P2` `code` `M` [deps: TM-179] — turnmesh run: a task can build on the work of another _(Comparable tools schedule dependent tasks in waves; run refuses dependsOn today)_
 
 ## Intake, Capabilities & SDLC (100% · 43/43)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24

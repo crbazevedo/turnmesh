@@ -46,6 +46,7 @@
 - **Website:** shows the seven outer loops and how to run your own tasks.
 - **Clear input errors:** a missing or unreadable file, or bad JSON, gets one line that names it instead of a stack trace.
 - **First steps (`turnmesh init`):** lists the installed AI tools without starting them and writes a starter task file for `turnmesh run`. It never overwrites a file.
+- **Self-reflection reads the real log (`self-reflect --log`):** reports idle gaps and discovery loops that never ran. With nothing to check it says so instead of answering ok.
 - **Known limits:**
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
   - The loop policy uses contracts and review results only when the host passes them in. Review triage and `land-gate` trust the recorded results, and a pull request whose title names no story skips `land-gate`. The default size limits are starting points, not measured thresholds.
