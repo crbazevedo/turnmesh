@@ -4681,11 +4681,11 @@
       "workstreamId": "ws-recoturn-sdk",
       "title": "Spec: interrupt the current turn, people first",
       "kind": "research",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [],
-      "evidence": "https://arxiv.org/abs/2610.20172",
+      "evidence": "https://arxiv.org/abs/2610.20172 ; spec approved 2026-12-24 (rct-18-interromper.md in the coordination vault, where ReCoTurn specs live)",
       "contract": {
         "doneCriteria": [
           {
@@ -4716,8 +4716,7 @@
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
-        "RCT-18",
-        "RCT-17"
+        "RCT-18"
       ],
       "evidence": "",
       "contract": {
