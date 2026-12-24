@@ -7236,6 +7236,25 @@
           "files": 1,
           "lines": 250
         }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T18:05:49.251Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "c2d9c8cd2ee3ebed9feaaa3a7677da9e2a0e2d5d",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-215"
+        }
       }
     },
     {
@@ -7273,6 +7292,25 @@
         "size": {
           "files": 8,
           "lines": 350
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T18:05:49.323Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "c2d9c8cd2ee3ebed9feaaa3a7677da9e2a0e2d5d",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-216"
         }
       }
     },
