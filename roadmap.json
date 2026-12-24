@@ -4018,6 +4018,120 @@
           "taskId": "TM-166"
         }
       }
+    },
+    {
+      "id": "TM-167",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Audit the last files never reviewed as a whole",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-162"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "archetypes, story-archetypes, expert, eval, gh-history, refill, is-main, analytics, roadmap, rituals and cli are reviewed, and every claim is reproduced or dropped"
+          },
+          {
+            "id": "C2",
+            "text": "Each confirmed bug is covered by a story with a contract"
+          }
+        ],
+        "writeScope": [
+          "roadmap.json",
+          "BACKLOG.md",
+          "rituals/",
+          "RETROS.md"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 400
+        }
+      }
+    },
+    {
+      "id": "TM-168",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Commands never report success for something they did not do",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-167"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "An unknown command or subcommand is an error"
+          },
+          {
+            "id": "C2",
+            "text": "An option without its value is an error"
+          },
+          {
+            "id": "C3",
+            "text": "A log or folder that does not exist is an error, not an empty result"
+          }
+        ],
+        "writeScope": [
+          "src/cli.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 150
+        }
+      }
+    },
+    {
+      "id": "TM-169",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Correct counts and story types",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [
+        "TM-167"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Dependencies are looked up in the whole roadmap, and an archived one still blocks"
+          },
+          {
+            "id": "C2",
+            "text": "Rework counts only the tasks it is divided by"
+          },
+          {
+            "id": "C3",
+            "text": "A planning that follows a retro in the log is not read as part of it"
+          },
+          {
+            "id": "C4",
+            "text": "A story that says it is non-breaking is not breaking, and everyday word forms are recognized"
+          }
+        ],
+        "writeScope": [
+          "src/roadmap.mjs",
+          "src/analytics.mjs",
+          "src/rituals.mjs",
+          "src/eval.mjs",
+          "src/story-archetypes.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 8,
+          "lines": 160
+        }
+      }
     }
   ],
   "projects": [
