@@ -91,12 +91,14 @@ export function projectState(events) {
         const t = tasks.get(e.taskId)
         if (!t) break
         t.status = 'em_curso'
+        // The failure and transcript of an earlier attempt are not this one's.
+        t.block = null
+        t.runId = e.runId || null
         t.harness = e.harness
         t.borrowed = Boolean(t.homeHarness && e.harness !== t.homeHarness)
         t.attempts = (t.attempts || 0) + 1
         t.dispatchedAt = e.at
         t.updatedAt = e.at
-        if (e.runId) t.runId = e.runId
         break
       }
       case 'task_completed': {

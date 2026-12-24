@@ -33,6 +33,19 @@ export function classifyFailure(item, opts = {}) {
       policy: POLICIES.reconciled_completed
     }
   }
+  // Before any text rule: on a running task, that text may describe an earlier attempt.
+  const timed = ACTIVE.has(item.status) && Boolean(item.dispatchedAt || item.startedAt)
+  if (timed) {
+    const ageSec = Math.round((now - Date.parse(item.dispatchedAt || item.startedAt)) / 1000)
+    if (Number.isFinite(ageSec) && ageSec >= staleSec) {
+      return {
+        category: 'timeout_unresponsive',
+        confidence: 'medium',
+        evidence: `Active (${item.status}) without progress for ${ageSec}s (threshold ${staleSec}s).`,
+        policy: POLICIES.timeout_unresponsive
+      }
+    }
+  }
   if (/substitu[ií]da|superseded|replaced by/.test(lower)) {
     return { category: 'superseded', confidence: 'high', evidence: text.slice(0, 200), policy: POLICIES.superseded }
   }
@@ -48,18 +61,8 @@ export function classifyFailure(item, opts = {}) {
   if (/c[oó]digo 127|exit code 127|command not found|enoent/.test(lower)) {
     return { category: 'command_not_found', confidence: 'high', evidence: text.slice(0, 200), policy: POLICIES.command_not_found }
   }
-  if (ACTIVE.has(item.status) && (item.dispatchedAt || item.startedAt)) {
-    const ageSec = Math.round((now - Date.parse(item.dispatchedAt || item.startedAt)) / 1000)
-    if (Number.isFinite(ageSec) && ageSec >= staleSec) {
-      return {
-        category: 'timeout_unresponsive',
-        confidence: 'medium',
-        evidence: `Active (${item.status}) without progress for ${ageSec}s (threshold ${staleSec}s).`,
-        policy: POLICIES.timeout_unresponsive
-      }
-    }
-  }
-  if (/sem resposta final|parada desde|parada em|timeout|hung/.test(lower)) {
+  // With a known start time, only the clock above says a running task hung.
+  if (!timed && /sem resposta final|parada desde|parada em|timeout|hung/.test(lower)) {
     return { category: 'timeout_unresponsive', confidence: 'medium', evidence: text.slice(0, 200), policy: POLICIES.timeout_unresponsive }
   }
   if (/sigkill|sigterm|segfault|crashed|exit code [1-9]|saiu com c[oó]digo [1-9]/.test(lower)) {

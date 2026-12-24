@@ -3277,7 +3277,7 @@
       "milestoneId": "ms-tm-loops",
       "workstreamId": "ws-control-plane",
       "title": "Notice a retried task that hangs",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -3298,6 +3298,57 @@
         "size": {
           "files": 4,
           "lines": 80
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T04:19:27.874Z",
+          "commit": "4c6185e3a204983983f9bf6dbbfb5b18656673b0",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-153"
+        }
+      }
+    },
+    {
+      "id": "TM-154",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Keep the runner ticking while a task never returns",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [
+        "TM-153"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A task whose executor never settles is reported as timed out after the stale limit, and the loop goes on or ends"
+          },
+          {
+            "id": "C2",
+            "text": "A result that arrives after the timeout does not overwrite it or lose work"
+          }
+        ],
+        "writeScope": [
+          "src/runner.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 140
         }
       }
     }
