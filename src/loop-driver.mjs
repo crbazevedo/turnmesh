@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { writeJsonAtomic } from './atomic.mjs'
 import { appendEvent } from './events.mjs'
 import { evaluateOuterLoops, PRESET_MODES, recommendPreset } from './outer-loops.mjs'
+import { OUTER_LOOP_FSMS, resolveNodeDispatchEnvelope } from './loop-fsm.mjs'
 
 function normalizeNow(rawNow) {
   if (typeof rawNow === 'number' && Number.isFinite(rawNow)) return rawNow
@@ -129,9 +130,15 @@ export function stepOuterLoopDriver({
 
   for (const loop of evalRes.due) {
     let ok = true
+    const fsm = OUTER_LOOP_FSMS[loop.id] || null
+    const envelopes = fsm
+      ? fsm.nodes.filter((n) => n.kind === 'agentic').map((n) => {
+          try { return resolveNodeDispatchEnvelope(n) } catch { return null }
+        }).filter(Boolean)
+      : []
     if (typeof onLoopDue === 'function') {
       try {
-        const res = onLoopDue(loop, { ready, continuing, gated })
+        const res = onLoopDue(loop, { ready, continuing, gated, envelopes })
         if (res && typeof res.then === 'function') res.catch(() => {})
       } catch (err) {
         ok = false
