@@ -1,8 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { admitTask, outOfScope, scopesOverlap } from '../src/contract.mjs'
+import { admitTask, checkLanding, outOfScope, parseNumstat, scopesOverlap } from '../src/contract.mjs'
 
 const CLI = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
 const make = (over = {}) => ({ taskId: 'T1', doneCriteria: [{ id: 'C1', text: 'tests pass' }], writeScope: ['src/a.mjs', 'docs/'], size: { files: 2, lines: 80 }, ...over })
@@ -58,4 +61,43 @@ test('CLI exit codes separate allowed, refused and unreadable', () => {
   assert.equal(run('admit', 'nope'), 2)
   assert.equal(run('scope-check', c, 'docs/a.md'), 0)
   assert.equal(run('scope-check', c, 'other.md'), 1)
+})
+
+test('checkLanding compares real files and lines with the declaration', () => {
+  const at = (file, lines = 10) => ({ file, lines })
+  assert.equal(checkLanding(make(), [at('src/a.mjs', 80), at('roadmap.json', 900), at('rituals/planning-1.json')]).ok, true)
+  const over = checkLanding(make(), [at('src/a.mjs', 60), at('docs/a.md', 21), at('other.mjs', null)])
+  assert.deepEqual([over.ok, over.outOfScope, over.oversize, over.actual, over.unmeasured], [false, ['other.mjs'], ['files', 'lines'], { files: 3, lines: 81 }, ['other.mjs']])
+  assert.deepEqual(parseNumstat('3\t1\tsrc/a b.mjs\0-\t-\tx.png\0'), [at('src/a b.mjs', 4), at('x.png', null)])
+  assert.throws(() => parseNumstat('nonsense'), /unreadable/)
+})
+
+test('landing-check reads the branch itself and refuses uncommitted work', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tm-landing-'))
+  const git = (...a) => assert.equal(spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t', '-c', 'commit.gpgsign=false', ...a], { cwd: dir }).status, 0, a.join(' '))
+  const run = (...a) => spawnSync(process.execPath, [CLI, 'landing-check', ...a], { cwd: dir, encoding: 'utf8' })
+  try {
+    const { taskId, ...contract } = make()
+    writeFileSync(join(dir, 'roadmap.json'), JSON.stringify({ stories: [{ id: 'T1', contract }, { id: 'T2' }] }))
+    git('init', '-q', '-b', 'main'); git('add', '.'); git('commit', '-q', '-m', 'base'); git('checkout', '-q', '-b', 'work')
+    mkdirSync(join(dir, 'src'))
+    writeFileSync(join(dir, 'src/a.mjs'), 'one\ntwo\n')
+    assert.equal(run('T1', 'main').status, 2, 'uncommitted')
+    git('add', '.'); git('commit', '-q', '-m', 'work')
+    const ok = run('T1', 'main')
+    assert.deepEqual([ok.status, JSON.parse(ok.stdout).actual], [0, { files: 1, lines: 2 }])
+    writeFileSync(join(dir, 'extra.mjs'), 'x\n'); git('add', '.'); git('commit', '-q', '-m', 'extra')
+    const bad = run(JSON.stringify(make()), 'main')
+    assert.deepEqual([bad.status, JSON.parse(bad.stdout).outOfScope], [1, ['extra.mjs']])
+    // Local git settings must not hide changes from the comparison.
+    git('config', 'status.showUntrackedFiles', 'no')
+    writeFileSync(join(dir, 'left.mjs'), 'x')
+    assert.equal(run('T1', 'main').status, 2, 'untracked')
+    rmSync(join(dir, 'left.mjs'))
+    git('update-index', '--add', '--cacheinfo', `160000,${'1'.repeat(40)},vendor/lib`); git('commit', '-q', '-m', 'submodule')
+    git('config', 'diff.ignoreSubmodules', 'all')
+    mkdirSync(join(dir, 'vendor/lib'), { recursive: true })
+    assert.deepEqual(JSON.parse(run('T1', 'main').stdout).outOfScope, ['extra.mjs', 'vendor/lib'])
+    for (const args of [['T2', 'main'], ['T1', 'missing-ref'], []]) assert.equal(run(...args).status, 2, args.join())
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })
