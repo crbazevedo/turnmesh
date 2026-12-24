@@ -140,9 +140,9 @@ test('GitHub: a request that registers nobody is unavailable, and a ready review
   const go = () => reviewOnGitHub({ config: g, log, repo: 'o/r', pr: 1, run })
   assert.equal(go().reason, 'not_registered')
   assert.equal(reviewersNow({ config: g, events: readEvents(log) })[1].available, false)
-  users = [{ login: 'Copilot' }]
+  users = [{ login: 'Copilot', type: 'Bot' }]
   assert.equal(go().status, 'waiting')
-  reviews = [{ id: 3, commit_id: 'old', user: { login: 'copilot-pull-request-reviewer[bot]' } }]
+  reviews = [{ id: 3, commit_id: 'old', user: { login: 'copilot-pull-request-reviewer[bot]', type: 'Bot' } }]
   assert.equal(go().status, 'waiting', 'a review of an older commit does not count')
   reviews[0].commit_id = 'abc'
   assert.equal(go().findings[0].claim, 'b is undefined')
@@ -181,4 +181,34 @@ test('the command refuses a wrong call and reports a GitHub failure without thro
   assert.equal(out.reason, 'github_error')
   appendEvent(log, { type: 'task_added', task: { id: 'x' } })
   assert.equal((await externalReviewCommand({ action: 'status', configFile, log, key: null })).reviewers[0].reason, 'no_key')
+})
+
+test('GitHub: a look-alike account or an empty review is not a clean review', () => {
+  const g = checkReviewConfig({ github: { enabled: true } })
+  const go = (review, comments = []) => reviewOnGitHub({ config: g, log: newLog(), repo: 'o/r', pr: 1, run: (args) => {
+    if (args.includes('POST')) return '{}'
+    if (args[1].endsWith('/requested_reviewers')) return JSON.stringify({ users: [] })
+    if (args[1].includes('/comments')) return JSON.stringify(comments)
+    return JSON.stringify(args[1].includes('/reviews') ? [{ id: 1, commit_id: 'abc', ...review }] : { head: { sha: 'abc' } })
+  } })
+  const bot = { login: 'copilot-pull-request-reviewer[bot]', type: 'Bot' }
+  assert.equal(go({ user: { login: 'copilot-fan', type: 'User' }, state: 'APPROVED' }).status, 'unavailable')
+  assert.equal(go({ user: bot, state: 'COMMENTED', body: 'Copilot was unable to review this pull request.' }).reason, 'no_review_text')
+  assert.equal(go({ user: bot, state: 'COMMENTED', body: '## Pull request overview\nReviewed 2 out of 2 changed files.' }).status, 'completed')
+  assert.equal(go({ user: bot, state: 'CHANGES_REQUESTED', body: 'Broken' }).findings[0].claim, 'Broken')
+})
+
+test('findings that point nowhere, an upstream error and common secrets are not treated as fine', async () => {
+  assert.equal((await review(server([answer(A, [{ ...finding, file: 'x.mjs' }]), 500]))).tried[0].reason, 'findings_unusable')
+  assert.equal((await review(server([answer(A, [{ ...finding, file: 'b/src/a.mjs' }])]))).findings.length, 1)
+  assert.equal((await review(server([{ error: { code: 502 } }, answer(B)]))).model, B)
+  for (const line of ['STRIPE_SECRET_KEY=sk_live_' + 'a1'.repeat(10), 'DB_PASSWORD=' + 'p4ss'.repeat(5), 'aws_secret_access_key = "' + 'Ab1/'.repeat(8) + '"']) {
+    assert.equal((await review(server([]), { diff: DIFF + `+${line}\n` })).reason, 'credential_in_diff', line.slice(0, 12))
+  }
+})
+
+test('the planner stops at the daily budget', () => {
+  const tasks = ['a', 'b', 'c'].map((id) => ({ id, kind: 'review', authorHarness: 'claude' }))
+  const plan = planMultiHarnessDispatch(tasks, { fleet: { claude: { enabled: true, roles: ['review'], capacity: 2 } }, externalReviewers: [{ id: 'openrouter', available: true, usedToday: 39, dailyLimit: 40 }] })
+  assert.equal(plan.assignments.filter((a) => a.harness === 'openrouter').length, 1)
 })

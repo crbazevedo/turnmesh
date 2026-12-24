@@ -16,7 +16,7 @@ const API = 'https://openrouter.ai/api/v1'
 export const FREE_TIER = Object.freeze({ perDay: 50, perMinute: 20 })
 const DEFAULTS = Object.freeze({
   openrouter: { enabled: false, models: [], dailyLimit: 40, perMinute: 10, allowPrivateRepos: [], timeoutMs: 120_000 },
-  github: { enabled: false, reviewer: 'copilot-pull-request-reviewer[bot]' }
+  github: { enabled: false, reviewer: 'copilot-pull-request-reviewer[bot]', dailyLimit: 10 }
 })
 const MAX_CHARS = 240_000
 const isFree = (model) => typeof model === 'string' && /^[a-z0-9][\w.-]*\/[\w.-]+:free$/i.test(model)
@@ -26,6 +26,7 @@ export function checkReviewConfig(raw = {}) {
   const config = { openrouter: { ...DEFAULTS.openrouter, ...raw.openrouter }, github: { ...DEFAULTS.github, ...raw.github } }
   const o = config.openrouter, errors = []
   for (const [name, part] of Object.entries(config)) if (typeof part.enabled !== 'boolean') errors.push(`${name}.enabled must be true or false`)
+  if (!Number.isInteger(config.github.dailyLimit) || config.github.dailyLimit < 1) errors.push('github.dailyLimit must be 1 or more')
   if (!Array.isArray(o.models)) errors.push('openrouter.models must be a list')
   else {
     for (const m of o.models) if (!isFree(m)) errors.push(`openrouter.models: "${m}" is refused. Only a model whose full name ends in ":free" can be used, so that no review costs money`)
@@ -52,8 +53,8 @@ export function loadReviewConfig(file) {
 export function readKey({ env = process.env, file = KEY_FILE } = {}) {
   if (env[KEY_NAME]) return env[KEY_NAME]
   if (!existsSync(file)) return null
-  if (process.platform !== 'win32' && statSync(file).mode & 0o077) throw new Error(`${file} can be read by other users. Run: chmod 600 ${file}`)
-  const line = readFileSync(file, 'utf8').split('\n').find((l) => l.startsWith(`${KEY_NAME}=`))
+  const line = readFileSync(file, 'utf8').split('\n').findLast((l) => l.startsWith(`${KEY_NAME}=`))
+  if (line && process.platform !== 'win32' && statSync(file).mode & 0o077) throw new Error(`${file} can be read by other users. Run: chmod 600 ${file}`)
   return line?.slice(KEY_NAME.length + 1).trim().replace(/^(["'])(.*)\1$/, '$2') || null
 }
 
@@ -93,17 +94,22 @@ reproCode is a standalone Node ESM script, run from the repository root, that th
 An empty list is a valid answer.`
 
 /** The files a git diff changes, by their new name. */
-export const changedFiles = (diff) => [...new Set([...diff.matchAll(/^diff --git a\/.+? b\/(.+)$/gm)].map((m) => m[1]))]
+export const changedFiles = (diff) => [...new Set([...diff.matchAll(/^diff --git (?:a\/.+? b\/(.+)|"a\/(?:\\.|[^"])*" "b\/((?:\\.|[^"])*)")$/gm)].map((m) => m[1] ?? unquote(m[2])))]
+
+/** Git writes unusual names in quotes, with their bytes as octal escapes. */
+const unquote = (s) => Buffer.from(s.replace(/\\([0-7]{3})|\\(.)/g, (_, oct, c) => oct ? String.fromCharCode(parseInt(oct, 8)) : ({ t: '\t', n: '\n' }[c] ?? c)).split('').map((c) => c.charCodeAt(0) > 255 ? [...Buffer.from(c)] : c.charCodeAt(0)).flat()).toString('utf8')
 
 /** Puts a model's findings in the shape `review-triage` reads. One about a file outside the diff is dropped. */
 export function toTriage(findings, files) {
   const kept = [], seen = new Set()
   for (const [i, f] of findings.entries()) {
-    if (!f || typeof f.claim !== 'string' || !f.claim.trim() || !files.includes(f.file)) continue
-    const id = typeof f.id === 'string' && f.id.trim() && !seen.has(f.id) ? f.id : `N${i + 1}`
+    const file = typeof f?.file === 'string' ? [f.file, f.file.replace(/^(?:\.\/|[ab]\/)/, '')].find((x) => files.includes(x)) : undefined
+    if (!file || typeof f.claim !== 'string' || !f.claim.trim()) continue
+    let id = typeof f.id === 'string' && f.id.trim() && !seen.has(f.id) ? f.id : `N${i + 1}`
+    while (seen.has(id)) id += '-2'
     seen.add(id)
     kept.push({
-      id, claim: f.claim, file: f.file, line: Number.isInteger(f.line) ? f.line : null, severity: ['P0', 'P1', 'P2', 'P3'].includes(f.severity) ? f.severity : 'P3',
+      id, claim: f.claim, file, line: Number.isInteger(f.line) ? f.line : null, severity: ['P0', 'P1', 'P2', 'P3'].includes(f.severity) ? f.severity : 'P3',
       evidence: String(f.evidence ?? ''), suggestion: String(f.suggestion ?? ''), repro: f.reproCode ? { code: f.reproCode } : null, criterionId: null
     })
   }
@@ -128,7 +134,7 @@ export function modelProblem(catalog, id) {
  * Reviews one diff with the first free model on the list that answers.
  * Always resolves to `{ status, reason, findings }`; only a wrong call throws.
  */
-export async function reviewWithOpenRouter({ config, key, log, repo, pr = null, visibility, diff, files = {}, fetchFn = fetch, now = Date.now }) {
+export async function reviewWithOpenRouter({ config, key, log, repo, pr = null, visibility, diff, files = {}, unread = [], fetchFn = fetch, now = Date.now }) {
   const o = config.openrouter, base = { reviewer: 'openrouter', repo, pr }
   const record = (type, more) => appendEvent(log, { type, at: new Date(now()).toISOString(), ...base, ...more })
   const stop = (reason, more = {}) => {
@@ -140,7 +146,7 @@ export async function reviewWithOpenRouter({ config, key, log, repo, pr = null, 
   if (visibility !== 'PUBLIC' && !o.allowPrivateRepos.includes(repo)) return stop('private_repo')
   if (!diff?.trim()) return stop('empty_diff')
   const changed = changedFiles(diff)
-  const parts = [`# Diff\n${diff}`], omitted = []
+  const parts = [`# Diff\n${diff}`], omitted = [...unread]
   if (parts[0].length > MAX_CHARS) return stop('diff_too_large')
   for (const [name, content] of Object.entries(files)) {
     if (!changed.includes(name)) continue
@@ -176,6 +182,8 @@ export async function reviewWithOpenRouter({ config, key, log, repo, pr = null, 
       }, o.timeoutMs)
       const answered = typeof reply.model === 'string' ? reply.model : null, cost = knownCount(reply.usage?.cost)
       const usage = { model: answered, inputTokens: knownCount(reply.usage?.prompt_tokens), outputTokens: knownCount(reply.usage?.completion_tokens), costUsd: cost, latencyMs: now() - started }
+      if (cost > 0) return stop('answer_not_free', usage)
+      if (reply.error || reply.choices?.[0]?.error) throw Object.assign(new Error('upstream'), { reason: 'provider_error', usage })
       // A paid answer ends everything here: trying another model could cost more.
       if (!isFree(answered) || cost > 0) return stop('answer_not_free', usage)
       const choice = reply.choices?.[0]
@@ -183,6 +191,8 @@ export async function reviewWithOpenRouter({ config, key, log, repo, pr = null, 
       let raw
       try { raw = parseReview(choice?.message?.content) } catch { throw Object.assign(new Error('unreadable'), { reason: 'answer_unreadable', usage }) }
       const findings = toTriage(raw, changed)
+      // Findings that were all thrown away must not read as a clean review.
+      if (raw.length && !findings.length) throw Object.assign(new Error('unusable'), { reason: 'findings_unusable', usage })
       const triage = triageReview(findings)
       record('external_review_completed', { ...usage, omitted, dropped: raw.length - findings.length, verdict: triage.verdict, findings })
       return { status: 'completed', reason: null, findings, dropped: raw.length - findings.length, omitted, triage, ...usage }
@@ -198,7 +208,12 @@ export async function reviewWithOpenRouter({ config, key, log, repo, pr = null, 
 }
 
 const gh = (args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 50_000_000, stdio: ['ignore', 'pipe', 'pipe'] })
-const isReviewer = (login, wanted) => typeof login === 'string' && (login === wanted || (/copilot/i.test(wanted) && /^copilot/i.test(login)))
+/** The names GitHub gives Copilot. A person can register a look-alike, so nothing is matched by prefix. */
+const COPILOT = ['copilot-pull-request-reviewer[bot]', 'copilot-pull-request-reviewer', 'Copilot']
+const isReviewer = (user, wanted) => (COPILOT.includes(wanted) ? COPILOT.includes(user?.login) : user?.login === wanted) && (user?.type === 'Bot' || !COPILOT.includes(wanted))
+
+/** A review with no line comments counts only when its text says the change was read. */
+const wasReviewed = (r) => r.state === 'APPROVED' || (/pull request overview|reviewed \d+ (?:out of \d+ )?(?:changed )?files?|no (?:new )?(?:issues|comments)/i.test(r.body ?? '') && !/unable to|couldn.t|could not|failed to|wasn.t able/i.test(r.body ?? ''))
 
 /**
  * Asks GitHub's reviewer for a review, or collects one that is ready. GitHub can
@@ -213,17 +228,25 @@ export function reviewOnGitHub({ config, log, repo, pr, run = gh, now = Date.now
   const past = readEvents(log).filter((e) => e.reviewer === 'github' && e.repo === repo && String(e.pr) === String(pr))
   try {
     const head = api('').head?.sha ?? null
-    const review = api('/reviews?per_page=100').filter((r) => isReviewer(r.user?.login, g.reviewer) && r.commit_id === head).at(-1)
+    const review = api('/reviews?per_page=100').filter((r) => isReviewer(r.user, g.reviewer) && r.commit_id === head).at(-1)
     if (review) {
       const old = past.find((e) => e.type === 'external_review_completed' && e.reviewId === review.id)
       if (old) return { status: 'completed', reason: null, findings: old.findings, commit: head }
       const findings = api(`/reviews/${review.id}/comments?per_page=100`).map((c) => ({ id: `G${c.id}`, claim: c.body, file: c.path, line: c.line ?? null, severity: null, evidence: '', suggestion: '', repro: null, criterionId: null }))
+      if (!findings.length && review.state === 'CHANGES_REQUESTED') findings.push({ id: `R${review.id}`, claim: String(review.body || 'Changes requested'), file: null, line: null, severity: null, evidence: '', suggestion: '', repro: null, criterionId: null })
+      if (!findings.length && !wasReviewed(review)) {
+        record('external_review_unavailable', { reason: 'no_review_text', commit: head })
+        return { status: 'unavailable', reason: 'no_review_text', findings: [] }
+      }
       // GitHub does not say which model answered or what it used.
       record('external_review_completed', { reviewId: review.id, commit: head, model: null, inputTokens: null, outputTokens: null, costUsd: null, verdict: triageReview(findings).verdict, findings })
       return { status: 'completed', reason: null, findings, commit: head }
     }
-    const pending = () => api('/requested_reviewers').users.some((u) => isReviewer(u.login, g.reviewer))
+    const pending = () => api('/requested_reviewers').users.some((u) => isReviewer(u, g.reviewer))
     if (pending()) return { status: 'waiting', reason: null, findings: [], commit: head }
+    const today = new Date(now()).toISOString().slice(0, 10)
+    const asked = readEvents(log).filter((e) => e.reviewer === 'github' && e.type === 'external_review_requested' && String(e.at).startsWith(today)).length
+    if (asked >= g.dailyLimit) { record('external_review_unavailable', { reason: 'daily_limit' }); return { status: 'unavailable', reason: 'daily_limit', findings: [] } }
     record('external_review_requested', { commit: head })
     api('/requested_reviewers', '-X', 'POST', '-f', `reviewers[]=${g.reviewer}`)
     if (pending()) { record('external_review_waiting', { commit: head }); return { status: 'waiting', reason: null, findings: [], commit: head } }
@@ -252,10 +275,10 @@ export function externalReviewSummary(events, now = Date.now()) {
     return {
       id, everUsed: all.length > 0, requested: today.filter((e) => e.type === 'external_review_requested').length, completed: done.length,
       failed: today.filter((e) => ['external_review_failed', 'external_review_unavailable'].includes(e.type)).length,
-      findings: done.reduce((n, e) => n + (e.findings?.length ?? 0), 0),
+      findings: done.reduce((n, e) => n + (Array.isArray(e.findings) ? e.findings.length : 0), 0),
       costUsd: done.length && done.every((e) => typeof e.costUsd === 'number') ? done.reduce((n, e) => n + e.costUsd, 0) : null,
       active: [...open.values()].filter((e) => now - Date.parse(e.at) < limit).map((e) => ({ repo: e.repo, pr: e.pr, at: e.at, model: e.model ?? null })),
-      recent: all.filter((e) => !/requested|waiting/.test(e.type)).slice(-5).reverse().map((e) => ({ at: e.at, type: e.type, repo: e.repo, pr: e.pr, model: e.model ?? null, reason: e.reason ?? null, findings: e.findings?.length ?? null, inputTokens: e.inputTokens ?? null, outputTokens: e.outputTokens ?? null }))
+      recent: all.filter((e) => !/requested|waiting/.test(e.type)).slice(-5).reverse().map((e) => ({ at: e.at, type: e.type, repo: e.repo, pr: e.pr, model: e.model ?? null, reason: e.reason ?? null, findings: Array.isArray(e.findings) ? e.findings.length : null, inputTokens: knownCount(e.inputTokens), outputTokens: knownCount(e.outputTokens) }))
     }
   })
 }
@@ -263,7 +286,7 @@ export function externalReviewSummary(events, now = Date.now()) {
 /** The command: `status`, or a review of one pull request by one reviewer. */
 export async function externalReviewCommand({ action, repo, pr, configFile, log, run = gh, fetchFn = fetch, key }) {
   if (!['status', 'openrouter', 'github'].includes(action)) throw new Error('Usage: turnmesh external-review <status|openrouter|github> [--repo owner/name --pr 12] [--config external-review.json] [--log events.jsonl]')
-  const config = loadReviewConfig(configFile), secret = key === undefined ? readKey() : key
+  const config = loadReviewConfig(configFile), secret = key !== undefined ? key : config.openrouter.enabled ? readKey() : null
   if (action === 'status') return { reviewers: reviewersNow({ config, events: readEvents(log), hasKey: Boolean(secret) }) }
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? '') || !/^\d+$/.test(pr ?? '')) throw new Error('--repo owner/name and --pr <number> are needed')
   if (action === 'github') return reviewOnGitHub({ config, log, repo, pr: Number(pr), run })
@@ -276,7 +299,7 @@ export async function externalReviewCommand({ action, repo, pr, configFile, log,
       // A deleted or unreadable file is still in the diff.
       try { files[name] = run(['api', '-H', 'Accept: application/vnd.github.raw', `repos/${repo}/contents/${name.split('/').map(encodeURIComponent).join('/')}?ref=${head}`]) } catch { /* the diff has it */ }
     }
-    input = { visibility, diff, files }
+    input = { visibility, diff, files, unread: changedFiles(diff).filter((name) => !(name in files)) }
   } catch {
     appendEvent(log, { type: 'external_review_unavailable', reviewer: 'openrouter', repo, pr: Number(pr), reason: 'github_error' })
     return { status: 'unavailable', reason: 'github_error', findings: [] }
