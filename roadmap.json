@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T01:38:12.993Z",
+  "updatedAt": "2026-12-24T01:42:22.593Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1828,6 +1828,54 @@
         "harness": "antigravity",
         "completedAt": "2026-12-24T01:34:26.654Z"
       }
+    },
+    {
+      "id": "TM-112",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Wire lowWatermark pre-refill into evaluateLoopPolicy() & YAML-backed loop-fsm CLI",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "S",
+      "dependsOn": [
+        "TM-105"
+      ]
+    },
+    {
+      "id": "TM-113",
+      "milestoneId": "ms-qa-v070",
+      "workstreamId": "ws-qa",
+      "title": "Optional Playwright QA driver adapter & failure-to-bug emission in turnmesh qa run",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [
+        "TM-106"
+      ]
+    },
+    {
+      "id": "TM-114",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Add bug-intake --roadmap bridge & sync v0.8.0 CLI usage help",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-108"
+      ]
+    },
+    {
+      "id": "RCT-11",
+      "milestoneId": "ms-rc-v0149",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "Move core runtime {room,store,oficina-adapter}.{mjs,d.ts} into src/ & update exports/imports",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "RCT-09"
+      ]
     }
   ],
   "projects": [
