@@ -82,13 +82,17 @@
 ### Audio Attribution Safety & ReCoTurn Integration — 0% (0/1) · target 2026-12-28
 - **OV-01** `bloqueada` `P2` `rca` `M` @grok — Fix persistent audio attribution (turn nonce + seq dedup) _(ov-001-decision-record.md)_
 
-## QA, Usability & Playwright (100% · 3/3)
-### QA & Usability Module (Playwright-first) — 100% (3/3) · target 2026-12-27
+## QA, Usability & Playwright (100% · 5/5)
+### QA & Usability Module (Playwright-first) — 100% (5/5) · target 2026-12-27
 - **QA-01** `concluida` `P1` `research` `S` @gemini — Research Playwright-first usability QA workflow & evidence schema _(subagent aabe7e9d)_
 - **QA-02** `concluida` `P1` `ops` `S` @antigravity — File GitHub issue for future multi-harness CUA support (#45) _(https://github.com/crbazevedo/turnmesh/issues/45)_
 - **QA-03** `concluida` `P1` `feature` `M` @antigravity [deps: TM-076] — Add turnmesh-qa skill (Playwright scenarios, evidence, bug filing) _(PR #46)_
+- **TM-078** `concluida` `P1` `default` `S` [deps: QA-01, STG-01] — Implement qa-scenario.v1 & stagingEnv/SYNTHETIC_QA validators
+- **TM-079** `concluida` `P1` `default` `S` [deps: TM-078] — Wire qa validate, staging validate & meta create into src/cli.mjs
 
-## Staging & Synthetic Users (100% · 2/2)
-### Staging Environments & Conversational Synthetic Users — 100% (2/2) · target 2026-12-28
+## Staging & Synthetic Users (100% · 4/4)
+### Staging Environments & Conversational Synthetic Users — 100% (4/4) · target 2026-12-28
 - **STG-01** `concluida` `P1` `research` `M` @gemini — Research first-class staging environments & prod synthetic users _(subagent aabe7e9d)_
 - **SYN-01** `concluida` `P1` `synthetic_eval` `M` @gemini — Research synthetic users for conversational journeys (ReCoTurn/Oficina) _(subagent aabe7e9d)_
+- **RCT-03** `concluida` `P1` `default` `S` [deps: SYN-01] — Implement 4 SYN-01 synthetic voice personas in ReCoTurn & wire into CI
+- **RCT-04** `concluida` `P1` `default` `S` [deps: RCT-03] — Wire omitted oficina-viva.test.mjs & topic.test.mjs into ReCoTurn CI (113/113)
