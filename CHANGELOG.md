@@ -29,6 +29,7 @@
 - **Coordinator commands (`src/coordinator.mjs`):** `start` refuses a harness recorded as unavailable until its reset time passes. `status` reports a damaged task list as an error instead of as no tasks. Blocking, waiting and reopening now reach the event log, as `task_status`.
 - **Reading failures (`src/triage.mjs`):** quota, login and timeout problems are recognised by whole words, after removing file paths, stack frames and test names, so a line such as "Author:" or "1429 tests" no longer hides a crash. Names such as `google-auth` can still be misread. A running task counts as silent only from its last update.
 - **Outer-loop driver (`src/loop-driver.mjs`):** a loop whose promise rejects is logged as failed and becomes due again; `settled` reports those failures. A damaged state file now stops the step with an error and is left as it is, instead of being replaced by defaults.
+- **Loop state machine (`src/loop-fsm.mjs`):** waiting (`pending`) no longer counts as a visit, so a slow CI run can still succeed. Steps that keep failing still reach `maxVisits`.
 - **Known limits:**
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
   - The loop policy uses contracts and review results only when the host passes them in. Review triage and `land-gate` trust the recorded results, and a pull request whose title names no story skips `land-gate`. The default size limits are starting points, not measured thresholds.

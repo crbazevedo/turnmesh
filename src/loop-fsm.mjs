@@ -116,6 +116,7 @@ export function validateLoopFsm(fsm) {
  * state node and an append-only transition trace record.
  * - Accepts only `ok | fail | pending` (throws on invalid outcome).
  * - `pending` holds on the current node (safe for human gates & async waits).
+ *   Waiting is not a visit, however long it takes: only `ok` and `fail` count.
  * - Unhandled `fail` transitions to `'failed'` (never `'done'`).
  * - Enforces `node.maxVisits` (routes to `escalate_rca` if present, else `'failed'`).
  */
@@ -126,7 +127,7 @@ export function stepLoopFsm(fsm, { currentNode = fsm.initial, outcome = 'ok', vi
   const node = fsm.nodes.find((n) => n.id === currentNode)
   if (!node) throw new Error(`Unknown FSM node "${currentNode}" in loop "${fsm.id}"`)
 
-  const nextVisits = { ...visits, [node.id]: (visits[node.id] || 0) + 1 }
+  const nextVisits = { ...visits, [node.id]: (visits[node.id] || 0) + (outcome === 'pending' ? 0 : 1) }
   let nextId
   let reason = outcome
   if (outcome === 'pending') {
