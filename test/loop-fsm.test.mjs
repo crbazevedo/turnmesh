@@ -129,3 +129,32 @@ test('planProactiveCascade validates workflows/proactive-cascade.yaml and reject
   assert.equal(miss.ok, false)
   assert.equal(miss.code, 'MISSING_DEP')
 })
+
+/** Runs a job_shop step by step from `preflight` and returns the last transition. */
+function play(outcomes) {
+  let state = { to: 'preflight', visits: {} }
+  for (const outcome of outcomes) state = stepLoopFsm(OUTER_LOOP_FSMS.job_shop, { currentNode: state.to, outcome, visits: state.visits })
+  return state
+}
+
+test('waiting any number of times is not an attempt', () => {
+  const waits = Array(50).fill('pending')
+  const held = play(waits)
+  assert.deepEqual([held.to, held.visits.preflight, held.traceEntry.visitCount], ['preflight', 0, 0])
+
+  const done = play([...waits, 'ok'])
+  assert.deepEqual([done.to, done.reason, done.visits.preflight], ['derive_state', 'ok', 1])
+  assert.equal(play([...waits, 'fail', ...waits, 'ok', ...waits, 'ok']).to, 'derive_state', 'waits between attempts do not count either')
+})
+
+test('a step that keeps failing still reaches its limit, with or without waits', () => {
+  // Each round fails preflight and then repairs it. recover_infra allows two repairs.
+  const round = ['fail', 'ok']
+  for (const wait of [[], ['pending', 'pending', 'pending']]) {
+    const spaced = [...round, ...round, ...round].flatMap((outcome) => [...wait, outcome])
+    const end = play(spaced)
+    assert.deepEqual([end.from, end.to, end.reason], ['recover_infra', 'escalate_rca', 'max_visits_exceeded'])
+  }
+  const own = stepLoopFsm(OUTER_LOOP_FSMS.job_shop, { currentNode: 'preflight', outcome: 'fail', visits: play(['pending', 'fail', 'ok', 'fail', 'ok', 'fail']).visits })
+  assert.deepEqual([own.to, own.reason], ['escalate_rca', 'max_visits_exceeded'])
+})
