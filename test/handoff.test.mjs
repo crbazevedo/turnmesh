@@ -619,7 +619,8 @@ test('TM-221: nothing is started when the role did not move', async () => {
 })
 
 test('a takeover with aliveAt left undefined still reports loops as never seen running', async () => {
-  const at = new Date(Date.parse('2026-12-24T12:00:00Z'))
-  const read = async (more) => takeoverChecklist({ startSchedule: async () => {}, startWatcher: async () => {}, readLoops: async () => ({ now: at.getTime(), events: [], ...more }) })
-  assert.deepEqual((await read({ aliveAt: undefined })).loops, (await read({})).loops)
+  const read = (more) => takeoverChecklist({ harness: 'claude', deps: { startSchedule: async () => {}, startWatcher: async () => {}, readLoops: async () => ({ now: clock, ...oldRun, ...more }) } })
+  const result = await read({ aliveAt: undefined })
+  assert.ok(result.problems.some((p) => p.state === 'offline'), JSON.stringify(result.problems))
+  assert.deepEqual(result.problems, (await read({ aliveAt: null })).problems)
 })
