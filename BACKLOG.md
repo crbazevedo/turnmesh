@@ -82,13 +82,13 @@
 ### Audio Attribution Safety & ReCoTurn Integration — 0% (0/1) · target 2026-12-28
 - **OV-01** `bloqueada` `P2` `rca` `M` @grok — Fix persistent audio attribution (turn nonce + seq dedup) _(ov-001-decision-record.md)_
 
-## QA, Usability & Playwright (67% · 2/3)
-### QA & Usability Module (Playwright-first) — 67% (2/3) · target 2026-12-27
-- **QA-01** `em_curso` `P1` `research` `S` @gemini — Research Playwright-first usability QA workflow & evidence schema _(subagent aabe7e9d)_
+## QA, Usability & Playwright (100% · 3/3)
+### QA & Usability Module (Playwright-first) — 100% (3/3) · target 2026-12-27
+- **QA-01** `concluida` `P1` `research` `S` @gemini — Research Playwright-first usability QA workflow & evidence schema _(subagent aabe7e9d)_
 - **QA-02** `concluida` `P1` `ops` `S` @antigravity — File GitHub issue for future multi-harness CUA support (#45) _(https://github.com/crbazevedo/turnmesh/issues/45)_
 - **QA-03** `concluida` `P1` `feature` `M` @antigravity [deps: TM-076] — Add turnmesh-qa skill (Playwright scenarios, evidence, bug filing) _(PR #46)_
 
-## Staging & Synthetic Users (0% · 0/2)
-### Staging Environments & Conversational Synthetic Users — 0% (0/2) · target 2026-12-28
-- **STG-01** `em_curso` `P1` `research` `M` @gemini — Research first-class staging environments & prod synthetic users _(subagent aabe7e9d)_
-- **SYN-01** `em_curso` `P1` `synthetic_eval` `M` @gemini — Research synthetic users for conversational journeys (ReCoTurn/Oficina) _(subagent aabe7e9d)_
+## Staging & Synthetic Users (100% · 2/2)
+### Staging Environments & Conversational Synthetic Users — 100% (2/2) · target 2026-12-28
+- **STG-01** `concluida` `P1` `research` `M` @gemini — Research first-class staging environments & prod synthetic users _(subagent aabe7e9d)_
+- **SYN-01** `concluida` `P1` `synthetic_eval` `M` @gemini — Research synthetic users for conversational journeys (ReCoTurn/Oficina) _(subagent aabe7e9d)_

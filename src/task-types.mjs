@@ -15,7 +15,8 @@ export const TASK_TYPES = Object.freeze({
   docs: Object.freeze({ id: 'docs', label: 'Docs', requiresCode: false, defaultPriority: 'P2', defaultCriticality: 'low' }),
   ops: Object.freeze({ id: 'ops', label: 'Ops / Release', requiresCode: true, defaultPriority: 'P1', defaultCriticality: 'high' }),
   rca: Object.freeze({ id: 'rca', label: 'RCA', requiresCode: false, defaultPriority: 'P0', defaultCriticality: 'high' }),
-  retro: Object.freeze({ id: 'retro', label: 'Retro', requiresCode: false, defaultPriority: 'P2', defaultCriticality: 'normal' })
+  retro: Object.freeze({ id: 'retro', label: 'Retro', requiresCode: false, defaultPriority: 'P2', defaultCriticality: 'normal' }),
+  meta_research: Object.freeze({ id: 'meta_research', label: 'Meta Research', requiresCode: false, defaultPriority: 'P1', defaultCriticality: 'normal', scope: 'cross-project', crossProject: true })
 })
 
 export function isValidTaskType(type) {
@@ -28,4 +29,42 @@ export function getTaskTypeMeta(type) {
 
 export function listTaskTypes() {
   return Object.values(TASK_TYPES)
+}
+
+/**
+ * Returns true when a task/pointer is a cross-project meta-task (e.g. horizon
+ * research, roadmap evolution, cross-repo architecture audits). Meta-tasks live
+ * outside individual project roadmaps but must still appear in the live Mesh UI.
+ */
+export function isCrossProjectTask(task = {}) {
+  return Boolean(
+    task.scope === 'cross-project' ||
+    task.crossProject === true ||
+    task.project === 'meta' ||
+    task.project === 'cross-project' ||
+    TASK_TYPES[task.taskType]?.crossProject === true
+  )
+}
+
+/**
+ * Builds a normalized cross-project meta-task record for live Mesh tracking
+ * (`pointers.json` / `events.ndjson`) without cluttering a single project roadmap.
+ */
+export function createMetaTask({ id, title, harness, targetProjects = [], status = 'em_curso', now = new Date().toISOString(), notes = '' }) {
+  if (!id || !title || !harness) {
+    throw new Error('createMetaTask requires id, title, and harness')
+  }
+  return {
+    id,
+    title,
+    harness,
+    project: 'meta',
+    scope: 'cross-project',
+    crossProject: true,
+    taskType: 'meta_research',
+    targetProjects: Array.isArray(targetProjects) ? targetProjects : [],
+    status,
+    updatedAt: now,
+    notes
+  }
 }
