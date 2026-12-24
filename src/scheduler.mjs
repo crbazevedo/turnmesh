@@ -8,11 +8,17 @@ const ACTIVE = new Set(['despachada', 'em_curso', 'revisao', 'integracao'])
 export const SCHEDULER_MODES = Object.freeze(['continuous_work_stealing', 'batch_turn'])
 export const DEFAULT_SCHEDULER_MODE = 'continuous_work_stealing'
 
+/**
+ * Whether every dependency finished. A split task is finished when all its parts are.
+ * Any other archived task (cancelled or superseded) never delivered, so it does not count.
+ */
 export function depsDone(task, taskMap) {
-  return (task.dependsOn || []).every((id) => {
+  const done = (id, seen) => {
     const dep = taskMap.get(id)
-    return dep && (dep.status === 'concluida' || dep.status === 'arquivada')
-  })
+    if (dep?.status !== 'arquivada') return dep?.status === 'concluida'
+    return !seen.includes(id) && dep.chunks?.length > 0 && dep.chunks.every((c) => done(c, [...seen, id]))
+  }
+  return (task.dependsOn || []).every((id) => done(id, []))
 }
 
 /**
@@ -24,7 +30,7 @@ export function planTick(state, config = {}, env = {}) {
   const wip = config.wip ?? 6
   const harnesses = config.harnesses || Object.keys(config.capacity || {})
   const capacities = config.capacity || {}
-  const budgets = env.budgets || {}
+  const budgets = { ...env.budgets }
   const allowSplit = config.adaptiveChunking !== false
 
   const emitted = []
@@ -51,22 +57,27 @@ export function planTick(state, config = {}, env = {}) {
       if (f.nextRetryAt) local.nextRetryAt = f.nextRetryAt
     }
     if (f.category === 'rate_limit' && f.harness) {
+      // The budgets were read before this outage was known.
+      const known = env.budgets?.[f.harness]
+      const reset = known?.available === false ? Date.parse(known.resetAt) || 0 : 0
+      budgets[f.harness] = { ...budgets[f.harness], available: false, chunkPolicy: 'none' }
       emitted.push({
         type: 'harness_unavailable',
         measured: false, // seen in an error message, which carries no usage numbers
         harness: f.harness,
         reason: 'rate_limit',
-        until: new Date(now + (config.defaultCooldownMs ?? 15 * 60000)).toISOString()
+        until: new Date(reset > now ? reset : now + (config.defaultCooldownMs ?? 15 * 60000)).toISOString()
       })
     }
   }
 
   // 2. Adaptive effort-aware chunking if oversized tasks cannot fit any open harness
-  const splits = planAdaptiveChunks([...taskMap.values()], budgets, { allowSplit })
+  const startable = (t) => t.status === 'pronta' && depsDone(t, taskMap) && !(Date.parse(t.nextRetryAt) > now)
+  const splits = planAdaptiveChunks([...taskMap.values()].filter(startable), budgets, { allowSplit })
   for (const s of splits) {
     emitted.push(s)
     const parent = taskMap.get(s.parentId)
-    if (parent) parent.status = 'arquivada'
+    if (parent) Object.assign(parent, { status: 'arquivada', chunks: s.chunks.map((c) => c.id) })
     for (const c of s.chunks) taskMap.set(c.id, { ...c, status: 'pronta' })
   }
 
@@ -84,9 +95,7 @@ export function planTick(state, config = {}, env = {}) {
   let launched = 0
   for (const t of taskMap.values()) {
     if (launched >= slots) break
-    if (t.status !== 'pronta') continue
-    if (!depsDone(t, taskMap)) continue
-    if (t.nextRetryAt && Date.parse(t.nextRetryAt) > now) continue
+    if (!startable(t)) continue
 
     const choice = selectHarness(t, harnesses, { budgets, stats: state.stats || {}, used, capacities, capabilities: config.capabilities })
     if (!choice) continue
@@ -131,6 +140,8 @@ export function stepOnEvent(state, event = {}, config = {}, env = {}) {
 
   if (idx !== -1 && (event.type === 'task_completed' || event.type === 'task_failed' || event.type === 'task_cancelled')) {
     nextTasks[idx].status = event.type === 'task_completed' ? 'concluida' : event.type === 'task_failed' ? 'falhou' : 'arquivada'
+    // Triage reads `block`, as projectState stores it, so an outage here is recognised too.
+    if (event.type === 'task_failed') nextTasks[idx].block = [event.reason, event.error].filter(Boolean).join(': ') || 'unknown'
     if (event.error) nextTasks[idx].lastError = event.error
     if (event.reason) nextTasks[idx].failureReason = event.reason
   }
@@ -160,9 +171,10 @@ export function stepOnEvent(state, event = {}, config = {}, env = {}) {
 
 /**
  * Computes the next optimal wakeup time for an event-driven loop.
- * Prefers immediate wakeup (delayMs: 0) when work is ready now, exact timer
- * alignment to the earliest retry backoff or harness cooldown, and falls back
- * to a safety watchdog ceiling when idle.
+ * Prefers immediate wakeup (delayMs: 0) when a tick would start work now, exact
+ * timer alignment to the earliest retry backoff or harness cooldown, and falls
+ * back to a safety watchdog ceiling when idle or when no harness can take the
+ * work. Without budgets in `env`, any ready task counts as startable.
  */
 export function nextWakeup(state, config = {}, env = {}) {
   const now = env.now ?? Date.now()
@@ -174,25 +186,27 @@ export function nextWakeup(state, config = {}, env = {}) {
   let earliestReason = null
 
   const consider = (ts, reason) => {
-    if (!Number.isFinite(ts)) return
-    if (ts <= now) {
-      earliestAt = now
-      earliestReason = reason
-      return
-    }
+    // A time already past changes nothing by itself; waking for it again would spin.
+    if (!Number.isFinite(ts) || ts <= now) return
     if (earliestAt === null || ts < earliestAt) {
       earliestAt = ts
       earliestReason = reason
     }
   }
 
+  const known = Object.keys(budgets)
+  // In batch mode nothing starts until the running tasks end, and their end is an event of its own.
+  const barrier = config.schedulerMode === 'batch_turn' && [...taskMap.values()].some((t) => ACTIVE.has(t.status))
+  if (known.length && !barrier) {
+    const next = planTick({ ...state, tasks: [...taskMap.values()] }, config, { ...env, now })
+      .emitted.find((e) => e.type === 'task_dispatched' || e.type === 'task_split')
+    if (next) return { reason: 'ready_task', at: now, delayMs: 0, taskId: next.taskId ?? next.parentId }
+  }
   for (const t of taskMap.values()) {
-    if (t.status === 'pronta' && depsDone(t, taskMap)) {
-      if (!t.nextRetryAt) {
-        return { reason: 'ready_task', at: now, delayMs: 0, taskId: t.id }
-      }
-      consider(Date.parse(t.nextRetryAt), 'retry_backoff')
-    }
+    if (t.status !== 'pronta' || !depsDone(t, taskMap)) continue
+    const retryAt = Date.parse(t.nextRetryAt)
+    if (retryAt > now) consider(retryAt, 'retry_backoff')
+    else if (!known.length && !barrier) return { reason: 'ready_task', at: now, delayMs: 0, taskId: t.id }
   }
 
   for (const [harness, b] of Object.entries(budgets)) {

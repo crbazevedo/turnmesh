@@ -3166,7 +3166,7 @@
       "milestoneId": "ms-tm-loops",
       "workstreamId": "ws-control-plane",
       "title": "Scheduler: respect new outages, cancelled dependencies and exhausted harnesses",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [],
@@ -3192,6 +3192,25 @@
         "size": {
           "files": 3,
           "lines": 160
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T04:15:58.905Z",
+          "commit": "3c9d73fa01168645c236029abcfab78b79a64821",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 7
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-150"
         }
       }
     },
@@ -3250,6 +3269,35 @@
         "size": {
           "files": 2,
           "lines": 40
+        }
+      }
+    },
+    {
+      "id": "TM-153",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Notice a retried task that hangs",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-150"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A task retried after a failure and then silent past the stale limit is reported as timed out, whatever its earlier failure was"
+          }
+        ],
+        "writeScope": [
+          "src/events.mjs",
+          "src/triage.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 80
         }
       }
     }
