@@ -25,7 +25,7 @@ function readReviews(reviews) {
 
 /** Picks the first ready task that may start now, and explains why the others may not. */
 function admitReady(readyTasks, activeTasks, { requireContracts, limits }) {
-  const active = activeTasks.map((t) => ({ ...t?.contract, taskId: t?.id, project: t?.project }))
+  const active = activeTasks.map((t) => ({ ...t?.contract, taskId: t?.id, project: t?.project ?? t?.contract?.project }))
   const held = []
   for (const task of readyTasks) {
     if (task.contract === undefined && !requireContracts) {
@@ -34,7 +34,7 @@ function admitReady(readyTasks, activeTasks, { requireContracts, limits }) {
     }
     let res
     try {
-      res = admitTask({ ...task.contract, taskId: task.id, project: task.project }, { active, limits })
+      res = admitTask({ ...task.contract, taskId: task.id, project: task.project ?? task.contract?.project }, { active, limits })
     } catch (err) {
       res = { action: 'clarify', reasons: [err.message] } // unusable limits hold the task, not the loop
     }
