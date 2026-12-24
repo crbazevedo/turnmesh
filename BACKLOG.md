@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (94% · 32/34)
+## Control Plane & Outer Loops (97% · 33/34)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -23,7 +23,7 @@
 - **TM-038** `concluida` `P1` `code` `S` @antigravity [deps: TM-035] — recommendPreset() advisor _(PR #9 merged)_
 - **TM-041** `concluida` `P1` `code` `M` @antigravity [deps: TM-038] — Persistent outer-loop driver with hysteresis _(PR #11 & PR #12 merged)_
 
-### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 88% (14/16) · target 2026-12-26
+### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 94% (15/16) · target 2026-12-26
 - **TM-050** `concluida` `P0` `code` `S` @antigravity [deps: TM-048] — Non-blocking await_gate in evaluateLoopPolicy() _(PR #20 merged (58719d0))_
 - **TM-052** `concluida` `P0` `sdlc` `M` @claude [deps: TM-050] — Upgrade release-check & loop-driver for drift & em_curso continuity _(PR #21 (Claude spec + Antigravity impl))_
 - **TM-055** `concluida` `P0` `research` `M` @gemini — Research model selection, thinking efforts & free credits across harnesses _(engine/artifacts/model-policy-audit.md)_
@@ -38,7 +38,7 @@
 - **TM-090** `concluida` `P1` `default` `S` [deps: TM-089] — Weighted proportional project fairness 2:2:1 in dispatch-policy.mjs (Grok RCA fix)
 - **TM-091** `concluida` `P1` `default` `M` [deps: TM-090] — Declarative workflows/outer-loops.yaml, zero-dep loader & Rule 3 layered SKILL.md
 - **TM-093** `concluida` `P1` `default` `M` [deps: TM-091] — User Story Archetypes & Adjustable Treatment Playbooks (src/story-archetypes.mjs, reviewed by Claude + Grok)
-- **TM-094** `pronta` `P1` `default` `S` [parallel] [deps: TM-093] — \[Layered Refactor\] Dual-run parity: wire loadOuterLoopFsms() as default loader with fallback in loop-fsm.mjs
+- **TM-094** `concluida` `P1` `default` `S` [deps: TM-093] — \[Layered Refactor\] Dual-run parity: wire loadOuterLoopFsms() as default loader with fallback in loop-fsm.mjs
 - **TM-096** `pronta` `P1` `default` `S` [deps: TM-094, TM-095] — \[Layered Refactor\] Minor release v0.7.0 & Retro 006 (prescribed by architecture_refactor playbook)
 
 ## Intake, Capabilities & SDLC (100% · 17/17)
@@ -91,7 +91,7 @@
 - **TM-075** `concluida` `P1` `code` `S` @antigravity [deps: TM-073] — Add Roadmap search bar with auto-focus, scrollIntoView & highlight pulse _(PR #42)_
 - **TM-080** `concluida` `P1` `default` `S` — Usage Mode Settings API & UI switcher (max_throughput, balanced, lean_conserve, research_only, release_freeze)
 - **TM-081** `concluida` `P1` `default` `M` [deps: TM-080] — Analytics & Stats dashboard tab (KPIs, project/taskType/harness/archetype breakdowns, honest measured flags)
-- **TM-095** `pronta` `P1` `default` `S` [deps: TM-094] — \[Layered Refactor\] Cutover & docs: update workflow.example.yaml & docs/index.html for layered control plane
+- **TM-095** `pronta` `P1` `default` `S` [parallel] [deps: TM-094] — \[Layered Refactor\] Cutover & docs: update workflow.example.yaml & docs/index.html for layered control plane
 
 ## Oficina Viva Audio & SDK Integration (0% · 0/1)
 ### Audio Attribution Safety & ReCoTurn Integration — 0% (0/1) · target 2026-12-28

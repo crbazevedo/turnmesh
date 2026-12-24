@@ -316,3 +316,22 @@ export function buildSemanticReflectionPrompt({
     transcriptExcerpt ? `\n=== TRANSCRIPT EXCERPT ===\n${transcriptExcerpt}` : ''
   ].filter(Boolean).join('\n')
 }
+
+/**
+ * Dual-run parity helper (`TM-094`): loads declarative `workflows/outer-loops.yaml`
+ * via the zero-dep loader and falls back to compiled `OUTER_LOOP_FSMS` if the
+ * loader function is unavailable or the file cannot be read.
+ */
+export function resolveOuterLoopFsms({ yamlPath = null, loadFn = null } = {}) {
+  if (yamlPath && typeof loadFn === 'function') {
+    try {
+      const loaded = loadFn(yamlPath)
+      if (loaded && Object.keys(loaded).length > 0) {
+        return { source: 'yaml', fsms: loaded }
+      }
+    } catch {
+      return { source: 'fallback', fsms: OUTER_LOOP_FSMS }
+    }
+  }
+  return { source: 'compiled', fsms: OUTER_LOOP_FSMS }
+}
