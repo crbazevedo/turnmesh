@@ -17,6 +17,41 @@ export function backoffMs(attempts = 1, baseMs = 15000, maxMs = 300000) {
   return Math.min(maxMs, baseMs * (2 ** exp))
 }
 
+/** Text ready for the word rules: no stack frames, test names, file paths, options or protocol versions, and joined names such as `quotaExceeded` split. */
+const plain = (text) => text
+  .replace(/^[ \t]+at .*$|, line \d+, in \w+$|\btest_\w+|\bTest[A-Z]\w+|\b[\w.$]{1,100} is not (?:defined|a function)\b/gm, '')
+  .replace(/\b(module|package) (['"`])[^'"`\n]{1,200}\2/gi, '$1')
+  .replace(/[\\/][([][\w.-]+[)\]](?=[\\/])/g, '/x')
+  .replace(/[\w@.~\\/-]+/g, (token) => {
+    if (/^http\//i.test(token)) return 'http'
+    if (/^--[a-z]/i.test(token)) return '<option>'
+    const isPath = /[\w-]\.(?:[a-z]\w{0,4}|svelte|gradle|graphql)$/i.test(token.slice(-200)) || token.split(/[\\/]/, 4).length > 3 || /^[^\\/]+[\\/][^\\/]+[\\/]/.test(token)
+    return isPath ? '<path>' : token
+  })
+  .replace(/([a-z\d])([A-Z])|([A-Z])(?=[A-Z][a-z])/g, (m, a, b) => (b ? `${a} ${b}` : `${m} `))
+  .toLowerCase()
+
+/** Whole words, also inside identifiers like `rate_limit_error`. */
+const words = (...list) => new RegExp(`(?<![a-z0-9]|[a-z0-9.][/\\\\])(?:${list.join('|')})(?![a-z0-9])`)
+
+/** An HTTP status where the words around it say so. Alone, the digits are usually a line number or a count. */
+const httpStatus = (code, name) => new RegExp(
+  `(?<![a-z0-9])(?:https?|status(?:[ _]?code)?|code|error|returned|received|response|got|with|request failed|rejected)(?: of)?["'\\s:=([]{1,4}e?${code}(?![\\w.:,]*\\d|\\s+(?:rows?|tests?|errors?|warnings?|issues?|problems?|records?|modules?|seconds?|files?|lines?|items?|results?|times?|bytes?|ms)\\b)|(?<![\\w:.]|\\S\\(|line )${code}\\W{0,3}(?:status|client|error|${name})(?![a-z0-9(])`)
+
+const RATE_LIMITED = [
+  words('5-hour limit', 'rate[ _-]?limit(?:s|ed|ing)?', 'quotas?', 'too many requests', 'out of (?:usage )?credits'),
+  /(?<![a-z0-9])limit(?![a-z0-9]).{0,200}(?<![a-z0-9])resets(?![a-z0-9])/, httpStatus(429, 'too many|rate|resource|quota')
+]
+const AUTH_REQUIRED = [
+  words('o?auth2?', 'invalid_grant', 'bad credentials', '(?:re-?)?authenticat(?:e|es|ed|ing|ion)', 'authori[sz](?:e|es|ed|ing|ation)', 'unauthori[sz]ed', 'unauthenticated', 'login', 'log in', 'not logged in', 'token (?:has |is )?(?:been )?expired'),
+  httpStatus(401, 'unauthori[sz]ed|invalid|incorrect|missing|expired')
+]
+const HUNG = [/sem resposta final|parada desde|parada em/, words('(?<!set |clear )timeouts?', 'timed out(?!["\']?\\s{0,3}[:=]\\s{0,3}(?:false|null|undefined|0))', 'etimedout', 'hung')]
+const matches = (rules, text) => rules.some((rule) => rule.test(text))
+
+/** The latest sign of life of a running task; -Infinity when no time is readable. */
+const lastSign = (item) => Math.max(...[item.dispatchedAt, item.startedAt, item.updatedAt].map((at) => Date.parse(at)).filter(Number.isFinite))
+
 export function classifyFailure(item, opts = {}) {
   const now = opts.now ?? Date.now()
   const staleSec = opts.staleSec ?? 600
@@ -24,6 +59,7 @@ export function classifyFailure(item, opts = {}) {
     .filter(Boolean)
     .join(' \n ')
   const lower = text.toLowerCase()
+  const said = plain(text)
 
   if (opts.transcriptResult?.ok && opts.transcriptResult?.text) {
     return {
@@ -34,10 +70,11 @@ export function classifyFailure(item, opts = {}) {
     }
   }
   // Before any text rule: on a running task, that text may describe an earlier attempt.
-  const timed = ACTIVE.has(item.status) && Boolean(item.dispatchedAt || item.startedAt)
+  const timed = ACTIVE.has(item.status) && Number.isFinite(lastSign(item))
   if (timed) {
-    const ageSec = Math.round((now - Date.parse(item.dispatchedAt || item.startedAt)) / 1000)
-    if (Number.isFinite(ageSec) && ageSec >= staleSec) {
+    const silentMs = now - lastSign(item)
+    const ageSec = Math.floor(silentMs / 1000)
+    if (silentMs >= staleSec * 1000) {
       return {
         category: 'timeout_unresponsive',
         confidence: 'medium',
@@ -49,10 +86,10 @@ export function classifyFailure(item, opts = {}) {
   if (/substitu[ií]da|superseded|replaced by/.test(lower)) {
     return { category: 'superseded', confidence: 'high', evidence: text.slice(0, 200), policy: POLICIES.superseded }
   }
-  if (/5-hour limit|rate limit|quota|too many requests|429|limit.*resets|out of usage credits|out of credits/.test(lower)) {
+  if (matches(RATE_LIMITED, said)) {
     return { category: 'rate_limit', confidence: 'high', evidence: text.slice(0, 200), policy: POLICIES.rate_limit }
   }
-  if (/auth|login|unauthorized|401|not logged in|token expired/.test(lower)) {
+  if (matches(AUTH_REQUIRED, said)) {
     return { category: 'auth_required', confidence: 'high', evidence: text.slice(0, 200), policy: POLICIES.auth_required }
   }
   if (/bypasssandbox|sandbox|operation not permitted|permission denied/.test(lower)) {
@@ -62,7 +99,7 @@ export function classifyFailure(item, opts = {}) {
     return { category: 'command_not_found', confidence: 'high', evidence: text.slice(0, 200), policy: POLICIES.command_not_found }
   }
   // With a known start time, only the clock above says a running task hung.
-  if (!timed && /sem resposta final|parada desde|parada em|timeout|hung/.test(lower)) {
+  if (!timed && matches(HUNG, said)) {
     return { category: 'timeout_unresponsive', confidence: 'medium', evidence: text.slice(0, 200), policy: POLICIES.timeout_unresponsive }
   }
   if (/sigkill|sigterm|segfault|crashed|exit code [1-9]|saiu com c[oó]digo [1-9]/.test(lower)) {
