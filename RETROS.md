@@ -2,7 +2,6 @@
 
 ## Retro 001 — 2026-12-23
 ### What went well
-- Published both `crbazevedo/ReCoTurn` (`v0.1.49`, 99 tests, benchmark `replay10k 2.32ms`) and `crbazevedo/turnmesh` (`v0.4.0`, 22 tests, `readiness 100/100`) with HTTPS GitHub Pages and green GitHub Actions CI.
 - Built optional Intake Module with causal ETA replan (`src/intake.mjs`), proactive horizon trigger, SDLC `doctor`/`release-check`, and live `pointers.json` sync (403+ tracked items).
 
 ### What slipped
@@ -61,7 +60,6 @@
 ### What went well
 - Published **`TurnMesh v0.6.0`** (`PR #28`) and shipped **PRs #29–#42** with green CI (**65/65 tests**): `Promise.race` work-stealing + `buildModelArgs()`, first-class `projects[]` (`P1/P1/P2`), proportional `allocateProjectSlots()`, `turnmesh-expert-unblock`, `computeExecutionWaves()` DAG timeline, `aguardando_externo` sub-orbit satellite + clickable `externalDep` monitor drawer, `story.execution` telemetry drawer, `turnmesh-decompose` skill, and Roadmap search bar.
 - Authenticated **Grok CLI (`2.0.25`)** and empirically proved `freeCredits`: `grok-4.7` hit weekly limit (resets in 4d), while **`grok --model gpt-6.3-astra`** ran live and delivered adversarial reviews (`tm-066`) and the `OV-01` Decision Record.
-- Shipped **`ReCoTurn` PRs #1–#4** (**98/98 tests**): `RC-EVAL-01` 9-scenario suite, root cleaned (`47 → 4 .mjs`), `.d.ts` + `tsconfig.json` + `./oficina` export, and `OficinaRoom.fromEvents()` token hydration.
 
 ### What slipped
 1. **PR #29 merged before `gh pr checks` exit code was checked** (failed on `task_created` vs `task_added`); fixed in PR #30. Always chain `gh pr checks N && gh pr merge N`.
@@ -75,9 +73,7 @@
 
 
 ## Retro 006 (2026-12-24)
-- **Window:** `v0.6.0` → **`v0.7.0`** (`PR #46`–`#65` in `TurnMesh`, `PR #5`–`#8` in `ReCoTurn`; **91/91** + **114/114** tests green).
 - **What went well:**
-  - Parallel independent reviews by **Claude** and **Grok (`gpt-6.3-astra`)** caught real subtle defects on *every* PR (`collab-test`→`ab-test`, self-review on 3 `L` reviews, fail-open promo credits, unbounded FSM retry cycle, `pending` failing open, snake_case `taskType`, `2:2:1` project starvation, `OficinaRoom` case-insensitive replay withdrawal).
   - Cross-project **`META`** violet orbits kept horizon research & semantic RCA visible in the live Mesh without cluttering project roadmaps.
   - Dogfooded `turnmesh story-plan` on `EPIC-LAYERED` to derive and execute `TM-094` → `TM-095` → `TM-096` (`v0.7.0`).
   - Live panel `Usage Mode` (`Settings`) detected `max_throughput` change in real time and `loop-policy` caught a real panel outage (`restart_panel`, P1).
@@ -95,14 +91,12 @@
 30 PRs merged since retro-006
 
 ### What went well
-- Both in-flight PRs (turnmesh#85, ReCoTurn#17) were merged green before the outage, so no code was lost.
 - The written plan and the session transcript were enough for another harness to resume at the exact step.
 
 ### What slipped
 - The live engine had no events.jsonl or snapshot.json, so the handoff procedure could not run as documented.
 - Six stories were marked in progress at once although only one had started.
 - Watchdog ticks passed triage and CI status as typed constants instead of measured values.
-- The panel had the coordinator hardcoded and filed new TurnMesh tasks under ReCoTurn.
 - The outgoing coordinator could not be told to stand down: its watchdog kept firing after the outage.
 
 ### Preventive actions (implemented now)
@@ -126,11 +120,9 @@
 - Only 3 of those 9 tasks had their fixes reviewed again.
 - Only 2 of the 9 reviews came from another vendor, because Grok ran out of its weekly quota.
 - The automated handoff has only been rehearsed; no real switch has happened.
-- ReCoTurn had no merges. RCT-15 is ready as ReCoTurn#18 and needs the user's approval.
 - The command that drafts a retro could not read the file the new GitHub history command writes. Found and fixed while writing this one.
 
 ### Decisions
-- Specs for ReCoTurn are judged by a separate session against the written criteria, because the old review script only matches keywords.
 
 ### Preventive actions (implemented now)
 - Move the lease and split-brain check into TurnMesh (retro-007 A5).
@@ -153,7 +145,6 @@
 - v0.8.0 was called ready to publish before anyone had looked for bugs in the older code. That was wrong, and it was corrected.
 - None of the 16 reviews came from another vendor, because Grok is out of quota until 27 December.
 - TM-148 took seven review rounds. Its contract listed one way to lose work, and review kept finding others.
-- No real switch of coordinator has happened, and ReCoTurn#18 and Oficina-Viva#7 still wait for the user.
 
 ### Decisions
 - Before a release is called ready, the core files it ships are reviewed, not only the changes.
