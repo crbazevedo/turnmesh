@@ -86,7 +86,7 @@ test('tasks run at once, each in its own copy, and the project stays as it was',
 
 test('every task gets the planned commit and an environment that names its own folder', (t) => {
   // The first task moves the project on, as a user would; the second must not notice.
-  const p = project(t, '[ "$1" = a ] && (cd ../../../../app && git commit -q --amend -m later); git rev-parse HEAD; printenv PWD GIT_DIR', [{ id: 'one', prompt: 'a' }, { id: 'constructor', prompt: 'b' }], { capacity: 1 })
+  const p = project(t, '[ "$1" = a ] && (cd ../../../../app && git commit -q --amend -m later); git rev-parse HEAD; printenv PWD; printenv GIT_DIR; true', [{ id: 'one', prompt: 'a' }, { id: 'constructor', prompt: 'b' }], { capacity: 1 })
   const start = p.git('rev-parse', 'HEAD').trim()
   const input = JSON.parse(readFileSync(p.file, 'utf8'))
   writeFileSync(p.file, JSON.stringify({ ...input, tools: { claude: { ...input.tools.claude, bin: 'tool' } } }))
