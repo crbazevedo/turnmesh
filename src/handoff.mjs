@@ -7,7 +7,7 @@
  * charge, so a failed handoff never leaves the mesh without one.
  */
 export const HANDOFF_PHASES = Object.freeze(['prepare', 'start', 'verify', 'switch', 'drain'])
-export const HANDOFF_DEFAULTS = Object.freeze({ leadMinutes: 30, hardPct: 92, maxAgeMs: 15 * 60000, lookbackMs: 90 * 60000, minHeadroomPct: 15, shortOutageMin: 15 })
+export const HANDOFF_DEFAULTS = Object.freeze({ leadMinutes: 30, hardPct: 92, maxAgeMs: 15 * 60000, lookbackMs: 90 * 60000, minHeadroomPct: 15, shortOutageMin: 15, retryMs: 15 * 60000, passOverMs: 60 * 60000, recoveredPct: 30 })
 
 const isPct = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100
 const minutes = (ms) => ms / 60000
@@ -58,9 +58,10 @@ export function forecastOutage(windows, opts) {
 
 /**
  * Candidates: { harness, enabled, available, start: 'auto'|'manual'|'none',
- * headroomPct: number|null, headroomCeilingPct?: number|null, priority }. Measured headroom ranks first, most
+ * headroomPct: number|null, headroomCeilingPct?: number|null, billsPastPlan?: boolean, priority }. Measured headroom ranks first, most
  * left first. Unmeasured candidates follow by priority and stay labelled.
- * Automatic starts outrank manual ones: a manual one needs the user.
+ * Automatic starts outrank manual ones: a manual one needs the user. One that
+ * bills past its plan is only a candidate while its quota is measured.
  */
 export function rankSuccessors(candidates, { from, ...opts } = {}) {
   const o = { ...HANDOFF_DEFAULTS, ...opts }
@@ -72,13 +73,37 @@ export function rankSuccessors(candidates, { from, ...opts } = {}) {
       : c.enabled !== true ? 'disabled'
         : c.available !== true ? 'unavailable'
           : c.start !== 'auto' && c.start !== 'manual' ? 'cannot_coordinate'
-            : isPct(ceiling) && ceiling < o.minHeadroomPct ? 'low_quota' : null
+            : isPct(ceiling) && ceiling < o.minHeadroomPct ? 'low_quota'
+              : c.billsPastPlan === true && !isPct(c.headroomPct) ? 'quota_unmeasured' : null
     if (reason) excluded.push({ harness: c.harness, reason })
     else ranked.push({ harness: c.harness, start: c.start, headroomPct: isPct(c.headroomPct) ? c.headroomPct : null, measured: isPct(c.headroomPct), priority: c.priority ?? 99 })
   }
   ranked.sort((a, b) => (a.start === 'auto' ? 0 : 1) - (b.start === 'auto' ? 0 : 1) ||
     Number(b.measured) - Number(a.measured) || (b.headroomPct ?? 0) - (a.headroomPct ?? 0) || a.priority - b.priority)
   return { ranked, excluded }
+}
+
+/**
+ * What a quota guard does with one reading. It decides only; the caller acts,
+ * then sets `retryAt` to now + retryMs and `failedAt[harness]` for each one that
+ * could not start. `handoff` is the latest projectHandoff(), or null.
+ * Returns { state: 'unmeasured'|'ok'|'due', withdraw: null|'quota_back'|'automatic_successor',
+ * tryInOrder: null|harness[] }. An empty tryInOrder means nobody can take over.
+ */
+export function guardStep({ forecast, handoff = null, ranked = [], failedAt = {}, retryAt = 0, now, ...opts }) {
+  const o = { ...HANDOFF_DEFAULTS, ...opts }
+  const waiting = handoff?.status === 'waiting'
+  // One window about to run out is enough to act, even when another is unread.
+  if (!forecast?.due) {
+    if (!forecast?.measured) return { state: 'unmeasured', withdraw: null, tryInOrder: null }
+    // Left open, a handoff nobody accepted would block the next one.
+    return { state: 'ok', withdraw: waiting && forecast.headroomPct >= o.recoveredPct ? 'quota_back' : null, tryInOrder: null }
+  }
+  const usable = ranked.filter((r) => !(now - failedAt[r.harness] < o.passOverMs))
+  // A successor that starts by itself is better than waiting for a person.
+  const replace = waiting && usable[0]?.start === 'auto'
+  const act = replace || (!waiting && now >= retryAt)
+  return { state: 'due', withdraw: replace ? 'automatic_successor' : null, tryInOrder: act ? (usable.length ? usable : ranked).map((r) => r.harness) : null }
 }
 
 /** The successor must repeat facts from the brief; any mismatch blocks the switch. */

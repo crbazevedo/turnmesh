@@ -4228,6 +4228,38 @@
           "taskId": "TM-170"
         }
       }
+    },
+    {
+      "id": "TM-171",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Decide what the quota guard does in TurnMesh, with tests",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-170"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "One tested function decides when to hand off, withdraw or wait"
+          },
+          {
+            "id": "C2",
+            "text": "A harness that bills past its plan is never a successor without a measured quota"
+          }
+        ],
+        "writeScope": [
+          "src/handoff.mjs",
+          "test/handoff.test.mjs"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 120
+        }
+      }
     }
   ],
   "projects": [
