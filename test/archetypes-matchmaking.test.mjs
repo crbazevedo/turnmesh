@@ -69,7 +69,9 @@ test('planTick attaches deterministic archetypeMatch metadata on task_dispatched
     ],
     stats: {}
   }
-  const tick = planTick(state, { wip: 2, harnesses: ['antigravity'], capacity: { antigravity: 2 } }, { now: Date.now() })
+  const env = { now: Date.now(), budgets: { antigravity: { available: true, chunkPolicy: 'L' } } }
+  const cfg = { wip: 2, harnesses: ['antigravity'], capacity: { antigravity: 2 } }
+  const tick = planTick(state, cfg, env)
   const disp = tick.emitted.find((e) => e.type === 'task_dispatched')
   assert.ok(disp && disp.archetypeMatch)
   assert.equal(disp.archetypeMatch.catalogVersion, '1.1.0')
@@ -77,6 +79,6 @@ test('planTick attaches deterministic archetypeMatch metadata on task_dispatched
 
   // Persisted archetypeMatch is preserved verbatim (never recomputed)
   const custom = { archetypeId: 'custom_role', expertIds: [], skills: [], tools: [], score: 99, catalogVersion: '0.0.1' }
-  const tick2 = planTick({ tasks: [{ ...state.tasks[0], archetypeMatch: custom }], stats: {} }, { wip: 2, harnesses: ['antigravity'], capacity: { antigravity: 2 } }, { now: Date.now() })
+  const tick2 = planTick({ tasks: [{ ...state.tasks[0], archetypeMatch: custom }], stats: {} }, cfg, env)
   assert.deepEqual(tick2.emitted.find((e) => e.type === 'task_dispatched').archetypeMatch, custom)
 })
