@@ -9,7 +9,8 @@ export function evaluateEvents(events) {
   const activeTasks = state.tasks.filter((t) => t.status !== 'arquivada')
   const completed = state.tasks.filter((t) => t.status === 'concluida')
   const firstPass = completed.filter((t) => (t.attempts || 1) === 1).length
-  const failedEvents = events.filter((e) => e.type === 'task_failed').length
+  const activeIds = new Set(activeTasks.map((t) => t.id))
+  const failedEvents = events.filter((e) => e.type === 'task_failed' && activeIds.has(e.taskId)).length
   const triagedEvents = events.filter((e) => e.type === 'task_triaged').length
   const splitEvents = events.filter((e) => e.type === 'task_split').length
   const limitEvents = events.filter((e) => e.type === 'harness_unavailable' && e.reason === 'rate_limit').length

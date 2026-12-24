@@ -70,6 +70,13 @@ export const STORY_ARCHETYPES = Object.freeze({
   })
 })
 
+// The two guesses below stay narrow on purpose. A title nobody recognizes gets the default
+// type, which asks for an independent review, and a bug guessed from another word form keeps it.
+// "Non-breaking" counts only when no other negation is left in the story. "Export bugs to CSV" reads as a bug: a known cost.
+const NOT_BREAKING = /\bnon-?breaking\b|(?:\b(?:no|not)|n['’]t)(?: (?:a|an|any))? (?:breaking|(?:backwards?[- ])?incompatible) changes?\b/g
+const NEGATION = /\b(?:no|not|never|cannot|without|hardly|impossible)\b|n['’]t\b/
+const BUG_WORDS = /\b(?:bugs|fixes|crashes|crashing)\b/
+
 export function classifyStoryArchetype(story = {}) {
   const explicit = [story.archetype, story.taskType]
     .map((v) => String(v || '').trim().toLowerCase())
@@ -77,10 +84,12 @@ export function classifyStoryArchetype(story = {}) {
   if (explicit) {
     return { archetype: STORY_ARCHETYPES[explicit], confidence: 1, matchedKeywords: ['explicit'] }
   }
-  const text = [story.title, story.description, ...(Array.isArray(story.tags) ? story.tags : [])]
+  const fields = [story.title, story.description, ...(Array.isArray(story.tags) ? story.tags : [])]
     .filter(Boolean)
-    .join(' ')
-    .toLowerCase()
+    .map((field) => String(field).toLowerCase())
+  // Each field on its own, so "...answer to no" and "Breaking change..." do not join up.
+  const reassured = fields.map((field) => field.replace(NOT_BREAKING, ' ')).join(' ')
+  const text = NEGATION.test(reassured) ? fields.join(' ') : reassured
 
   // Breaking contract precedence (Grok + Claude review fix): never let feature words outvote incompatible changes
   const strongBreaking = ['breaking', 'incompatible', 'remove-api', 'remove api'].filter((kw) =>
@@ -102,6 +111,9 @@ export function classifyStoryArchetype(story = {}) {
       bestMatches = matches
     }
   }
+
+  const bugWord = bestScore === 0 && BUG_WORDS.exec(text)
+  if (bugWord) return { archetype: STORY_ARCHETYPES.bug_fix, confidence: 0.5, matchedKeywords: [bugWord[0]] }
 
   return {
     archetype: best,
@@ -127,7 +139,7 @@ export function prescribeStoryPlan(story = {}, overrides = {}) {
   const semverBump = typeof safeOverrides.semverBump === 'string' ? (applied.push('semverBump'), safeOverrides.semverBump) : defaultBump
   const requiresIndependentReview = typeof safeOverrides.requiresIndependentReview === 'boolean'
     ? (applied.push('requiresIndependentReview'), safeOverrides.requiresIndependentReview)
-    : archetype.requiresIndependentReview
+    : archetype.requiresIndependentReview || confidence <= 0.5
   const tests = Array.isArray(safeOverrides.tests) ? (applied.push('tests'), [...safeOverrides.tests]) : [...archetype.tests]
   const experts = Array.isArray(safeOverrides.experts) ? (applied.push('experts'), [...safeOverrides.experts]) : [...archetype.experts]
   const planStages = Array.isArray(safeOverrides.planStages) ? (applied.push('planStages'), [...safeOverrides.planStages]) : [...archetype.planStages]

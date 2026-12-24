@@ -148,7 +148,8 @@ export function parseRetrosMarkdown(md) {
   md = String(md).replace(/\r\n/g, '\n')
   const heads = [...md.matchAll(/^## Retro (\d{3,})\b(.*)$/gm)]
   return heads.map((head, i) => {
-    const body = md.slice(head.index + head[0].length, heads[i + 1]?.index)
+    // The log may hold other entries, such as plannings, between two retros.
+    const body = md.slice(head.index + head[0].length, heads[i + 1]?.index).split(/^## /m)[0]
     const date = /\d{4}-\d{2}-\d{2}/.exec(head[2])?.[0]
     if (!date) throw new Error(`Retro ${head[1]} has no date`)
     const name = /\((?!\d{4}-)(.+)\)\s*$/.exec(head[2])?.[1]
