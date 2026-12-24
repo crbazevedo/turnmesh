@@ -19,6 +19,7 @@
 - **README check:** `turnmesh readme-check` fails when the README is over 120 lines or contains internal ticket IDs or hand-typed test counts. CI runs the same check, and `turnmesh release-check` includes it (PR #67, #74).
 - **QA and progress summaries:** `turnmesh qa report` gives the pass rate and groups repeated failures; `turnmesh retro-sync` summarizes roadmap progress. Both can print Markdown with `--md` (PR #82, #83, #85).
 - **Next stories (`src/refill.mjs`):** `turnmesh refill` lists recorded gaps to plan from: open review findings, blocked stories, open retro actions and reviews still owed. It never writes a story itself.
+- **Task folders keep work (`src/worktree.mjs`):** cleaning up after a task no longer deletes its commits or uncommitted edits. Whatever isn't in the main checkout stays, and the task's closing event says where in `work`. Files git ignores are still removed, and stashes are kept but not reported.
 - **Known limits:**
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
   - The loop policy uses contracts and review results only when the host passes them in. Review triage and `land-gate` trust the recorded results, and a pull request whose title names no story skips `land-gate`. The default size limits are starting points, not measured thresholds.

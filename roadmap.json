@@ -3055,7 +3055,7 @@
       "milestoneId": "ms-tm-loops",
       "workstreamId": "ws-control-plane",
       "title": "Keep finished work when the runner cleans up a task folder",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "S",
       "dependsOn": [],
@@ -3082,6 +3082,25 @@
         "size": {
           "files": 5,
           "lines": 260
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T04:05:31.553Z",
+          "commit": "55d228473a33c5e24bab4b23da9e4cf51f0343be",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 10
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-148"
         }
       }
     },
@@ -3177,6 +3196,34 @@
         "size": {
           "files": 2,
           "lines": 60
+        }
+      }
+    },
+    {
+      "id": "TM-152",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Give a task folder to ids git does not accept as branch names",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [
+        "TM-148"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Ids such as \"v1..v2\" and \".env\" get a valid folder and branch, distinct from similar ids"
+          }
+        ],
+        "writeScope": [
+          "src/worktree.mjs",
+          "test/worktree.test.mjs"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 40
         }
       }
     }
