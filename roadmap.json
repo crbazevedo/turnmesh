@@ -15,34 +15,16 @@
       "order": 2
     },
     {
-      "id": "ws-recoturn-sdk",
-      "project": "recoturn",
-      "name": "ReCoTurn SDK & Benchmarks",
-      "order": 3
-    },
-    {
       "id": "ws-docs-ui",
       "project": "turnmesh",
       "name": "Docs, Live UI & Observability",
       "order": 4
     },
     {
-      "id": "ws-oficina",
-      "project": "oficina",
-      "name": "Oficina Viva Audio & SDK Integration",
-      "order": 5
-    },
-    {
       "id": "ws-qa",
       "project": "turnmesh",
       "name": "QA, Usability & Playwright",
       "order": 6
-    },
-    {
-      "id": "ws-staging",
-      "project": "recoturn",
-      "name": "Staging & Synthetic Users",
-      "order": 7
     }
   ],
   "milestones": [
@@ -65,12 +47,6 @@
       "targetDate": "2026-12-24"
     },
     {
-      "id": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "ReCoTurn v0.1.49: Topic, Store & Bench",
-      "targetDate": "2026-12-23"
-    },
-    {
       "id": "ms-ui-v050",
       "workstreamId": "ws-docs-ui",
       "title": "Live UI & GitHub Pages",
@@ -83,32 +59,15 @@
       "targetDate": "2026-12-26"
     },
     {
-      "id": "ms-oficina-safety",
-      "workstreamId": "ws-oficina",
-      "title": "Audio Attribution Safety & ReCoTurn Integration",
-      "targetDate": "2026-12-28"
-    },
-    {
       "id": "ms-qa-v070",
       "workstreamId": "ws-qa",
       "title": "QA & Usability Module (Playwright-first)",
       "targetDate": "2026-12-27"
     },
     {
-      "id": "ms-staging-v070",
-      "workstreamId": "ws-staging",
-      "title": "Staging Environments & Conversational Synthetic Users",
-      "targetDate": "2026-12-28"
-    },
-    {
       "id": "ms-tm-own-work",
       "workstreamId": "ws-control-plane",
       "title": "TurnMesh runs your own tasks on your own project"
-    },
-    {
-      "id": "ms-rc-interrupt",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "ReCoTurn handles interruptions: people first, without yielding to every sound"
     },
     {
       "id": "ms-tm-first-run",
@@ -294,55 +253,6 @@
       "evidence": "5 HIGH, 6 MEDIUM, 5 LOW reported"
     },
     {
-      "id": "RC-TOPIC",
-      "milestoneId": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Native optional topic support in Room",
-      "kind": "code",
-      "effort": "S",
-      "priority": "P0",
-      "status": "concluida",
-      "dependsOn": [],
-      "assignment": {
-        "harness": "antigravity"
-      },
-      "evidence": "99/99 tests pass"
-    },
-    {
-      "id": "RC-BENCH",
-      "milestoneId": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Zero-dep bench.mjs (10k replay in 2.32ms)",
-      "kind": "code",
-      "effort": "S",
-      "priority": "P1",
-      "status": "concluida",
-      "dependsOn": [
-        "RC-TOPIC"
-      ],
-      "assignment": {
-        "harness": "antigravity"
-      },
-      "evidence": "commit 33aab7b"
-    },
-    {
-      "id": "RC-EVAL",
-      "milestoneId": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Research voice-turn evaluation dataset",
-      "kind": "research",
-      "effort": "M",
-      "priority": "P2",
-      "status": "concluida",
-      "dependsOn": [
-        "RC-BENCH"
-      ],
-      "assignment": {
-        "harness": "gemini"
-      },
-      "evidence": "engine/artifacts/rc-eval-voice-dataset.md"
-    },
-    {
       "id": "UI-PAGES",
       "milestoneId": "ms-ui-v050",
       "workstreamId": "ws-docs-ui",
@@ -444,7 +354,7 @@
       "id": "TM-002",
       "milestoneId": "ms-tm-foundation",
       "workstreamId": "ws-control-plane",
-      "title": "Fix ReCoTurn package version and test script",
+      "title": "Fix an example SDK’s package version and test script",
       "kind": "ops",
       "effort": "S",
       "priority": "P2",
@@ -504,7 +414,7 @@
       "id": "TM-006",
       "milestoneId": "ms-tm-foundation",
       "workstreamId": "ws-control-plane",
-      "title": "Consolidate README & CHANGELOG for ReCoTurn 0.1.48",
+      "title": "Consolidate README & CHANGELOG for an example SDK release",
       "kind": "docs",
       "effort": "S",
       "priority": "P2",
@@ -621,21 +531,6 @@
       "evidence": "migrated from BACKLOG.md"
     },
     {
-      "id": "TM-015",
-      "milestoneId": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "English ReCoTurn manifesto, 7 archetypes & 6 tutorials",
-      "kind": "docs",
-      "effort": "L",
-      "priority": "P0",
-      "status": "concluida",
-      "dependsOn": [],
-      "assignment": {
-        "harness": "antigravity"
-      },
-      "evidence": "migrated from BACKLOG.md"
-    },
-    {
       "id": "TM-016",
       "milestoneId": "ms-ui-v050",
       "workstreamId": "ws-docs-ui",
@@ -703,21 +598,6 @@
       "kind": "ops",
       "effort": "S",
       "priority": "P0",
-      "status": "concluida",
-      "dependsOn": [],
-      "assignment": {
-        "harness": "antigravity"
-      },
-      "evidence": "migrated from BACKLOG.md"
-    },
-    {
-      "id": "PROP-02",
-      "milestoneId": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Ship ReCoTurn bench.mjs (1k/10k replay & fairness)",
-      "kind": "code",
-      "effort": "S",
-      "priority": "P1",
       "status": "concluida",
       "dependsOn": [],
       "assignment": {
@@ -981,22 +861,6 @@
         "harness": "antigravity"
       },
       "evidence": "painel/index.html syntax verified"
-    },
-    {
-      "id": "OV-01",
-      "milestoneId": "ms-oficina-safety",
-      "workstreamId": "ws-oficina",
-      "title": "Fix persistent audio attribution (turn nonce + seq dedup)",
-      "kind": "rca",
-      "effort": "M",
-      "priority": "P2",
-      "criticality": "high",
-      "status": "bloqueada",
-      "dependsOn": [],
-      "assignment": {
-        "harness": "grok"
-      },
-      "evidence": "ov-001-decision-record.md"
     },
     {
       "id": "TM-070",
@@ -1273,56 +1137,6 @@
       "evidence": "PR #46"
     },
     {
-      "id": "STG-01",
-      "milestoneId": "ms-staging-v070",
-      "workstreamId": "ws-staging",
-      "title": "Research first-class staging environments & prod synthetic users",
-      "kind": "research",
-      "effort": "M",
-      "priority": "P1",
-      "criticality": "normal",
-      "status": "concluida",
-      "dependsOn": [],
-      "assignment": {
-        "harness": "gemini"
-      },
-      "evidence": "subagent aabe7e9d",
-      "execution": {
-        "harness": "antigravity",
-        "model": "research-subagent",
-        "promptSummary": "Research & specify STG-01 grounded in TurnMesh zero-dep CLI principles",
-        "outputArtifacts": [
-          "engine/artifacts/qa-staging-synthetic-spec.md"
-        ],
-        "completedAt": "2026-12-24T00:25:50.998Z"
-      }
-    },
-    {
-      "id": "SYN-01",
-      "milestoneId": "ms-staging-v070",
-      "workstreamId": "ws-staging",
-      "title": "Research synthetic users for conversational journeys (ReCoTurn/Oficina)",
-      "kind": "synthetic_eval",
-      "effort": "M",
-      "priority": "P1",
-      "criticality": "high",
-      "status": "concluida",
-      "dependsOn": [],
-      "assignment": {
-        "harness": "gemini"
-      },
-      "evidence": "subagent aabe7e9d",
-      "execution": {
-        "harness": "antigravity",
-        "model": "research-subagent",
-        "promptSummary": "Research & specify SYN-01 grounded in TurnMesh zero-dep CLI principles",
-        "outputArtifacts": [
-          "engine/artifacts/qa-staging-synthetic-spec.md"
-        ],
-        "completedAt": "2026-12-24T00:25:50.998Z"
-      }
-    },
-    {
       "id": "TM-078",
       "milestoneId": "ms-qa-v070",
       "workstreamId": "ws-qa",
@@ -1331,8 +1145,7 @@
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
-        "QA-01",
-        "STG-01"
+        "QA-01"
       ],
       "execution": {
         "harness": "antigravity",
@@ -1356,42 +1169,6 @@
         "harness": "antigravity",
         "prUrl": "https://github.com/crbazevedo/turnmesh/pull/49",
         "commitUrl": "https://github.com/crbazevedo/turnmesh/commit/fcfe5af",
-        "completedAt": "2026-12-24T00:32:59.482Z"
-      }
-    },
-    {
-      "id": "RCT-03",
-      "milestoneId": "ms-staging-v070",
-      "workstreamId": "ws-staging",
-      "title": "Implement 4 SYN-01 synthetic voice personas in ReCoTurn & wire into CI",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "S",
-      "dependsOn": [
-        "SYN-01"
-      ],
-      "execution": {
-        "harness": "antigravity",
-        "prUrl": "https://github.com/crbazevedo/ReCoTurn/pull/5",
-        "commitUrl": "https://github.com/crbazevedo/ReCoTurn/commit/58d607b",
-        "completedAt": "2026-12-24T00:32:59.482Z"
-      }
-    },
-    {
-      "id": "RCT-04",
-      "milestoneId": "ms-staging-v070",
-      "workstreamId": "ws-staging",
-      "title": "Wire omitted oficina-viva.test.mjs & topic.test.mjs into ReCoTurn CI (113/113)",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "S",
-      "dependsOn": [
-        "RCT-03"
-      ],
-      "execution": {
-        "harness": "antigravity",
-        "prUrl": "https://github.com/crbazevedo/ReCoTurn/pull/7",
-        "commitUrl": "https://github.com/crbazevedo/ReCoTurn/commit/be03044",
         "completedAt": "2026-12-24T00:32:59.482Z"
       }
     },
@@ -1524,24 +1301,6 @@
         "harness": "antigravity",
         "prUrl": "https://github.com/crbazevedo/turnmesh/pull/56",
         "commitUrl": "https://github.com/crbazevedo/turnmesh/commit/4eb1bcd",
-        "completedAt": "2026-12-24T00:52:01.350Z"
-      }
-    },
-    {
-      "id": "RCT-05",
-      "milestoneId": "ms-staging-v070",
-      "workstreamId": "ws-staging",
-      "title": "Grok-reviewed selective case-insensitive withdrawal after replay in OficinaRoom (114/114)",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "S",
-      "dependsOn": [
-        "RCT-04"
-      ],
-      "execution": {
-        "harness": "grok",
-        "prUrl": "https://github.com/crbazevedo/ReCoTurn/pull/8",
-        "commitUrl": "https://github.com/crbazevedo/ReCoTurn/commit/0e3c2b1",
         "completedAt": "2026-12-24T00:52:01.350Z"
       }
     },
@@ -1753,34 +1512,6 @@
       }
     },
     {
-      "id": "RCT-07",
-      "milestoneId": "ms-staging-v070",
-      "workstreamId": "ws-staging",
-      "title": "OficinaRoom + loadOficinaRoom() crash-replay soak suite for all 4 SYN-01 personas",
-      "status": "concluida",
-      "priority": "P0",
-      "effort": "M",
-      "dependsOn": [],
-      "execution": {
-        "harness": "antigravity",
-        "completedAt": "2026-12-24T01:25:21.613Z"
-      }
-    },
-    {
-      "id": "RCT-08",
-      "milestoneId": "ms-staging-v070",
-      "workstreamId": "ws-staging",
-      "title": "Complete ReCoTurn v0.2.0 staging contract: sync oficina-adapter.d.ts & CI typecheck",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "S",
-      "dependsOn": [],
-      "execution": {
-        "harness": "gemini",
-        "completedAt": "2026-12-24T01:27:43.116Z"
-      }
-    },
-    {
       "id": "TM-105",
       "milestoneId": "ms-tm-v060",
       "workstreamId": "ws-control-plane",
@@ -1844,20 +1575,6 @@
       }
     },
     {
-      "id": "RCT-09",
-      "milestoneId": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Zero-dep openOficinaRoom() auto-persisting JSONL wrapper with crash-tail recovery",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "S",
-      "dependsOn": [],
-      "execution": {
-        "harness": "antigravity",
-        "completedAt": "2026-12-24T01:34:26.654Z"
-      }
-    },
-    {
       "id": "TM-112",
       "milestoneId": "ms-tm-v060",
       "workstreamId": "ws-control-plane",
@@ -1895,19 +1612,6 @@
         "TM-108"
       ],
       "evidence": "turnmesh#80"
-    },
-    {
-      "id": "RCT-11",
-      "milestoneId": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Move core runtime {room,store,oficina-adapter}.{mjs,d.ts} into src/ & update exports/imports",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "M",
-      "dependsOn": [
-        "RCT-09"
-      ],
-      "evidence": "ReCoTurn#14"
     },
     {
       "id": "TM-115",
@@ -1962,19 +1666,6 @@
       "evidence": "turnmesh#82"
     },
     {
-      "id": "RCT-12",
-      "milestoneId": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Sync ReCoTurn README/docs import paths after RCT-11 src/ move",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "S",
-      "dependsOn": [
-        "RCT-11"
-      ],
-      "evidence": "ReCoTurn#15"
-    },
-    {
       "id": "TM-119",
       "milestoneId": "ms-tm-v060",
       "workstreamId": "ws-control-plane",
@@ -2002,20 +1693,6 @@
       "evidence": "turnmesh#83"
     },
     {
-      "id": "RCT-13",
-      "milestoneId": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Tighten src/oficina-adapter.d.ts & wire tsc --noEmit into ReCoTurn CI",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "S",
-      "dependsOn": [
-        "RCT-11",
-        "RCT-12"
-      ],
-      "evidence": "ReCoTurn#16"
-    },
-    {
       "id": "TM-121",
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
@@ -2028,19 +1705,6 @@
         "TM-120"
       ],
       "evidence": "turnmesh#85"
-    },
-    {
-      "id": "RCT-14",
-      "milestoneId": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Verify openOficinaRoom persistence & crash recovery in verify.mjs",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "S",
-      "dependsOn": [
-        "RCT-13"
-      ],
-      "evidence": "ReCoTurn#17"
     },
     {
       "id": "TM-122",
@@ -2552,65 +2216,6 @@
       }
     },
     {
-      "id": "RCT-15",
-      "milestoneId": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Refuse writes from a stale ReCoTurn session",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "S",
-      "dependsOn": [
-        "RCT-14"
-      ],
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "A session that missed another session's writes is refused before it can damage the log"
-          },
-          {
-            "id": "C2",
-            "text": "Existing single-writer code keeps working unchanged"
-          },
-          {
-            "id": "C3",
-            "text": "Simultaneous writers are documented as not supported"
-          }
-        ],
-        "writeScope": [
-          "src/store.mjs",
-          "src/store.d.ts",
-          "src/oficina-adapter.mjs",
-          "test/store.test.mjs",
-          "README.md",
-          "CHANGELOG.md"
-        ],
-        "size": {
-          "files": 6,
-          "lines": 200
-        }
-      },
-      "execution": {
-        "outcome": {
-          "schema": "outcome.v1",
-          "at": "2026-12-24T03:47:50.532Z",
-          "commit": "b9da48b83c0be48bd789070810bb8d8690a1678a",
-          "reviewer": "claude",
-          "independent": false,
-          "raw": {
-            "testsPassed": true,
-            "confirmedFindings": 0
-          },
-          "corrected": {
-            "testsPassed": true,
-            "openFindings": 0,
-            "reReviewed": false
-          },
-          "taskId": "RCT-15"
-        }
-      }
-    },
-    {
       "id": "TM-141",
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
@@ -2820,225 +2425,6 @@
           "taskId": "TM-144"
         }
       }
-    },
-    {
-      "id": "RCT-16",
-      "milestoneId": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Runnable example: a stale session is refused, reopens and continues",
-      "status": "concluida",
-      "priority": "P2",
-      "effort": "S",
-      "dependsOn": [
-        "RCT-15"
-      ],
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "The example runs from the command line and checks its own result"
-          },
-          {
-            "id": "C2",
-            "text": "verify.mjs runs it"
-          }
-        ],
-        "writeScope": [
-          "examples/example-stale-session.mjs",
-          "package.json",
-          "verify.mjs",
-          "README.md"
-        ],
-        "size": {
-          "files": 4,
-          "lines": 80
-        }
-      }
-    },
-    {
-      "id": "OV-02",
-      "milestoneId": "ms-oficina-safety",
-      "workstreamId": "ws-oficina",
-      "title": "Check whether Oficina Viva reuses audio sessions by default",
-      "status": "concluida",
-      "priority": "P2",
-      "effort": "S",
-      "dependsOn": [],
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "States with file and line whether persistent sessions are on by default"
-          },
-          {
-            "id": "C2",
-            "text": "Says what switching to isolated sessions would take"
-          }
-        ],
-        "writeScope": [],
-        "size": {
-          "files": 0,
-          "lines": 0
-        }
-      }
-    },
-    {
-      "id": "OV-03",
-      "milestoneId": "ms-oficina-safety",
-      "workstreamId": "ws-oficina",
-      "title": "Optional: one audio session per utterance, off by default",
-      "status": "concluida",
-      "priority": "P2",
-      "effort": "M",
-      "dependsOn": [
-        "OV-02"
-      ],
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "With the option on, late audio or a late end signal from one utterance never reaches the next; a duplicate within one connection stays a known open case"
-          },
-          {
-            "id": "C2",
-            "text": "With it off, behaviour and existing tests stay the same"
-          }
-        ],
-        "writeScope": [
-          "previa/"
-        ],
-        "size": {
-          "files": 10,
-          "lines": 300
-        }
-      },
-      "execution": {
-        "outcome": {
-          "schema": "outcome.v1",
-          "at": "2026-12-24T03:47:50.486Z",
-          "commit": "16ea3865bbcde339c6865f1798d281d24f256a54",
-          "reviewer": "claude",
-          "independent": false,
-          "raw": {
-            "testsPassed": true,
-            "confirmedFindings": 1
-          },
-          "corrected": {
-            "testsPassed": true,
-            "openFindings": 0,
-            "reReviewed": true
-          },
-          "taskId": "OV-03"
-        }
-      }
-    },
-    {
-      "id": "OV-04",
-      "title": "The voices work on current macOS, and the spoken test never fails by chance",
-      "kind": "bug",
-      "priority": "P1",
-      "effort": "S",
-      "evidence": "2026-12-24, macOS 27.3, fresh clone: `make check` fails. `say -v '?'` lists \"Luciana (Portuguese (Brazil))\" but sidecar/voz.py looks for exactly \"Luciana\", so the Codex mode cannot speak. In live/desafio.py, 2 of 60 random prompts last over the 12 s limit, which stops the paid rehearsal at random",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "The four voices are found whether macOS lists the short or the long name, and a voice that is really missing is still refused"
-          },
-          {
-            "id": "C2",
-            "text": "Every prompt that can be drawn fits the limit with the installed voice, or is spoken again within it"
-          },
-          {
-            "id": "C3",
-            "text": "`make check` passes on a Mac with these voices"
-          }
-        ],
-        "writeScope": [
-          "sidecar/voz.py",
-          "sidecar/teste_voz.py",
-          "live/desafio.py",
-          "live/teste_desafio.py",
-          "live/README.md"
-        ],
-        "size": {
-          "files": 5,
-          "lines": 120
-        }
-      },
-      "milestoneId": "ms-oficina-safety",
-      "workstreamId": "ws-oficina",
-      "status": "concluida",
-      "dependsOn": []
-    },
-    {
-      "id": "OV-05",
-      "title": "The offline tests run by themselves on every pull request",
-      "kind": "ops",
-      "priority": "P2",
-      "effort": "S",
-      "evidence": "The repository has no CI: the failures of OV-04 were found by hand",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "The checks that need no Mac voice, key or network run on every pull request and on main"
-          },
-          {
-            "id": "C2",
-            "text": "The four known audio-attribution failures are reported as known, not hidden"
-          }
-        ],
-        "writeScope": [
-          ".github/workflows/",
-          "README.md"
-        ],
-        "size": {
-          "files": 3,
-          "lines": 80
-        }
-      },
-      "milestoneId": "ms-oficina-safety",
-      "workstreamId": "ws-oficina",
-      "status": "concluida",
-      "dependsOn": []
-    },
-    {
-      "id": "OV-06",
-      "title": "After a meeting, see who spoke how much, who interrupted, and whether the proposal changed afterwards",
-      "kind": "feature",
-      "priority": "P2",
-      "effort": "M",
-      "evidence": "Council 17 and 18 notes: Caio used 71% of the voice time, Bia did not speak, and nobody could say whether an interruption changed the decision. https://arxiv.org/pdf/2606.00820 warns that many changes of answer are not caused by the others",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "The report of a Codex meeting shows each participant's speaking time and share, including those who did not speak"
-          },
-          {
-            "id": "C2",
-            "text": "It lists each audible interruption with a link to that moment, and the proposal before and after it"
-          },
-          {
-            "id": "C3",
-            "text": "It says that a change came after an interruption, never that the interruption caused it, and says when the log is not enough to tell"
-          }
-        ],
-        "writeScope": [
-          "sidecar/medir.py",
-          "sidecar/teste_medir.py",
-          "sidecar/README.md"
-        ],
-        "size": {
-          "files": 3,
-          "lines": 260
-        }
-      },
-      "milestoneId": "ms-oficina-safety",
-      "workstreamId": "ws-oficina",
-      "status": "concluida",
-      "dependsOn": []
     },
     {
       "id": "TM-145",
@@ -4984,7 +4370,7 @@
       "priority": "P2",
       "effort": "S",
       "dependsOn": [],
-      "evidence": "2026-12-24: the live signals held TM-181 (TurnMesh) because RCT-20 (ReCoTurn) also may change README.md, in another repository",
+      "evidence": "2026-12-24: the live signals held TM-181 (TurnMesh) because a story of another project also may change README.md, in another repository",
       "contract": {
         "doneCriteria": [
           {
@@ -5023,185 +4409,6 @@
             "reReviewed": true
           },
           "taskId": "TM-182"
-        }
-      }
-    },
-    {
-      "id": "RCT-17",
-      "milestoneId": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Oficina adapter keeps log and turn usable after a failed write, a bad return or a stale request",
-      "kind": "bug",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "S",
-      "dependsOn": [
-        "RCT-15"
-      ],
-      "evidence": "Three reproduced defects, 2026-12-24",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "A failed write followed by a retry leaves a log that loads"
-          },
-          {
-            "id": "C2",
-            "text": "A refused negotiateNext leaves the floor free"
-          },
-          {
-            "id": "C3",
-            "text": "register never reports a revision that did not happen"
-          }
-        ],
-        "writeScope": [
-          "src/oficina-adapter.mjs",
-          "test/",
-          "CHANGELOG.md"
-        ],
-        "size": {
-          "files": 4,
-          "lines": 160
-        }
-      }
-    },
-    {
-      "id": "RCT-18",
-      "milestoneId": "ms-rc-interrupt",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Spec: interrupt the current turn, people first",
-      "kind": "research",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "S",
-      "dependsOn": [],
-      "evidence": "https://arxiv.org/abs/2610.20172 ; spec approved 2026-12-24 (rct-18-interromper.md in the coordination vault, where ReCoTurn specs live)",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "The spec covers who may interrupt, what happens to the interrupted turn, and replay from the log"
-          },
-          {
-            "id": "C2",
-            "text": "carlos-review approves it before any code"
-          }
-        ],
-        "writeScope": [
-          "docs/"
-        ],
-        "size": {
-          "files": 1,
-          "lines": 120
-        }
-      }
-    },
-    {
-      "id": "RCT-19",
-      "milestoneId": "ms-rc-interrupt",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Implement interruption in the room, as the spec says",
-      "kind": "code",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "M",
-      "dependsOn": [
-        "RCT-18"
-      ],
-      "evidence": "",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "The acceptance tests in the spec pass"
-          },
-          {
-            "id": "C2",
-            "text": "Existing logs replay unchanged"
-          }
-        ],
-        "writeScope": [
-          "src/room.mjs",
-          "src/room.d.ts",
-          "package.json",
-          "test/",
-          "README.md",
-          "CHANGELOG.md",
-          "examples/"
-        ],
-        "size": {
-          "files": 9,
-          "lines": 350
-        }
-      }
-    },
-    {
-      "id": "RCT-20",
-      "milestoneId": "ms-rc-interrupt",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Benchmark: yield to real interruptions, not to every uh-huh",
-      "kind": "research",
-      "status": "concluida",
-      "priority": "P2",
-      "effort": "M",
-      "dependsOn": [
-        "RCT-19"
-      ],
-      "evidence": "https://arxiv.org/abs/2610.20172",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "Reports separately how often the floor is yielded to real interruptions and to backchannels, on scripted conversations with 2 to 5 speakers"
-          },
-          {
-            "id": "C2",
-            "text": "States that the conversations are synthetic"
-          }
-        ],
-        "writeScope": [
-          "bench/",
-          "README.md"
-        ],
-        "size": {
-          "files": 4,
-          "lines": 300
-        }
-      }
-    },
-    {
-      "id": "RCT-21",
-      "milestoneId": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Type declarations describe what the code really does",
-      "kind": "bug",
-      "status": "concluida",
-      "priority": "P2",
-      "effort": "S",
-      "dependsOn": [],
-      "evidence": "2026-12-24: impress returns no seq or type, urgency is optional in request, state has participants, activeTargets returns objects, and register, negotiateNext, yieldCurrent and resolveReturn of OficinaRoom are not declared",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "Every public method and field of Room and OficinaRoom is declared as it behaves"
-          },
-          {
-            "id": "C2",
-            "text": "CI type-checks a sample that uses all of them, so a wrong declaration fails"
-          }
-        ],
-        "writeScope": [
-          "src/room.d.ts",
-          "src/oficina-adapter.d.ts",
-          "test/",
-          "tsconfig.json",
-          "package.json",
-          "CHANGELOG.md"
-        ],
-        "size": {
-          "files": 6,
-          "lines": 200
         }
       }
     },
@@ -5385,137 +4592,6 @@
       }
     },
     {
-      "id": "RCT-22",
-      "milestoneId": "ms-rc-interrupt",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "An interrupted turn records what was actually heard, so the speaker can pick up from there",
-      "kind": "code",
-      "status": "pronta",
-      "priority": "P1",
-      "effort": "M",
-      "dependsOn": [
-        "RCT-19",
-        "RCT-17",
-        "RCT-25"
-      ],
-      "evidence": "OpenAI Realtime, Pipecat and LiveKit cut the agent's context to what was played; ReCoTurn records only that a turn was cut, so a returning agent repeats itself or assumes it was heard",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "interrupt and yield can record the text that was heard, and replay gives it back unchanged"
-          },
-          {
-            "id": "C2",
-            "text": "The next turn of that speaker can read what was heard and what was left"
-          },
-          {
-            "id": "C3",
-            "text": "Logs and calls without it work exactly as before"
-          }
-        ],
-        "writeScope": [
-          "src/room.mjs",
-          "src/room.d.ts",
-          "src/oficina-adapter.mjs",
-          "src/oficina-adapter.d.ts",
-          "test/",
-          "examples/",
-          "README.md",
-          "CHANGELOG.md",
-          "package.json"
-        ],
-        "size": {
-          "files": 9,
-          "lines": 400
-        }
-      }
-    },
-    {
-      "id": "RCT-23",
-      "milestoneId": "ms-rc-interrupt",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "A ready-made gate that ignores an uh-huh and lets a real interruption through",
-      "kind": "code",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "M",
-      "dependsOn": [
-        "RCT-20"
-      ],
-      "evidence": "A 2026 benchmark puts voice agents near chance at telling the two apart; our own benchmark has only a word list, right on 12 of 20 interruptions and wrong on 14 of 25 uh-huhs",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "On the interruption benchmark it beats the word list on both counts"
-          },
-          {
-            "id": "C2",
-            "text": "The app can set how easily it gives way"
-          },
-          {
-            "id": "C3",
-            "text": "It says when it cannot tell, instead of guessing"
-          }
-        ],
-        "writeScope": [
-          "src/gate.mjs",
-          "src/gate.d.ts",
-          "bench/",
-          "test/",
-          "README.md",
-          "CHANGELOG.md",
-          "package.json"
-        ],
-        "size": {
-          "files": 8,
-          "lines": 400
-        }
-      }
-    },
-    {
-      "id": "RCT-24",
-      "milestoneId": "ms-rc-interrupt",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Nobody waits forever: the queue can age requests and avoid the same speaker twice in a row",
-      "kind": "code",
-      "status": "pronta",
-      "priority": "P2",
-      "effort": "M",
-      "dependsOn": [
-        "RCT-22"
-      ],
-      "evidence": "The queue sorts strictly by urgency, so a low-urgency request can wait forever behind a steady stream of urgent ones",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "With aging on, a low-urgency request is served within a bounded number of turns"
-          },
-          {
-            "id": "C2",
-            "text": "With it off, the order is exactly as before"
-          },
-          {
-            "id": "C3",
-            "text": "Replay gives the same order"
-          }
-        ],
-        "writeScope": [
-          "src/room.mjs",
-          "src/room.d.ts",
-          "test/",
-          "README.md",
-          "CHANGELOG.md"
-        ],
-        "size": {
-          "files": 6,
-          "lines": 350
-        }
-      }
-    },
-    {
       "id": "TM-186",
       "milestoneId": "ms-tm-own-work",
       "workstreamId": "ws-control-plane",
@@ -5552,45 +4628,6 @@
         "size": {
           "files": 7,
           "lines": 420
-        }
-      }
-    },
-    {
-      "id": "RCT-25",
-      "milestoneId": "ms-rc-interrupt",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "Giving someone the floor stays fast in a big room, as the README promises",
-      "kind": "bug",
-      "status": "pronta",
-      "priority": "P1",
-      "effort": "M",
-      "dependsOn": [],
-      "evidence": "README audit, 2026-12-24, reproduced: 200 turns took 0.55 ms with 10 participants and 182 ms with 10,000, because each grant copies every participant and impression and sorts the whole queue",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "The audit's script no longer shows cost growing with the number of participants"
-          },
-          {
-            "id": "C2",
-            "text": "Queue order and replay are exactly as before"
-          },
-          {
-            "id": "C3",
-            "text": "The README states the cost that was measured, and names the store file by its real path"
-          }
-        ],
-        "writeScope": [
-          "src/room.mjs",
-          "test/",
-          "bench/",
-          "README.md",
-          "CHANGELOG.md"
-        ],
-        "size": {
-          "files": 6,
-          "lines": 200
         }
       }
     },
@@ -6115,46 +5152,6 @@
       }
     },
     {
-      "id": "RCT-26",
-      "milestoneId": "ms-rc-v0149",
-      "workstreamId": "ws-recoturn-sdk",
-      "title": "A refused write inside subscribe is not swallowed",
-      "kind": "bug",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "S",
-      "dependsOn": [],
-      "evidence": "Reproduced 2026-12-24: subscribe catches listener errors, so a refused append goes unnoticed",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "An error in a listener reaches the caller or a documented handler, without stopping the other listeners or corrupting the room"
-          },
-          {
-            "id": "C2",
-            "text": "The README example that saves events notices a refused write"
-          }
-        ],
-        "writeScope": [
-          "src/room.mjs",
-          "src/room.d.ts",
-          "README.md",
-          "test/",
-          "package.json",
-          "CHANGELOG.md"
-        ],
-        "size": {
-          "files": 6,
-          "lines": 120
-        }
-      },
-      "execution": {
-        "harness": "claude",
-        "prUrl": "https://github.com/crbazevedo/ReCoTurn/pull/25"
-      }
-    },
-    {
       "id": "TM-196",
       "milestoneId": "ms-tm-us-english",
       "workstreamId": "ws-docs-ui",
@@ -6265,140 +5262,6 @@
       },
       "execution": {
         "harness": "claude"
-      }
-    },
-    {
-      "id": "OV-07",
-      "milestoneId": "ms-oficina-safety",
-      "workstreamId": "ws-oficina",
-      "title": "A meeting too large to archive is still saved",
-      "kind": "bug",
-      "status": "pronta",
-      "priority": "P1",
-      "effort": "S",
-      "dependsOn": [],
-      "evidence": "Reproduced on 2026-12-24 in the bug hunt",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "Past 6,000 events, what was received is kept in a rescue file before the limit refuses it"
-          },
-          {
-            "id": "C2",
-            "text": "A test covers the case, and the existing suite passes"
-          }
-        ],
-        "writeScope": [
-          "live/",
-          "tests/live/"
-        ],
-        "size": {
-          "files": 3,
-          "lines": 120
-        }
-      }
-    },
-    {
-      "id": "OV-08",
-      "milestoneId": "ms-oficina-safety",
-      "workstreamId": "ws-oficina",
-      "title": "An interrupted audio upload is refused and can be sent again",
-      "kind": "bug",
-      "status": "concluida",
-      "priority": "P1",
-      "effort": "S",
-      "dependsOn": [],
-      "evidence": "Reproduced on 2026-12-24 in the bug hunt",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "A body shorter than announced is refused, and a full retry succeeds"
-          },
-          {
-            "id": "C2",
-            "text": "A test covers the case, and the existing suite passes"
-          }
-        ],
-        "writeScope": [
-          "live/",
-          "tests/live/"
-        ],
-        "size": {
-          "files": 3,
-          "lines": 120
-        }
-      },
-      "execution": {
-        "harness": "claude",
-        "prUrl": "https://github.com/crbazevedo/Oficina-Viva/pull/11"
-      }
-    },
-    {
-      "id": "OV-09",
-      "milestoneId": "ms-oficina-safety",
-      "workstreamId": "ws-oficina",
-      "title": "An oversized provider reply does not end the room",
-      "kind": "bug",
-      "status": "pronta",
-      "priority": "P2",
-      "effort": "S",
-      "dependsOn": [],
-      "evidence": "Reproduced on 2026-12-24 in the bug hunt",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "A reply over 256 KiB marks only that query as inconclusive"
-          },
-          {
-            "id": "C2",
-            "text": "A test covers the case, and the existing suite passes"
-          }
-        ],
-        "writeScope": [
-          "previa/",
-          "tests/previa/"
-        ],
-        "size": {
-          "files": 3,
-          "lines": 120
-        }
-      }
-    },
-    {
-      "id": "OV-10",
-      "milestoneId": "ms-oficina-safety",
-      "workstreamId": "ws-oficina",
-      "title": "A damaged or refused journal entry does not make the rest unrecoverable",
-      "kind": "bug",
-      "status": "pronta",
-      "priority": "P2",
-      "effort": "S",
-      "dependsOn": [
-        "OV-09"
-      ],
-      "evidence": "Reproduced on 2026-12-24 in the bug hunt",
-      "contract": {
-        "doneCriteria": [
-          {
-            "id": "C1",
-            "text": "Recovery returns everything saved before the fault, and a truncated state file counts as incomplete"
-          },
-          {
-            "id": "C2",
-            "text": "A test covers the case, and the existing suite passes"
-          }
-        ],
-        "writeScope": [
-          "previa/",
-          "tests/previa/"
-        ],
-        "size": {
-          "files": 3,
-          "lines": 120
-        }
       }
     },
     {
@@ -7320,7 +6183,7 @@
       "workstreamId": "ws-control-plane",
       "title": "The public repository carries only TurnMesh work and examples; the live roadmap of other projects lives outside it",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
@@ -7345,12 +6208,33 @@
         "writeScope": [
           "roadmap.json",
           "BACKLOG.md",
-          "kb",
-          "docs"
+          "rituals",
+          "RETROS.md",
+          "docs",
+          "kb"
         ],
         "size": {
-          "files": 6,
-          "lines": 4000
+          "files": 60,
+          "lines": 9000
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T18:20:26.544Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "84c02b5663516a2e6b4917d3af55e20d67995fab",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 4
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-217"
         }
       }
     },
@@ -7516,24 +6400,6 @@
       "weight": 2,
       "color": "#57b89c",
       "repo": "crbazevedo/turnmesh"
-    },
-    {
-      "id": "recoturn",
-      "name": "ReCoTurn",
-      "priority": "P1",
-      "criticality": "critical",
-      "weight": 2,
-      "color": "#d9a441",
-      "repo": "crbazevedo/ReCoTurn"
-    },
-    {
-      "id": "oficina",
-      "name": "Oficina Viva",
-      "priority": "P2",
-      "criticality": "normal",
-      "weight": 1,
-      "color": "#8c9eff",
-      "repo": "crbazevedo/Oficina-Viva"
     }
   ]
 }
