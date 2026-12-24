@@ -153,3 +153,10 @@ test('guard passes over a successor that failed, retries after a pause, and says
   assert.deepEqual(step({ forecast: due, retryAt: at }).tryInOrder, ['grok', 'antigravity'])
   assert.deepEqual(step({ forecast: due, ranked: [] }).tryInOrder, [])
 })
+
+test('guard never starts a second handoff beside one still moving, but not forever', () => {
+  const started = { type: 'handoff_started', id: 'H1', from: 'claude', to: 'antigravity', reason: 'quota', at: new Date(at - 120 * 60000).toISOString() }
+  const verifying = (minAgo) => projectHandoff([started, { type: 'handoff_step', id: 'H1', phase: 'verify', status: 'running', at: new Date(at - minAgo * 60000).toISOString() }])
+  assert.equal(step({ forecast: due, handoff: verifying(1) }).tryInOrder, null, 'accepted two hours after it started')
+  assert.deepEqual(step({ forecast: due, handoff: verifying(16) }).tryInOrder, ['grok', 'antigravity'], 'stalled')
+})

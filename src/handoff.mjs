@@ -7,7 +7,7 @@
  * charge, so a failed handoff never leaves the mesh without one.
  */
 export const HANDOFF_PHASES = Object.freeze(['prepare', 'start', 'verify', 'switch', 'drain'])
-export const HANDOFF_DEFAULTS = Object.freeze({ leadMinutes: 30, hardPct: 92, maxAgeMs: 15 * 60000, lookbackMs: 90 * 60000, minHeadroomPct: 15, shortOutageMin: 15, retryMs: 15 * 60000, passOverMs: 60 * 60000, recoveredPct: 30 })
+export const HANDOFF_DEFAULTS = Object.freeze({ leadMinutes: 30, hardPct: 92, maxAgeMs: 15 * 60000, lookbackMs: 90 * 60000, minHeadroomPct: 15, shortOutageMin: 15, retryMs: 15 * 60000, passOverMs: 60 * 60000, recoveredPct: 30, stalledMs: 15 * 60000 })
 
 const isPct = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100
 const minutes = (ms) => ms / 60000
@@ -93,6 +93,9 @@ export function rankSuccessors(candidates, { from, ...opts } = {}) {
 export function guardStep({ forecast, handoff = null, ranked = [], failedAt = {}, retryAt = 0, now, ...opts }) {
   const o = { ...HANDOFF_DEFAULTS, ...opts }
   const waiting = handoff?.status === 'waiting'
+  // Judged by its last step, since one may be accepted long after it started. A crashed one stops counting.
+  const lastStepAt = Math.max(...[handoff?.startedAt, ...(handoff?.steps ?? []).map((s) => s.at)].map((t) => new Date(t ?? 0).getTime()))
+  const running = handoff?.status === 'running' && now - lastStepAt < o.stalledMs
   // One window about to run out is enough to act, even when another is unread.
   if (!forecast?.due) {
     if (!forecast?.measured) return { state: 'unmeasured', withdraw: null, tryInOrder: null }
@@ -102,7 +105,7 @@ export function guardStep({ forecast, handoff = null, ranked = [], failedAt = {}
   const usable = ranked.filter((r) => !(now - failedAt[r.harness] < o.passOverMs))
   // A successor that starts by itself is better than waiting for a person.
   const replace = waiting && usable[0]?.start === 'auto'
-  const act = replace || (!waiting && now >= retryAt)
+  const act = replace || (!waiting && !running && now >= retryAt)
   return { state: 'due', withdraw: replace ? 'automatic_successor' : null, tryInOrder: act ? (usable.length ? usable : ranked).map((r) => r.harness) : null }
 }
 
