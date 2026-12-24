@@ -34,6 +34,13 @@ test('declared size over a limit asks for a split; the limit itself is allowed',
   assert.throws(() => admitTask(make(), { limits: { files: null } }), /limits.files/)
 })
 
+test('only work in the same project can overlap', () => {
+  const at = (project, other, writeScope = ['src/a.mjs']) => admitTask(make({ project }), { active: [{ taskId: 'T2', project: other, writeScope }] }).action
+  assert.equal(at('turnmesh', 'recoturn'), 'admit')
+  assert.equal(at('turnmesh', 'recoturn', null), 'admit')
+  for (const [a, b] of [['turnmesh', 'turnmesh'], ['turnmesh', ' TurnMesh'], ['turnmesh', undefined], [undefined, 'recoturn'], ['', 'recoturn'], [undefined, undefined]]) assert.equal(at(a, b), 'wait', `${a} and ${b}`)
+})
+
 test('overlap with active work waits, including unreadable active scopes', () => {
   const active = (writeScope, taskId = 'T2') => ({ active: [{ taskId, writeScope }] })
   assert.equal(admitTask(make(), active(['docs/guide.md'])).action, 'wait')

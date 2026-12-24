@@ -25,7 +25,7 @@ function readReviews(reviews) {
 
 /** Picks the first ready task that may start now, and explains why the others may not. */
 function admitReady(readyTasks, activeTasks, { requireContracts, limits }) {
-  const active = activeTasks.map((t) => ({ ...t?.contract, taskId: t?.id }))
+  const active = activeTasks.map((t) => ({ ...t?.contract, taskId: t?.id, project: t?.project }))
   const held = []
   for (const task of readyTasks) {
     if (task.contract === undefined && !requireContracts) {
@@ -34,7 +34,7 @@ function admitReady(readyTasks, activeTasks, { requireContracts, limits }) {
     }
     let res
     try {
-      res = admitTask({ ...task.contract, taskId: task.id }, { active, limits })
+      res = admitTask({ ...task.contract, taskId: task.id, project: task.project }, { active, limits })
     } catch (err) {
       res = { action: 'clarify', reasons: [err.message] } // unusable limits hold the task, not the loop
     }
@@ -51,7 +51,8 @@ function admitReady(readyTasks, activeTasks, { requireContracts, limits }) {
  * evaluating live signals in a strict, total priority order.
  *
  * With contracts, a second task may start beside a running one (`maxActive`)
- * when their write scopes are declared and do not overlap.
+ * when their write scopes are declared and do not overlap. Scopes of tasks with
+ * a different `project` never overlap; a task without one is compared with all.
  *
  * `retroDue` (true or false, from ritualsDue) says whether finished work awaits a
  * retro. Without it only the time since `lastRetroAt` counts.
