@@ -20,11 +20,23 @@ test('a harness found out of quota gets no work in the same tick', () => {
 
 test('stepOnEvent recognises an outage in the failure it is given', () => {
   const state = { tasks: [ready('x', { status: 'em_curso', harness: 'a', block: 'old' }), ready('y')] }
-  for (const why of [{ reason: 'You hit your 5-hour limit' }, { error: 'rate limit' }]) {
+  for (const why of [{ reason: 'You hit your 5-hour limit' }, { error: 'rate limit' }, { reason: 'exit code 1', error: '429 too many requests' }]) {
     const r = stepOnEvent(state, { type: 'task_failed', taskId: 'x', ...why }, { ...config, harnesses: ['a'] }, { now, budgets: { a: open } })
     assert.deepEqual(sent(r), [])
     assert.ok(r.emitted.some((e) => e.type === 'harness_unavailable' && e.harness === 'a'))
   }
+})
+
+test('a known reset is not replaced by an earlier guess', () => {
+  const failed = ready('x', { status: 'falhou', harness: 'a', block: 'You hit your 5-hour limit' })
+  const until = (a) => planTick({ tasks: [failed] }, config, { now, budgets: { a } }).emitted.find((e) => e.type === 'harness_unavailable').until
+  assert.deepEqual([until({ ...spent, resetAt: iso(180) }), until({ ...spent, resetAt: iso(-5) }), until(open)], [iso(180), iso(15), iso(15)])
+})
+
+test('a task that cannot start yet is not split either', () => {
+  const parts = { effort: 'L', subtasks: [{ suffix: 'p1', effort: 'S', dependsOn: [] }, { suffix: 'p2', effort: 'S', dependsOn: [] }] }
+  const run = (extra) => planTick({ tasks: [ready('d', { status: 'arquivada' }), ready('y', { ...parts, ...extra })] }, config, { now, budgets: { a: { ...open, chunkPolicy: 'S' } } }).splits
+  assert.deepEqual([run({ dependsOn: ['d'] }), run({ nextRetryAt: iso(5) }), run({})], [0, 0, 1])
 })
 
 test('only finished work unblocks a dependent task', () => {
@@ -54,6 +66,8 @@ test('nextWakeup waits when no harness can take the ready work', () => {
   assert.deepEqual(wake([ready('x', { nextRetryAt: iso(-1) })], { a: { ...spent, resetAt: null } }), ['watchdog', 60000])
   assert.deepEqual(wake([ready('x')], { a: open }, { wip: 0 }), ['watchdog', 60000])
   assert.deepEqual(wake([ready('x')], { a: spent, b: open }), ['ready_task', 0])
+  const busy = [ready('r', { status: 'em_curso', harness: 'a' }), ready('x')]
+  assert.deepEqual([wake(busy, { a: open, b: open }), wake(busy, { a: open, b: open }, { schedulerMode: 'batch_turn' })], [['ready_task', 0], ['watchdog', 60000]])
   assert.deepEqual(wake([ready('x', { nextRetryAt: iso(-1) })], { a: open }), ['ready_task', 0])
   assert.deepEqual(wake([ready('x', { effort: 'L' })], { a: { ...open, chunkPolicy: 'S' } }), ['ready_task', 0], 'it can be split')
   assert.equal(nextWakeup({ tasks: [ready('x')] }, {}, { now, budgets: { a: open } }).taskId, 'x', 'harnesses come from the budgets')
