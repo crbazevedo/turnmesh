@@ -297,8 +297,10 @@ const bounded = (ms, what, work) => new Promise((resolve, reject) => {
  *   readLease() -> { current, token }
  *   moveLease({ current, token }, expected)  compare-and-swap: must throw, writing nothing,
  *     unless the lease still has the `current` and `token` of `expected`
- *   adoptToken(token)  gives the old coordinator its new fencing token after a rollback. Must save the
- *     token first and keep delivering it after a rejection or timeout here, for as long as the lease holds it
+ *   adoptToken(token)  gives the old coordinator its new fencing token after a rollback. Resolves only once
+ *     that coordinator is using it; saved or queued is not enough. Must save the token first and keep
+ *     delivering it after a rejection or timeout here, for as long as the lease holds it. Safe to repeat:
+ *     one delivery per token, and a token the lease no longer holds must never replace a newer one
  *   stopOld(handoffId) -> { ticks, watchers }  safe to repeat
  *   now()   sleep(ms)
  * Until the switch step the old coordinator holds the lease; a rolled-back trial returns it.
