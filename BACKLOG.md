@@ -47,8 +47,8 @@
 - **TM-118** `concluida` `P0` `default` `S` [deps: TM-112] — Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes _(turnmesh#82)_
 - **TM-119** `concluida` `P0` `default` `S` [deps: TM-118] — Wire resolveNodeDispatchEnvelope() into stepOuterLoopDriver() & harden CLI _(turnmesh#83)_
 
-## Intake, Capabilities & SDLC (92% · 35/38)
-### Feature Block 2: Intake, Capabilities & CI — 92% (35/38) · target 2026-12-24
+## Intake, Capabilities & SDLC (95% · 36/38)
+### Feature Block 2: Intake, Capabilities & CI — 95% (36/38) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -84,7 +84,7 @@
 - **TM-135** `concluida` `P1` `default` `M` [deps: TM-132] — Move the event log and coordinator lease check from the local engine into TurnMesh
 - **TM-136** `concluida` `P1` `default` `M` [deps: TM-130, TM-131] — Use task contracts and review triage in the automatic loop
 - **TM-137** `concluida` `P2` `default` `S` [deps: TM-124] — Fetch GitHub history from the CLI for analytics
-- **TM-138** `pronta` `P1` `default` `S` [parallel] [deps: TM-136] — Compare the real change with the task contract before landing
+- **TM-138** `concluida` `P1` `default` `S` [deps: TM-136] — Compare the real change with the task contract before landing
 - **TM-139** `pronta` `P2` `default` `S` [parallel] [deps: TM-134] — Record a review outcome from the CLI instead of editing the roadmap by hand
 - **TM-140** `pronta` `P2` `default` `S` [parallel] [deps: TM-135] — Recover the state lock when a crashed holder's pid was reused
 
@@ -100,7 +100,7 @@
 - **RCT-12** `concluida` `P1` `default` `S` [deps: RCT-11] — Sync ReCoTurn README/docs import paths after RCT-11 src/ move _(ReCoTurn#15)_
 - **RCT-13** `concluida` `P1` `default` `S` [deps: RCT-11, RCT-12] — Tighten src/oficina-adapter.d.ts & wire tsc --noEmit into ReCoTurn CI _(ReCoTurn#16)_
 - **RCT-14** `concluida` `P1` `default` `S` [deps: RCT-13] — Verify openOficinaRoom persistence & crash recovery in verify.mjs _(ReCoTurn#17)_
-- **RCT-15** `pronta` `P1` `default` `S` [parallel] [deps: RCT-14] — Refuse a second writer on the same ReCoTurn log
+- **RCT-15** `pronta` `P1` `default` `S` [parallel] [deps: RCT-14] — Refuse writes from a stale ReCoTurn session
 
 ## Docs, Live UI & Observability (100% · 29/29)
 ### Live UI & GitHub Pages — 100% (29/29) · target 2026-12-24

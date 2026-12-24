@@ -2376,7 +2376,7 @@
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "Compare the real change with the task contract before landing",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -2401,6 +2401,25 @@
         "size": {
           "files": 3,
           "lines": 150
+        }
+      },
+      "execution": {
+        "harness": "claude",
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TM-138",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 3
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "at": "2026-12-24T03:17:03Z"
         }
       }
     },
@@ -2473,7 +2492,7 @@
       "id": "RCT-15",
       "milestoneId": "ms-rc-v0149",
       "workstreamId": "ws-recoturn-sdk",
-      "title": "Refuse a second writer on the same ReCoTurn log",
+      "title": "Refuse writes from a stale ReCoTurn session",
       "status": "pronta",
       "priority": "P1",
       "effort": "S",
@@ -2484,21 +2503,27 @@
         "doneCriteria": [
           {
             "id": "C1",
-            "text": "A second writer is refused before it can damage the log"
+            "text": "A session that missed another session's writes is refused before it can damage the log"
           },
           {
             "id": "C2",
             "text": "Existing single-writer code keeps working unchanged"
+          },
+          {
+            "id": "C3",
+            "text": "Simultaneous writers are documented as not supported"
           }
         ],
         "writeScope": [
           "src/store.mjs",
           "src/store.d.ts",
-          "test/store.test.mjs"
+          "src/oficina-adapter.mjs",
+          "test/store.test.mjs",
+          "README.md"
         ],
         "size": {
-          "files": 3,
-          "lines": 150
+          "files": 5,
+          "lines": 200
         }
       }
     }
