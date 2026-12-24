@@ -1899,48 +1899,93 @@
       "milestoneId": "ms-tm-v060",
       "workstreamId": "ws-control-plane",
       "title": "Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "S",
       "dependsOn": [
         "TM-112"
-      ]
+      ],
+      "evidence": "turnmesh#82"
     },
     {
       "id": "TM-116",
       "milestoneId": "ms-qa-v070",
       "workstreamId": "ws-qa",
       "title": "Add QA failure-digest & loop-health analytics summary (turnmesh qa report)",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [
         "TM-113"
-      ]
+      ],
+      "evidence": "turnmesh#82"
     },
     {
       "id": "TM-117",
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "Automate self-reflection wave digest (turnmesh retro-sync) feeding RETROS.md",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
         "TM-114"
-      ]
+      ],
+      "evidence": "turnmesh#82"
     },
     {
       "id": "RCT-12",
       "milestoneId": "ms-rc-v0149",
       "workstreamId": "ws-recoturn-sdk",
       "title": "Sync ReCoTurn README/docs import paths after RCT-11 src/ move",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
         "RCT-11"
-      ]
+      ],
+      "evidence": "ReCoTurn#15"
+    },
+    {
+      "id": "TM-119",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Wire resolveNodeDispatchEnvelope() into stepOuterLoopDriver() & harden CLI",
+      "status": "concluida",
+      "priority": "P0",
+      "effort": "S",
+      "dependsOn": [
+        "TM-118"
+      ],
+      "evidence": "turnmesh#83"
+    },
+    {
+      "id": "TM-120",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Add --md Markdown output to qa report & retro-sync + sync CLI usage help",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-116",
+        "TM-117"
+      ],
+      "evidence": "turnmesh#83"
+    },
+    {
+      "id": "RCT-13",
+      "milestoneId": "ms-rc-v0149",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "Tighten src/oficina-adapter.d.ts & wire tsc --noEmit into ReCoTurn CI",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "RCT-11",
+        "RCT-12"
+      ],
+      "evidence": "ReCoTurn#16"
     }
   ],
   "projects": [
