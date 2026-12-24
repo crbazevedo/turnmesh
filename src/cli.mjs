@@ -14,12 +14,13 @@ import { stepOuterLoopDriver } from './loop-driver.mjs'
 import { evaluateOuterLoops, PRESET_MODES, recommendPreset, resolveOuterLoops } from './outer-loops.mjs'
 import { checkReadme } from './readme-check.mjs'
 import { projectRoadmap, renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
-import { runQaScenario, validateQaScenario } from './qa.mjs'
+import { runQaScenario, summarizeQaResults, validateQaScenario } from './qa.mjs'
+import { computeWaveDigest } from './retro.mjs'
 import { validateStagingEnv, validateSyntheticUserPolicy } from './staging.mjs'
 import { createMetaTask } from './task-types.mjs'
 import { listCatalog, matchTaskToAgents } from './archetypes.mjs'
 import { deriveDispatchState, planMultiHarnessDispatch } from './dispatch-policy.mjs'
-import { auditOuterLoops, resolveOuterLoopFsms, stepLoopFsm, validateLoopFsm } from './loop-fsm.mjs'
+import { auditOuterLoops, resolveNodeDispatchEnvelope, resolveOuterLoopFsms, stepLoopFsm, validateLoopFsm } from './loop-fsm.mjs'
 import { loadOuterLoopFsms, planProactiveCascade } from './workflow-loader.mjs'
 import { prescribeStoryPlan } from './story-archetypes.mjs'
 import { readFileSync } from 'node:fs'
@@ -258,12 +259,14 @@ if (cmd === 'demo') {
 } else if (cmd === 'qa') {
   const sub = process.argv[3] || 'validate'
   const file = process.argv[4]
-  if (!['validate', 'run'].includes(sub) || !file) {
-    console.error('Usage: turnmesh qa <validate|run> <scenario.json>')
+  if (!['validate', 'run', 'report'].includes(sub) || !file) {
+    console.error('Usage: turnmesh qa <validate|run|report> <file.json>')
     process.exitCode = 1
   } else {
     const scenario = JSON.parse(readFileSync(file, 'utf8'))
-    if (sub === 'validate') {
+    if (sub === 'report') {
+      console.log(JSON.stringify(summarizeQaResults(Array.isArray(scenario) ? scenario : [scenario]), null, 2))
+    } else if (sub === 'validate') {
       const res = validateQaScenario(scenario)
       console.log(JSON.stringify(res, null, 2))
       if (!res.ok) process.exitCode = 1
@@ -397,8 +400,15 @@ if (cmd === 'demo') {
   } else {
     const fsm = fsms[loopId]
     const validation = validateLoopFsm(fsm)
-    const payload = process.argv[4] ? JSON.parse(process.argv[4]) : null
-    console.log(JSON.stringify(payload ? { ...stepLoopFsm(fsm, payload), source } : { ...fsm, source, validation }, null, 2))
+    const arg4 = process.argv[4]
+    if (arg4 === '--envelope') {
+      const nodeId = process.argv[5]
+      const node = fsm.nodes.find((n) => n.id === nodeId)
+      console.log(JSON.stringify(resolveNodeDispatchEnvelope(node), null, 2))
+    } else {
+      const payload = arg4 ? JSON.parse(arg4) : null
+      console.log(JSON.stringify(payload ? { ...stepLoopFsm(fsm, payload), source } : { ...fsm, source, validation }, null, 2))
+    }
   }
 } else if (cmd === 'self-reflect') {
   const payload = JSON.parse(process.argv[3] || '{}')
@@ -453,6 +463,10 @@ if (cmd === 'demo') {
   const res = checkReadme(readFileSync(file, 'utf8'))
   console.log(JSON.stringify(res, null, 2))
   if (!res.ok) process.exitCode = 1
+} else if (cmd === 'retro-sync') {
+  const file = process.argv[3] || fileURLToPath(new URL('../roadmap.json', import.meta.url))
+  const label = process.argv[4] || 'Wave Digest'
+  console.log(JSON.stringify(computeWaveDigest(JSON.parse(readFileSync(file, 'utf8')), { label }), null, 2))
 } else if (cmd === 'events') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))

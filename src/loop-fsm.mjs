@@ -14,6 +14,8 @@
  */
 
 import { createBugReport } from './intake.mjs'
+import { AGENT_ARCHETYPES } from './archetypes.mjs'
+import { buildExpertPrompt } from './expert.mjs'
 
 export const NODE_KINDS = Object.freeze(['deterministic', 'agentic', 'gate'])
 export const VALID_OUTCOMES = Object.freeze(['ok', 'fail', 'pending'])
@@ -334,4 +336,40 @@ export function resolveOuterLoopFsms({ yamlPath = null, loadFn = null } = {}) {
     }
   }
   return { source: 'compiled', fsms: OUTER_LOOP_FSMS }
+}
+
+/**
+ * Resolves an agentic outer-loop FSM node's `archetype` and `experts` metadata
+ * into a grounded `buildExpertPrompt()` dispatch envelope (`TM-118`).
+ */
+export function resolveNodeDispatchEnvelope(node, { project = 'turnmesh', question = null, contextPaths = [], principles = [] } = {}) {
+  if (!node || node.kind !== 'agentic') {
+    throw new Error('resolveNodeDispatchEnvelope requires an agentic FSM node')
+  }
+  const byId = new Map(AGENT_ARCHETYPES.map((a) => [a.id, a]))
+  const primary = byId.get(node.archetype) || null
+  const experts = (Array.isArray(node.experts) ? node.experts : []).map((id) => byId.get(id)).filter(Boolean)
+  const roleLabel = primary ? primary.label : (node.archetype || 'Agentic Node')
+  const expertLabels = experts.map((e) => e.label)
+  const combinedRole = expertLabels.length ? `${roleLabel} (+ ${expertLabels.join(', ')})` : roleLabel
+  const focusLines = [primary?.promptFocus, ...experts.map((e) => e.promptFocus)].filter(Boolean)
+  const skills = [...new Set([node.skill, ...(primary?.skills || []), ...experts.flatMap((e) => e.skills || [])].filter(Boolean))]
+  const tools = [...new Set([...(primary?.tools || []), ...experts.flatMap((e) => e.tools || [])].filter(Boolean))]
+  const prompt = buildExpertPrompt({
+    project,
+    role: combinedRole,
+    question: question || `Execute outer-loop node "${node.id}" using skill "${node.skill || 'turnmesh'}".`,
+    contextPaths,
+    principles: [...focusLines, ...principles]
+  })
+  return {
+    nodeId: node.id,
+    skill: node.skill || null,
+    archetype: node.archetype || null,
+    experts: experts.map((e) => e.id),
+    harnessPolicy: node.harnessPolicy || null,
+    skills,
+    tools,
+    prompt
+  }
 }

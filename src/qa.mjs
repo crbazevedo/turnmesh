@@ -106,3 +106,29 @@ export async function runQaScenario(
     }
   }
 }
+
+/**
+ * Summarizes QA run results into pass/fail counts, pass rate, and
+ * deduplicated failure digests (`TM-116`).
+ */
+export function summarizeQaResults(results = []) {
+  const list = Array.isArray(results) ? results : []
+  const total = list.length
+  const passed = list.filter((r) => r && r.ok === true).length
+  const failed = list.filter((r) => r && r.ok === false)
+  const digestCounts = new Map()
+  for (const r of failed) {
+    const key = r.digest || computeFailureDigest({ scenarioId: r.scenarioId, stepIndex: r.failedStep, error: r.error })
+    const prev = digestCounts.get(key) || { digest: key, scenarioId: r.scenarioId || null, count: 0, sampleError: r.error || '' }
+    prev.count += 1
+    digestCounts.set(key, prev)
+  }
+  return {
+    total,
+    passed,
+    failed: failed.length,
+    passRate: total === 0 ? null : Math.round((passed / total) * 1000) / 1000,
+    uniqueDigests: digestCounts.size,
+    digests: [...digestCounts.values()].sort((a, b) => b.count - a.count)
+  }
+}
