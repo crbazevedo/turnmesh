@@ -1,0 +1,85 @@
+{
+  "schema": "ritual.v1",
+  "id": "retro-011",
+  "type": "retro",
+  "title": "Retro 011: The code that runs the loop needs tests too",
+  "at": "2026-12-24T08:47:39.177Z",
+  "window": {
+    "from": "2026-12-24T07:46:00.883Z",
+    "to": "2026-12-24T08:47:39.177Z",
+    "prs": [
+      "turnmesh#126",
+      "turnmesh#127",
+      "turnmesh#128"
+    ]
+  },
+  "projects": [
+    "turnmesh"
+  ],
+  "participants": [],
+  "summary": "3 PRs merged since retro-010",
+  "actions": [
+    {
+      "id": "A1",
+      "text": "Move the quota guard's decisions into TurnMesh and test them.",
+      "status": "open",
+      "owner": "claude",
+      "storyId": "TM-171"
+    },
+    {
+      "id": "A2",
+      "text": "Rehearse a real switch of coordinator once another harness has quota (carried from retro-009).",
+      "status": "open",
+      "owner": "claude",
+      "storyId": "TM-147"
+    }
+  ],
+  "committed": [],
+  "risks": [],
+  "metrics": {
+    "at": "2026-12-24T08:47:39.177Z",
+    "total": 169,
+    "done": 163,
+    "ready": 4,
+    "inProgress": 0,
+    "blocked": 2,
+    "completionPct": 96,
+    "bugsTotal": 1,
+    "bugsClosed": 1,
+    "bottlenecks": [
+      "RCT-16"
+    ]
+  },
+  "links": [
+    {
+      "label": "turnmesh#126 fix(cli): never report success for something not done (TM-168)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/126"
+    },
+    {
+      "label": "turnmesh#127 fix(planning): correct counts and story types (TM-169)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/127"
+    },
+    {
+      "label": "turnmesh#128 docs: make documented commands and statements match the code (TM-170)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/128"
+    }
+  ],
+  "sections": {
+    "wentWell": [
+      "The release rule from retro-010 worked: a script now confirms that every source file was reviewed in full.",
+      "Commands, planning counts and docs were checked against what they claim. Each confirmed problem was fixed, and a test now fails if a documented command does not exist.",
+      "All nine CI runs in the period passed."
+    ],
+    "slipped": [
+      "The local scripts that run the loop had never been reviewed as a whole. The review found nine problems, among them a handoff that could have opened a harness that bills past its plan, and a quota guard that stopped after a handoff. The same decision, moved into TurnMesh, got one more finding in review.",
+      "TM-169 took twelve review rounds and 25 findings, because it tried to guess story types from every form of a word. A narrow rule replaced it.",
+      "The status panel showed invented progress figures again, after the same mistake had been fixed in another view.",
+      "The queue ran empty. What is left waits for an approval or for another harness to have quota, and every review was still done by the same vendor."
+    ],
+    "decisions": [
+      "A decision that can spend money or move control lives in TurnMesh with tests; local scripts only carry it out.",
+      "When a wording rule needs a third round of fixes, narrow the rule instead of widening it.",
+      "When one view shows an invented number, check every view for the same number."
+    ]
+  }
+}

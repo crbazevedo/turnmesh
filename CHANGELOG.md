@@ -40,6 +40,7 @@
 - **Commands (`src/cli.mjs`):** an unknown command, an option without its value, and a missing event log or rituals folder are now errors. Before, each printed something plausible and exited with success, so a mistyped check in CI passed.
 - **Counts and story types:** what is ready is now the same in every view: a finished dependency in another project counts as finished, and an archived one still blocks. The rework rate ignores archived tasks, a planning in the retro log is no longer read as part of a retro, and a story that says it is non-breaking is not treated as breaking.
 - **Documentation:** statements that didn't match the code are corrected, and a test checks that every documented command, script and link exists. A deferred proposal now keeps its details in the `intake.deferred` event; before, only its id was kept.
+- **Quota guard decisions (`src/handoff.mjs`):** `guardStep` decides, from one quota reading, whether to hand off, withdraw a handoff nobody accepted, or wait. It never starts a second handoff beside one still moving. A harness marked `billsPastPlan` is never chosen without a measured quota.
 - **Known limits:**
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
   - The loop policy uses contracts and review results only when the host passes them in. Review triage and `land-gate` trust the recorded results, and a pull request whose title names no story skips `land-gate`. The default size limits are starting points, not measured thresholds.

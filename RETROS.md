@@ -195,3 +195,26 @@
 - Make commands fail when they did nothing, found by that review.
 - Correct the wrong counts and story types it found.
 - Rehearse a real switch of coordinator once another harness has quota (retro-009 A3).
+
+## Retro 011 — 2026-12-24 (The code that runs the loop needs tests too)
+3 PRs merged since retro-010
+
+### What went well
+- The release rule from retro-010 worked: a script now confirms that every source file was reviewed in full.
+- Commands, planning counts and docs were checked against what they claim. Each confirmed problem was fixed, and a test now fails if a documented command does not exist.
+- All nine CI runs in the period passed.
+
+### What slipped
+- The local scripts that run the loop had never been reviewed as a whole. The review found nine problems, among them a handoff that could have opened a harness that bills past its plan, and a quota guard that stopped after a handoff. The same decision, moved into TurnMesh, got one more finding in review.
+- TM-169 took twelve review rounds and 25 findings, because it tried to guess story types from every form of a word. A narrow rule replaced it.
+- The status panel showed invented progress figures again, after the same mistake had been fixed in another view.
+- The queue ran empty. What is left waits for an approval or for another harness to have quota, and every review was still done by the same vendor.
+
+### Decisions
+- A decision that can spend money or move control lives in TurnMesh with tests; local scripts only carry it out.
+- When a wording rule needs a third round of fixes, narrow the rule instead of widening it.
+- When one view shows an invented number, check every view for the same number.
+
+### Action items
+- Move the quota guard's decisions into TurnMesh and test them.
+- Rehearse a real switch of coordinator once another harness has quota (carried from retro-009).
