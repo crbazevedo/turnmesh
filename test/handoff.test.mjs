@@ -398,3 +398,18 @@ test('the knowledge base recognises a role that was never returned', () => {
   const mode = modes.find((m) => m.id === 'FM-COORDINATOR-QUOTA')
   assert.match('coordinator ran out of quota and nobody returned the role', new RegExp(mode.pattern, 'i'))
 })
+
+test('F8: the rollback keeps trying until the old coordinator really has the role', async () => {
+  const r = autoRig({ replies: idle })
+  const { moveLease, adoptToken } = r.deps
+  let moves = 0
+  let adopts = 0
+  r.deps.moveLease = async (next, held) => {
+    if (next.current === 'claude' && (moves += 1) <= 6) throw new Error('store unavailable')
+    return moveLease(next, held)
+  }
+  r.deps.adoptToken = async (token) => { if ((adopts += 1) <= 5) throw new Error('busy'); return adoptToken(token) }
+  await failsBack(r)
+  assert.doesNotThrow(() => assertLease(r.lease, r.adopted.at(-1)))
+  assert.equal(moves, 7, 'a token already written is not replaced while it waits to be adopted')
+})

@@ -318,13 +318,16 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
       beat(detail)
     }
   }
-  const pause = () => deps.sleep(o.pollMs).catch(() => {})
+  // Falls back to a real timer, so a broken sleep cannot turn a retry into a busy loop.
+  const pause = () => deps.sleep(o.pollMs).catch(() => new Promise((resolve) => setTimeout(resolve, o.pollMs)))
 
-  /** Undoes the move under a fresh token, so neither the successor nor a late write of the move can act. */
-  async function giveBack(before) {
+  /**
+   * Undoes the move under a fresh token, so neither the successor nor a late write of the move can act.
+   * It has no limit: stopping halfway would leave nobody able to coordinate.
+   */
+  async function giveBack(before, alive) {
     const token = randomUUID()
-    let problem
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    for (;;) {
       try {
         const lease = await readLease()
         if (lease.token !== token) {
@@ -336,11 +339,10 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
         await call('adoptToken', () => deps.adoptToken(token))
         return `${from} is back in charge`
       } catch (err) {
-        problem = err
+        alive(`returning the role to ${from}, still failing: ${err.message}`)
         await pause()
       }
     }
-    return `rollback failed: ${problem.message}`
   }
 
   return {
@@ -391,7 +393,7 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
           await deps.sleep(o.pollMs)
         }
       } catch (err) {
-        throw new Error(`${err.message}; ${await giveBack(before)}`)
+        throw new Error(`${err.message}; ${await giveBack(before, alive)}`)
       }
     },
     async drain() {
