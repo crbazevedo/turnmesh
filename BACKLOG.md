@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (84% · 90/107)
+## Control Plane & Outer Loops (85% · 91/107)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix an example SDK’s package version and test script _(migrated from BACKLOG.md)_
@@ -109,12 +109,12 @@
 - **TM-188** `concluida` `P1` `code` `M` [deps: TM-187] — A coordinator that goes silent is noticed and replaced _(Antigravity's quota cannot be read. If it runs out while coordinating, nothing hands over and every loop stops, as on 2026-12-23 at 23:08)_
 - **TM-189** `pronta` `P2` `code` `M` [parallel] [deps: TM-187] — Each real handoff leaves a short recording of the panel _(Carlos asked on 2026-12-24 to film handoffs so these moments are not lost for marketing)_
 
-### Fast model decisions where rules fall short, and rules wherever a decision has proved itself — 14% (1/7)
+### Fast model decisions where rules fall short, and rules wherever a decision has proved itself — 29% (2/7)
 - **TM-198** `concluida` `P0` `docs` `M` — A framework for when to use a rule, a model decision, an agent or a person _(Asked by the owner on 2026-12-24. Prefer a research harness other than Claude when one has quota)_
-- **TM-199** `pronta` `P0` `code` `M` [parallel] [deps: TM-198] — turnmesh decide asks one typed question and records the answer _(Asked by the owner on 2026-12-24. A local version already runs beside the engine in shadow mode)_
-- **TM-200** `pronta` `P0` `code` `S` [deps: TM-199] — Trial: why a task failed, when no pattern matches _(Asked by the owner on 2026-12-24)_
-- **TM-201** `pronta` `P1` `code` `S` [deps: TM-199] — Trial: does a review that cannot be parsed still block? _(Asked by the owner on 2026-12-24)_
-- **TM-202** `pronta` `P1` `code` `S` [deps: TM-199] — Trial: when to hand coordination over _(Asked by the owner on 2026-12-24. The coordinator ran out 14 minutes after taking over on 2026-12-24)_
+- **TM-199** `concluida` `P0` `code` `M` [deps: TM-198] — turnmesh decide asks one typed question and records the answer _(Asked by the owner on 2026-12-24. A local version already runs beside the engine in shadow mode)_
+- **TM-200** `pronta` `P0` `code` `S` [parallel] [deps: TM-199] — Trial: why a task failed, when no pattern matches _(Asked by the owner on 2026-12-24)_
+- **TM-201** `pronta` `P1` `code` `S` [parallel] [deps: TM-199] — Trial: does a review that cannot be parsed still block? _(Asked by the owner on 2026-12-24)_
+- **TM-202** `pronta` `P1` `code` `S` [parallel] [deps: TM-199] — Trial: when to hand coordination over _(Asked by the owner on 2026-12-24. The coordinator ran out 14 minutes after taking over on 2026-12-24)_
 - **TM-203** `pronta` `P1` `code` `M` [deps: TM-200, TM-201, TM-202] — Proven decisions become rules _(Asked by the owner on 2026-12-24)_
 - **TM-205** `pronta` `P2` `code` `S` [deps: TM-200, TM-201] — Trial: which story to start next, by comparing whole runs _(Asked by the owner on 2026-12-24)_
 
