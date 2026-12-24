@@ -12,14 +12,16 @@ test('a crash is not hidden by look-alike words', () => all('process_crash', [
   'Tests  1 failed | 428 passed (429)\nexit code 1', 'Tests  1 failed | 400 passed (401)\nexit code 1', 'FAIL test/user-login-form.test.mjs\nexit code 1',
   'login.test.mjs failed, exit code 1', 'in src/auth, exit code 1', 'C:\\repo\\auth\\quota.py crashed', 'cd /srv/login/app && exit code 1', 'clearTimeout(id), exit code 1',
   'Found 429 errors in 12 files.\nexit code 2', 'Found 401 errors.\nexit code 2', "main.cpp(429): error C2065: 'x'\nexit code 2", 'main.cpp(401): error C2065\nexit code 2',
-  '429 Error(s)\nexit code 1', '401 Error(s)\nexit code 1', 'query returned 429 rows\nexit code 1', 'error: 429 tests failed\nexit code 1', 'FAIL app/(auth)/page.test.tsx\nexit code 1', 'cd ./auth && npm test\nexit code 1'
+  '429 Error(s)\nexit code 1', '401 Error(s)\nexit code 1', 'query returned 429 rows\nexit code 1', 'error: 429 tests failed\nexit code 1', 'FAIL app/(auth)/page.test.tsx\nexit code 1', 'cd ./auth && npm test\nexit code 1',
+  'SyntaxError at line 401: invalid syntax, exit code 1', 'failed at line 429: error in expression, exit code 1', 'compiled with 429 warnings, exit code 1', 'query returned 429,310 rows, exit code 1',
+  'Login.svelte:12:3 Unexpected token, exit code 1', 'auth.gradle: failed, exit code 1', "Cannot find module 'next-auth', exit code 1"
 ]))
 
 test('real quota, login and timeout failures are still recognised', () => {
   all('rate_limit', ['You hit your 5-hour limit', 'rate limit', 'rate_limit: x', '{"type":"rate_limit_error"}', 'Rate limited', 'insufficient_quota', 'Quota exceeded.', 'HTTP 429', 'HTTP/1.1 429 Too Many Requests',
-    '429 too many requests', 'status: 429', '"status":429,', 'status_code=429', 'statusCode: 429', 'Error 429', 'API returned 429', 'quota (429) mid-tick', 'usage limit reached, resets 10am', 'out of credits', 'exit code 1: 429 rate exceeded', 'Error: quotaExceeded', 'RateLimitError: slow down', '429 status code (no body)', 'Request failed (429)', 'src/a.mjs:3 HTTP 429', 'npm error code E429', 'responded with a status of 429 ()', 'failed (429 client error)', 'The server responded with 429', 'API quota/rate limit exceeded'])
-  all('auth_required', ['not logged in', 'Please login.', 'please log in', 'authentication_error', 'auth required', 'OAuth token expired', 'token has expired', 'Unauthorized', '401 Unauthorized', 'HTTP 401', 'status 401', 'Invalid API key · Please run /login', 'Failed to authenticate with the API', 'Authorization required', '401 Incorrect API key provided', 'UnauthorizedError', 'login failed at src/a.mjs:3', 'Error authenticating with the registry', 'User is not authorized', 'Failed to authorize the request', 'npm error code E401\nexit code 1', 'responded with a status of 401 ()', 'Please reauthenticate.', 'Received 401 from the API', 'Invalid login/password'])
-  all('timeout_unresponsive', ['timeout: the run was stopped at timeoutMs', 'request timed out', 'process hung', 'asyncio.exceptions.TimeoutError\nexit code 1', 'connect ETIMEDOUT 10.0.0.1:443', 'parada desde 10h'])
+    '429 too many requests', 'status: 429', '"status":429,', 'status_code=429', 'statusCode: 429', 'Error 429', 'API returned 429', 'quota (429) mid-tick', 'usage limit reached, resets 10am', 'out of credits', 'exit code 1: 429 rate exceeded', 'Error: quotaExceeded', 'RateLimitError: slow down', '429 status code (no body)', 'Request failed (429)', 'src/a.mjs:3 HTTP 429', 'npm error code E429', 'responded with a status of 429 ()', 'failed (429 client error)', 'The server responded with 429', 'API quota/rate limit exceeded', '{"type":"usage_limit_reached","resets_at":1766570400}', 'HTTPError: 429'])
+  all('auth_required', ['not logged in', 'Please login.', 'please log in', 'authentication_error', 'auth required', 'OAuth token expired', 'token has expired', 'Unauthorized', '401 Unauthorized', 'HTTP 401', 'status 401', 'Invalid API key · Please run /login', 'Failed to authenticate with the API', 'Authorization required', '401 Incorrect API key provided', 'UnauthorizedError', 'login failed at src/a.mjs:3', 'Error authenticating with the registry', 'User is not authorized', 'Failed to authorize the request', 'npm error code E401\nexit code 1', 'responded with a status of 401 ()', 'Please reauthenticate.', 'Received 401 from the API', 'Invalid login/password', 'APIError: 401', 'OAuthError'])
+  all('timeout_unresponsive', ['timeout: the run was stopped at timeoutMs', 'request timed out', 'process hung', 'asyncio.exceptions.TimeoutError\nexit code 1', 'connect ETIMEDOUT 10.0.0.1:443', 'APITimeoutError', 'parada desde 10h'])
 })
 
 test('silence is measured from the last update', () => {
@@ -30,6 +32,7 @@ test('silence is measured from the last update', () => {
   assert.match(found({ dispatchedAt: at(-30), updatedAt: at(-20) })[0], /for 1200s/)
   assert.deepEqual(found({ updatedAt: at(-1), block: 'timeout: no answer' }), [])
   assert.match(found({ startedAt: at(-30) })[0], /for 1800s/)
+  assert.deepEqual(found({ updatedAt: at(-9.993) }), [], 'just inside the limit')
   assert.deepEqual(found({ dispatchedAt: 'unknown' }), [], 'an unreadable time is not silence')
 })
 

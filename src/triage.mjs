@@ -19,13 +19,14 @@ export function backoffMs(attempts = 1, baseMs = 15000, maxMs = 300000) {
 
 /** Text ready for the word rules: no file paths or protocol versions, and joined names such as `quotaExceeded` split. */
 const plain = (text) => text
+  .replace(/\b(module|package) (['"`])[^'"`\n]{1,200}\2/gi, '$1')
   .replace(/[\\/][([][\w.-]+[)\]](?=[\\/])/g, '/x')
   .replace(/[\w@.~\\/-]+/g, (token) => {
     if (/^http\//i.test(token)) return 'http'
-    const isPath = /[\w-]\.[a-z]\w{0,4}$/i.test(token.slice(-200)) || token.split(/[\\/]/, 4).length > 3 || /^[^\\/]+[\\/][^\\/]+[\\/]/.test(token)
+    const isPath = /[\w-]\.(?:[a-z]\w{0,4}|svelte|gradle|graphql)$/i.test(token.slice(-200)) || token.split(/[\\/]/, 4).length > 3 || /^[^\\/]+[\\/][^\\/]+[\\/]/.test(token)
     return isPath ? '<path>' : token
   })
-  .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+  .replace(/([a-z\d])([A-Z])|([A-Z])(?=[A-Z][a-z])/g, (m, a, b) => (b ? `${a} ${b}` : `${m} `))
   .toLowerCase()
 
 /** Whole words, also inside identifiers like `rate_limit_error`. */
@@ -33,11 +34,11 @@ const words = (...list) => new RegExp(`(?<![a-z0-9]|[a-z0-9.][/\\\\])(?:${list.j
 
 /** An HTTP status where the words around it say so. Alone, the digits are usually a line number or a count. */
 const httpStatus = (code, name) => new RegExp(
-  `(?<![a-z0-9])(?:https?|status(?:[ _]?code)?|code|error|returned|received|response|got|with|request failed)(?: of)?["'\\s:=(]{1,4}${code}(?![\\w.:]*\\d|\\s+(?:rows?|tests?|errors?|files?|lines?|items?|results?|times?|bytes?|ms)\\b)|(?<![a-z0-9])e${code}(?![a-z0-9])|(?<![\\w:.]|\\S\\()${code}\\W{0,3}(?:status|client|error|${name})(?![a-z0-9(])`)
+  `(?<![a-z0-9])(?:https?|status(?:[ _]?code)?|code|error|returned|received|response|got|with|request failed)(?: of)?["'\\s:=(]{1,4}${code}(?![\\w.:,]*\\d|\\s+(?:rows?|tests?|errors?|warnings?|issues?|problems?|records?|modules?|seconds?|files?|lines?|items?|results?|times?|bytes?|ms)\\b)|(?<![a-z0-9])e${code}(?![a-z0-9])|(?<![\\w:.]|\\S\\(|line )${code}\\W{0,3}(?:status|client|error|${name})(?![a-z0-9(])`)
 
 const RATE_LIMITED = [
   words('5-hour limit', 'rate[ _-]?limit(?:s|ed|ing)?', 'quotas?', 'too many requests', 'out of (?:usage )?credits'),
-  /\blimit\b.{0,200}\bresets\b/, httpStatus(429, 'too many|rate|resource|quota')
+  /(?<![a-z0-9])limit(?![a-z0-9]).{0,200}(?<![a-z0-9])resets(?![a-z0-9])/, httpStatus(429, 'too many|rate|resource|quota')
 ]
 const AUTH_REQUIRED = [
   words('o?auth', '(?:re-?)?authenticat(?:e|es|ed|ing|ion)', 'authori[sz](?:e|es|ed|ing|ation)', 'unauthori[sz]ed', 'unauthenticated', 'login', 'log in', 'not logged in', 'token (?:has |is )?expired'),
@@ -69,8 +70,9 @@ export function classifyFailure(item, opts = {}) {
   // Before any text rule: on a running task, that text may describe an earlier attempt.
   const timed = ACTIVE.has(item.status) && Number.isFinite(lastSign(item))
   if (timed) {
-    const ageSec = Math.round((now - lastSign(item)) / 1000)
-    if (Number.isFinite(ageSec) && ageSec >= staleSec) {
+    const silentMs = now - lastSign(item)
+    const ageSec = Math.floor(silentMs / 1000)
+    if (silentMs >= staleSec * 1000) {
       return {
         category: 'timeout_unresponsive',
         confidence: 'medium',
