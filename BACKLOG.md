@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (96% · 78/81)
+## Control Plane & Outer Loops (94% · 78/83)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -80,7 +80,7 @@
 - **TM-118** `concluida` `P0` `default` `S` [deps: TM-112] — Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes _(turnmesh#82)_
 - **TM-119** `concluida` `P0` `default` `S` [deps: TM-118] — Wire resolveNodeDispatchEnvelope() into stepOuterLoopDriver() & harden CLI _(turnmesh#83)_
 
-### TurnMesh runs your own tasks on your own project — 75% (6/8)
+### TurnMesh runs your own tasks on your own project — 60% (6/10)
 - **TM-174** `concluida` `P1` `code` `M` [deps: TM-173] — Run your own tasks: turnmesh run \<tasks.json\> _(A newcomer following the README on 2026-12-24 found no command that runs their own work; runCliAdapter also blocks, so nothing could run in parallel)_
 - **TM-175** `concluida` `P1` `code` `S` [deps: TM-174] — turnmesh init finds the installed AI tools and writes a starter task file
 - **TM-179** `concluida` `P1` `code` `M` [deps: TM-175] — turnmesh run checks each result: your test command and the files it may touch _(45% of 377 engineers name review capacity as the main bottleneck (vendor-sponsored LeadDev survey, 2026-11); run reports DONE whenever the tool exits 0)_
@@ -88,7 +88,9 @@
 - **TM-181** `concluida` `P2` `code` `M` [deps: TM-179] — turnmesh run: a task can build on the work of another _(Comparable tools schedule dependent tasks in waves; run refuses dependsOn today)_
 - **TM-182** `concluida` `P2` `bug` `S` — Stories of different projects do not block each other over the same file name _(2026-12-24: the live signals held TM-181 (TurnMesh) because RCT-20 (ReCoTurn) also may change README.md, in another repository)_
 - **TM-186** `pronta` `P2` `code` `M` [parallel] — turnmesh run can hand tasks to Antigravity _(Antigravity built two stories and reviewed three today through its local agent API, but only through a private script; run supports command-line tools that wait for an answer)_
-- **TM-187** `pronta` `P1` `code` `M` [deps: TM-186] — The handoff opens Antigravity by itself instead of waiting for the user _(The quota guard started a real handoff on 2026-12-24 at 09:09 and stopped at asking the user to paste a message, though Antigravity accepts work by command)_
+- **TM-187** `pronta` `P1` `code` `L` [parallel] — The coordinator hands over by itself: it opens the new session, prepares it, checks it and only then steps down _(Carlos asked for it on 2026-12-24: today the handoff stops at asking him to paste a message. Antigravity's local command can open a session and message one already open, and its sessions can keep their own schedule. An improvised version runs in the live engine first)_
+- **TM-188** `pronta` `P1` `code` `M` [deps: TM-187] — A coordinator that goes silent is noticed and replaced _(Antigravity's quota cannot be read. If it runs out while coordinating, nothing hands over and every loop stops, as on 2026-12-23 at 23:08)_
+- **TM-189** `pronta` `P2` `code` `M` [deps: TM-187] — Each real handoff leaves a short recording of the panel _(Carlos asked on 2026-12-24 to film handoffs so these moments are not lost for marketing)_
 
 ## Intake, Capabilities & SDLC (100% · 43/43)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24

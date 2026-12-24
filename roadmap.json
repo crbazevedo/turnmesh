@@ -5583,28 +5583,34 @@
       "id": "TM-187",
       "milestoneId": "ms-tm-own-work",
       "workstreamId": "ws-control-plane",
-      "title": "The handoff opens Antigravity by itself instead of waiting for the user",
+      "title": "The coordinator hands over by itself: it opens the new session, prepares it, checks it and only then steps down",
       "kind": "code",
       "status": "pronta",
       "priority": "P1",
-      "effort": "M",
-      "dependsOn": [
-        "TM-186"
-      ],
-      "evidence": "The quota guard started a real handoff on 2026-12-24 at 09:09 and stopped at asking the user to paste a message, though Antigravity accepts work by command",
+      "effort": "L",
+      "dependsOn": [],
+      "evidence": "Carlos asked for it on 2026-12-24: today the handoff stops at asking him to paste a message. Antigravity's local command can open a session and message one already open, and its sessions can keep their own schedule. An improvised version runs in the live engine first",
       "contract": {
         "doneCriteria": [
           {
             "id": "C1",
-            "text": "With Antigravity available, the successor session is opened without a person and must repeat the state correctly before the switch"
+            "text": "With no action by the user, the current coordinator opens a session in the other harness and records its id, and the panel shows each step"
           },
           {
             "id": "C2",
-            "text": "If it cannot, the current coordinator stays in charge and the reason is recorded"
+            "text": "Before the role moves, a checklist passes: the new session repeats the state correctly, has its own recurring tick, and that tick has fired by itself"
           },
           {
             "id": "C3",
-            "text": "The user is told which session to open"
+            "text": "When the new session stalls or drifts, it gets a message saying what is missing; after a limit the handoff stops and the old coordinator stays in charge"
+          },
+          {
+            "id": "C4",
+            "text": "The role counts as moved only after the new coordinator completes a cycle; otherwise it goes back"
+          },
+          {
+            "id": "C5",
+            "text": "The old session's ticks and watchers stop by themselves, and the user is told which session to open"
           }
         ],
         "writeScope": [
@@ -5613,11 +5619,92 @@
           "src/cli.mjs",
           "test/",
           "README.md",
-          "skills/turnmesh-handoff/"
+          "skills/turnmesh-handoff/",
+          "kb/failure-modes.json"
         ],
         "size": {
-          "files": 7,
-          "lines": 350
+          "files": 8,
+          "lines": 480
+        }
+      }
+    },
+    {
+      "id": "TM-188",
+      "milestoneId": "ms-tm-own-work",
+      "workstreamId": "ws-control-plane",
+      "title": "A coordinator that goes silent is noticed and replaced",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-187"
+      ],
+      "evidence": "Antigravity's quota cannot be read. If it runs out while coordinating, nothing hands over and every loop stops, as on 2026-12-23 at 23:08",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Silence longer than a set limit starts a handoff to an available harness"
+          },
+          {
+            "id": "C2",
+            "text": "A coordinator busy with one long task is not taken for a silent one"
+          },
+          {
+            "id": "C3",
+            "text": "The panel says who went silent and since when"
+          }
+        ],
+        "writeScope": [
+          "src/handoff.mjs",
+          "src/cli.mjs",
+          "test/",
+          "README.md"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 280
+        }
+      }
+    },
+    {
+      "id": "TM-189",
+      "milestoneId": "ms-tm-own-work",
+      "workstreamId": "ws-control-plane",
+      "title": "Each real handoff leaves a short recording of the panel",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "M",
+      "dependsOn": [
+        "TM-187"
+      ],
+      "evidence": "Carlos asked on 2026-12-24 to film handoffs so these moments are not lost for marketing",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Starting a real handoff starts a recording of the Mesh view, and its end stops it"
+          },
+          {
+            "id": "C2",
+            "text": "A failed or reversed handoff is recorded as it happened"
+          },
+          {
+            "id": "C3",
+            "text": "Without a browser to record with, the handoff goes on and says there is no video"
+          }
+        ],
+        "writeScope": [
+          "examples/",
+          "src/handoff.mjs",
+          "test/",
+          "README.md"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 300
         }
       }
     }
