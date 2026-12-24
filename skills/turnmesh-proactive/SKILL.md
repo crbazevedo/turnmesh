@@ -13,11 +13,11 @@ An empty queue is a fault. When `loop-policy` returns `run_discovery`, run the l
 - **`self_improve`:** read recent retros, review outcomes and the event log. Find what cost time or was missed, and change the process, a check or a skill.
 
 ## Procedure
-1. Gather evidence first: real runs, code, logs, user requests, or outside sources with links.
+1. When the answer names a `routine`, do that one, stop at its `maxMinutes`, and prove its `done`. Gather evidence first: real runs, code, logs, user requests, or outside sources with links.
 2. With `widen: true`, the last runs found nothing. Look somewhere new: another project, an outside source, or a bigger goal.
 3. Weigh two or more options, including doing nothing. Keep the best one to three, by value against effort.
 4. Break each into stories no larger than one pull request, each with a contract (`doneCriteria`, `writeScope`, `size`), and add them to `roadmap.json`.
-5. Record the run: `turnmesh discovery-record <state-dir> '{"loop":"bug_hunt","project":"turnmesh","looked":["..."],"filed":["TM-1"]}'`. If nothing was worth filing, leave `filed` empty and say why in `nothingBecause`.
+5. Record the run: `turnmesh discovery-record <state-dir> '{"loop":"bug_hunt","project":"turnmesh","routine":"<id>","looked":["..."],"filed":["TM-1"]}'`. If nothing was worth filing, leave `filed` empty and say why in `nothingBecause`.
 6. Start the top story in the same turn.
 
 ## What still needs the user

@@ -5312,7 +5312,7 @@
       "workstreamId": "ws-control-plane",
       "title": "Discovery names a routine, stays within its budget and reports how the time was spent",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [
@@ -5337,6 +5337,7 @@
         ],
         "writeScope": [
           "src/discovery.mjs",
+          "src/loop-policy.mjs",
           "src/loop-metrics.mjs",
           "src/cli.mjs",
           "skills/turnmesh-proactive/",
@@ -5346,6 +5347,194 @@
         "size": {
           "files": 9,
           "lines": 480
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T12:15:33.201Z",
+          "commit": "851c69b4ea2c47b8306b8baa6e32ad0b7832d8c8",
+          "reviewer": "claude",
+          "independent": true,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-185"
+        }
+      }
+    },
+    {
+      "id": "RCT-22",
+      "milestoneId": "ms-rc-interrupt",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "An interrupted turn records what was actually heard, so the speaker can pick up from there",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "RCT-19"
+      ],
+      "evidence": "OpenAI Realtime, Pipecat and LiveKit cut the agent's context to what was played; ReCoTurn records only that a turn was cut, so a returning agent repeats itself or assumes it was heard",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "interrupt and yield can record the text that was heard, and replay gives it back unchanged"
+          },
+          {
+            "id": "C2",
+            "text": "The next turn of that speaker can read what was heard and what was left"
+          },
+          {
+            "id": "C3",
+            "text": "Logs and calls without it work exactly as before"
+          }
+        ],
+        "writeScope": [
+          "src/room.mjs",
+          "src/room.d.ts",
+          "src/oficina-adapter.mjs",
+          "src/oficina-adapter.d.ts",
+          "test/",
+          "examples/",
+          "README.md",
+          "CHANGELOG.md",
+          "package.json"
+        ],
+        "size": {
+          "files": 9,
+          "lines": 400
+        }
+      }
+    },
+    {
+      "id": "RCT-23",
+      "milestoneId": "ms-rc-interrupt",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "A ready-made gate that ignores an uh-huh and lets a real interruption through",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "RCT-20"
+      ],
+      "evidence": "A 2026 benchmark puts voice agents near chance at telling the two apart; our own benchmark has only a word list, right on 12 of 20 interruptions and wrong on 14 of 25 uh-huhs",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "On the interruption benchmark it beats the word list on both counts"
+          },
+          {
+            "id": "C2",
+            "text": "The app can set how easily it gives way"
+          },
+          {
+            "id": "C3",
+            "text": "It says when it cannot tell, instead of guessing"
+          }
+        ],
+        "writeScope": [
+          "src/gate.mjs",
+          "src/gate.d.ts",
+          "bench/",
+          "test/",
+          "README.md",
+          "CHANGELOG.md",
+          "package.json"
+        ],
+        "size": {
+          "files": 8,
+          "lines": 400
+        }
+      }
+    },
+    {
+      "id": "RCT-24",
+      "milestoneId": "ms-rc-interrupt",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "Nobody waits forever: the queue can age requests and avoid the same speaker twice in a row",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "M",
+      "dependsOn": [
+        "RCT-22"
+      ],
+      "evidence": "The queue sorts strictly by urgency, so a low-urgency request can wait forever behind a steady stream of urgent ones",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "With aging on, a low-urgency request is served within a bounded number of turns"
+          },
+          {
+            "id": "C2",
+            "text": "With it off, the order is exactly as before"
+          },
+          {
+            "id": "C3",
+            "text": "Replay gives the same order"
+          }
+        ],
+        "writeScope": [
+          "src/room.mjs",
+          "src/room.d.ts",
+          "test/",
+          "README.md",
+          "CHANGELOG.md"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 350
+        }
+      }
+    },
+    {
+      "id": "TM-186",
+      "milestoneId": "ms-tm-own-work",
+      "workstreamId": "ws-control-plane",
+      "title": "turnmesh run can hand tasks to Antigravity",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "M",
+      "dependsOn": [],
+      "evidence": "Antigravity built two stories and reviewed three today through its local agent API, but only through a private script; run supports command-line tools that wait for an answer",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A task given to antigravity runs in its own worktree and its result is checked like any other"
+          },
+          {
+            "id": "C2",
+            "text": "If Antigravity is closed or out of quota the task says so and nothing is lost"
+          },
+          {
+            "id": "C3",
+            "text": "TurnMesh never reads another program's memory or environment: the connection details come from variables the user sets, and never reach a log or a prompt"
+          }
+        ],
+        "writeScope": [
+          "src/antigravity.mjs",
+          "src/run.mjs",
+          "src/init.mjs",
+          "src/cli.mjs",
+          "test/",
+          "README.md"
+        ],
+        "size": {
+          "files": 7,
+          "lines": 420
         }
       }
     }

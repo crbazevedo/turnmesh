@@ -71,6 +71,8 @@ test('the policy fills all slots, then looks ahead, and says why the rest is idl
   const looking = evaluateLoopPolicy({ ...base, activeTasks: running })
   assert.deepEqual([looking.action, looking.reason], ['run_discovery', 'idle_slots'])
   assert.ok(looking.harness)
+  const routine = { id: 'replay-past-failure', maxMinutes: 30 }
+  assert.deepEqual(evaluateLoopPolicy({ ...base, activeTasks: running, discovery: { ...discovery, routine } }).routine, routine)
 
   const busy = evaluateLoopPolicy({ ...base, activeTasks: [...running, { id: 'd', kind: 'discovery', harness: 'claude', startedAt: at(1) }] })
   assert.equal(busy.action, 'monitor_active')

@@ -122,7 +122,7 @@ export function evaluateLoopPolicy(rawInput = {}) {
   const { task, held } = slots ? { task: null, held: slots.held } : admitReady(readyTasks, activeTasks, { requireContracts: input.requireContracts === true, limits: input.limits ?? {} })
   const heldInfo = { ...(held.length ? { held } : {}), ...(slots ? { idle: slots.idle } : {}) }
   const discovery = input.discovery ?? null
-  const discover = (reason, priority) => ({ action: 'run_discovery', reason, priority, loop: discovery.loop, project: discovery.project, widen: discovery.widen === true, idleMinutes: discovery.idleMinutes ?? null })
+  const discover = (reason, priority) => ({ action: 'run_discovery', reason, priority, loop: discovery.loop, project: discovery.project, ...(discovery.routine ? { routine: discovery.routine } : {}), widen: discovery.widen === true, idleMinutes: discovery.idleMinutes ?? null })
   if (slots) {
     if (slots.assignments.length) return { action: 'fill_slots', reason: 'free_slots', priority: 5, assignments: slots.assignments, ...heldInfo }
     const looking = activeTasks.filter((t) => t?.kind === 'discovery').length

@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DISCOVERY_LOOPS, nextDiscovery, validateDiscoveryRun } from '../src/discovery.mjs'
+import { DISCOVERY_LOOPS, OUTER_SHARE, nextDiscovery, recordDiscovery, validateDiscoveryRun } from '../src/discovery.mjs'
 import { evaluateLoopPolicy } from '../src/loop-policy.mjs'
 
 const T0 = Date.UTC(2026, 11, 24)
@@ -91,5 +91,52 @@ test('discovery-record writes the run only for the session that holds the lease'
     assert.equal(cli(run, 'T'), 1, 'the same story again')
     const events = readFileSync(join(dir, 'events.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l))
     assert.deepEqual(events.map((e) => [e.type, e.loop, e.filed]), [['discovery_run', 'bug_hunt', ['A']]])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('nextDiscovery includes routine only when routines are passed, rotating by weights', () => {
+  const routines = [
+    { id: 'bh-1', loop: 'bug_hunt', title: 'First', do: 'd', done: 'x', weight: 1, maxMinutes: 15 },
+    { id: 'bh-2', loop: 'bug_hunt', title: 'Second', do: 'd', done: 'x', weight: 2, maxMinutes: 15 }
+  ]
+  assert.equal('routine' in next({}), false)
+  const opts = { mode: 'release_freeze', projects: ['turnmesh'], routines }
+  const first = next(opts)
+  assert.equal(first.routine.id, 'bh-1')
+  const second = next({ ...opts, runs: [{ loop: 'bug_hunt', project: 'turnmesh', routine: 'bh-1', at: at(-1) }] })
+  assert.equal(second.routine.id, 'bh-2')
+  assert.equal(next({ ...opts, routines: [] }).routine, null)
+})
+
+test('discovery budget blocks only while other work is ready and outerShare meets the mode cap', () => {
+  assert.deepEqual(OUTER_SHARE, { max_throughput: 0.3, balanced: 0.2, lean_conserve: 0.1, research_only: 1, release_freeze: 0.1 })
+  assert.equal(next({ mode: 'balanced', outerShare: 0.2, priorityReady: true }), null)
+  assert.equal(next({ mode: 'lean_conserve', outerShare: 0.15, priorityReady: true }), null)
+  assert.ok(next({ mode: 'balanced', outerShare: 0.19, priorityReady: true }))
+  assert.ok(next({ mode: 'research_only', outerShare: 0.9, priorityReady: true }))
+  assert.equal(next({ mode: 'research_only', outerShare: 1, priorityReady: true }), null)
+  // Without ready work or with unknown share, discovery is never blocked.
+  assert.ok(next({ mode: 'lean_conserve', outerShare: 1, priorityReady: false }))
+  assert.ok(next({ mode: 'lean_conserve', outerShare: 1 }))
+  assert.ok(next({ mode: 'lean_conserve', outerShare: null, priorityReady: true }))
+  assert.ok(next({ mode: 'lean_conserve', outerShare: Number.NaN, priorityReady: true }))
+})
+
+test('validateDiscoveryRun checks routine against the loop catalog and recordDiscovery stores routine or null', () => {
+  const catalog = [
+    { id: 'bh-1', loop: 'bug_hunt', title: 'Bug', do: 'd', done: 'x', weight: 1, maxMinutes: 15 },
+    { id: 'ph-1', loop: 'proactive_horizon', title: 'Horizon', do: 'd', done: 'x', weight: 1, maxMinutes: 20 }
+  ]
+  assert.deepEqual(validateDiscoveryRun({ ...run, routine: 'bh-1' }, stories, [], catalog), [])
+  assert.match(validateDiscoveryRun({ ...run, routine: 'ph-1' }, stories, [], catalog)[0], /not a routine of bug_hunt/)
+  assert.match(validateDiscoveryRun({ ...run, routine: 'missing' }, stories, [], catalog)[0], /not a routine of bug_hunt/)
+  assert.match(validateDiscoveryRun({ ...run, routine: '   ' }, stories, [], catalog)[0], /routine/)
+  assert.deepEqual(validateDiscoveryRun({ ...run, routine: null }, stories, []), [])
+
+  const dir = mkdtempSync(join(tmpdir(), 'discovery-routine-'))
+  try {
+    writeFileSync(join(dir, 'last-availability.json'), JSON.stringify({ coordinator: { current: 'claude', token: 'T' } }))
+    const ev = recordDiscovery(dir, run, { stories, token: 'T', now: () => at(0) })
+    assert.equal(ev.routine, null)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
