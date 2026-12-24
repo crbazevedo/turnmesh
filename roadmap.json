@@ -6022,7 +6022,7 @@
       "workstreamId": "ws-recoturn-sdk",
       "title": "A refused write inside subscribe is not swallowed",
       "kind": "bug",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [],
@@ -6050,6 +6050,10 @@
           "files": 6,
           "lines": 120
         }
+      },
+      "execution": {
+        "harness": "claude",
+        "prUrl": "https://github.com/crbazevedo/ReCoTurn/pull/25"
       }
     },
     {
@@ -6127,7 +6131,7 @@
       "workstreamId": "ws-docs-ui",
       "title": "The local panel works in US English with live numbers and a one-page roadmap",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "L",
       "dependsOn": [],
@@ -6160,6 +6164,9 @@
           "files": 3,
           "lines": 900
         }
+      },
+      "execution": {
+        "harness": "claude"
       }
     },
     {
@@ -6200,7 +6207,7 @@
       "workstreamId": "ws-oficina",
       "title": "An interrupted audio upload is refused and can be sent again",
       "kind": "bug",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -6226,6 +6233,10 @@
           "files": 3,
           "lines": 120
         }
+      },
+      "execution": {
+        "harness": "claude",
+        "prUrl": "https://github.com/crbazevedo/Oficina-Viva/pull/11"
       }
     },
     {
@@ -6648,7 +6659,7 @@
       "workstreamId": "ws-control-plane",
       "title": "See which outer loops are healthy and which errands they pick",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "S",
       "dependsOn": [
@@ -6680,6 +6691,27 @@
           "files": 4,
           "lines": 260
         }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T13:47:10.077Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "a900f76fd81b34757fb7ea1c4d038f9fbf35956b",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 8
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-206"
+        },
+        "harness": "claude",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/158"
       }
     }
   ],
