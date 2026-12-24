@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runCliAdapter } from './adapters.mjs'
 import { computeAnalytics } from './analytics.mjs'
-import { writeJsonAtomic } from './atomic.mjs'
+import { createJsonExclusive } from './atomic.mjs'
 import { evaluateHarnessBudget } from './budget.mjs'
 import { evaluateEvents } from './eval.mjs'
 import { appendEvent, projectState, readEvents } from './events.mjs'
@@ -21,7 +21,7 @@ import { computeWaveDigest } from './retro.mjs'
 import { projectHandoff } from './handoff.mjs'
 import { admitTask, outOfScope } from './contract.mjs'
 import { parseReview, triageReview } from './review.mjs'
-import { createPlanning, createRetro, isRitualId, loadRituals, nextRitualSeq, parseRetrosMarkdown, renderRitualMarkdown, validateRitual } from './rituals.mjs'
+import { createPlanning, createRetro, isRitualId, loadRituals, nextRitualSeq, ritualsDue, parseRetrosMarkdown, renderRitualMarkdown, validateRitual } from './rituals.mjs'
 import { validateStagingEnv, validateSyntheticUserPolicy } from './staging.mjs'
 import { createMetaTask } from './task-types.mjs'
 import { listCatalog, matchTaskToAgents } from './archetypes.mjs'
@@ -106,7 +106,7 @@ function runDemo() {
 }
 
 function runRituals(args) {
-  const usage = 'Usage: turnmesh rituals <list | show <id> [--md] | validate | import-retros [RETROS.md] | new-retro [--prs <file>] [--pointers <file>] | new-planning [--write] | add <file>> [--dir rituals] [--retros <file>] [--roadmap <file>]'
+  const usage = 'Usage: turnmesh rituals <list | show <id> [--md] | validate | import-retros [RETROS.md] | new-retro [--prs <file>] [--pointers <file>] | new-planning [--write] | due [--prs <file>] [--write] | add <file>> [--dir rituals] [--retros <file>] [--roadmap <file>]'
   const flags = {}
   const rest = []
   for (let i = 0; i < args.length; i++) {
@@ -135,8 +135,7 @@ function runRituals(args) {
       const seen = existsSync(retros) && readFileSync(retros, 'utf8').includes(`\n## Retro ${ritual.id.split('-')[1]} `)
       if (!seen) appendFileSync(retros, `\n${renderRitualMarkdown(ritual)}`)
     }
-    writeJsonAtomic(file, ritual)
-    return true
+    return createJsonExclusive(file, ritual)
   }
   const finish = (ritual) => {
     if (flags['--write']) {
@@ -169,6 +168,18 @@ function runRituals(args) {
     }))
   } else if (sub === 'new-planning') {
     finish(createPlanning({ roadmap: readJson(flags['--roadmap'] || repoFile('roadmap.json')), seq: nextRitualSeq(rituals, 'planning') }))
+  } else if (sub === 'due') {
+    // Accepts a plain array or the cached GitHub history ({ prs }).
+    const history = flags['--prs'] ? readJson(flags['--prs']) : []
+    const roadmap = readJson(flags['--roadmap'] || repoFile('roadmap.json'))
+    const due = ritualsDue({ rituals, roadmap, prs: Array.isArray(history) ? history : history.prs })
+    // A planning only states facts, so it can be recorded unattended. A retro needs someone's judgement.
+    if (flags['--write'] && due.some((d) => d.type === 'planning')) {
+      const planning = createPlanning({ roadmap, seq: nextRitualSeq(rituals, 'planning') })
+      if (!save(planning)) throw new Error(`${planning.id} already exists`)
+      due.find((d) => d.type === 'planning').recorded = planning.id
+    }
+    print({ due })
   } else if (sub === 'add' && arg) {
     flags['--write'] = true
     finish(readJson(arg))
@@ -613,5 +624,5 @@ if (cmd === 'demo') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | analytics [--gh-cache <file>] [--pointers <file>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | rituals <list|show|validate|import-retros|new-retro|new-planning|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | analytics [--gh-cache <file>] [--pointers <file>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }

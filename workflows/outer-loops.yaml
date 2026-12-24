@@ -83,7 +83,7 @@ loops:
     nodes:
       - id: check_due
         kind: deterministic
-        policy: isRetroOrRefinementDue
+        policy: ritualsDue
         onOk: run_ritual
         onFail: done
       - id: run_ritual

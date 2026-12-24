@@ -76,8 +76,8 @@ Full formalization and node-by-node diagrams: [crbazevedo.github.io/turnmesh](ht
 | Harness | Role | Telemetry |
 |---|---|---|
 | Antigravity | Code, UI, review, cross-project meta | `unmeasured` (no local quota API) |
-| Claude CLI | Deep review, architecture specs, complex code | `measured` (when local logs exist) |
-| Grok CLI | Code & independent review (promo-credit aware) | `unmeasured` (no local quota API) |
+| Claude CLI | Deep review, architecture specs, complex code | `measured` (`/usage` percentages) |
+| Grok CLI | Code & independent review (promo-credit aware) | `measured` (`grok usage --json`) |
 | Gemini | Research, docs, evals (non-code/CLI) | `unmeasured` |
 | Muse | Personal offload (email, calendar, comms) | `unmeasured` |
 | Codex | Supported; opt-out via `enabled: false` | `unmeasured` |
@@ -87,7 +87,13 @@ Full formalization and node-by-node diagrams: [crbazevedo.github.io/turnmesh](ht
 - **Maturity:** active pre-1.0 (`package.json`). Pure Node.js ESM, zero external runtime dependencies.
 - **Unattended:** preflight, triage, roadmap validation, CI checks, README standard gate, and self-reflection audits.
 - **Human gates:** public releases, spending, credentials, user-data deletion, and legal/policy decisions.
-- **Known limits:** vendor CLIs do not expose exact remaining quota percentages; live UI CUA testing is planned (Playwright-first is active).
+- **Known limits:** only Claude and Grok report quota percentages, the rest stay `unmeasured`; live UI CUA testing is planned (Playwright-first is active).
+
+## Rituals & Stats
+
+- `turnmesh rituals due` says whether a retro or planning is due; `--write` records a due planning. Retros need judgement: draft with `rituals new-retro`, then `rituals add <file>`.
+- `turnmesh analytics` reports flow, quality and forecasts with sample sizes, and `measured: false` when data is thin.
+- `turnmesh handoff-status events.jsonl` shows the latest coordinator handoff.
 
 ## Docs & Links
 
