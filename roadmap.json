@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T01:09:24.516Z",
+  "updatedAt": "2026-12-24T01:10:30.178Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1624,13 +1624,17 @@
       "milestoneId": "ms-tm-v060",
       "workstreamId": "ws-control-plane",
       "title": "[Layered Refactor] Minor release v0.7.0 & Retro 006 (prescribed by architecture_refactor playbook)",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
         "TM-094",
         "TM-095"
-      ]
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "completedAt": "2026-12-24T01:10:30.178Z"
+      }
     }
   ],
   "projects": [
