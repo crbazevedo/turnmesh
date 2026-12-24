@@ -1,0 +1,25 @@
+{
+  "schema": "decisions.v1",
+  "provider": { "model": "gpt-6-luna", "inputUsdPerMTok": 0.1, "cachedInputUsdPerMTok": 0.01 },
+  "dailyLimitUsd": 0.01,
+  "questions": [
+    {
+      "name": "failure-cause",
+      "version": 1,
+      "type": "choice",
+      "choices": [
+        { "value": "timeout", "description": "The run or a step in it took longer than it was allowed." },
+        { "value": "rate_limit", "description": "A provider refused more requests or a usage quota ran out." },
+        { "value": "permission", "description": "Access to a file, command or service was denied." },
+        { "value": "test_failure", "description": "Tests ran and at least one failed." },
+        { "value": "environment", "description": "Something the task needs is missing or broken on the machine, such as a tool or a dependency." },
+        { "value": "none_of_these", "description": "The facts do not show one of the other causes." }
+      ],
+      "instructions": "A task run by an AI tool failed. From the facts given, name the cause. Choose none_of_these when the facts do not show one.",
+      "thresholds": { "default": 0.8 },
+      "fallback": { "by": "rule", "answer": "none_of_these" },
+      "timeoutMs": 10000,
+      "maxInputChars": 4000
+    }
+  ]
+}

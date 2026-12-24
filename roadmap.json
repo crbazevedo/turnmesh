@@ -5370,7 +5370,7 @@
       "workstreamId": "ws-control-plane",
       "title": "turnmesh decide asks one typed question and records the answer",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [
@@ -5405,7 +5405,26 @@
         ],
         "size": {
           "files": 5,
-          "lines": 450
+          "lines": 520
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T18:57:25.206Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "48551dbb72c82d11c282e69f56c381f4c3514951",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-199"
         }
       }
     },
