@@ -51,7 +51,10 @@ export function loadRoutines(path = DEFAULT_CATALOG) {
   return doc.routines
 }
 
-/** Picks the next routine for a loop and project using weighted turns within a sliding window. */
+/**
+ * Picks the next routine for a loop and project. A routine that has never run for any project goes first,
+ * so the whole catalog is covered before repeating; then weighted turns within a sliding window.
+ */
 export function nextRoutine({ loop, project, runs = [], routines, windowMs = DEFAULT_WINDOW_MS, now } = {}) {
   const list = routines === undefined ? loadRoutines() : routines
   if (!Array.isArray(list)) return null
@@ -62,24 +65,27 @@ export function nextRoutine({ loop, project, runs = [], routines, windowMs = DEF
   const winMs = typeof windowMs === 'number' && Number.isFinite(windowMs) && windowMs >= 0 ? windowMs : DEFAULT_WINDOW_MS
   const sinceMs = nowMs - winMs
 
-  const entries = candidates.map((routine, index) => ({ routine, index, count: 0, lastAt: -Infinity }))
+  const entries = candidates.map((routine, index) => ({ routine, index, count: 0, lastAt: -Infinity, ran: false }))
   const byId = new Map(entries.map((e) => [e.routine.id, e]))
 
   for (const run of Array.isArray(runs) ? runs : []) {
     if (!run || typeof run !== 'object') continue
     if (run.loop !== undefined && run.loop !== loop) continue
-    if (run.project !== project) continue
     const entry = byId.get(run.routine)
     if (!entry) continue
     const atMs = parseMs(run.at)
     if (!Number.isFinite(atMs) || atMs > nowMs) continue
+    entry.ran = true // by any project, however long ago
+    if (run.project !== project) continue
     if (atMs > entry.lastAt) entry.lastAt = atMs
     if (atMs >= sinceMs) entry.count += 1
   }
 
-  let best = entries[0]
-  for (let i = 1; i < entries.length; i += 1) {
-    const cur = entries[i]
+  const fresh = entries.filter((e) => !e.ran)
+  const pool = fresh.length ? fresh : entries
+  let best = pool[0]
+  for (let i = 1; i < pool.length; i += 1) {
+    const cur = pool[i]
     const wCur = Number.isInteger(cur.routine.weight) && cur.routine.weight > 0 ? cur.routine.weight : 1
     const wBest = Number.isInteger(best.routine.weight) && best.routine.weight > 0 ? best.routine.weight : 1
     const diff = cur.count * wBest - best.count * wCur

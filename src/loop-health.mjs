@@ -10,6 +10,7 @@ import { resolveOuterLoops } from './outer-loops.mjs'
 import { loadRoutines, nextRoutine } from './routines.mjs'
 
 const DAY = 24 * 3600000
+const OFFLINE_AFTER = 10 * 60000
 const ms = (v) => { const t = new Date(v ?? NaN).getTime(); return Number.isFinite(t) ? t : null }
 const filedBy = (e) => (Array.isArray(e.filed) ? e.filed.length : 0)
 const usable = (list) => list.filter((e) => e && typeof e === 'object')
@@ -34,12 +35,15 @@ function holding(id, { mode, ready, priorityReady, outerShare }) {
 }
 
 /**
- * state: on_time | late (past its time) | overdue (missed a whole turn) | holding | off | no_record.
+ * state: on_time | late (past its time) | overdue (missed a whole turn) | offline | holding | off | no_record.
+ * `aliveAt` is the last sign that something is running the loops, null when never seen. When it is given and older than
+ * 10 minutes, a loop that would be late or overdue is `offline` instead, and carries `aliveAt`.
  * `rituals` are { at, type, project? }. `ready` and `active` count tasks now, or null when unknown.
  * A loop that may have been waiting until a moment ago is at most `late`, unless `eligibleSince` ({ loop: time }) says since when it could run.
  */
-export function loopHealth({ mode = 'balanced', overrides, events = [], rituals = [], ready = null, active = null, priorityReady = false, outerShare = null, eligibleSince = {}, now = Date.now(), windowMs = DAY, keep = 24 } = {}) {
+export function loopHealth({ mode = 'balanced', overrides, events = [], rituals = [], ready = null, active = null, priorityReady = false, outerShare = null, eligibleSince = {}, now = Date.now(), windowMs = DAY, keep = 24, aliveAt } = {}) {
   const { mode: resolved, loops } = resolveOuterLoops(mode, overrides)
+  const offline = aliveAt !== undefined && !(now - ms(aliveAt ?? NaN) <= OFFLINE_AFTER)
   return Object.values(loops).map(({ id, purpose, enabled, intervalSec }) => {
     const runs = runsOf(id, usable(events), usable(rituals)).filter((r) => ms(r.at) !== null && ms(r.at) <= now).sort(byTime)
     const recent = runs.filter((r) => ms(r.at) > now - windowMs)
@@ -50,8 +54,9 @@ export function loopHealth({ mode = 'balanced', overrides, events = [], rituals 
     // Work in progress is the job shop running, however long ago it started.
     const lateMs = enabled && id === 'job_shop' && active > 0 ? 0 : dueMs === null ? null : Math.max(0, now - dueMs)
     const reason = enabled && lateMs !== 0 ? holding(id, { mode: resolved, ready, priorityReady, outerShare }) : null
-    const state = !enabled ? 'off' : reason ? 'holding' : lateMs === null ? 'no_record' : lateMs === 0 ? 'on_time' : mayHaveWaited || lateMs < intervalSec * 1000 ? 'late' : 'overdue'
-    return { id, purpose, intervalSec: enabled ? intervalSec : null, state, reason, lastAt, dueAt: dueMs !== null ? new Date(dueMs).toISOString() : null, lateMs, runsInWindow: recent.length, runs: recent.slice(-keep) }
+    const timing = !enabled ? 'off' : reason ? 'holding' : lateMs === null ? 'no_record' : lateMs === 0 ? 'on_time' : mayHaveWaited || lateMs < intervalSec * 1000 ? 'late' : 'overdue'
+    const state = offline && (timing === 'late' || timing === 'overdue') ? 'offline' : timing
+    return { id, purpose, intervalSec: enabled ? intervalSec : null, state, ...(aliveAt !== undefined && { aliveAt }), reason, lastAt, dueAt: dueMs !== null ? new Date(dueMs).toISOString() : null, lateMs, runsInWindow: recent.length, runs: recent.slice(-keep) }
   })
 }
 

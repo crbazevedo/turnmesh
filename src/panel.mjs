@@ -65,7 +65,9 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
     const ready = stories.filter((s) => s.status === 'pronta' && !busy.has(s.id) && (s.dependsOn ?? []).every((d) => done.has(d)))
     const log = events(), mode = settings().usageMode
     const { time } = measureLoops({ events: log, samples: [], projects: projects(), now: now() })
-    const loops = loopHealth({ mode, events: log, rituals: rituals().rituals, ready: ready.length, active: active.length, priorityReady: ready.some((s) => ['P0', 'P1'].includes(s.priority)), eligibleSince: freeSince, outerShare: time.outerShare, now: now() })
+    const signs = [tail(at('backlog-samples.jsonl'), 5).at(-1)?.at, log.at(-1)?.at].map((v) => new Date(v ?? NaN).getTime()).filter(Number.isFinite)
+    const aliveAt = signs.length ? new Date(Math.max(...signs)).toISOString() : null
+    const loops = loopHealth({ aliveAt, mode, events: log, rituals: rituals().rituals, ready: ready.length, active: active.length, priorityReady: ready.some((s) => ['P0', 'P1'].includes(s.priority)), eligibleSince: freeSince, outerShare: time.outerShare, now: now() })
     for (const l of loops) {
       if (l.state === 'holding') freeSince[l.id] = new Date(now()).toISOString()
       else freeSince[l.id] ??= l.lastAt ?? new Date(now()).toISOString()

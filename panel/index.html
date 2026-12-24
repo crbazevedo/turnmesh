@@ -381,11 +381,15 @@
   .lp-strip span { position: absolute; right: 0; bottom: 6px; font-size: 11px; color: var(--muted); }
   .lp-h { margin: 46px 0 4px; font-size: 19px; font-weight: 500; letter-spacing: -.02em; } .lp-note { color: var(--muted); font-size: 12.5px; margin: 0 0 16px; max-width: 74ch; line-height: 1.55; }
   .lp-next { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; margin-bottom: 22px; } .lp-next div { font-size: 13px; border-top: 1px solid var(--hair-strong); padding-top: 10px; } .lp-next em { display: block; font-style: normal; font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
-  .er-grid { display: grid; grid-template-columns: minmax(200px,1fr) repeat(3,74px) 64px 118px; font-size: 12.5px; } .er-grid > * { padding: 7px 0; border-top: 1px solid var(--hair); }
+  .er-scroll { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--hair-strong) transparent; }
+  .er-grid { --er-name: 240px; --er-col: 74px; display: grid; grid-template-columns: minmax(var(--er-name),1fr) var(--cols) 64px 118px; min-width: min-content; font-size: 12.5px; } .er-grid > * { padding: 7px 0; border-top: 1px solid var(--hair); }
+  .er-grid .n { position: sticky; left: 0; z-index: 1; background: #07090b; padding-right: 14px; overflow-wrap: anywhere; } .er-grid .g span { position: sticky; left: 0; } .er-grid .h { overflow-wrap: anywhere; }
+  .er-never { display: inline-block; margin-left: 8px; padding: 0 5px; border: 1px dashed var(--amber); border-radius: 3px; color: var(--amber); font-size: 10.5px; white-space: nowrap; }
+  .er-filters { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 10px; }
   .er-grid .h { color: var(--muted); font-size: 11px; border: 0; } .er-grid .g { grid-column: 1/-1; color: var(--ink); font-weight: 550; padding-top: 18px; border: 0; } .er-grid .z { color: var(--muted); }
   .er-dots i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--teal); margin-right: 3px; }
   @media (max-width: 720px) { .zoom-hint { display: none; } #tip { max-width: 92vw; } }
-  @media (max-width: 820px) { .lp-table { grid-template-columns: 1fr 100px; } .lp-strip { grid-column: 1/-1; margin-top: 10px; } .lp-row > :nth-child(3) { grid-column: 1/-1; color: var(--muted); } .lp-next { grid-template-columns: 1fr; gap: 12px; } .er-grid { grid-template-columns: 1fr repeat(3,40px); } .er-grid .w { display: none; } }
+  @media (max-width: 820px) { .lp-table { grid-template-columns: 1fr 100px; } .lp-strip { grid-column: 1/-1; margin-top: 10px; } .lp-row > :nth-child(3) { grid-column: 1/-1; color: var(--muted); } .lp-next { grid-template-columns: 1fr; gap: 12px; } .er-grid { --er-name: 150px; --er-col: 56px; grid-template-columns: minmax(var(--er-name),1fr) var(--cols); } .er-grid .w { display: none; } }
   .rm-chip { font: inherit; font-size: 12px; cursor: pointer; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--hair-strong); background: none; color: var(--muted); }
   .rm-chip i, .rm-ms-t em i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; }
   .rm-chip span { font-variant-numeric: tabular-nums; margin-left: 3px; }
@@ -775,7 +779,7 @@ function setView(v) {
   document.querySelectorAll('.overlay-view').forEach((el) => el.classList.toggle('active', el.id === 'view-' + v))
   $('crumbs').style.display = v === 'mesh' ? '' : 'none'
   if (v === 'loops') renderLoops()
-  else LOOP_FOCUS = null
+  else { LOOP_FOCUS = null; LOOP_SCROLL = false }
   if (v === 'rituals') loadRitualsView()
   if (v === 'analytics') loadAnalyticsView()
   document.querySelector('nav.nav button.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -1303,19 +1307,24 @@ function inferToolsForTask() {
 const LOOP_NAME = { job_shop: 'Job shop', proactive_horizon: 'Research', bug_hunt: 'Bug hunt', planning_rituals: 'Planning', self_improve: 'Self-improvement', reporting: 'Reporting' }
 const LOOP_WHAT = { job_shop: 'Keeps every free slot working', proactive_horizon: 'Looks for what the projects should do next', bug_hunt: 'Looks for bugs nobody has reported', planning_rituals: 'Retros and plannings', self_improve: 'Fixes how TurnMesh itself works', reporting: 'Tells you what matters' }
 const LOOP_ORDER = ['job_shop', 'bug_hunt', 'proactive_horizon', 'self_improve', 'planning_rituals', 'reporting']
-const LOOP_STATE = { on_time: ['●', 'On time', '#57b89c'], late: ['▲', 'Late', '#d4a259'], overdue: ['■', 'Overdue', '#c96a5d'], holding: ['◐', 'Waiting', '#8a96a0'], off: ['○', 'Off', '#5b635e'], no_record: ['◌', 'No record', '#8a96a0'] }
+const LOOP_STATE = { on_time: ['●', 'On time', '#57b89c'], late: ['▲', 'Late', '#d4a259'], overdue: ['■', 'Overdue', '#c96a5d'], offline: ['✕', 'Offline', '#9e87d6'], holding: ['◐', 'Waiting', '#8a96a0'], off: ['○', 'Off', '#5b635e'], no_record: ['◌', 'No record', '#8a96a0'] }
 /** State right now: the server sends the due time, and time passes between updates. */
 function loopsNow() {
   const list = STATE?.outer?.loops || []
   return LOOP_ORDER.map((id) => list.find((l) => l.id === id)).filter(Boolean).map((l) => {
-    if (!['on_time', 'late', 'overdue'].includes(l.state) || l.id === 'job_shop') return l
+    if (!['on_time', 'late', 'overdue', 'offline'].includes(l.state)) return l
     const late = Date.now() - Date.parse(l.dueAt)
-    return { ...l, state: late <= 0 ? 'on_time' : late < l.intervalSec * 1000 ? 'late' : 'overdue' }
+    // The job shop's timing is the server's (work in progress counts), but silence applies to it too.
+    const state = l.id === 'job_shop' ? l.state : late <= 0 ? 'on_time' : late < l.intervalSec * 1000 ? 'late' : 'overdue'
+    // The same 10-minute rule the server applies: an open panel must notice that everything stopped.
+    const silent = (late > 0 || state !== 'on_time') && 'aliveAt' in l && !(Date.now() - Date.parse(l.aliveAt ?? '') <= 600000)
+    return { ...l, state: silent ? 'offline' : state }
   })
 }
 const span = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 1 ? 'under a minute' : m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${Math.floor(m / 1440)} d` }
 const every = (s) => s < 60 ? `every ${s} s` : `every ${span(s * 1000)}`
 const lastText = (l) => l.lastAt ? `last run ${span(Date.now() - Date.parse(l.lastAt))} ago` : 'no run recorded'
+const aliveText = (l) => l.aliveAt ? `Last sign of life ${span(Date.now() - Date.parse(l.aliveAt))} ago` : 'No sign of life recorded'
 const errandName = (id) => (STATE?.outer?.errands?.errands || []).find((e) => e.id === id)?.title || id
 
 /* The Decisions layer: a hexagon around the core, not a place that takes tasks. */
@@ -1372,7 +1381,7 @@ function drawLoops(t) {
   list.forEach((l, i) => {
     const mid = -Math.PI / 2 + step / 2 + i * step, a0 = mid - step / 2 + gap, a1 = mid + step / 2 - gap, on = LOOP_HOVER === l.id, [mark, label, col] = LOOP_STATE[l.state]
     ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, a0, a1); ctx.strokeStyle = col; ctx.globalAlpha = on ? 0.95 : 0.42; ctx.lineWidth = on ? 2.4 : 1.4
-    if (['no_record', 'off'].includes(l.state)) ctx.setLineDash([2, 6]); ctx.stroke(); ctx.setLineDash([])
+    if (['no_record', 'off', 'offline'].includes(l.state)) ctx.setLineDash([2, 6]); ctx.stroke(); ctx.setLineDash([])
     for (const r of l.runs) {
       const a = a1 - (now - Date.parse(r.at)) / day * (a1 - a0); if (a < a0) continue
       const p = pt(a, -5), q = pt(a, 5); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y)
@@ -1397,10 +1406,16 @@ function hitLoop(mx, my) {
 function loopTip(id) {
   const l = loopsNow().find((x) => x.id === id), r = l.runs.at(-1)
   const did = r && l.id !== 'job_shop' ? ` · ${r.what ? errandName(r.what) : 'errand not named'}${r.project ? `, ${projNames()[r.project] || r.project}` : ''}` : ''
-  return `<strong>${esc(LOOP_NAME[id])} · ${LOOP_STATE[l.state][1]}</strong><span>${esc(l.reason ? `Waiting because ${l.reason}. ` : '')}${esc(lastText(l))}${esc(did)} · ${l.runsInWindow} in 24 h</span>`
+  return `<strong>${esc(LOOP_NAME[id])} · ${LOOP_STATE[l.state][1]}</strong><span>${esc(l.state === 'offline' ? `${aliveText(l)}. ` : l.reason ? `Waiting because ${l.reason}. ` : '')}${esc(lastText(l))}${esc(did)} · ${l.runsInWindow} in 24 h</span>`
 }
-let LOOP_FOCUS = null
-function openLoops(id) { LOOP_FOCUS = id; setView('loops') }
+let LOOP_FOCUS = null, LOOP_SCROLL = false // the focused row is scrolled to once per click, never by new data
+const ER_HIDDEN = new Set()
+function openLoops(id) { LOOP_FOCUS = id; LOOP_SCROLL = true; setView('loops') }
+function toggleErProject(id) {
+  if (id === null) ER_HIDDEN.clear()
+  else if (!ER_HIDDEN.delete(id)) ER_HIDDEN.add(id)
+  renderLoops()
+}
 function renderLoops() {
   const o = STATE?.outer, list = loopsNow()
   if (!list.length) { $('lpBody').innerHTML = `<p class="lp-note">${o?.error ? `The loops could not be read: ${esc(o.error)}` : 'No loop data yet.'}</p>`; $('lpSummary').textContent = ''; return }
@@ -1408,20 +1423,31 @@ function renderLoops() {
   $('lpSummary').textContent = Object.entries(LOOP_STATE).filter(([s]) => n(s)).map(([s, v]) => `${n(s)} ${v[1].toLowerCase()}`).join(' · ')
   const now = Date.now(), e = o.errands, time = (at) => new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
   const tick = (l) => l.runs.map((r) => { const x = 100 - (now - Date.parse(r.at)) / 864000; return x < 0 ? '' : `<i class="${r.found === false ? 'none' : l.id === 'job_shop' ? 'plain' : ''}" style="left:${x.toFixed(2)}%" title="${esc(`${time(r.at)}${r.project ? ` · ${projNames()[r.project] || r.project}` : ''}${r.what ? ` · ${errandName(r.what)}` : l.id === 'job_shop' ? '' : ' · errand not named'}${r.filed === null ? '' : ` · filed ${r.filed}`}`)}"></i>` }).join('')
-  const due = (l) => l.state === 'off' ? 'Turned off in this mode' : l.reason ? `Waiting: ${l.reason}` : l.id === 'job_shop' ? 'Runs whenever a slot is free' : !l.dueAt ? 'Leaves no record, so its health is unknown' : Date.parse(l.dueAt) > now ? `Next in ${span(Date.parse(l.dueAt) - now)}` : `Was due ${span(now - Date.parse(l.dueAt))} ago`
+  const due = (l) => l.state === 'off' ? 'Turned off in this mode' : l.state === 'offline' ? aliveText(l) : l.reason ? `Waiting: ${l.reason}` : l.id === 'job_shop' ? 'Runs whenever a slot is free' : !l.dueAt ? 'Leaves no record, so its health is unknown' : Date.parse(l.dueAt) > now ? `Next in ${span(Date.parse(l.dueAt) - now)}` : `Was due ${span(now - Date.parse(l.dueAt))} ago`
   const rows = list.map((l) => `<div class="lp-row ${LOOP_FOCUS === l.id ? 'on' : ''}" id="lp-${l.id}"><div><strong>${LOOP_NAME[l.id]}</strong><small>${LOOP_WHAT[l.id]}${l.intervalSec ? `, ${every(l.intervalSec)}` : ''}</small></div>
     <div class="lp-state" style="color:${LOOP_STATE[l.state][2]}"><b>${LOOP_STATE[l.state][0]}</b>${LOOP_STATE[l.state][1]}</div>
     <div>${l.lastAt ? `${span(now - Date.parse(l.lastAt))} ago` : '—'}<small>${esc(due(l))}</small></div>
     <div class="lp-strip" aria-label="${l.runsInWindow} runs in 24 hours">${tick(l)}${l.runs.length ? '' : '<span>nothing in 24 hours</span>'}</div></div>`).join('')
-  const projects = Object.keys(projNames())
-  const group = (id) => `<div class="g">${LOOP_NAME[id]}</div>` + e.errands.filter((x) => x.loop === id).sort((a, b) => b.runs - a.runs).map((x) => `<div class="${x.runs ? '' : 'z'}">${esc(x.title)}</div>${projects.map((p) => `<div class="er-dots" aria-label="${x.byProject[p]} in ${projNames()[p]}">${'<i></i>'.repeat(Math.min(6, x.byProject[p])) || '<span class="z">·</span>'}</div>`).join('')}<div class="w z">${x.weight}×</div><div class="w z">${x.lastAt ? `${span(now - Date.parse(x.lastAt))} ago` : 'never'}</div>`).join('')
-  $('lpBody').innerHTML = `<p class="lp-note">Each strip covers the last 24 hours and ends now. A filled mark found work, a hollow one found none. Point at a mark to see what ran and where.</p><div class="lp-table">${rows}</div>
-    <h2 class="lp-h">Errands</h2><p class="lp-note">${e.covered} of ${e.total} errands ran in the last 7 days, in ${e.runs} runs.${e.unnamed ? ` ${e.unnamed} of those runs did not say which errand they did, so they count toward none.` : ''} Errands take turns: one with 3× comes up three times as often as one with 1×.</p>
+  const names = projNames(), all = Object.keys(names), filtering = all.length > 4
+  const projects = filtering ? all.filter((p) => !ER_HIDDEN.has(p)) : all
+  const filter = (id, label, on) => `<button type="button" class="f-btn ${on ? 'active' : ''}" aria-pressed="${on}" data-er="${esc(id ?? '')}" onclick="toggleErProject(${id === null ? 'null' : arg(id)})">${esc(label)}</button>`
+  const filters = filtering ? `<div class="er-filters" role="group" aria-label="Projects shown">${filter(null, 'All', projects.length === all.length)}${all.map((p) => filter(p, names[p], !ER_HIDDEN.has(p))).join('')}</div>` : ''
+  const dots = (x, p) => `<div class="er-dots" aria-label="${x.byProject[p] || 0} in ${esc(names[p])}">${'<i></i>'.repeat(Math.min(6, x.byProject[p] || 0)) || '<span class="z">·</span>'}</div>`
+  const row = (x) => `<div class="n ${x.runs ? '' : 'z'}">${esc(x.title)}${x.lastAt ? '' : '<span class="er-never">never ran</span>'}</div>${projects.map((p) => dots(x, p)).join('')}<div class="w z">${x.weight}×</div><div class="w z">${x.lastAt ? `${span(now - Date.parse(x.lastAt))} ago` : '—'}</div>`
+  const group = (id) => `<div class="g"><span>${LOOP_NAME[id]}</span></div>` + e.errands.filter((x) => x.loop === id).sort((a, b) => b.runs - a.runs).map(row).join('')
+  // New data rebuilds the body: remember where the reader was, in both directions.
+  const view = $('view-loops'), top = view.scrollTop, left = view.scrollLeft, side = $('lpBody').querySelector('.er-scroll')?.scrollLeft || 0
+  const held = document.activeElement?.dataset?.er
+  $('lpBody').innerHTML = `<p class="lp-note">Each strip covers the last 24 hours and ends now. A filled mark found work, a hollow one found none. Point at a mark to see what ran and where.</p><p class="lp-note">Overdue: something is running the loops, but this one did not run. Offline: nothing is running them.</p><div class="lp-table">${rows}</div>
+    <h2 class="lp-h">Errands</h2><p class="lp-note">${e.covered} of ${e.total} errands ran in the last 7 days, in ${e.runs} runs.${e.unnamed ? ` ${e.unnamed} of those runs did not say which errand they did, so they count toward none.` : ''} Errands take turns: one with 3× comes up three times as often as one with 1×. “Never ran” goes by the last 7 days, the history this page receives.</p>
     <div class="lp-next">${e.next.map((x) => `<div><em>Next in ${LOOP_NAME[x.loop]}</em>${esc(errandName(x.routine))}<br><span style="color:var(--muted)">${projNames()[x.project] || esc(x.project)}</span></div>`).join('')}</div>
-    <div class="er-grid"><div class="h">Errand</div>${projects.map((p) => `<div class="h">${projNames()[p]}</div>`).join('')}<div class="h w">Turns</div><div class="h w">Last run</div>${['bug_hunt', 'proactive_horizon', 'self_improve'].map(group).join('')}</div>`
-  if (LOOP_FOCUS) { $(`lp-${LOOP_FOCUS}`)?.scrollIntoView({ block: 'nearest' }) }
+    ${filters}<div class="er-scroll"><div class="er-grid" style="--cols: ${projects.length ? `repeat(${projects.length}, var(--er-col))` : ''}"><div class="h n">Errand</div>${projects.map((p) => `<div class="h">${esc(names[p])}</div>`).join('')}<div class="h w">Turns</div><div class="h w">Last run</div>${['bug_hunt', 'proactive_horizon', 'self_improve'].map(group).join('')}</div></div>`
+  $('lpBody').querySelector('.er-scroll').scrollLeft = side
+  view.scrollTop = top; view.scrollLeft = left
+  if (held !== undefined) [...$('lpBody').querySelectorAll('[data-er]')].find((b) => b.dataset.er === held)?.focus({ preventScroll: true })
+  if (LOOP_SCROLL) { LOOP_SCROLL = false; $(`lp-${LOOP_FOCUS}`)?.scrollIntoView({ block: 'nearest' }) }
 }
-Object.assign(window, { openLoops })
+Object.assign(window, { openLoops, toggleErProject })
 
 function buildScene(t) {
   const cx = W * 0.52

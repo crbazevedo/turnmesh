@@ -106,7 +106,9 @@ test('projects take turns independently and runs outside the window do not count
     { loop: 'bug_hunt', project: 'alpha', routine: 'a', at: iso(T0 - 500) }
   ]
   assert.equal(nextRoutine({ loop: 'bug_hunt', project: 'alpha', runs, routines, now: T0 }).id, 'b')
-  assert.equal(nextRoutine({ loop: 'bug_hunt', project: 'beta', runs, routines, now: T0 }).id, 'a')
+  assert.equal(nextRoutine({ loop: 'bug_hunt', project: 'beta', runs, routines, now: T0 }).id, 'b', 'never run anywhere goes first')
+  const both = [...runs, { loop: 'bug_hunt', project: 'alpha', routine: 'b', at: iso(T0 - 100) }]
+  assert.equal(nextRoutine({ loop: 'bug_hunt', project: 'beta', runs: both, routines, now: T0 }).id, 'a', 'then each project has its own turns')
 
   const aged = [
     { loop: 'bug_hunt', project: 'p1', routine: 'a', at: iso(T0 - 7 * DAY - 1) },
@@ -116,4 +118,21 @@ test('projects take turns independently and runs outside the window do not count
   assert.equal(nextRoutine({ loop: 'bug_hunt', project: 'p1', runs: aged, routines, now: T0 }).id, 'a')
   const neverRunVsOld = [{ loop: 'bug_hunt', project: 'p1', routine: 'a', at: iso(T0 - 10 * DAY) }]
   assert.equal(nextRoutine({ loop: 'bug_hunt', project: 'p1', runs: neverRunVsOld, routines, now: T0 }).id, 'b')
+})
+
+test('picking over the shipped catalog covers every routine before any repeats, across projects', () => {
+  const routines = loadRoutines()
+  const projects = ['a', 'b', 'c']
+  for (const loop of ROUTINE_LOOPS) {
+    const size = routines.filter((r) => r.loop === loop).length
+    const runs = []
+    for (let turn = 0; turn < size; turn += 1) {
+      // Far apart, so earlier runs leave the window and must still count as having run.
+      const now = T0 + turn * 8 * DAY
+      const project = projects[turn % projects.length]
+      const picked = nextRoutine({ loop, project, runs, routines, now })
+      runs.push({ loop, project, routine: picked.id, at: iso(now) })
+    }
+    assert.equal(new Set(runs.map((r) => r.routine)).size, size, loop)
+  }
 })
