@@ -15,7 +15,7 @@ const API = 'https://openrouter.ai/api/v1'
 /** What OpenRouter allows a free account; the budget here must stay below it. */
 export const FREE_TIER = Object.freeze({ perDay: 50, perMinute: 20 })
 const DEFAULTS = Object.freeze({
-  openrouter: { enabled: false, models: [], dailyLimit: 40, perMinute: 10, allowPrivateRepos: [], timeoutMs: 120_000 },
+  openrouter: { enabled: false, models: [], dailyLimit: 40, perMinute: 10, allowPrivateRepos: [], timeoutMs: 420_000 },
   github: { enabled: false, reviewer: 'copilot-pull-request-reviewer[bot]', dailyLimit: 10 }
 })
 const MAX_CHARS = 240_000

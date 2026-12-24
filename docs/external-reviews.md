@@ -50,7 +50,7 @@ A GitHub reviewer is different: Copilot reviews use your plan's allowance, and c
 
 ## Limits of the free tier
 
-OpenRouter allows a free account 50 requests a day and 20 a minute. TurnMesh stops earlier: `dailyLimit` is 40 and `perMinute` is 10 unless you lower them. Every try counts, also the ones that fail, and the day changes at midnight UTC. Free models are shared, so a busy one can refuse for a while. TurnMesh never buys credits. The count comes from one event log: two projects that share a key count apart, and OpenRouter will refuse what goes past its own limit.
+OpenRouter allows a free account 50 requests a day and 20 a minute. TurnMesh stops earlier: `dailyLimit` is 40 and `perMinute` is 10 unless you lower them. Every try counts, also the ones that fail, and the day changes at midnight UTC. Free models are shared, so a busy one can refuse for a while. They can also be slow: a review has 7 minutes (`timeoutMs`) before the next model is tried. TurnMesh never buys credits. The count comes from one event log: two projects that share a key count apart, and OpenRouter will refuse what goes past its own limit.
 
 ## What happens to the findings
 
