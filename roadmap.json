@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T01:15:03.991Z",
+  "updatedAt": "2026-12-24T01:23:25.175Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1667,6 +1667,66 @@
         "harness": "grok",
         "completedAt": "2026-12-24T01:15:03.991Z"
       }
+    },
+    {
+      "id": "TM-101",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Zero-dep proactive-cascade.yaml loader & dry-run DAG runner (turnmesh cascade-plan)",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": []
+    },
+    {
+      "id": "TM-102",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "CLI bug-intake & story-archetype prescription bridge into roadmap.json (turnmesh bug-intake)",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": []
+    },
+    {
+      "id": "TM-103",
+      "milestoneId": "ms-qa-v070",
+      "workstreamId": "ws-qa",
+      "title": "Playwright-first CLI runner & failure-digest bug-report emitter (turnmesh qa run)",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": []
+    },
+    {
+      "id": "TM-104",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Add Proactive Cascade & readme-check observability badges + v0.8.0 docs sync",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": []
+    },
+    {
+      "id": "RCT-07",
+      "milestoneId": "ms-staging-v070",
+      "workstreamId": "ws-staging",
+      "title": "OficinaRoom + loadOficinaRoom() crash-replay soak suite for all 4 SYN-01 personas",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": []
+    },
+    {
+      "id": "RCT-08",
+      "milestoneId": "ms-staging-v070",
+      "workstreamId": "ws-staging",
+      "title": "Complete ReCoTurn v0.2.0 staging contract: sync oficina-adapter.d.ts & CI typecheck",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": []
     }
   ],
   "projects": [
