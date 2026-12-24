@@ -2051,7 +2051,7 @@
       "milestoneId": "ms-ui-v050",
       "workstreamId": "ws-docs-ui",
       "title": "Panel APIs for rituals & analytics",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "S",
       "dependsOn": [
@@ -2064,7 +2064,7 @@
       "milestoneId": "ms-ui-v050",
       "workstreamId": "ws-docs-ui",
       "title": "Rituals tab: browse retros & plannings, planned vs actual",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [
@@ -2076,7 +2076,7 @@
       "milestoneId": "ms-ui-v050",
       "workstreamId": "ws-docs-ui",
       "title": "Stats overhaul: flow, quality, harness & forecast charts",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [
