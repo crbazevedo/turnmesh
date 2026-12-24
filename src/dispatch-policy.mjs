@@ -1,0 +1,106 @@
+/**
+ * Deterministic Resource-Aware & Complexity-Aware Multi-Harness Dispatcher (`TM-085`).
+ *
+ * Exists specifically so coordination survives context compaction: instead of
+ * relying on prompt memory to delegate to Claude / Grok / Gemini / Muse,
+ * coordinators call `planMultiHarnessDispatch()` (`turnmesh dispatch-plan`) to
+ * get an exact, repeatable, load-balanced assignment matrix.
+ */
+
+export const DEFAULT_HARNESS_FLEET = Object.freeze({
+  antigravity: { enabled: true, roles: ['code', 'ui', 'review', 'meta'], model: 'default', promoCredits: false, capacity: 3 },
+  claude: { enabled: true, roles: ['review', 'spec', 'code', 'architecture'], model: 'claude-sonnet', promoCredits: false, capacity: 2 },
+  grok: { enabled: true, roles: ['review', 'audit', 'code'], model: 'gpt-6.3-astra', promoCredits: true, capacity: 2 },
+  gemini: { enabled: true, roles: ['research', 'image', 'eval'], model: 'gemini', promoCredits: false, capacity: 2 },
+  muse: { enabled: true, roles: ['personal', 'email', 'calendar', 'comms'], model: 'muse', promoCredits: false, capacity: 1 },
+  codex: { enabled: false, roles: ['code', 'review'], model: 'codex', promoCredits: false, capacity: 0 }
+})
+
+const PERSONAL_KINDS = new Set(['personal', 'email', 'calendar', 'comms', 'message'])
+const RESEARCH_KINDS = new Set(['research', 'image', 'eval', 'meta_research'])
+const PROMO_EFFORTS = new Set(['S', 'M'])
+const HIGH_EFFORTS = new Set(['L', 'XL'])
+
+function scoreHarnessForTask(harnessId, meta, task, activeLoad) {
+  if (!meta.enabled || meta.capacity <= 0) return -Infinity
+  const load = activeLoad[harnessId] || 0
+  if (load >= meta.capacity) return -Infinity
+
+  const kind = String(task.kind || task.taskType || 'code').toLowerCase()
+  const effort = String(task.effort || 'S').toUpperCase()
+  const isHighEffort = HIGH_EFFORTS.has(effort)
+  const isPromoEligible = PROMO_EFFORTS.has(effort)
+
+  // Hard capability boundaries
+  if (PERSONAL_KINDS.has(kind)) {
+    return harnessId === 'muse' ? 100 - load * 10 : -Infinity
+  }
+  if (harnessId === 'muse') return -Infinity
+  if (RESEARCH_KINDS.has(kind)) {
+    if (harnessId === 'gemini') return 100 - load * 10
+    if (harnessId === 'antigravity') return 60 - load * 15
+    return -Infinity
+  }
+  if (harnessId === 'gemini') return -Infinity
+
+  // Coding / review / spec / audit harnesses
+  let score = 50
+  if (meta.roles.includes(kind)) score += 20
+  if (isHighEffort && harnessId === 'claude') score += 30
+  if ((kind === 'review' || kind === 'audit') && task.authorHarness && harnessId !== task.authorHarness) score += 60
+  if (meta.promoCredits && isPromoEligible) score += 10
+  // Anti-monopoly fairness: penalize piling onto already-loaded harnesses
+  score -= load * 28
+  return score
+}
+
+/**
+ * Deterministically assigns a batch of tasks across the enabled harness fleet,
+ * guaranteeing:
+ *  - `codex` (or any `enabled: false` harness) is NEVER assigned.
+ *  - `gemini` never receives code/review; `muse` only receives personal offload.
+ *  - already-assigned tasks (`assignedIds`) are skipped (compaction-safe idempotency).
+ *  - reviews/audits prefer a DIFFERENT harness than `task.authorHarness` even under load.
+ *  - load spreads across `antigravity`, `claude`, and `grok` (never 100% on one).
+ */
+export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_FLEET, initialLoad = {}, assignedIds = [] } = {}) {
+  const load = { ...initialLoad }
+  const alreadyAssigned = new Set(assignedIds)
+  const assignments = []
+  const skipped = []
+  const unassigned = []
+
+  for (const task of tasks) {
+    if (alreadyAssigned.has(task.id)) {
+      skipped.push({ taskId: task.id, reason: 'already_assigned' })
+      continue
+    }
+    let bestId = null
+    let bestScore = -Infinity
+    for (const [id, meta] of Object.entries(fleet)) {
+      const s = scoreHarnessForTask(id, meta, task, load)
+      if (s > bestScore) {
+        bestScore = s
+        bestId = id
+      }
+    }
+    if (!bestId) {
+      unassigned.push({ taskId: task.id, reason: 'no_eligible_harness_capacity' })
+      continue
+    }
+    load[bestId] = (load[bestId] || 0) + 1
+    alreadyAssigned.add(task.id)
+    const meta = fleet[bestId]
+    assignments.push({
+      taskId: task.id,
+      harness: bestId,
+      model: meta.model,
+      effort: String(task.effort || 'S').toUpperCase(),
+      kind: String(task.kind || task.taskType || 'code'),
+      score: bestScore,
+      independentReview: Boolean(task.authorHarness && bestId !== task.authorHarness)
+    })
+  }
+
+  return { assignments, skipped, unassigned, finalLoad: load }
+}
