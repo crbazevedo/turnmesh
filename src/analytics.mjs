@@ -1,0 +1,177 @@
+/**
+ * Pure delivery analytics for the live panel (TM-124).
+ *
+ * Every metric carries its sample size `n`. Below MIN_SAMPLES the value is
+ * null and `measured` is false: a thin sample is reported as unknown.
+ */
+export const MIN_SAMPLES = 3
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+
+const ms = (v) => {
+  const t = typeof v === 'number' ? v : Date.parse(v ?? '')
+  return Number.isFinite(t) ? t : null
+}
+// Minutes between two timestamps, or [] when either is missing or they are reversed.
+const span = (from, to) => {
+  const [a, b] = [ms(from), ms(to)]
+  return a !== null && b !== null && b >= a ? [(b - a) / 60000] : []
+}
+const round = (v, digits = 1) => Number(v.toFixed(digits))
+const metric = (n, compute) => n >= MIN_SAMPLES ? { value: compute(), n, measured: true } : { value: null, n, measured: false }
+
+export function percentile(values, p) {
+  if (!values.length) return null
+  const sorted = [...values].sort((a, b) => a - b)
+  const pos = (sorted.length - 1) * p
+  const low = Math.floor(pos)
+  return sorted[low] + (sorted[Math.ceil(pos)] - sorted[low]) * (pos - low)
+}
+
+const startOf = (p) => ms(p.started_at ?? p.startedAt)
+const endOf = (p) => ms(p.finished_at ?? p.finishedAt ?? p.updated_at)
+
+function buckets(now, hours, valueAt) {
+  return Array.from({ length: hours }, (_, i) => {
+    const from = now - (hours - i) * HOUR
+    return { from: new Date(from).toISOString(), value: valueAt(from, from + HOUR) }
+  })
+}
+
+function peakConcurrency(intervals, from, to) {
+  const edges = []
+  for (const [a, b] of intervals) {
+    if (a < to && b > from) edges.push([Math.max(a, from), 1], [Math.min(b, to), -1])
+  }
+  edges.sort((x, y) => x[0] - y[0] || x[1] - y[1])
+  let current = 0
+  let peak = 0
+  for (const [, delta] of edges) peak = Math.max(peak, current += delta)
+  return peak
+}
+
+function shares(items) {
+  const counts = Object.create(null)
+  for (const p of items) if (p.harness) counts[p.harness] = (counts[p.harness] || 0) + 1
+  const n = Object.values(counts).reduce((a, b) => a + b, 0)
+  return { n, counts: { ...counts } }
+}
+
+/** `turnmesh#85`, `ReCoTurn#17` or a legacy bare `PR #38` (always turnmesh). */
+export function storyPrKey(story) {
+  const evidence = `${story.evidence ?? ''} ${story.execution?.prUrl ?? ''}`
+  const named = /(?<![\w-])(turnmesh|recoturn)(?:#|\/pull\/)(\d+)/i.exec(evidence)
+  if (named) return `${named[1].toLowerCase()}#${named[2]}`
+  const bare = /PR #(\d+)/i.exec(evidence)
+  return bare ? `turnmesh#${bare[1]}` : null
+}
+
+export function computeAnalytics({ roadmap = {}, pointers = {}, prs = [], runs = [], rituals = [], ledger = [], now: rawNow = Date.now(), lowWatermark = 2 } = {}) {
+  const now = ms(rawNow) ?? Date.now()
+  const items = pointers.items || []
+  const stories = (roadmap.stories || []).filter((s) => s.status !== 'arquivada')
+  const merged = prs.filter((p) => ms(p.mergedAt) !== null && ms(p.mergedAt) <= now)
+
+  // Flow
+  const lead = merged.flatMap((p) => span(p.createdAt, p.mergedAt))
+  const active = items.filter((p) => p.status === 'em_curso')
+  const intervals = (list) => list.flatMap((p) => {
+    const a = startOf(p)
+    const b = p.status === 'em_curso' ? now : p.status === 'concluida' ? endOf(p) : null
+    return a !== null && b !== null && b >= a ? [[a, b]] : []
+  })
+  const all = intervals(items)
+  const cycle = Object.create(null)
+  for (const p of items) {
+    if (p.status !== 'concluida' || !p.harness) continue
+    const took = span(startOf(p), endOf(p))
+    if (took.length) (cycle[p.harness] ??= []).push(...took)
+  }
+
+  // Quality
+  const concluded = runs.filter((r) => ['success', 'failure', 'timed_out', 'startup_failure'].includes(r.conclusion))
+  const passed = concluded.filter((r) => r.conclusion === 'success')
+  const durations = concluded.flatMap((r) => span(r.createdAt, r.updatedAt)).map((min) => min * 60)
+  const counted = merged.filter((p) => Number.isFinite(p.commits))
+  const bugs = stories.filter((s) => s.taskType === 'bug' || s.kind === 'bug' || /^(BUG|QA)-[0-9A-F]+$/i.test(s.id))
+
+  // Roadmap
+  const projectOf = (s) => (roadmap.workstreams || []).find((w) => w.id === s.workstreamId)?.project || 'turnmesh'
+  const mergedAt = new Map(merged.map((p) => [`${String(p.repo).split('/').pop().toLowerCase()}#${p.number}`, ms(p.mergedAt)]))
+  const doneAt = (s) => mergedAt.get(storyPrKey(s)) ?? ms(s.execution?.completedAt)
+  const done = stories.filter((s) => s.status === 'concluida')
+  const dated = done.map((s) => ({ s, at: doneAt(s) })).filter((d) => d.at !== null).sort((a, b) => a.at - b.at)
+  const recent = dated.filter((d) => d.at > now - DAY && d.at <= now)
+  const perDay = metric(recent.length, () => recent.length)
+  const etaDays = (left) => perDay.measured ? round(left / perDay.value, 2) : null
+  const progress = (list) => {
+    const finished = list.filter((s) => s.status === 'concluida').length
+    return { done: finished, total: list.length, pct: list.length ? Math.floor((finished * 100) / list.length) : null }
+  }
+  const byId = new Map(stories.map((s) => [s.id, s]))
+  const waitingOn = (s) => (s.dependsOn || []).filter((d) => byId.has(d) && byId.get(d).status !== 'concluida')
+  const blocking = {}
+  for (const s of stories) if (s.status !== 'concluida') for (const d of waitingOn(s)) blocking[d] = (blocking[d] || 0) + 1
+  const ready = stories.filter((s) => s.status === 'pronta' && !waitingOn(s).length).length
+  const projects = [...new Set([...(roadmap.projects || []).map((p) => p.id), ...stories.map(projectOf)])]
+
+  const last = (type) => rituals.filter((r) => r.type === type).map((r) => ms(r.at)).filter((t) => t !== null).sort((a, b) => b - a)[0] ?? null
+  const iso = (t) => t === null ? null : new Date(t).toISOString()
+  const actions = rituals.flatMap((r) => r.actions || [])
+  const lastLimits = {}
+  for (const e of ledger) {
+    if (e.event === 'hit_limit' && !(ms(lastLimits[e.harness]?.at) > ms(e.at))) lastLimits[e.harness] = { at: e.at, resetAt: e.resetAt ?? null }
+  }
+
+  return {
+    generatedAt: new Date(now).toISOString(),
+    minSamples: MIN_SAMPLES,
+    flow: {
+      mergedPerHour24: buckets(now, 24, (a, b) => merged.filter((p) => ms(p.mergedAt) > a && ms(p.mergedAt) <= b).length),
+      prLeadTimeMedianMin: metric(lead.length, () => round(percentile(lead, 0.5))),
+      prLeadTimeP90Min: metric(lead.length, () => round(percentile(lead, 0.9))),
+      cycleTimeMedianMin: Object.fromEntries(Object.entries(cycle).map(([h, v]) => [h, metric(v.length, () => round(percentile(v, 0.5)))])),
+      wipNow: active.length,
+      wipPerHour24: buckets(now, 24, (a, b) => peakConcurrency(all, a, b)),
+      storiesLast24h: perDay
+    },
+    quality: {
+      ciPassPct: metric(concluded.length, () => round((passed.length / concluded.length) * 100)),
+      ciMedianSec: metric(durations.length, () => round(percentile(durations, 0.5))),
+      singleCommitPrPct: metric(counted.length, () => round((counted.filter((p) => p.commits === 1).length / counted.length) * 100)),
+      churn: { additions: merged.reduce((a, p) => a + (p.additions || 0), 0), deletions: merged.reduce((a, p) => a + (p.deletions || 0), 0), n: merged.length },
+      bugs: { open: bugs.filter((s) => s.status !== 'concluida').length, closed: bugs.filter((s) => s.status === 'concluida').length }
+    },
+    harnesses: {
+      last24h: shares(items.filter((p) => {
+        const at = endOf(p) ?? startOf(p)
+        return at !== null && at > now - DAY && at <= now
+      })),
+      allTime: shares(items),
+      peakConcurrency24h: peakConcurrency(all, now - DAY, now),
+      lastLimits
+    },
+    roadmap: {
+      projects: Object.fromEntries(projects.map((id) => [id, progress(stories.filter((s) => projectOf(s) === id))])),
+      milestones: (roadmap.milestones || []).map((m) => {
+        const own = stories.filter((s) => s.milestoneId === m.id)
+        const p = progress(own)
+        const blocked = own.filter((s) => s.status === 'bloqueada').length
+        // Pace cannot predict when a block lifts, so a blocked milestone has no forecast.
+        return { id: m.id, title: m.title, ...p, blocked, etaDays: p.done === p.total || blocked ? null : etaDays(p.total - p.done) }
+      }),
+      burnup: Object.fromEntries(projects.map((id) => [id, dated.filter((d) => projectOf(d.s) === id).map((d, i) => ({ at: iso(d.at), done: i + 1 }))])),
+      undatedDone: done.length - dated.length,
+      backlog: { ready, lowWatermark, healthy: ready >= lowWatermark, days: etaDays(ready) },
+      bottlenecks: Object.entries(blocking).map(([id, blocks]) => ({ id, blocks })).sort((a, b) => b.blocks - a.blocks || a.id.localeCompare(b.id))
+    },
+    rituals: {
+      retros: rituals.filter((r) => r.type === 'retro').length,
+      plannings: rituals.filter((r) => r.type === 'planning').length,
+      lastRetroAt: iso(last('retro')),
+      lastPlanningAt: iso(last('planning')),
+      hoursSinceRetro: last('retro') === null ? null : round((now - last('retro')) / HOUR),
+      actions: { open: actions.filter((a) => a.status === 'open').length, done: actions.filter((a) => a.status === 'done').length }
+    }
+  }
+}
