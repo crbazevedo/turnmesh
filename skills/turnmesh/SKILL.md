@@ -10,7 +10,7 @@ Every session that develops or operates TurnMesh-managed projects **must eat its
 ## Mandatory Turn Loop
 1. **Preflight (before acting):** run `turnmesh doctor`, inspect live triage, and check quota headroom honestly (`measured: true` vs. `measured: false`).
 2. **Track every unit of work live:** before editing **any file** (code, docs, specs, skills, or roadmaps), mark the task `status: "em_curso"` in `pointers.json` so it orbits the active harness in the live Mesh UI. Only transition to `concluida` with verifiable evidence after tests pass. Never kill the always-on tick when empty — keep it running and trigger `turnmesh-proactive` instead.
-3. **Prefer `skills + CLI > workflow.yaml > MCP > CUA`.**
+3. **Layered orchestration (`workflow.yaml` control plane → `skills + CLI` agentic leaves > MCP > CUA):** use declarative `workflow.yaml` FSMs (`workflows/outer-loops.yaml`) for fixed topologies, retries, gates, and state transitions, and `skills + CLI` inside `agentic` leaf nodes for semantic judgment and open-ended execution.
 4. **Respect guardrails:** never dispatch disabled harnesses (`enabled: false`), never fabricate usage percentages, never push/publish without explicit human approval.
 5. **SDLC delivery flow:** use **feature branch → PR → green CI → review → squash merge** for code changes. Do not push feature code directly to `main`. Record periodic retrospectives in `RETROS.md`.
 6. **Hygiene gates before wrap-up:** run tests, `secret-scan.mjs` (`0 findings`), and `readiness.mjs`.
