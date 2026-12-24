@@ -72,8 +72,9 @@ export const STORY_ARCHETYPES = Object.freeze({
 
 // The two guesses below stay narrow on purpose. A title nobody recognizes gets the default
 // type, which asks for an independent review, and a bug guessed from another word form keeps it.
-// "Non-breaking" is not trusted after any negation. "Export bugs to CSV" reads as a bug: a known cost.
-const NOT_BREAKING = /(?<!(?:\b(?:no|not|never|cannot|without|hardly)\b|n['’]t).*)\bnon-?breaking\b|(?:\b(?:no|not)|n['’]t)(?: (?:a|an|any))? (?:breaking|(?:backwards?[- ])?incompatible) changes?\b/g
+// "Non-breaking" counts only when no other negation is left in the story. "Export bugs to CSV" reads as a bug: a known cost.
+const NOT_BREAKING = /\bnon-?breaking\b|(?:\b(?:no|not)|n['’]t)(?: (?:a|an|any))? (?:breaking|(?:backwards?[- ])?incompatible) changes?\b/g
+const NEGATION = /\b(?:no|not|never|cannot|without|hardly|impossible)\b|n['’]t\b/
 const BUG_WORDS = /\b(?:bugs|fixes|crashes|crashing)\b/
 
 export function classifyStoryArchetype(story = {}) {
@@ -83,11 +84,12 @@ export function classifyStoryArchetype(story = {}) {
   if (explicit) {
     return { archetype: STORY_ARCHETYPES[explicit], confidence: 1, matchedKeywords: ['explicit'] }
   }
-  const text = [story.title, story.description, ...(Array.isArray(story.tags) ? story.tags : [])]
+  const fields = [story.title, story.description, ...(Array.isArray(story.tags) ? story.tags : [])]
     .filter(Boolean)
-    .join('\n')
-    .toLowerCase()
-    .replace(NOT_BREAKING, ' ')
+    .map((field) => String(field).toLowerCase())
+  // Each field on its own, so "...answer to no" and "Breaking change..." do not join up.
+  const reassured = fields.map((field) => field.replace(NOT_BREAKING, ' ')).join(' ')
+  const text = NEGATION.test(reassured) ? fields.join(' ') : reassured
 
   // Breaking contract precedence (Grok + Claude review fix): never let feature words outvote incompatible changes
   const strongBreaking = ['breaking', 'incompatible', 'remove-api', 'remove api'].filter((kw) =>
