@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (88% · 94/107)
+## Control Plane & Outer Loops (89% · 95/107)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix an example SDK’s package version and test script _(migrated from BACKLOG.md)_
@@ -16,7 +16,7 @@
 - **PROP-01** `concluida` `P0` `ops` `S` @antigravity — Ship CHANGELOG.md and GitHub Releases v0.4.0 / v0.1.49 _(migrated from BACKLOG.md)_
 - **PROP-03** `concluida` `P0` `sdlc` `S` @antigravity — Enable GitHub Actions CI in both repositories _(migrated from BACKLOG.md)_
 
-### Feature Block 1: Deterministic Outer Loops — 85% (47/55) · target 2026-12-23
+### Feature Block 1: Deterministic Outer Loops — 87% (48/55) · target 2026-12-23
 - **TM-007** `concluida` `P1` `code` `S` @antigravity — Reactive nextWakeup() planner _(commit 2da8902)_
 - **TM-028** `concluida` `P0` `sdlc` `M` @antigravity [deps: TM-007] — Deterministic loop-policy & RETROS.md _(PR #1 merged)_
 - **TM-035** `concluida` `P0` `code` `M` @antigravity [deps: TM-028] — 5-clock outer-loop topology & preset menu _(PR #7 & PR #8 merged)_
@@ -67,7 +67,7 @@
 - **TM-215** `concluida` `P1` `code` `M` [deps: TM-213] — The Loops view stays where you scroll, tells offline from overdue and works with any number of projects _(User request 2026-12-24)_
 - **TM-216** `concluida` `P1` `code` `M` [deps: TM-213] — Every errand gets its turn, and a stopped scheduler shows as offline _(User request 2026-12-24)_
 - **TM-217** `concluida` `P1` `code` `M` [deps: TM-213] — The public repository carries only TurnMesh work and examples; the live roadmap of other projects lives outside it _(User request 2026-12-24)_
-- **TM-218** `pronta` `P1` `code` `M` [parallel] [deps: TM-214] — The coordinator runs independent sub-tasks side by side, across tools _(User request 2026-12-24)_
+- **TM-218** `concluida` `P1` `code` `M` [deps: TM-214] — The coordinator runs independent sub-tasks side by side, across tools _(User request 2026-12-24)_
 - **TM-219** `pronta` `P1` `research` `M` [parallel] — How each tool runs work in parallel: sub-agents, sessions, limits _(User request 2026-12-24)_
 - **TM-220** `pronta` `P0` `code` `M` [parallel] [deps: TM-216] — Guided first setup: find the tools, ask what the user has, store keys safely and give tips in the first hours _(User request 2026-12-24)_
 - **TM-221** `concluida` `P1` `code` `M` [deps: TM-216] — Starting, resuming or handing over coordination turns the outer loops back on and checks them _(User request 2026-12-24)_
