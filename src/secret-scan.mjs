@@ -17,7 +17,8 @@ const CREDENTIALS = [
   { id: 'SEC-PRIVATE-KEY', label: 'Private key', re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
   { id: 'SEC-SERVICE-KEY', label: 'Service key', re: /\b(?:github_pat_[A-Za-z0-9_]{20,}|gh[ousr]_[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{30,}|xox[aprs]-[A-Za-z0-9-]{16,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})/g },
   { id: 'SEC-LIVE-KEY', label: 'Payment or cloud key', re: /\b(?:(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|ASIA[0-9A-Z]{16})\b|-----BEGIN PGP PRIVATE KEY BLOCK-----/g },
-  { id: 'SEC-ASSIGNED', label: 'Secret written as a value', re: /(?:passw(?:or)?d|secret|token|api[_-]?key|access[_-]?key)\w*["']?\s*[:=]\s*["']?(?=[A-Za-z0-9+/_=-]*\d)[A-Za-z0-9+/_=-]{16,}/gi }
+  { id: 'SEC-URL', label: 'Password inside an address', re: /\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@'"]+:(?!\$|\{|<)[^\s/@'"]{3,}@/gi },
+  { id: 'SEC-ASSIGNED', label: 'Secret written as a value', re: /(?:(?:passw(?:or)?d|secret|token|api[_-]?key|access[_-]?key)\w*["']?\s*[:=]\s*["']?(?=[A-Za-z0-9+/_=-]*\d)[A-Za-z0-9+/_=-]{16,}|passw(?:or)?d\w*["']?\s*[:=]\s*["'][^"'\s${}<>]{8,}["'])/gi }
 ]
 
 /** Credential patterns in a text: which rule and on which line, never the value. */

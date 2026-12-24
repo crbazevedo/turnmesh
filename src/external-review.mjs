@@ -15,7 +15,7 @@ const API = 'https://openrouter.ai/api/v1'
 /** What OpenRouter allows a free account; the budget here must stay below it. */
 export const FREE_TIER = Object.freeze({ perDay: 50, perMinute: 20 })
 const DEFAULTS = Object.freeze({
-  openrouter: { enabled: false, models: [], dailyLimit: 40, perMinute: 10, allowPrivateRepos: [], timeoutMs: 420_000 },
+  openrouter: { enabled: false, models: [], dailyLimit: 40, perMinute: 10, allowPrivateRepos: [], timeoutMs: 290_000 },
   github: { enabled: false, reviewer: 'copilot-pull-request-reviewer[bot]', dailyLimit: 10 }
 })
 const MAX_CHARS = 240_000
@@ -35,7 +35,8 @@ export function checkReviewConfig(raw = {}) {
   if (!Number.isInteger(o.dailyLimit) || o.dailyLimit < 1 || o.dailyLimit >= FREE_TIER.perDay) errors.push(`openrouter.dailyLimit must be from 1 to ${FREE_TIER.perDay - 1}`)
   if (!Number.isInteger(o.perMinute) || o.perMinute < 1 || o.perMinute >= FREE_TIER.perMinute) errors.push(`openrouter.perMinute must be from 1 to ${FREE_TIER.perMinute - 1}`)
   if (!Array.isArray(o.allowPrivateRepos)) errors.push('openrouter.allowPrivateRepos must be a list of "owner/name"')
-  if (!Number.isInteger(o.timeoutMs) || o.timeoutMs < 1000) errors.push('openrouter.timeoutMs must be at least 1000')
+  // Node gives up on a silent server after 300 seconds, whatever is asked here.
+  if (!Number.isInteger(o.timeoutMs) || o.timeoutMs < 1000 || o.timeoutMs > 300_000) errors.push('openrouter.timeoutMs must be from 1000 to 300000')
   if (Object.keys(raw.openrouter ?? {}).some((k) => /key|token|secret/i.test(k))) errors.push(`openrouter: do not put the key in this file. Save it in ${KEY_FILE} as ${KEY_NAME}`)
   if (errors.length) throw new Error(`External review config refused:\n- ${errors.join('\n- ')}`)
   return config
@@ -72,9 +73,11 @@ export function reviewersNow({ config, events = [], hasKey = false, now = Date.n
   // GitHub accepts a request even when the account has no reviewer, so the last answer decides.
   const last = events.filter((e) => e.reviewer === 'github' && /^external_review_(unavailable|completed|waiting)$/.test(e.type)).at(-1)
   const gWhy = !g.enabled ? 'disabled' : last?.reason === 'not_registered' ? 'not_registered' : null
+  const asked = events.filter((e) => e.reviewer === 'github' && e.type === 'external_review_requested' && String(e.at).startsWith(new Date(now).toISOString().slice(0, 10))).length
+  const ghWhy = gWhy ?? (asked >= g.dailyLimit ? 'daily_limit' : null)
   return [
     { id: 'openrouter', available: !why, reason: why, model: o.models[0] ?? null, usedToday: use.today, dailyLimit: o.dailyLimit },
-    { id: 'github', available: !gWhy, reason: gWhy, model: null }
+    { id: 'github', available: !ghWhy, reason: ghWhy, model: null, usedToday: asked, dailyLimit: g.dailyLimit }
   ]
 }
 
@@ -94,7 +97,7 @@ reproCode is a standalone Node ESM script, run from the repository root, that th
 An empty list is a valid answer.`
 
 /** The files a git diff changes, by their new name. */
-export const changedFiles = (diff) => [...new Set([...diff.matchAll(/^diff --git (?:a\/.+? b\/(.+)|"a\/(?:\\.|[^"])*" "b\/((?:\\.|[^"])*)")$/gm)].map((m) => m[1] ?? unquote(m[2])))]
+export const changedFiles = (diff) => [...new Set([...diff.matchAll(/^diff --git (?:a\/.+?|"a\/(?:\\.|[^"])*") (?:b\/(.+)|"b\/((?:\\.|[^"])*)")$/gm)].map((m) => m[1] ?? unquote(m[2])))]
 
 /** Git writes unusual names in quotes, with their bytes as octal escapes. */
 const unquote = (s) => Buffer.from(s.replace(/\\([0-7]{3})|\\(.)/g, (_, oct, c) => oct ? String.fromCharCode(parseInt(oct, 8)) : ({ t: '\t', n: '\n' }[c] ?? c)).split('').map((c) => c.charCodeAt(0) > 255 ? [...Buffer.from(c)] : c.charCodeAt(0)).flat()).toString('utf8')
@@ -213,7 +216,7 @@ const COPILOT = ['copilot-pull-request-reviewer[bot]', 'copilot-pull-request-rev
 const isReviewer = (user, wanted) => (COPILOT.includes(wanted) ? COPILOT.includes(user?.login) : user?.login === wanted) && (user?.type === 'Bot' || !COPILOT.includes(wanted))
 
 /** A review with no line comments counts only when its text says the change was read. */
-const wasReviewed = (r) => r.state === 'APPROVED' || (/pull request overview|reviewed \d+ (?:out of \d+ )?(?:changed )?files?|no (?:new )?(?:issues|comments)/i.test(r.body ?? '') && !/unable to|couldn.t|could not|failed to|wasn.t able/i.test(r.body ?? ''))
+const wasReviewed = (r) => r.state === 'APPROVED' || (/pull request overview|reviewed [1-9]\d* (?:out of \d+ )?(?:changed )?files?|no (?:new )?(?:issues|comments)/i.test(r.body ?? '') && !/copilot (?:was unable|wasn.t able|could not|couldn.t|failed) to review|reviewed 0 /i.test(r.body ?? ''))
 
 /**
  * Asks GitHub's reviewer for a review, or collects one that is ready. GitHub can
@@ -229,13 +232,14 @@ export function reviewOnGitHub({ config, log, repo, pr, run = gh, now = Date.now
   try {
     const head = api('').head?.sha ?? null
     const review = api('/reviews?per_page=100').filter((r) => isReviewer(r.user, g.reviewer) && r.commit_id === head).at(-1)
-    if (review) {
+    // A review already found to be empty does not stop a new request.
+    if (review && !past.some((e) => e.reason === 'no_review_text' && e.reviewId === review.id)) {
       const old = past.find((e) => e.type === 'external_review_completed' && e.reviewId === review.id)
       if (old) return { status: 'completed', reason: null, findings: old.findings, commit: head }
       const findings = api(`/reviews/${review.id}/comments?per_page=100`).map((c) => ({ id: `G${c.id}`, claim: c.body, file: c.path, line: c.line ?? null, severity: null, evidence: '', suggestion: '', repro: null, criterionId: null }))
       if (!findings.length && review.state === 'CHANGES_REQUESTED') findings.push({ id: `R${review.id}`, claim: String(review.body || 'Changes requested'), file: null, line: null, severity: null, evidence: '', suggestion: '', repro: null, criterionId: null })
       if (!findings.length && !wasReviewed(review)) {
-        record('external_review_unavailable', { reason: 'no_review_text', commit: head })
+        record('external_review_unavailable', { reason: 'no_review_text', reviewId: review.id, commit: head })
         return { status: 'unavailable', reason: 'no_review_text', findings: [] }
       }
       // GitHub does not say which model answered or what it used.
@@ -286,8 +290,11 @@ export function externalReviewSummary(events, now = Date.now()) {
 /** The command: `status`, or a review of one pull request by one reviewer. */
 export async function externalReviewCommand({ action, repo, pr, configFile, log, run = gh, fetchFn = fetch, key }) {
   if (!['status', 'openrouter', 'github'].includes(action)) throw new Error('Usage: turnmesh external-review <status|openrouter|github> [--repo owner/name --pr 12] [--config external-review.json] [--log events.jsonl]')
-  const config = loadReviewConfig(configFile), secret = key !== undefined ? key : config.openrouter.enabled ? readKey() : null
-  if (action === 'status') return { reviewers: reviewersNow({ config, events: readEvents(log), hasKey: Boolean(secret) }) }
+  const config = loadReviewConfig(configFile)
+  // Only OpenRouter needs the key, so a problem with its file never stops anything else.
+  let secret = key ?? null, keyProblem = null
+  if (key === undefined && config.openrouter.enabled && action !== 'github') try { secret = readKey() } catch (err) { if (action === 'openrouter') throw err; keyProblem = err.message }
+  if (action === 'status') return { reviewers: reviewersNow({ config, events: readEvents(log), hasKey: Boolean(secret) }), ...(keyProblem && { keyProblem }) }
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? '') || !/^\d+$/.test(pr ?? '')) throw new Error('--repo owner/name and --pr <number> are needed')
   if (action === 'github') return reviewOnGitHub({ config, log, repo, pr: Number(pr), run })
   if (!config.openrouter.enabled || !secret) return reviewWithOpenRouter({ config, key: secret, log, repo, pr: Number(pr) })

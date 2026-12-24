@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { planMultiHarnessDispatch } from '../src/dispatch-policy.mjs'
 import { appendEvent, readEvents } from '../src/events.mjs'
-import { checkReviewConfig, externalReviewCommand, externalReviewSummary, loadReviewConfig, readKey, reviewOnGitHub, reviewWithOpenRouter, reviewersNow } from '../src/external-review.mjs'
+import { changedFiles, checkReviewConfig, externalReviewCommand, externalReviewSummary, loadReviewConfig, readKey, reviewOnGitHub, reviewWithOpenRouter, reviewersNow } from '../src/external-review.mjs'
 
 const A = 'lab/alpha:free', B = 'lab/beta:free', KEY = 'test-key-not-real'
 const DIFF = 'diff --git a/src/a.mjs b/src/a.mjs\n--- a/src/a.mjs\n+++ b/src/a.mjs\n@@ -1 +1 @@\n-a\n+b\n'
@@ -211,4 +211,29 @@ test('the planner stops at the daily budget', () => {
   const tasks = ['a', 'b', 'c'].map((id) => ({ id, kind: 'review', authorHarness: 'claude' }))
   const plan = planMultiHarnessDispatch(tasks, { fleet: { claude: { enabled: true, roles: ['review'], capacity: 2 } }, externalReviewers: [{ id: 'openrouter', available: true, usedToday: 39, dailyLimit: 40 }] })
   assert.equal(plan.assignments.filter((a) => a.harness === 'openrouter').length, 1)
+})
+
+test('an overview that mentions a failure is still a review, one that read nothing is not, and it can be asked again', () => {
+  const g = checkReviewConfig({ github: { enabled: true } }), log = newLog()
+  const bot = { login: 'copilot-pull-request-reviewer[bot]', type: 'Bot' }
+  let body = '## Pull request overview\nCopilot reviewed 0 out of 3 changed files.', posted = 0
+  const go = () => reviewOnGitHub({ config: g, log, repo: 'o/r', pr: 1, run: (args) => {
+    if (args.includes('POST')) { posted += 1; return '{}' }
+    if (args[1].endsWith('/requested_reviewers')) return JSON.stringify({ users: posted ? [bot] : [] })
+    if (args[1].includes('/comments')) return '[]'
+    return JSON.stringify(args[1].includes('/reviews') ? [{ id: 1, commit_id: 'abc', user: bot, state: 'COMMENTED', body }] : { head: { sha: 'abc' } })
+  } })
+  assert.equal(go().reason, 'no_review_text')
+  assert.equal(go().status, 'waiting')
+  body = '## Pull request overview\nHandles uploads that failed to finish.'
+  assert.equal(reviewOnGitHub({ config: g, log: newLog(), repo: 'o/r', pr: 1, run: (a) => a[1].includes('/comments') ? '[]' : JSON.stringify(a[1].includes('/reviews') ? [{ id: 2, commit_id: 'abc', user: bot, state: 'COMMENTED', body }] : { head: { sha: 'abc' } }) }).status, 'completed')
+})
+
+test('passwords in addresses are stopped, renamed quoted files are read, and the status reports a spent GitHub budget', async () => {
+  assert.equal((await review(server([]), { diff: DIFF + '+DATABASE_URL=postgres://app:p4ssw0rd' + '@db.host/prod\n' })).reason, 'credential_in_diff')
+  assert.deepEqual(changedFiles('diff --git a/plain.txt "b/caf\\303\\251.txt"\n'), ['caf\u00e9.txt'])
+  const log = newLog(), g = checkReviewConfig({ github: { enabled: true, dailyLimit: 1 } })
+  appendEvent(log, { type: 'external_review_requested', reviewer: 'github', repo: 'o/r', pr: 1 })
+  assert.equal(reviewersNow({ config: g, events: readEvents(log) })[1].reason, 'daily_limit')
+  assert.throws(() => config({ timeoutMs: 420_000 }), /300000/)
 })
