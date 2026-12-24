@@ -198,10 +198,67 @@ export function projectHandoff(events) {
   const status = end ? (end.type === 'handoff_failed' ? 'failed' : 'concluded') : steps.some((s) => s.status === 'waiting') && !steps.some((s) => s.status === 'running') ? 'waiting' : 'running'
   return {
     id: start.id, from: start.from, to: start.to, reason: start.reason, rehearsal: start.rehearsal === true,
+    silent: start.silent ?? null, // { harness, since }: who stopped showing signs of life
     status, steps, pct: Math.round((100 * steps.filter((s) => s.status === 'done').length) / steps.length),
     startedAt: start.at, endedAt: end?.at ?? null, error: end?.error ?? null, warnings: end?.warnings ?? [],
     sessionId: withSession?.sessionId ?? null, resume: withSession?.resume ?? null
   }
+}
+
+/* ---- Silent coordinator (TM-188) ---- */
+export const SILENCE_DEFAULTS = Object.freeze({ limitMs: 20 * 60000, longMs: 60 * 60000 })
+
+/**
+ * Whether the coordinator went silent. `seenAt` lists the times (ms) it showed
+ * signs of life; with none the answer is 'unknown', never a guess. It is busy,
+ * not silent, up to `busyUntil` (declared) plus the limit, or while a task of
+ * its own started less than `longMs` ago. A declaration covers at most `longMs`.
+ */
+export function assessSilence({ harness, seenAt = [], busyUntil = null, tasks = [], now, ...opts }) {
+  const o = { ...SILENCE_DEFAULTS, ...opts }
+  const seen = seenAt.filter((t) => Number.isFinite(t) && t <= now)
+  if (!harness || !seen.length) return { status: 'unknown', since: null }
+  const since = Math.max(...seen)
+  const declared = Number.isFinite(busyUntil) ? Math.min(busyUntil, since + o.longMs) : since
+  if (now - since <= o.limitMs) return { status: 'alive', since }
+  const working = now - Math.max(since, declared) <= o.limitMs ||
+    tasks.some((t) => t.status === 'em_curso' && t.harness === harness && now - Date.parse(t.startedAt ?? t.started_at) < o.longMs)
+  return { status: working ? 'busy' : 'silent', since }
+}
+
+/**
+ * What to do about it. `handoff` is the latest projectHandoff(). It decides only.
+ * Returns { withdraw: null|reason, to, start }: `to` is undefined to start
+ * nothing, null when nobody can take over, else the harness. `events` keeps one
+ * that went silent, or whose handoff failed or stalled, lately from being picked
+ * again. Rehearsals are ignored.
+ */
+export function silenceStep({ silence, from, handoff = null, candidates = [], events = [], now, ...opts }) {
+  const o = { ...HANDOFF_DEFAULTS, ...opts }
+  const none = (withdraw = null) => ({ withdraw, to: undefined, start: null })
+  const live = handoff?.rehearsal ? null : handoff
+  const waiting = live?.status === 'waiting'
+  const ours = waiting && live.reason === 'coordinator_silent'
+  if (silence.status !== 'silent') return none(ours && silence.status !== 'unknown' ? 'coordinator_back' : null)
+  // The start counts: a takeover with no step yet has not stalled.
+  const lastStepAt = Math.max(Date.parse(live?.startedAt) || 0, ...(live?.steps ?? []).map((s) => Date.parse(s.at) || 0))
+  const running = live?.status === 'running'
+  if (running && now - lastStepAt < o.stalledMs) return none()
+  // Nobody accepted in time: offer the role to someone else, if there is anyone.
+  const expired = waiting && now - Date.parse(live.startedAt) >= o.passOverMs
+  if (waiting && !expired) return none()
+  const recent = (e) => now - Date.parse(e.at) < o.passOverMs
+  const skip = new Set(events.filter((e) => e.type === 'handoff_started' && e.silent && recent(e)).map((e) => e.silent.harness))
+  const targets = new Map(events.filter((e) => e.type === 'handoff_started' && !e.rehearsal).map((e) => [e.id, e.to]))
+  for (const e of events) if (e.type === 'handoff_failed' && e.error !== 'Withdrawn: coordinator_back' && recent(e)) skip.add(targets.get(e.id))
+  if (expired || running) skip.add(live.to)
+  // A stalled one is closed even with nobody to follow it; an expired offer stays open until there is.
+  const stalled = running ? 'stalled' : null
+  const next = rankSuccessors(candidates.filter((c) => !skip.has(c.harness)), { ...o, from }).ranked[0]
+  if (next) return { withdraw: expired ? 'not_accepted' : stalled, to: next.harness, start: next.start }
+  // Say once per silence that nobody can take over.
+  const said = live?.to === null && live.silent?.harness === from && Date.parse(live.silent.since) === silence.since
+  return expired || said ? none() : { withdraw: stalled, to: null, start: null }
 }
 
 /* ---- Self-driving handoff (TM-187): pure decisions + injected side effects ---- */
@@ -214,7 +271,9 @@ export function buildBrief({ id, from, to, expected }) {
     '1. Reply with the current state as one JSON object: {"handoffId","lastSeq","nextAction","openTasks"}, copied from this brief.',
     `State: ${JSON.stringify({ handoffId: id, lastSeq: expected.lastSeq, nextAction: expected.nextAction, openTasks: expected.openTasks })}`,
     '2. Create your own recurring tick. Until the coordinator role is yours it prints STANDBY; once it is yours it runs one coordination cycle.',
-    '3. Do not act as coordinator until the role moves to you.'
+    '3. Do not act as coordinator until the role moves to you.',
+    '4. Once the role is yours, turn the outer loops back on and check that each one runs (turnmesh loop-health).',
+    '5. From then on, run `turnmesh heartbeat <state-dir>` on every tick. Before a long task, add `--busy <minutes>`.'
   ].join('\n')
 }
 

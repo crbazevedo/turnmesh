@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
+import { createHash, randomUUID } from 'node:crypto'
 import { appendFileSync, existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
@@ -8,7 +9,7 @@ import { runCliAdapter } from './adapters.mjs'
 import { computeAnalytics } from './analytics.mjs'
 import { takeConnection, URL_VAR } from './antigravity.mjs'
 import { createJsonExclusive, writeJsonAtomic } from './atomic.mjs'
-import { evaluateHarnessBudget } from './budget.mjs'
+import { evaluateHarnessBudget, readResetTime } from './budget.mjs'
 import { evaluateEvents } from './eval.mjs'
 import { appendEvent, projectState, readEvents } from './events.mjs'
 import { recordDiscovery } from './discovery.mjs'
@@ -27,8 +28,8 @@ import { runQaScenario, summarizeQaResults, validateQaScenario } from './qa.mjs'
 import { externalReviewCommand, loadReviewConfig, readKey, reviewersNow } from './external-review.mjs'
 import { checkStateDir, createPanel, writeSample } from './panel.mjs'
 import { computeWaveDigest } from './retro.mjs'
-import { LeaseError, changeTasks, coordinatorStatus } from './coordinator.mjs'
-import { assessCycle, assessSession, projectHandoff } from './handoff.mjs'
+import { LeaseError, changeTasks, coordinatorStatus, currentLease, recordEvents, statePaths, withStateLock } from './coordinator.mjs'
+import { SILENCE_DEFAULTS, assertLease, assessCycle, assessSession, assessSilence, buildBrief, projectHandoff, silenceStep } from './handoff.mjs'
 import { admitTask, checkLanding, outOfScope, scopesOverlap } from './contract.mjs'
 import { branchChanges, changedSince, landGate, titleStories } from './land-gate.mjs'
 import { owedReviews, recordOutcome, summarizeOutcomes, validateOutcome } from './outcome.mjs'
@@ -99,6 +100,68 @@ function logEvents(file, options, code) {
 function readLog(file, options) {
   if (!file || !existsSync(file)) fail(file ? `No event log at ${file}` : 'Name the event log to read')
   return logEvents(file, options)
+}
+
+/** A beat counts only for the lease it was made under. The token itself is never stored. */
+const leaseMark = (lease) => createHash('sha256').update(`${lease.current}:${lease.token ?? ''}`).digest('hex')
+const beatFile = (dir) => join(dir, 'coordinator-alive.json')
+const readBeat = (dir, lease) => {
+  try {
+    const beat = JSON.parse(readFileSync(beatFile(dir), 'utf8'))
+    return beat.mark === leaseMark(lease) ? beat : null
+  } catch { return null }
+}
+
+/** The coordinator says it is alive, and optionally how long it will be busy. */
+function heartbeat(dir, { busyMin = null } = {}) {
+  return withStateLock(dir, () => {
+    const lease = currentLease(dir)
+    if (!lease.current) throw new Error('nobody holds the coordinator role')
+    try { assertLease(lease, process.env.TM_LEASE || null) } catch (err) { throw new LeaseError(err.message) }
+    const now = Date.now()
+    const busyUntil = busyMin ? now + Math.min(busyMin * 60000, SILENCE_DEFAULTS.longMs) : readBeat(dir, lease)?.busyUntil ?? null
+    writeJsonAtomic(beatFile(dir), { mark: leaseMark(lease), at: now, busyUntil })
+    return { harness: lease.current, at: new Date(now).toISOString(), busyUntil: busyUntil > now ? new Date(busyUntil).toISOString() : null }
+  })
+}
+
+/** Looks for a silent coordinator and records what follows. The lease does not move here. */
+function watchCoordinator(dir, limitMs) {
+  const { log, availability, pointers } = statePaths(dir)
+  return withStateLock(dir, () => {
+    const lease = currentLease(dir)
+    const events = readEvents(log)
+    const items = existsSync(pointers) ? readJson(pointers).items ?? [] : []
+    const now = Date.now()
+    const beat = readBeat(dir, lease)
+    const took = events.filter((e) => e.type === 'handoff_concluded' && !e.rehearsal && e.to === lease.current)
+    const silence = assessSilence({ harness: lease.current, seenAt: [beat?.at, ...took.map((e) => Date.parse(e.at))], busyUntil: beat?.busyUntil, tasks: items, now, limitMs })
+    const known = existsSync(availability) ? readJson(availability).harnesses ?? {} : {}
+    const candidates = Object.entries(known).map(([harness, h]) => ({
+      ...h, harness, enabled: h.enabled !== false, start: h.start ?? 'manual',
+      available: h.available !== false || readResetTime(h.until) !== null && readResetTime(h.until) <= now
+    }))
+    // A later rehearsal must not hide a real handoff that is still open.
+    const handoff = projectHandoff(events.filter((e) => !(e.type === 'handoff_started' && e.rehearsal)))
+    const step = silenceStep({ silence, from: lease.current, handoff, candidates, events, now })
+    const since = silence.since === null ? null : new Date(silence.since).toISOString()
+    const out = { coordinator: lease.current ?? null, status: silence.status, since, withdrawn: step.withdraw, to: step.to ?? null }
+    const emit = []
+    if (step.withdraw) emit.push({ type: 'handoff_failed', id: handoff.id, phase: 'start', error: `Withdrawn: ${step.withdraw}` }) // the panel reads this prefix
+    if (step.to !== undefined) {
+      const id = `HO-${randomUUID()}`
+      emit.push({ type: 'handoff_started', id, from: lease.current, to: step.to, reason: 'coordinator_silent', silent: { harness: lease.current, since } })
+      if (step.to === null) emit.push({ type: 'handoff_failed', id, phase: 'prepare', error: 'no successor available' })
+      else {
+        const expected = { lastSeq: events.at(-1)?.seq ?? 0, nextAction: 'resume_coordination', openTasks: items.filter((i) => i.status === 'em_curso').map((i) => i.id) }
+        out.brief = buildBrief({ id, from: lease.current, to: step.to, expected })
+        emit.push({ type: 'handoff_step', id, phase: 'prepare', status: 'done', detail: `state at seq ${expected.lastSeq}` })
+        emit.push({ type: 'handoff_step', id, phase: 'start', status: 'waiting', detail: `open a session in ${step.to} and give it the brief` })
+      }
+    }
+    if (emit.length) recordEvents(dir, emit)
+    return out
+  })
 }
 
 function runDemo({ json }) {
@@ -979,17 +1042,41 @@ if (cmd === 'demo') {
     console.error(`Failed to read outcomes (${file}): ${oneLine(err.message)}`)
     process.exitCode = 2
   }
+} else if (cmd === 'heartbeat') {
+  const dir = process.argv[3]
+  try {
+    const busy = optValue('--busy')
+    if (!dir || dir.startsWith('--') || (busy !== null && !(Number(busy) > 0))) throw new Error('Usage: turnmesh heartbeat <state-dir> [--busy <minutes>]; the lease token goes in TM_LEASE')
+    console.log(JSON.stringify(heartbeat(dir, { busyMin: busy && Number(busy) })))
+  } catch (err) {
+    console.error(err.message)
+    process.exitCode = err instanceof LeaseError ? 3 : 1
+  }
+} else if (cmd === 'handoff-watch') {
+  const dir = process.argv[3]
+  try {
+    const limit = Number(optValue('--limit') ?? SILENCE_DEFAULTS.limitMs / 60000)
+    if (!dir || dir.startsWith('--') || !(limit > 0)) throw new Error('Usage: turnmesh handoff-watch <state-dir> [--limit <minutes>]')
+    if (!existsSync(dir)) throw new Error(`no such folder: ${dir}`)
+    console.log(JSON.stringify(watchCoordinator(dir, limit * 60000), null, 2))
+  } catch (err) {
+    console.error(err.message)
+    process.exitCode = 2
+  }
 } else if (cmd === 'coordinate') {
   // Exit 3 means this session no longer coordinates and must stop.
   const [dir, action, target, value, link] = process.argv.slice(3)
   try {
     if (!dir || !action) throw new Error("Usage: turnmesh coordinate <state-dir> <status | add '<json>' | start <id,id> <harness> | close <id,id> <evidence> | block <id> <reason> | wait <id> <label> [url] | ready <id,id> [harness]>; the lease token goes in TM_LEASE")
-    if (action === 'status') console.log(JSON.stringify(coordinatorStatus(dir), null, 2))
+    // Using the lease token shows the holder is alive. A failed note must not fail the command.
+    const alive = () => { try { if (process.env.TM_LEASE && currentLease(dir).token === process.env.TM_LEASE) heartbeat(dir) } catch { /* the command matters more */ } }
+    if (action === 'status') { alive(); console.log(JSON.stringify(coordinatorStatus(dir), null, 2)) }
     else {
       const change = action === 'add'
         ? { action, item: parseJson(target ?? 'null', '<json>') }
         : { action, ids: (target || '').split(',').filter(Boolean), harness: ['start', 'ready'].includes(action) ? value : null, note: value, link }
       const tasks = changeTasks(dir, change, { token: process.env.TM_LEASE || null })
+      alive()
       console.log(JSON.stringify(tasks.map((t) => ({ id: t.id, status: t.status, harness: t.harness ?? null }))))
     }
   } catch (err) {
@@ -1036,5 +1123,5 @@ if (cmd === 'demo') {
     console.error(`Unknown command: ${cmd}`)
     process.exitCode = 1
   }
-  console.log('Usage: turnmesh <init [tasks.json] | run <tasks.json> [--yes] | panel <state-dir> [--sample] | external-review <status|openrouter|github> | demo [--json] | soak | doctor [events.jsonl] [--json] | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | slots \'<json>\' | utilization <events.jsonl> [\'<json>\'] [--hours <n>] | loop-health <events.jsonl> [\'<json>\'] | loop-metrics <events.jsonl> [\'<json>\'] [--hours <n>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | handoff-assess \'<json>\' | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect [\'<json>\'] [--log <events.jsonl>] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <init [tasks.json] | run <tasks.json> [--yes] | panel <state-dir> [--sample] | external-review <status|openrouter|github> | demo [--json] | soak | doctor [events.jsonl] [--json] | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | slots \'<json>\' | utilization <events.jsonl> [\'<json>\'] [--hours <n>] | loop-health <events.jsonl> [\'<json>\'] | loop-metrics <events.jsonl> [\'<json>\'] [--hours <n>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | heartbeat <state-dir> [--busy <minutes>] | handoff-watch <state-dir> [--limit <minutes>] | handoff-assess \'<json>\' | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect [\'<json>\'] [--log <events.jsonl>] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }
