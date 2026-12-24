@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 /**
@@ -42,7 +43,8 @@ const EXIT_BY_ERROR = { ETIMEDOUT: 124, ENOENT: 127 }
 const KIND_BY_ERROR = { ETIMEDOUT: 'timeout_unresponsive', ENOENT: 'command_not_found' }
 const STOPPED = {
   ETIMEDOUT: 'timeout: the run was stopped at timeoutMs',
-  ENOBUFS: 'output too large: the run was stopped at maxOutputBytes and its output is incomplete'
+  ENOBUFS: 'output too large: the run was stopped at maxOutputBytes and its output is incomplete',
+  NO_FOLDER: 'the working folder does not exist, so the program was not started'
 }
 
 /**
@@ -61,12 +63,14 @@ export function runCliAdapter({ bin, args = [], harness = null, modelPolicy = nu
     cwd
   })
   const killed = !r.error && r.signal
+  // Node reports a missing folder and a missing program with the same code.
+  const code = r.error?.code === 'ENOENT' && cwd && !existsSync(cwd) ? 'NO_FOLDER' : r.error?.code
   return {
     ok: r.status === 0 && !r.error,
-    exitCode: r.error ? EXIT_BY_ERROR[r.error.code] ?? 1 : r.status ?? 1,
+    exitCode: r.error ? EXIT_BY_ERROR[code] ?? 1 : r.status ?? 1,
     stdout: (r.stdout || '').trim(),
     stderr: (r.stderr || '').trim(),
-    error: r.error ? STOPPED[r.error.code] ?? String(r.error.message || r.error) : killed ? `killed by ${killed}` : null,
-    failureKind: r.error ? KIND_BY_ERROR[r.error.code] ?? null : killed ? 'process_crash' : null
+    error: r.error ? STOPPED[code] ?? String(r.error.message || r.error) : killed ? `killed by ${killed}` : null,
+    failureKind: r.error ? KIND_BY_ERROR[code] ?? null : killed ? 'process_crash' : null
   }
 }
