@@ -16,6 +16,7 @@ import { checkReadme } from './readme-check.mjs'
 import { projectRoadmap, renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
 import { runQaScenario, summarizeQaResults, validateQaScenario } from './qa.mjs'
 import { computeWaveDigest } from './retro.mjs'
+import { parseReview, triageReview } from './review.mjs'
 import { validateStagingEnv, validateSyntheticUserPolicy } from './staging.mjs'
 import { createMetaTask } from './task-types.mjs'
 import { listCatalog, matchTaskToAgents } from './archetypes.mjs'
@@ -469,6 +470,16 @@ if (cmd === 'demo') {
       console.log(JSON.stringify(prioritized, null, 2))
     }
   }
+} else if (cmd === 'review-triage') {
+  try {
+    if (!process.argv[3]) throw new Error("Usage: turnmesh review-triage <reply.txt> ['{\"criteria\":[],\"results\":{}}']")
+    const res = triageReview(parseReview(readFileSync(process.argv[3], 'utf8')), JSON.parse(process.argv[4] || '{}'))
+    console.log(JSON.stringify(res, null, 2))
+    if (res.verdict !== 'approve') process.exitCode = 1
+  } catch (err) {
+    console.error(err.message)
+    process.exitCode = 2
+  }
 } else if (cmd === 'cascade-plan') {
   const file = process.argv[3] || fileURLToPath(new URL('../workflows/proactive-cascade.yaml', import.meta.url))
   const res = planProactiveCascade(readFileSync(file, 'utf8'))
@@ -490,5 +501,5 @@ if (cmd === 'demo') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }
