@@ -3133,10 +3133,11 @@
           "src/events.mjs",
           "src/eval.mjs",
           "src/budget.mjs",
+          "src/scheduler.mjs",
           "test/"
         ],
         "size": {
-          "files": 6,
+          "files": 7,
           "lines": 140
         }
       }

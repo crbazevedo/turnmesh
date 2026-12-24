@@ -7,6 +7,7 @@ import { empiricalCap } from '../src/budget.mjs'
 import { evaluateEvents } from '../src/eval.mjs'
 import { appendEvent, knownCount, projectState, readEvents } from '../src/events.mjs'
 import { runLoop } from '../src/runner.mjs'
+import { planTick } from '../src/scheduler.mjs'
 
 const at = '2026-12-24T01:00:00Z'
 
@@ -50,4 +51,10 @@ test('runLoop marks unreported usage on successful, failed and crashed tasks', a
   })
   const end = Object.fromEntries(readEvents(log).filter((e) => ['task_completed', 'task_failed'].includes(e.type)).map((e) => [e.taskId, [e.tokens, e.measured]]))
   assert.deepEqual(end, { silent: [null, false], zero: [0, undefined], failed: [7, undefined], crashed: [null, false] })
+})
+
+test('an outage the scheduler reads from an error message is marked unmeasured', () => {
+  const task = { id: 't', title: 't', kind: 'code', effort: 'S', harness: 'a', homeHarness: 'a', status: 'falhou', attempts: 1, dependsOn: [], block: 'You hit your 5-hour limit', updatedAt: at, dispatchedAt: at }
+  const { emitted } = planTick({ tasks: [task], stats: {} }, { harnesses: ['a'], capacity: { a: 1 }, wip: 1 }, { now: Date.parse(at) + 1000, budgets: { a: { available: false, chunkPolicy: 'none' } } })
+  assert.equal(emitted.find((e) => e.type === 'harness_unavailable').measured, false)
 })
