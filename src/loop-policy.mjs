@@ -15,6 +15,8 @@ export function evaluateLoopPolicy(input = {}) {
   const activeTasks = Array.isArray(input.activeTasks) ? input.activeTasks : []
   const readyTasks = Array.isArray(input.readyTasks) ? input.readyTasks : []
   const pendingGates = Number(input.pendingGates ?? 0)
+  const lowWatermark = Number(input.lowWatermark ?? 0)
+  const lowWatermarkRefill = lowWatermark > 0 && readyTasks.length < lowWatermark
   const staleTaskMs = input.staleTaskMs ?? 10 * 60 * 1000
   const retroIntervalMs = input.retroIntervalMs ?? 60 * 60 * 1000
   const parsedRetro = input.lastRetroAt ? Date.parse(input.lastRetroAt) : 0
@@ -40,10 +42,10 @@ export function evaluateLoopPolicy(input = {}) {
     return { action: 'diagnose_stale', reason: 'stale_active_task', priority: 4, taskIds: stale.map((t) => t.id) }
   }
   if (activeTasks.length > 0) {
-    return { action: 'monitor_active', reason: 'active_work', priority: 5, count: activeTasks.length }
+    return { action: 'monitor_active', reason: 'active_work', priority: 5, count: activeTasks.length, ...(lowWatermarkRefill ? { lowWatermarkRefill: true } : {}) }
   }
   if (readyTasks.length > 0) {
-    return { action: 'dispatch_ready', reason: 'ready_tasks', priority: 6, taskId: readyTasks[0].id }
+    return { action: 'dispatch_ready', reason: 'ready_tasks', priority: 6, taskId: readyTasks[0].id, ...(lowWatermarkRefill ? { lowWatermarkRefill: true } : {}) }
   }
   if (now - lastRetroMs >= retroIntervalMs) {
     return { action: 'run_retro', reason: 'retro_due', priority: 7 }
