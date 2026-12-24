@@ -9,7 +9,7 @@ const QUOTED = /^(?:"([^"\\]*)"|'([^']*)')$/
 function plainValue(text) {
   const quoted = QUOTED.exec(text)
   if (quoted) return quoted[1] ?? quoted[2]
-  if (!text || /^["'&*!|>%@`\]},]/.test(text)) throw new Error(`cannot read "${text}"`)
+  if (!text || /^["'&*!|>%@`\]},]|:(?:\s|$)/.test(text)) throw new Error(`cannot read "${text}"`)
   if (text === 'true' || text === 'false') return text === 'true'
   if (text === 'null' || text === '~') return null
   return /^-?\d+$/.test(text) ? Number(text) : text

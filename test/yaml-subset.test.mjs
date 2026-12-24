@@ -38,7 +38,7 @@ deep:
 test('a line it cannot read is an error that names the line', () => {
   for (const [text, line] of [
     ['a: 1\nnonsense\nb: 2', 2], ['a: 1\n  b: 2', 2], ['a:\n    b: 1\n  c: 2', 3], ['a: |\n  text', 1], ['a: &x 1', 1], ['a: [1, 2', 1], ['a: {b: 1', 1],
-    ['a: 1\na: 2', 2], ['a:\n\tb: 1', 2], ['a: "open', 1], ['- a\nb: 1', 2], ['a:\n  - x\n  b: 1', 3], ['a: [1]]', 1], ['a:\n  __proto__: 1', 2]
+    ['a: 1\na: 2', 2], ['a:\n\tb: 1', 2], ['a: "open', 1], ['- a\nb: 1', 2], ['a:\n  - x\n  b: 1', 3], ['a: [1]]', 1], ['a:\n  b: { x: 30s y: 0 }', 2], ['a: b: c', 1], ['a:\n  __proto__: 1', 2]
   ]) assert.throws(() => parseYamlSubset(text), new RegExp(`YAML line ${line}:`), text)
 })
 
@@ -65,4 +65,6 @@ test('finished milestones are not delayed by a new proposal, and unfinished ones
   const res = assessRoadmapImpact({ id: 'NEW', title: 'New', priority: 'P0', effortDays: 1 }, roadmap, { now: Date.parse('2026-12-24T00:00:00Z') })
   assert.deepEqual(res.shifted.map((s) => [s.id, s.previousEtaDays, s.newEtaDays]), [['NEXT', 2, 3]])
   assert.deepEqual([res.deadlineRisks, res.pushback], [[], false])
+  const low = assessRoadmapImpact({ id: 'NEW', title: 'New', priority: 'P2', effortDays: 1 }, [{ ...roadmap[0], priority: 'P3' }, roadmap[1]])
+  assert.deepEqual(low.shifted, [], 'a finished dependency leaves nothing to wait for, whatever its priority')
 })
