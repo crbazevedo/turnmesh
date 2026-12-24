@@ -15,7 +15,6 @@
       <a href="#dispatch">Dispatch</a>
       <a href="#playbooks">Playbooks</a>
       <a href="#quality">Quality</a>
-      <a href="#ui">Live UI</a>
       <a href="#quickstart">Quickstart</a>
     </nav>
   </div>
@@ -29,14 +28,13 @@
     <a href="#architecture"><span>02</span>Layered architecture</a>
     <p class="idx-group">Control Plane</p>
     <a href="#outer-loops"><span>03</span>The seven outer-loops</a>
-    <a href="#cascade"><span>04</span>Zero-idle proactive cascade</a>
-    <a href="#dispatch"><span>05</span>Fair multi-harness dispatch</a>
+    <a href="#cascade"><span>04</span>Proactive cascade</a>
+    <a href="#dispatch"><span>05</span>Multi-harness dispatch</a>
     <p class="idx-group">Intelligence &amp; Quality</p>
     <a href="#playbooks"><span>06</span>Archetypes &amp; playbooks</a>
     <a href="#quality"><span>07</span>QA, staging &amp; reflection</a>
     <p class="idx-group">Operations</p>
-    <a href="#ui"><span>08</span>Control-plane UI</a>
-    <a href="#quickstart"><span>09</span>Quickstart &amp; boundaries</a>
+    <a href="#quickstart"><span>08</span>Quickstart &amp; boundaries</a>
   </aside>
 
   <main>
@@ -44,25 +42,25 @@
     <header class="hero">
       <p class="tag">TurnMesh &nbsp;/&nbsp; Layered control plane · Zero runtime dependencies</p>
       <h1>Keep parallel AI agents moving without losing the thread.</h1>
-      <p class="lead">Running multiple coding, research, and review agents in parallel breaks down under context compaction, opaque usage limits, and silent drift. TurnMesh keeps coordination explicit with declarative outer-loop workflows, replayable state, and independent review.</p>
+      <p class="lead">Running multiple coding, research, and review agents in parallel can break down under context compaction, opaque usage limits, and silent drift. TurnMesh keeps coordination explicit with declared outer-loop workflows, replayable state, and a preference for independent review.</p>
     </header>
 
     <section id="why">
       <h2><span class="num">01</span>Why TurnMesh</h2>
-      <p>Prompt instructions alone are fragile across long sessions. When context compacts, agents stop delegating, forget to track live work, or sit idle on an empty queue. TurnMesh turns those habits into explicit, inspectable software.</p>
+      <p>Prompt instructions alone are fragile across long sessions. When context compacts, agents stop delegating, forget to track live work, or sit idle on an empty queue. TurnMesh writes those habits down as code and definitions your agent can call and inspect.</p>
       <ul>
-        <li><strong>Replayable state:</strong> every decision appends to an event log so the control plane can be inspected, audited, and reconstructed at any point.</li>
-        <li><strong>Layered orchestration:</strong> declarative YAML workflows own control flow, retries, and gates; skills and CLIs own semantic judgment inside bounded steps.</li>
+        <li><strong>Replayable state:</strong> <code>run</code> and <code>coordinate</code> append task changes to an event log, and <code>replay</code> rebuilds the state from it. Planning commands write nothing.</li>
+        <li><strong>Layered orchestration:</strong> YAML workflows declare control flow, retry limits, and gate labels; your agent runs the steps with skills and CLIs.</li>
         <li><strong>Honest resource awareness:</strong> quotas that vendors do not expose are explicitly labeled unmeasured — never guessed.</li>
       </ul>
     </section>
 
     <section id="architecture">
       <h2><span class="num">02</span>Layered architecture</h2>
-      <p>Instead of ranking scripts above workflows, TurnMesh separates concerns into four clean layers:</p>
+      <p>Instead of ranking scripts above workflows, TurnMesh separates concerns into four layers:</p>
       <pre><code>┌─────────────────────────────────────────────────────────────────┐
 │  Declarative Control Plane   (workflows/*.yaml)                 │
-│  Fixed edges · bounded retries · human gates · fail-closed flow │
+│  Fixed edges · bounded retries · gate labels · fail-closed flow │
 └───────────────────────────────┬─────────────────────────────────┘
                                 ▼
 ┌─────────────────────────────────────────────────────────────────┐
@@ -76,24 +74,24 @@
 └───────────────────────────────┬─────────────────────────────────┘
                                 ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│  Append-Only Memory   (events · pointers · roadmap)             │
-│  Replay · live UI · analytics · self-reflection RCA             │
+│  State Files          (events · pointers · roadmap)             │
+│  Replay · analytics · self-reflection                           │
 └─────────────────────────────────────────────────────────────────┘</code></pre>
-      <p>This split gives you <strong>compaction immunity</strong> where correctness matters, and full creative flexibility where open-ended reasoning is required.</p>
+      <p>The state is in files and the next step comes from code, so an agent that lost context can ask again. TurnMesh cannot make it ask.</p>
     </section>
 
     <section id="outer-loops">
       <h2><span class="num">03</span>The seven outer-loops</h2>
-      <p>Work does not run inside a single monolithic loop. TurnMesh coordinates seven specialized outer-loops at independent cadences — each defined as a bounded state machine with explicit transitions:</p>
+      <p>Work does not run inside a single monolithic loop. TurnMesh defines seven outer-loops as state machines in <code>workflows/outer-loops.yaml</code>. Nothing here runs them on a timer, and most step names describe work for your agent. The cadences below are the ones in that file; the <code>loop</code> command says which are due using a preset instead (default <code>balanced</code>, slower), and leaves out <code>self_reflection</code>.</p>
       <table>
         <thead>
           <tr><th>Loop</th><th>Cadence</th><th>Purpose</th><th>Human / Agent Balance</th></tr>
         </thead>
         <tbody>
-          <tr><td><strong>1. Execution (<code>job_shop</code>)</strong></td><td>10s</td><td>Drain ready work through preflight, dispatch, live orbits, CI checks, and guarded merges.</td><td>Deterministic control around agentic execution waves.</td></tr>
-          <tr><td><strong>2. Horizon (<code>proactive_horizon</code>)</strong></td><td>15m*</td><td>Prevent idle queues by researching, assessing, and intaking new prioritized work.</td><td>Research &amp; decomposition are agentic; scoring &amp; intake are deterministic.</td></tr>
-          <tr><td><strong>3. Rituals (<code>planning_rituals</code>)</strong></td><td>1h</td><td>Run retrospectives and backlog refinements on schedule, validating roadmap integrity afterward.</td><td>Synthesis is agentic; artifact validation is deterministic.</td></tr>
-          <tr><td><strong>4. Improvement (<code>self_improve</code>)</strong></td><td>4h</td><td>Inspect telemetry, propose upgrades, and open reviewed pull requests behind CI gates.</td><td>Proposal is agentic; PR/CI guard is deterministic.</td></tr>
+          <tr><td><strong>1. Execution (<code>job_shop</code>)</strong></td><td>10s</td><td>Drain ready work through preflight, dispatch, CI checks, and merges.</td><td>Declared steps around agentic execution waves.</td></tr>
+          <tr><td><strong>2. Horizon (<code>proactive_horizon</code>)</strong></td><td>15m*</td><td>Check for an idle queue, research, and take in new work.</td><td>Research is agentic; the idle check and intake are deterministic.</td></tr>
+          <tr><td><strong>3. Rituals (<code>planning_rituals</code>)</strong></td><td>1h</td><td>Run retrospectives and backlog refinements when due, validating the roadmap afterward.</td><td>Synthesis is agentic; artifact validation is deterministic.</td></tr>
+          <tr><td><strong>4. Improvement (<code>self_improve</code>)</strong></td><td>4h</td><td>Collect metrics, propose upgrades, and open pull requests.</td><td>Proposal is agentic; the human gate is a label your agent must respect.</td></tr>
           <tr><td><strong>5. Reporting (<code>reporting</code>)</strong></td><td>30m</td><td>Capture live health snapshots and deliver concise human status digests.</td><td>Snapshot is deterministic; digest drafting is agentic.</td></tr>
           <tr><td><strong>6. Reflection (<code>self_reflection</code>)</strong></td><td>5m</td><td>Audit the other loops for passive ticks, silent edits, monopolies, and semantic drift.</td><td>Structural checks are deterministic; intent-vs-events RCA is agentic.</td></tr>
           <tr><td><strong>7. Bug hunt (<code>bug_hunt</code>)</strong></td><td>1h*</td><td>Look for defects nobody has reported, reproduce them, and file them as stories.</td><td>The hunt is agentic; picking the area and recording the run are deterministic.</td></tr>
@@ -103,9 +101,9 @@
     </section>
 
     <section id="cascade">
-      <h2><span class="num">04</span>Zero-idle proactive cascade</h2>
-      <p>An empty backlog is treated as a defect, not a resting state. When ready work drains, TurnMesh immediately triggers a nine-stage cascade defined declaratively in <code>workflows/proactive-cascade.yaml</code>:</p>
-      <pre><code>backlog.empty (or below low watermark)
+      <h2><span class="num">04</span>Proactive cascade</h2>
+      <p><code>workflows/proactive-cascade.yaml</code> declares nine stages for refilling an empty backlog. Nothing in this repository triggers or executes them; your agent would.</p>
+      <pre><code>backlog.empty
   └─► research opportunities         [agentic]
         └─► assess alternatives      [agentic]
               └─► prioritize &amp; intake [deterministic]
@@ -113,31 +111,32 @@
                           └─► decompose into stories [agentic]
                                 └─► classify archetype [deterministic]
                                       └─► match experts [deterministic]
-                                            └─► plan fair wave [deterministic]
+                                            └─► plan wave [deterministic]
                                                   └─► execute wave [agentic]</code></pre>
       <p>You can dry-run and validate the cascade DAG without touching any agents via <code>node src/cli.mjs cascade-plan</code>.</p>
     </section>
 
     <section id="dispatch">
-      <h2><span class="num">05</span>Fair multi-harness dispatch</h2>
-      <p>A single coordinator session naturally tends to hoard work on itself. TurnMesh replaces prompt reminders with a deterministic planner that balances both <strong>harnesses</strong> and <strong>projects</strong>:</p>
+      <h2><span class="num">05</span>Multi-harness dispatch</h2>
+      <p>Instead of relying on prompt reminders, an agent can call a deterministic planner, <code>dispatch-plan</code>. It plans and starts nothing:</p>
       <table>
         <thead>
           <tr><th>Harness</th><th>Strength / Role</th><th>Quota Telemetry</th></tr>
         </thead>
         <tbody>
-          <tr><td>Antigravity</td><td>Code, UI, coordination, cross-project meta work</td><td>Unmeasured</td></tr>
-          <tr><td>Claude CLI</td><td>Deep review, architecture specs, complex changes</td><td>Measured when local logs exist</td></tr>
-          <tr><td>Grok CLI</td><td>Fast code &amp; independent review (promo-credit guard)</td><td>Measured (<code>grok usage --json</code>)</td></tr>
+          <tr><td>Antigravity</td><td>Code, UI, review, cross-project meta work</td><td>Unmeasured</td></tr>
+          <tr><td>Claude CLI</td><td>Deep review, architecture specs, complex changes</td><td>Unmeasured</td></tr>
+          <tr><td>Grok CLI</td><td>Code &amp; independent review (marked as promo credit)</td><td>Unmeasured</td></tr>
           <tr><td>Gemini</td><td>Research, evaluations (non-code)</td><td>Unmeasured</td></tr>
           <tr><td>Muse</td><td>Personal offload (email, calendar, comms)</td><td>Unmeasured</td></tr>
-          <tr><td>Codex</td><td>Supported; opt-out via disabled flag to save credits</td><td>Unmeasured</td></tr>
+          <tr><td>Codex</td><td>Off by default (<code>enabled: false</code>)</td><td>Unmeasured</td></tr>
         </tbody>
       </table>
+      <p>No quota reader ships here: usage is measured only from samples or <code>headroomPct</code> that you pass in.</p>
       <ul>
-        <li><strong>Project fairness:</strong> weighted round-robin scheduling ensures a burst in one project cannot starve sibling projects.</li>
-        <li><strong>Review independence:</strong> code reviews and audits strongly prefer a different harness than the author.</li>
-        <li><strong>Compaction safety:</strong> live load and already-assigned IDs are derived straight from active pointers before every plan.</li>
+        <li><strong>Project fairness:</strong> when you pass <code>projectWeights</code>, tasks are ordered by weighted round-robin across projects.</li>
+        <li><strong>Review independence:</strong> code reviews and audits strongly prefer a different harness than the author, when the author is named.</li>
+        <li><strong>Compaction safety:</strong> with <code>--pointers &lt;file&gt;</code>, live load and already-assigned IDs are read from your task list.</li>
       </ul>
     </section>
 
@@ -145,7 +144,7 @@
       <h2><span class="num">06</span>Archetypes &amp; adjustable playbooks</h2>
       <p>Not every task deserves the same ceremony. TurnMesh pairs two lightweight catalogs:</p>
       <ul>
-        <li><strong>Agent &amp; expert matchmaking:</strong> nine role archetypes (Frontend, UI, UX Research, Product Design, Data Engineering, Data Science, AI, ML, Backend) and nine specialist experts (Event Sourcing, Event-Driven, DDD, Distributed Systems, QA/Playwright, Security, Observability/RCA, SRE/Performance, Data Governance).</li>
+        <li><strong>Agent &amp; expert matchmaking:</strong> eleven role archetypes (Frontend, UI, UX Research, Product Design, Product Manager, Product Owner, Data Engineering, Data Science, AI, ML, Backend) and nine specialist experts (Event Sourcing, Event-Driven, DDD, Distributed Systems, QA/Playwright, Security, Observability/RCA, SRE/Performance, Data Governance).</li>
         <li><strong>User story playbooks:</strong> six story archetypes (<code>architecture_refactor</code>, <code>breaking_change</code>, <code>bug_fix</code>, <code>new_feature</code>, <code>performance_or_sre</code>, <code>docs_or_research</code>) prescribing starting recommendations for SemVer bump, test layers, required experts, and rollout stages — always overridable to fit context.</li>
       </ul>
     </section>
@@ -153,39 +152,20 @@
     <section id="quality">
       <h2><span class="num">07</span>QA, staging &amp; semantic self-reflection</h2>
       <ul>
-        <li><strong>Playwright-first UI QA:</strong> declarative scenarios run against an optional Playwright peer, normalize volatile error details, deduplicate repeated failures, and file structured bug reports.</li>
-        <li><strong>Safe staging &amp; synthetic users:</strong> local staging enforces offline determinism and PII redaction; production synthetic checks require explicit flagging, sandboxed tenant prefixes, dropped analytics, and strict rate limits.</li>
-        <li><strong>Semantic RCA:</strong> compares declared user intent, specs, and docs against actual outer-loop events and transcripts using independent expert reviewers, surfacing real inconsistencies before they compound.</li>
+        <li><strong>Playwright-first UI QA:</strong> declared scenarios run against an optional Playwright install; volatile error details are normalized, and <code>--emit-bug</code> writes a bug report to a file.</li>
+        <li><strong>Staging checks:</strong> <code>staging validate</code> checks that an environment file declares no external network access and PII redaction, and that a synthetic-user policy declares a flag, tenant prefix, dropped analytics and a rate limit. It does not enforce them at run time.</li>
+        <li><strong>Self-reflection:</strong> <code>self-reflect</code> audits the ticks and events you pass it. To compare intent with behavior, <code>buildSemanticReflectionPrompt</code> writes a prompt for your own reviewer agent.</li>
       </ul>
     </section>
 
-    <section id="ui">
-      <h2><span class="num">08</span>Control-plane UI</h2>
-      <p>The local dashboard visualizes the mesh in real time: active subagents orbit the harnesses executing them, cross-project meta work carries its own violet orbit, external monitors (CI, webhooks, jobs) hang in sub-orbits, and dedicated tabs expose the live <strong>Comando</strong> feed, per-project <strong>Roadmap</strong> timeline, honest <strong>Stats</strong> KPIs, and persistent <strong>Settings</strong> (usage mode switcher).</p>
-      <div class="gallery">
-        <figure>
-          <img src="assets/turnmesh-mesh.png" alt="TurnMesh live Mesh view showing harnesses and orbiting subagents">
-          <figcaption>Mesh view — live harnesses and active task orbits.</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/turnmesh-roadmap.png" alt="TurnMesh Roadmap view showing projects, milestones, and timelines">
-          <figcaption>Roadmap view — workstreams, milestones, and dependencies.</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/turnmesh-comando.png" alt="TurnMesh Comando view showing coordinator decisions and phases">
-          <figcaption>Comando view — real-time coordinator decisions and cycle progress.</figcaption>
-        </figure>
-      </div>
-      <p><em>Note: screenshots capture the core Mesh, Roadmap, and Comando views; the newer Stats and Settings tabs share the same dark hairline interface.</em></p>
-    </section>
-
     <section id="quickstart">
-      <h2><span class="num">09</span>Quickstart &amp; explicit boundaries</h2>
+      <h2><span class="num">08</span>Quickstart &amp; explicit boundaries</h2>
       <pre><code>git clone https://github.com/crbazevedo/turnmesh.git &amp;&amp; cd turnmesh
 node src/cli.mjs doctor
 npm run demo
 npm test</code></pre>
-      <p>Then run your own tasks, several at once. Put this in <code>tasks.json</code>, inside your project:</p>
+      <p>You need Node.js 20 or later (with <code>npm</code>) and <code>git</code>. <code>doctor</code> also reports <code>gh</code> and <code>python3</code>, which these steps do not need.</p>
+      <p>Then run your own tasks, several at once (this example needs Claude Code installed and signed in). Put this in <code>tasks.json</code>, inside your project:</p>
       <pre><code>{ "tools": { "claude": {} }, "tasks": [{ "id": "docs", "prompt": "Document the public functions" }] }</code></pre>
       <p>From the same folder, look at the plan, then start it. Replace <code>&lt;turnmesh&gt;</code> with the path to your clone:</p>
       <pre><code>node &lt;turnmesh&gt;/src/cli.mjs run tasks.json        # shows the plan, starts nothing
@@ -193,9 +173,9 @@ node &lt;turnmesh&gt;/src/cli.mjs run tasks.json --yes  # starts the tasks</code
       <p>Each task gets its own git worktree from your last commit, so uncommitted changes are not included. The result says where its changes are. Claude Code's command is built in; other tools need <code>bin</code> and <code>args</code> with <code>{prompt}</code>. A tool runs on your account, with the permissions its command gives it.</p>
       <p>A task may also name a <code>check</code>, such as <code>["npm", "test"]</code>, and the <code>files</code> it may change, such as <code>["src/", "README.md"]</code> (a final <code>/</code> means a whole folder). The check runs in the task's own folder once the tool ends well. A task that fails its check or changes other files is reported as failed, with its work kept; one without them is reported as not checked. Files git ignores are not looked at.</p>
       <ul>
-        <li><strong>Host sleep:</strong> ticks pause safely while the host sleeps and resume from the event log.</li>
-        <li><strong>Human gates:</strong> public releases, spending, credentials, user-data deletion, and policy changes always wait for explicit human approval.</li>
-        <li><strong>Further reading:</strong> <a href="https://github.com/crbazevedo/turnmesh">Repository</a> · <a href="../README.md">README</a> · <a href="readme-standard.md">README Standard</a> · <a href="../CHANGELOG.md">Changelog</a> · <a href="../RETROS.md">Retrospectives</a></li>
+        <li><strong>No background process:</strong> nothing here runs on a timer. State is kept in files for the next command to read.</li>
+        <li><strong>Human gates:</strong> public releases, spending, credentials, user-data deletion, and legal/policy decisions need your approval by convention in the skills. It is not a lock: a tool started by <code>run</code> is limited only by its own permissions.</li>
+        <li><strong>Further reading:</strong> <a href="https://github.com/crbazevedo/turnmesh">Repository</a> · <a href="https://github.com/crbazevedo/turnmesh/blob/main/README.md">README</a> · <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/readme-standard.md">README Standard</a> · <a href="https://github.com/crbazevedo/turnmesh/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/crbazevedo/turnmesh/blob/main/RETROS.md">Retrospectives</a></li>
       </ul>
     </section>
   </article>
