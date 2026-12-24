@@ -380,8 +380,12 @@ export function shouldTriggerProactive(state = {}, options = {}) {
   const ready = tasks.filter((t) => t.status === 'pronta').length
   const active = tasks.filter((t) => ['despachada', 'em_curso', 'revisao', 'integracao'].includes(t.status)).length
   const pendingGates = options.pendingIntakeGates ?? 0
+  const lowWatermark = options.lowWatermark ?? 0
 
   if (triageIssues > 0) return { trigger: false, reason: 'triage_active' }
+  if (lowWatermark > 0 && ready > 0 && ready <= lowWatermark) {
+    return { trigger: true, reason: 'below_low_watermark', ready, lowWatermark }
+  }
   if (ready > 0 || active > 0) return { trigger: false, reason: 'work_in_progress' }
   return pendingGates > 0
     ? { trigger: true, reason: 'idle_with_pending_gates', pendingGates }

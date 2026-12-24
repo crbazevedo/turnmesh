@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createBugReport, prioritizeBugs } from '../src/intake.mjs'
+import { createBugReport, prioritizeBugs, shouldTriggerProactive } from '../src/intake.mjs'
 
 test('createBugReport and prioritizeBugs rank severities and flag immediate escalation', () => {
   const b2 = createBugReport({ id: 'BUG-2', title: 'Minor alignment', severity: 'sev3', project: 'turnmesh' })
@@ -28,4 +28,17 @@ test('createBugReport normalizes S0..S3 aliases into sev0..sev3 (TM-108)', () =>
   assert.equal(createBugReport({ id: 'B1', title: 'High', severity: 's1' }).severity, 'sev1')
   assert.equal(createBugReport({ id: 'B3', title: 'Low', severity: 'S3' }).severity, 'sev3')
   assert.equal(createBugReport({ id: 'BX', title: 'Unknown', severity: 'weird' }).severity, 'sev2')
+})
+
+test('shouldTriggerProactive fires early below lowWatermark to prevent empty-backlog stall (TM-105)', () => {
+  const res = shouldTriggerProactive({ tasks: [{ id: 't1', status: 'pronta' }] }, { lowWatermark: 2 })
+  assert.equal(res.trigger, true)
+  assert.equal(res.reason, 'below_low_watermark')
+  assert.equal(res.ready, 1)
+
+  const ok = shouldTriggerProactive(
+    { tasks: [{ id: 't1', status: 'pronta' }, { id: 't2', status: 'pronta' }, { id: 't3', status: 'pronta' }] },
+    { lowWatermark: 2 }
+  )
+  assert.equal(ok.trigger, false)
 })

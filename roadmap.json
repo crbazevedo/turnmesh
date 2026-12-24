@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T01:33:23.620Z",
+  "updatedAt": "2026-12-24T01:34:26.654Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1757,12 +1757,16 @@
       "milestoneId": "ms-tm-v060",
       "workstreamId": "ws-control-plane",
       "title": "Low-watermark speculative cascade pre-refill in shouldTriggerProactive()",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [
         "TM-101"
-      ]
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "completedAt": "2026-12-24T01:34:26.654Z"
+      }
     },
     {
       "id": "TM-106",
@@ -1812,10 +1816,14 @@
       "milestoneId": "ms-rc-v0149",
       "workstreamId": "ws-recoturn-sdk",
       "title": "Zero-dep openOficinaRoom() auto-persisting JSONL wrapper with crash-tail recovery",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
-      "dependsOn": []
+      "dependsOn": [],
+      "execution": {
+        "harness": "antigravity",
+        "completedAt": "2026-12-24T01:34:26.654Z"
+      }
     }
   ],
   "projects": [
