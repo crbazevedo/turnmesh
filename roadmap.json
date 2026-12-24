@@ -6411,7 +6411,7 @@
       "title": "Guided first setup: find the tools, ask what the user has, store keys safely and give tips in the first hours",
       "kind": "code",
       "status": "pronta",
-      "priority": "P1",
+      "priority": "P0",
       "effort": "M",
       "dependsOn": [
         "TM-216"

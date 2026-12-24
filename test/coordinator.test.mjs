@@ -158,3 +158,20 @@ test('the snapshot follows every change to a task', (t) => {
   changeTasks(dir, { action: 'add', item: { id: 'N', status: 'bloqueada', block: 'new' } })
   assert.equal(JSON.parse(readFileSync(p.snapshot, 'utf8')).tasks.find((x) => x.id === 'N').status, 'bloqueada')
 })
+
+test('the first add works in a new state folder, and other changes still need the task list', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tm-new-'))
+  assert.throws(() => changeTasks(dir, { action: 'start', ids: ['T-1'], harness: 'claude' }), /ENOENT/)
+  changeTasks(dir, { action: 'add', item: { id: 'T-1', title: 'x' } })
+  assert.equal(coordinatorStatus(dir).active.length, 0)
+  changeTasks(dir, { action: 'start', ids: ['T-1'], harness: 'claude' })
+  assert.deepEqual(coordinatorStatus(dir).active, [{ id: 'T-1', harness: 'claude' }])
+})
+
+test('a lost task list is not replaced when the folder has history', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tm-lost-'))
+  changeTasks(dir, { action: 'add', item: { id: 'T-1', title: 'x' } })
+  rmSync(statePaths(dir).pointers)
+  assert.throws(() => changeTasks(dir, { action: 'add', item: { id: 'T-2', title: 'y' } }), /ENOENT/)
+  assert.equal(existsSync(statePaths(dir).pointers), false)
+})

@@ -1,25 +1,55 @@
 # TurnMesh — Agent Contract (`AGENTS.md`)
 
-Instructions for any AI harness (Claude, Antigravity, Grok, Gemini, Codex) operating in this repository.
+For any AI tool (Claude, Antigravity, Grok, Gemini, Codex) working in this repository or taking over coordination. TurnMesh coordinates several AI coding tools from the command line: one of them holds the coordinator role, and the others get tasks.
 
-## Core Principles
-1. **CLI-first:** prefer `skills + CLI > workflow.yaml > MCP > CUA`.
-2. **Never fabricate telemetry:** unmeasured harnesses stay `measured: false`.
-3. **Atomic writes only:** route every state JSON write through `src/atomic.mjs`.
-4. **Never dispatch disabled harnesses:** respect `enabled: false` (e.g. `codex` conserving credits).
-5. **No secrets or personal paths:** never commit home directory paths, emails, tokens, or live state (`jobs/`, `last-*.json`, `usage-ledger.jsonl`).
+## Start here
+Needs Node 20 or later and Git. There are no packages to install. `turnmesh` is not on the `PATH` of a clone, so type `node src/cli.mjs` where a document says `turnmesh`.
 
-## Verification Commands
 ```bash
-npm test                                    # zero-dependency unit & integration suite
-npm run demo                                # deterministic outage/chunking/replay demo
-npm run soak                                # real subprocess + git worktree soak test
-node src/check-slice.mjs <slice-dir>        # assert version/test-script consistency
-node src/cli.mjs rca "<symptom>"            # archetype-specialized RCA lookup
+node src/cli.mjs doctor          # what works on this machine, what is unknown, what to do next
+node src/cli.mjs demo            # an outage, a handover and a replay, with no AI tool and no quota
+node src/cli.mjs                 # every command and its arguments
+```
+
+Then read, in this order: `README.md`, `skills/turnmesh/SKILL.md` (the working protocol), `roadmap.json` (the stories and their contracts; `BACKLOG.md` is generated from it).
+
+## Core principles
+1. **CLI first:** prefer `skills + CLI > workflow.yaml > MCP > CUA` (computer use).
+2. **Never fabricate telemetry:** usage nobody measured stays `measured: false`.
+3. **Atomic writes only:** every state JSON write goes through `src/atomic.mjs`.
+4. **Never dispatch a disabled tool:** respect `enabled: false`.
+5. **Ask a person before** publishing, releasing, spending money, using credentials or deleting their data.
+6. **No secrets or personal paths** in commits: no home folders, emails, tokens or live state (`jobs/`, `last-*.json`, `usage-ledger.jsonl`).
+7. **Track the work:** mark a task as started before editing files, and close it only with evidence.
+
+## Taking over coordination
+The state is in one folder (the *state folder*, outside this repository): `events.jsonl` is the history, `pointers.json` the live tasks.
+
+1. **See who holds the role:** `node src/cli.mjs coordinate <state-dir> status`. `fenced: true` means changing state needs the lease token in `TM_LEASE`. Get it from the handover message or from the user. Never print it or write it into a file you commit.
+2. **Read the history:** `node src/cli.mjs replay <state-dir>/events.jsonl`.
+3. **Follow `skills/turnmesh-handoff/SKILL.md`,** including its Takeover Checklist: start the recurring tick and the watcher, check the loops, and report every loop that is offline or overdue.
+4. **Work:** `coordinate <state-dir> add '{"id":"T-1","project":"demo","title":"..."}'`, then `start T-1 <tool>`, then `close T-1 "<evidence>"`.
+
+Exit code 3 means this session no longer coordinates: stop.
+
+## Changing this repository
+Feature branch, pull request, green CI, a review by a session that did not write the change, squash merge. A pull request whose title ends in a story id, such as `(TM-101)`, must pass `node src/cli.mjs land-gate <story-id> origin/main`.
+
+```bash
+node --test                            # unit and integration tests
+node src/cli.mjs soak                  # real subprocesses and Git worktrees
+node src/cli.mjs release-check         # what CI checks before a release
+node src/secret-scan.mjs .             # no secrets or personal paths
+node src/cli.mjs rca "<symptom>"       # look up a failure before retrying it
 ```
 
 ## Layout
-- `src/` — pure control plane (`scheduler`), `events`, `budget`, `chunker`, `triage`, `router`, `worktree`, `runner`, `eval`, `rca`, `adapters`, `check-slice`, `cli`.
-- `kb/failure-modes.json` — extensible failure mode catalog.
-- `skills/` — `turnmesh-handoff` and `turnmesh-rca` (`SKILL.md`).
-- `BACKLOG.md` — live log of real inconsistencies and CS146S-inspired improvements.
+- `src/` — the program; `src/cli.mjs` is the entry point. Each module has tests in `test/`.
+  - Coordination: `coordinator`, `handoff`, `events`, `panel`.
+  - Choosing work: `scheduler`, `router`, `slots`, `dispatch-policy`, `decompose`, `contract`.
+  - Outer loops: `loop-policy`, `loop-fsm`, `loop-health`, `loop-metrics`, `discovery`, `routines`.
+  - Quality: `review`, `external-review`, `land-gate`, `outcome`, `qa`, `eval`, `rca`, `secret-scan`.
+- `skills/` — how to do each kind of work: `turnmesh` (protocol), `-handoff`, `-decompose`, `-proactive`, `-intake`, `-qa`, `-rca`, `-expert-unblock`, `-roadmap-replan`, `-memory`.
+- `kb/` — failure modes, errand routines and decision questions. `workflows/` — the outer loops as YAML.
+- `docs/` — start at `docs/architecture.md`; `docs/claims.md` says which code backs each public claim.
+- `panel/` — the live view: `node src/cli.mjs panel <state-dir> --sample` shows it with an invented project.
