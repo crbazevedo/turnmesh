@@ -6307,6 +6307,25 @@
           "files": 2,
           "lines": 350
         }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T13:35:30.563Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "99356cbd9f9d4d1f8f1a6a9e9ca3b60773f8591b",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 28
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-198"
+        }
       }
     },
     {
