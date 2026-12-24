@@ -559,3 +559,67 @@ test('F8: a progress report that throws does not stop the rollback', async () =>
   const res = await runHandoff({ id: 'H1', from: 'claude', to: 'antigravity', reason: 'quota', steps, emit: () => { if (r.breakReports) throw new Error('log unavailable') } })
   assert.deepEqual([res.status, r.lease.current, adopts], ['failed', 'claude', 6])
 })
+
+// ---- TM-221 takeover checklist ----
+import { runTakeover, takeoverChecklist } from '../src/loop-health.mjs'
+
+const clock = Date.parse('2026-12-24T12:00:00Z')
+const ago = (min) => new Date(clock - min * 60000).toISOString()
+function takeoverRig({ loops = {}, over = {}, rig = {}, run = {} } = {}) {
+  const r = autoRig({ replies: good, ...rig })
+  const started = (what) => async (target) => { r.log.push([what, target.harness, target.sessionId]) }
+  const deps = { startSchedule: started('schedule'), startWatcher: started('watcher'), readLoops: async () => ({ now: clock, aliveAt: ago(0), events: [], ...loops }), ...over }
+  const go = () => runTakeover({ id: 'H1', from: 'claude', to: 'antigravity', reason: 'quota', emit: (e) => r.events.push({ at: String(r.events.length), ...e }), steps: autoHandoffSteps({ id: 'H1', from: 'claude', to: 'antigravity', deps: r.deps }), deps, timeoutMs: 20, ...run })
+  return { ...r, go }
+}
+const oldRun = { events: [{ type: 'discovery_run', loop: 'proactive_horizon', at: ago(3 * 24 * 60) }], eligibleSince: { proactive_horizon: clock - 3 * 24 * 3600000 } }
+
+test('TM-221 C1: takeover starts the new schedule and watcher after the old ones stop', async () => {
+  const r = takeoverRig()
+  const res = await r.go()
+  assert.deepEqual(r.log.map((x) => x[0]), ['open', 'lease', 'stop', 'schedule', 'watcher'])
+  assert.deepEqual(r.log.slice(-2).map((x) => x.slice(1)), [['antigravity', 'S9'], ['antigravity', 'S9']])
+  assert.deepEqual([res.status, res.loops.schedule, res.loops.watcher, res.loops.checked, res.warnings], ['concluded', true, true, true, []])
+  assert.equal(projectHandoff(r.events).status, 'concluded')
+})
+
+test('TM-221 C2: an overdue loop is in the handoff result and the log', async () => {
+  const r = takeoverRig({ loops: oldRun })
+  const res = await r.go()
+  assert.deepEqual(res.loops.problems.map((p) => [p.id, p.state]), [['proactive_horizon', 'overdue']])
+  assert.match(res.warnings.join(), /proactive_horizon is overdue/)
+  assert.deepEqual(r.events.at(-1).problems, res.loops.problems)
+  assert.equal(r.events.at(-1).type, 'handoff_loops')
+})
+
+test('TM-221 C2: with no recent sign of life the loop is offline, and a silent log is not healthy', async () => {
+  for (const aliveAt of [ago(60), undefined]) {
+    const loops = { ...oldRun, ...(aliveAt ? { aliveAt } : {}) }
+    const r = takeoverRig({ loops, over: aliveAt ? {} : { readLoops: async () => ({ now: clock, ...oldRun }) } })
+    const res = await r.go()
+    assert.deepEqual(res.loops.problems.map((p) => [p.id, p.state]), [['proactive_horizon', 'offline']])
+    assert.ok(res.loops.unrecorded.includes('job_shop'))
+  }
+})
+
+test('TM-221: a start or check that fails is reported, and the rest still runs', async () => {
+  const r = takeoverRig({ over: { startSchedule: () => new Promise(() => {}), readLoops: async () => { throw new Error('log unreadable') } } })
+  const res = await r.go()
+  assert.deepEqual([res.status, res.loops.schedule, res.loops.watcher, res.loops.checked], ['concluded', false, true, false])
+  assert.match(res.warnings.join('; '), /schedule failed: did not answer.*loops failed: log unreadable/)
+})
+
+test('TM-221: nothing is started when the role did not move', async () => {
+  for (const opts of [{ rig: { openFail: true } }, { run: { rehearsal: true } }]) {
+    const r = takeoverRig(opts)
+    const res = await r.go()
+    assert.equal(res.loops, undefined)
+    assert.deepEqual(r.log.filter((x) => x[0] === 'schedule' || x[0] === 'watcher'), [])
+  }
+})
+
+test('a takeover with aliveAt left undefined still reports loops as never seen running', async () => {
+  const at = new Date(Date.parse('2026-12-24T12:00:00Z'))
+  const read = async (more) => takeoverChecklist({ startSchedule: async () => {}, startWatcher: async () => {}, readLoops: async () => ({ now: at.getTime(), events: [], ...more }) })
+  assert.deepEqual((await read({ aliveAt: undefined })).loops, (await read({})).loops)
+})

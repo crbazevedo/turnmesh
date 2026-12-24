@@ -1,11 +1,12 @@
 /**
  * Are the outer loops really running, and which errands do they pick? (TM-206)
  *
- * Read-only, from the event log. Lateness comes from when a loop should have run,
+ * The health reading is read-only, from the event log (only `runTakeover`, at the end, starts things). Lateness comes from when a loop should have run,
  * never from its last result, so a loop that silently stopped does not look healthy.
  * A loop that leaves no record is `no_record`, and a count nobody gave is unknown: neither is healthy.
  */
 import { DISCOVERY_DEFAULTS, DISCOVERY_LOOPS, OUTER_SHARE } from './discovery.mjs'
+import { runHandoff } from './handoff.mjs'
 import { resolveOuterLoops } from './outer-loops.mjs'
 import { loadRoutines, nextRoutine } from './routines.mjs'
 
@@ -81,4 +82,55 @@ export function errandRotation({ mode = 'balanced', overrides, events = [], proj
     return { loop, project, routine: nextRoutine({ loop, project, runs: all, routines, now })?.id ?? null }
   }) : []
   return { runs: runs.length, unnamed, unknown: runs.length - named - unnamed, covered: errands.filter((e) => e.runs).length, total: errands.length, errands, next }
+}
+
+/* ---- Takeover checklist (TM-221) ---- */
+const within = (limit, work) => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error(`did not answer in ${limit} ms`)), limit)
+  Promise.resolve().then(work).then(resolve, reject).finally(() => clearTimeout(timer))
+})
+
+// An `aliveAt` left undefined is no sign of life, the same as none at all.
+const noSignIsNull = (input) => ({ ...input, aliveAt: input?.aliveAt ?? null })
+
+/**
+ * Turns the outer loops back on for the new coordinator, then checks them. deps (all injected):
+ *   startSchedule({ handoffId, harness, sessionId }), startWatcher(same)  must be safe to repeat and throw when they cannot start
+ *   readLoops() -> the `loopHealth` input; without `aliveAt` nothing counts as seen running
+ * It never throws, since the role has already moved: what failed is in `warnings`.
+ * `checked: false` means the loops could not be read, which is not the same as healthy.
+ */
+export async function takeoverChecklist({ deps, handoffId = null, harness, sessionId = null, timeoutMs = 60000 }) {
+  const warnings = []
+  const attempt = async (what, work) => {
+    try { return { ok: true, value: await within(timeoutMs, work) } } catch (err) {
+      warnings.push(`${what} failed: ${err?.message || err}`)
+      return { ok: false }
+    }
+  }
+  const target = { handoffId, harness, sessionId }
+  const schedule = await attempt('starting the schedule', () => deps.startSchedule(target))
+  const watcher = await attempt('starting the watcher', () => deps.startWatcher(target))
+  const read = await attempt('checking the outer loops', async () => loopHealth(noSignIsNull(await deps.readLoops())))
+  const loops = read.value ?? []
+  const problems = loops.filter((l) => l.state === 'offline' || l.state === 'overdue')
+    .map(({ id, state, lastAt, dueAt }) => ({ id, state, lastAt, dueAt }))
+  for (const p of problems) warnings.push(`outer loop ${p.id} is ${p.state} (last run: ${p.lastAt})`)
+  const unrecorded = loops.filter((l) => l.state === 'no_record').map((l) => l.id)
+  return { schedule: schedule.ok, watcher: watcher.ok, checked: read.ok, problems, unrecorded, warnings }
+}
+
+/**
+ * `runHandoff` followed by the checklist, once the role has really moved (not for a rehearsal, a pause or a failure).
+ * It runs after the drain, so stopping the old watchers cannot stop the new ones. The result gains `loops`
+ * and its warnings, also logged as a `handoff_loops` event.
+ */
+export async function runTakeover({ deps, timeoutMs, ...handoff }) {
+  const result = await runHandoff(handoff)
+  if (result.status !== 'concluded' || handoff.rehearsal) return result
+  const { id, to, emit } = handoff
+  const loops = await takeoverChecklist({ deps, handoffId: id, harness: to, sessionId: result.sessionId ?? null, timeoutMs })
+  const warnings = [...result.warnings, ...loops.warnings]
+  try { emit({ type: 'handoff_loops', id, ...loops }) } catch (err) { warnings.push(`the loop report was not logged: ${err?.message || err}`) }
+  return { ...result, warnings, loops }
 }
