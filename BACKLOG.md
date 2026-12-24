@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (89% · 49/55)
+## Control Plane & Outer Loops (91% · 50/55)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -16,7 +16,7 @@
 - **PROP-01** `concluida` `P0` `ops` `S` @antigravity — Ship CHANGELOG.md and GitHub Releases v0.4.0 / v0.1.49 _(migrated from BACKLOG.md)_
 - **PROP-03** `concluida` `P0` `sdlc` `S` @antigravity — Enable GitHub Actions CI in both repositories _(migrated from BACKLOG.md)_
 
-### Feature Block 1: Deterministic Outer Loops — 70% (14/20) · target 2026-12-23
+### Feature Block 1: Deterministic Outer Loops — 75% (15/20) · target 2026-12-23
 - **TM-007** `concluida` `P1` `code` `S` @antigravity — Reactive nextWakeup() planner _(commit 2da8902)_
 - **TM-028** `concluida` `P0` `sdlc` `M` @antigravity [deps: TM-007] — Deterministic loop-policy & RETROS.md _(PR #1 merged)_
 - **TM-035** `concluida` `P0` `code` `M` @antigravity [deps: TM-028] — 5-clock outer-loop topology & preset menu _(PR #7 & PR #8 merged)_
@@ -32,7 +32,7 @@
 - **TM-153** `concluida` `P1` `default` `S` [deps: TM-150] — Notice a retried task that hangs
 - **TM-154** `concluida` `P2` `default` `S` [deps: TM-153] — Keep the runner ticking while a task never returns
 - **TM-155** `concluida` `P2` `default` `S` — Audit the older loop and policy files for real bugs
-- **TM-156** `pronta` `P1` `default` `S` [parallel] [deps: TM-155] — Coordinator: refuse exhausted harnesses and report the real state
+- **TM-156** `concluida` `P1` `default` `S` [deps: TM-155] — Coordinator: refuse exhausted harnesses and report the real state
 - **TM-157** `pronta` `P1` `default` `S` [parallel] [deps: TM-155] — Triage: read failures by whole words and measure real silence
 - **TM-158** `pronta` `P1` `default` `S` [parallel] [deps: TM-155] — Loop driver: keep failed loops and damaged state visible
 - **TM-159** `pronta` `P1` `default` `S` [parallel] [deps: TM-155] — Loop state machine: waiting does not count as a visit
