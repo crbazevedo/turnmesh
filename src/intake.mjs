@@ -82,6 +82,7 @@ function scheduleMilestones(items, capacityPerDay = 1) {
     byId.set(item.id, item)
   }
 
+  const isDone = (item) => item.status === 'concluida' || item.status === 'arquivada'
   const inDegree = new Map()
   const dependents = new Map()
   for (const item of items) {
@@ -92,6 +93,7 @@ function scheduleMilestones(items, capacityPerDay = 1) {
   for (const item of items) {
     for (const dep of item.dependsOn || []) {
       if (!byId.has(dep)) throw new RangeError(`Unknown dependency '${dep}' referenced by '${item.id}'`)
+      if (isDone(byId.get(dep))) continue // nothing left to wait for
       inDegree.set(item.id, inDegree.get(item.id) + 1)
       dependents.get(dep).push(item.id)
     }
@@ -119,13 +121,11 @@ function scheduleMilestones(items, capacityPerDay = 1) {
     const item = byId.get(id)
     const depEnd = (item.dependsOn || []).reduce((max, dep) => Math.max(max, finishDay.get(dep) ?? 0), 0)
     const start = Math.max(cursor, depEnd)
-    const isDone = item.status === 'concluida' || item.status === 'arquivada'
-    const duration = isDone
-      ? 0
-      : (item.effortDays ?? (Object.hasOwn(EFFORT_DAYS, item.effort) ? EFFORT_DAYS[item.effort] : 1)) / cap
-    const end = Number((start + duration).toFixed(2))
+    // Finished work takes no time and ended before today, so nothing new can move it.
+    const duration = (item.effortDays ?? (Object.hasOwn(EFFORT_DAYS, item.effort) ? EFFORT_DAYS[item.effort] : 1)) / cap
+    const end = isDone(item) ? 0 : Number((start + duration).toFixed(2))
     finishDay.set(id, end)
-    cursor = end
+    if (!isDone(item)) cursor = end
     visited += 1
 
     for (const child of dependents.get(id)) {

@@ -1,74 +1,23 @@
 /**
- * Zero-dependency YAML subset loader for declarative `workflows/outer-loops.yaml` (`TM-091`).
- * Supports mappings, `- ` list items, comments, and `string | number | boolean` scalars.
+ * Loads declarative `workflows/outer-loops.yaml` (`TM-091`) and plans
+ * `workflows/proactive-cascade.yaml` (`TM-101`), without dependencies.
  */
 import { readFileSync } from 'node:fs'
 import { validateLoopFsm } from './loop-fsm.mjs'
+import { parseYamlSubset } from './yaml-subset.mjs'
 
-function parseScalar(raw) {
-  const s = raw.replace(/\s+#.*$/, '').trim()
-  if (s === 'true') return true
-  if (s === 'false') return false
-  if (s === 'null') return null
-  if (/^-?\d+$/.test(s)) return Number(s)
-  if (s.startsWith('[') && s.endsWith(']')) {
-    const inner = s.slice(1, -1).trim()
-    return inner ? inner.split(',').map((item) => parseScalar(item)) : []
-  }
-  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
-    return s.slice(1, -1)
-  }
-  return s
-}
-
-function splitKV(str) {
-  const idx = str.indexOf(':')
-  if (idx === -1) return null
-  return [str.slice(0, idx).trim(), str.slice(idx + 1).trim()]
-}
+const isMap = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 
 export function parseOuterLoopsYaml(text) {
-  const doc = { version: null, kind: null, loops: {} }
-  let currentLoop = null
-  let currentNode = null
-
-  for (const rawLine of String(text || '').split(/\r?\n/)) {
-    const trimmed = rawLine.trim()
-    if (!trimmed || trimmed.startsWith('#')) continue
-    const indent = rawLine.length - rawLine.trimStart().length
-
-    if (indent === 0) {
-      const kv = splitKV(trimmed)
-      if (!kv) continue
-      const [k, v] = kv
-      if (k === 'version') doc.version = parseScalar(v)
-      else if (k === 'kind') doc.kind = parseScalar(v)
-      currentLoop = null
-      currentNode = null
-    } else if (indent === 2 && trimmed.endsWith(':')) {
-      const id = trimmed.slice(0, -1).trim()
-      currentLoop = { id, intervalSec: 0, initial: null, nodes: [] }
-      doc.loops[id] = currentLoop
-      currentNode = null
-    } else if (indent === 4 && currentLoop) {
-      const kv = splitKV(trimmed)
-      if (!kv) continue
-      const [k, v] = kv
-      if (k === 'nodes') currentNode = null
-      else currentLoop[k] = parseScalar(v)
-    } else if (indent === 6 && trimmed.startsWith('- ') && currentLoop) {
-      const kv = splitKV(trimmed.slice(2))
-      if (!kv) continue
-      currentNode = { [kv[0]]: parseScalar(kv[1]) }
-      currentLoop.nodes.push(currentNode)
-    } else if (indent === 8 && currentNode) {
-      const kv = splitKV(trimmed)
-      if (!kv) continue
-      currentNode[kv[0]] = parseScalar(kv[1])
-    }
+  const doc = parseYamlSubset(text)
+  if (!isMap(doc)) throw new Error('expected a mapping with "loops"')
+  const loops = {}
+  for (const [id, loop] of Object.entries(doc.loops ?? {})) {
+    if (loop !== null && !isMap(loop)) throw new Error(`loop "${id}" must be a mapping`)
+    if (loop?.nodes && !(Array.isArray(loop.nodes) && loop.nodes.every(isMap))) throw new Error(`loop "${id}": nodes must be a list of mappings`)
+    loops[id] = { id, intervalSec: 0, initial: null, ...loop, nodes: loop?.nodes ?? [] }
   }
-
-  return doc
+  return { version: doc.version ?? null, kind: doc.kind ?? null, loops }
 }
 
 export function loadOuterLoopFsms(filePath) {
@@ -91,37 +40,14 @@ export function loadOuterLoopFsms(filePath) {
  * `workflows/proactive-cascade.yaml` (`TM-101`, Grok `gpt-6.3-astra` spec).
  */
 export function planProactiveCascade(yamlText) {
+  let doc
+  try { doc = parseYamlSubset(yamlText) } catch (err) { return { ok: false, code: 'INVALID_SCHEMA', ids: [], error: err.message } }
   const nodes = []
-  let inNodes = false
-  let cur = null
-
-  for (const rawLine of String(yamlText || '').split(/\r?\n/)) {
-    const trimmed = rawLine.trim()
-    if (!trimmed || trimmed.startsWith('#')) continue
-    const indent = rawLine.length - rawLine.trimStart().length
-    if (indent === 0) {
-      inNodes = trimmed === 'nodes:'
-      cur = null
-      continue
-    }
-    if (!inNodes) continue
-    if (indent === 2 && trimmed.startsWith('- ')) {
-      const kv = splitKV(trimmed.slice(2))
-      if (!kv || kv[0] !== 'id') return { ok: false, code: 'INVALID_SCHEMA', ids: [] }
-      cur = { id: parseScalar(kv[1]), kind: null, needs: [] }
-      nodes.push(cur)
-    } else if (indent === 4 && cur) {
-      const kv = splitKV(trimmed)
-      if (!kv) continue
-      const [k, v] = kv
-      if (k === 'kind') cur.kind = parseScalar(v)
-      else if (k === 'archetype') cur.archetype = parseScalar(v)
-      else if (k === 'experts') cur.experts = parseScalar(v)
-      else if (k === 'needs') {
-        const inner = v.replace(/^\[|\]$/g, '').trim()
-        cur.needs = inner ? inner.split(',').map((s) => s.trim()).filter(Boolean) : []
-      }
-    }
+  for (const raw of Array.isArray(doc?.nodes) ? doc.nodes : []) {
+    const id = isMap(raw) && raw.id != null ? String(raw.id) : null
+    const needs = raw?.needs == null ? [] : [raw.needs].flat()
+    if (!id || needs.some((dep) => dep === null || typeof dep === 'object')) return { ok: false, code: 'INVALID_SCHEMA', ids: id ? [id] : [] }
+    nodes.push({ id, kind: raw.kind, needs: needs.map(String) })
   }
 
   if (nodes.length === 0) return { ok: false, code: 'INVALID_SCHEMA', ids: [] }
