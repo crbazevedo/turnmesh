@@ -4727,7 +4727,7 @@
       "workstreamId": "ws-control-plane",
       "title": "A coordinator that goes silent is noticed and replaced",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
@@ -4756,8 +4756,27 @@
           "README.md"
         ],
         "size": {
-          "files": 5,
-          "lines": 280
+          "files": 6,
+          "lines": 450
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T18:43:30.651Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "c1776a7f1b865b0f6d040195cc11cd8232bb8c5b",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 3
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-188"
         }
       }
     },

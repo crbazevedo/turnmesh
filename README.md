@@ -85,6 +85,7 @@ node ../turnmesh/src/cli.mjs run tasks.json --yes   # starts it
 - **Outer loops** look for the next work: bugs, research, retros, self-improvement. They are definitions. Your agent runs them; TurnMesh starts nothing on a timer.
 - **Loop health** tells a loop that is late from one that is waiting for a reason, and from one that left no record (`loop-health`).
 - **One coordinator at a time.** With a lease in place, `coordinate` refuses changes from any session that does not hold it.
+- **A silent coordinator** is noticed when you run `turnmesh handoff-watch <state-dir>` on a schedule outside the coordinator. After 20 minutes without a sign of life (`--limit`), it opens a handoff to an available tool and prints what to tell it. You open that session: the role does not move by itself. The coordinator shows it is alive with `turnmesh heartbeat <state-dir>`, adding `--busy <minutes>` before a long task.
 - **When to ask a model, and when to use a rule:** [`docs/decisions.md`](docs/decisions.md).
 
 ## Tools
