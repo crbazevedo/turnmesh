@@ -3,6 +3,20 @@ import { writeJsonAtomic } from './atomic.mjs'
 import { DEFAULT_SCHEDULER_MODE, planTick } from './scheduler.mjs'
 import { createWorktree, releaseWorktree } from './worktree.mjs'
 
+const NO_ANSWER = Symbol('no answer')
+const MAX_TIMER_MS = 2 ** 31 - 1 // Node fires longer timers at once
+
+/** The promise's result, or NO_ANSWER after `ms`. */
+async function within(promise, ms) {
+  if (!(ms <= MAX_TIMER_MS)) return promise
+  let timer
+  try {
+    return await Promise.race([promise, new Promise((done) => { timer = setTimeout(done, ms, NO_ANSWER) })])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /**
  * Connects the pure control plane (planTick) to a real task executor (CLI or custom),
  * with optional git worktree isolation (work left in a task's folder or branch is
@@ -10,7 +24,9 @@ import { createWorktree, releaseWorktree } from './worktree.mjs'
  *
  * Defaults to `continuous_work_stealing`: as soon as ANY in-flight task settles,
  * freed harnesses are immediately refilled without waiting for slower worst-case
- * tasks. Set `config.schedulerMode = 'batch_turn'` to restore barrier semantics.
+ * tasks. A task with no answer after `config.staleActiveSec` (default 600) fails as
+ * timed out and its folder is kept, since it may still be running. An answer after
+ * that is only logged, as `task_late_result`. Set `config.schedulerMode = 'batch_turn'` to restore barrier semantics.
  */
 export async function runLoop({
   logPath,
@@ -27,6 +43,7 @@ export async function runLoop({
   let totalDispatched = 0
   const useWorktree = Boolean(repoDir && worktreeBaseDir)
   const mode = config.schedulerMode || DEFAULT_SCHEDULER_MODE
+  const staleSec = config.staleActiveSec ?? 600
   const inFlight = new Map() // taskId -> Promise<{ taskId }>
   const settledIds = new Set()
 
@@ -34,14 +51,22 @@ export async function runLoop({
     let wt = null
     // Cleans up before the closing event, so the log can say what was kept.
     let work
-    const close = (event) => {
+    const close = (event, { keep = Boolean(config.keepWorktrees) } = {}) => {
       if (wt?.ok && work === undefined) {
         work = { path: wt.path, branches: [wt.branch] }
-        work = releaseWorktree(repoDir, wt, { keep: Boolean(config.keepWorktrees) })
+        work = releaseWorktree(repoDir, wt, { keep })
       }
       appendEvent(logPath, { ...event, taskId: task.id, ...(work && { work }) })
     }
     const startedAt = Date.now()
+    const measure = (res) => {
+      const tokens = knownCount(res?.tokens)
+      return { latencyMs: Date.now() - startedAt, usage: tokens === null ? { tokens, measured: false } : { tokens } }
+    }
+    const logLate = (res) => {
+      const { latencyMs, usage } = measure(res)
+      appendEvent(logPath, { type: 'task_late_result', taskId: task.id, harness: d.harness, ok: Boolean(res?.ok), latencyMs, ...usage, ...(work && { work }) })
+    }
     const promise = (async () => {
       try {
         if (useWorktree && task.isolated !== false) {
@@ -55,14 +80,18 @@ export async function runLoop({
             return { taskId: d.taskId }
           }
         }
-        const res = await executeTask(task, {
+        const answer = Promise.resolve(executeTask(task, {
           harness: d.harness,
           modelPolicy: d.modelPolicy || null,
           cwd: wt?.ok ? wt.path : repoDir
-        })
-        const latencyMs = Date.now() - startedAt
-        const tokens = knownCount(res?.tokens)
-        const usage = tokens === null ? { tokens, measured: false } : { tokens }
+        }))
+        const res = await within(answer, staleSec * 1000)
+        if (res === NO_ANSWER) {
+          close({ type: 'task_failed', tokens: null, measured: false, reason: `timeout: no answer after ${staleSec} seconds` }, { keep: true })
+          answer.catch((err) => ({ ok: false, error: err })).then(logLate).catch(() => {})
+          return { taskId: d.taskId }
+        }
+        const { latencyMs, usage } = measure(res)
         if (res?.ok) {
           close({
             type: 'task_completed',
