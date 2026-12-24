@@ -4904,7 +4904,7 @@
       "workstreamId": "ws-control-plane",
       "title": "turnmesh run: a task can build on the work of another",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P2",
       "effort": "M",
       "dependsOn": [
@@ -4937,6 +4937,25 @@
         "size": {
           "files": 8,
           "lines": 400
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T11:57:53.383Z",
+          "commit": "d142070cd52666314dd4d521937f44422a68cb12",
+          "reviewer": "antigravity",
+          "independent": true,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-181"
         }
       }
     },
@@ -5168,6 +5187,127 @@
         "size": {
           "files": 6,
           "lines": 200
+        }
+      }
+    },
+    {
+      "id": "TM-183",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Every usable harness slot gets work, and the loop measures how full they are",
+      "kind": "bug",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [],
+      "evidence": "On 2026-12-24 the live log shows 83 task starts for Claude, 4 for Grok and 0 for Antigravity, which was online: the loop never called the dispatch planner",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Given ready work and the live state it returns one assignment per free usable slot, never two that would write the same files"
+          },
+          {
+            "id": "C2",
+            "text": "A harness that is out of quota, disabled or would bill past its plan gets nothing, and each idle slot names its reason"
+          },
+          {
+            "id": "C3",
+            "text": "Utilization per harness over a window comes from the event log; time without a known capacity is not counted as measured"
+          }
+        ],
+        "writeScope": [
+          "src/slots.mjs",
+          "src/dispatch-policy.mjs",
+          "src/loop-policy.mjs",
+          "src/cli.mjs",
+          "README.md",
+          "skills/",
+          "test/"
+        ],
+        "size": {
+          "files": 8,
+          "lines": 480
+        }
+      }
+    },
+    {
+      "id": "TM-184",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "A catalog of routines the outer loops pick from in turn",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [],
+      "evidence": "User request 2026-12-24: 23 routines to rotate through the outer loops, with different budgets",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "The catalog holds every routine the user listed, each with its loop, what to do, what counts as done, a weight and a time budget"
+          },
+          {
+            "id": "C2",
+            "text": "The next routine for a loop and project is chosen by weighted turns, so every routine is reached"
+          },
+          {
+            "id": "C3",
+            "text": "An invalid catalog is refused with the reasons"
+          }
+        ],
+        "writeScope": [
+          "kb/routines.json",
+          "src/routines.mjs",
+          "test/routines.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 480
+        }
+      }
+    },
+    {
+      "id": "TM-185",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Discovery names a routine, stays within its budget and reports how the time was spent",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [
+        "TM-183",
+        "TM-184"
+      ],
+      "evidence": "User request 2026-12-24: priority work comes first; report outer vs inner share, backlog fill per project and always-on time",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A discovery run names the routine it did, and the next one takes the next turn"
+          },
+          {
+            "id": "C2",
+            "text": "Outer loops wait while priority work is ready and they have used their share of the time"
+          },
+          {
+            "id": "C3",
+            "text": "The report gives the outer to inner ratio, backlog fill per project, the longest run without a critical stop and the time since the last one"
+          }
+        ],
+        "writeScope": [
+          "src/discovery.mjs",
+          "src/loop-metrics.mjs",
+          "src/cli.mjs",
+          "skills/turnmesh-proactive/",
+          "README.md",
+          "test/"
+        ],
+        "size": {
+          "files": 9,
+          "lines": 480
         }
       }
     }

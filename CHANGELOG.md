@@ -50,6 +50,7 @@
 `turnmesh run` tasks may name a `check` command and the `files` they may change; the result says whether both passed (TM-179).
 Tasks of different projects no longer hold each other back over the same file name (TM-182).
 A `turnmesh run` task can name a roadmap story; its prompt and allowed files come from the story's contract (TM-180).
+`turnmesh run`: a task can name others in `dependsOn` and starts from their finished, combined work.
 - **Known limits:**
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
   - The loop policy uses contracts and review results only when the host passes them in. Review triage and `land-gate` trust the recorded results, and a pull request whose title names no story skips `land-gate`. The default size limits are starting points, not measured thresholds.

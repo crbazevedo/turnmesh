@@ -44,7 +44,9 @@ Or let `node <turnmesh>/src/cli.mjs init` find your installed AI tools and write
 
 A task may also name a `check`, such as `["npm", "test"]`, and the `files` it may change, such as `["src/", "README.md"]` (a final `/` means a whole folder). The check runs in the task's own folder once the tool ends well. A task that fails its check or changes other files is reported as failed, with its work kept; one without them is reported as not checked. Files git ignores are not looked at.
 
-If your project keeps a `roadmap.json`, a task can be just `{ "story": "<id>" }`, plus an optional `check` and `notes`. Its prompt and `files` come from the story's contract in your last commit. A story that is done, incomplete, too large or waiting on another is refused with the reason, and nothing starts.
+A task with `"dependsOn": ["docs"]` waits for the tasks it names and starts from their work, committed on their own `turnmesh/` branches and combined. It is not started if one of them fails or does not pass its check, or if their work does not merge cleanly; the result says which. Files git ignores, and files a check makes, are not passed on.
+
+If your project keeps a `roadmap.json`, a task can be just `{ "story": "<id>" }`, plus an optional `check` and `notes`. Its prompt and `files` come from the story's contract in your last commit. A story that is done, incomplete, too large, or waiting on one that is neither done nor in the file, is refused with the reason, and nothing starts.
 
 ## Overall Architecture
 

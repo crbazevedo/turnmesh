@@ -7,12 +7,13 @@ import { appendEvent } from './events.mjs'
 import { selectHarness } from './router.mjs'
 import { runLoop } from './runner.mjs'
 import { getTaskTypeMeta, isValidTaskType } from './task-types.mjs'
+import { landWork, saveWork } from './worktree.mjs'
 
 /** Tools whose command line is known. Any other needs its own `bin` and `args`. */
 export const TOOL_PRESETS = Object.freeze({
   claude: Object.freeze({ bin: 'claude', args: Object.freeze(['-p', '--permission-mode', 'acceptEdits', '--', '{prompt}']) })
 })
-const TASK_FIELDS = ['id', 'title', 'prompt', 'kind', 'effort', 'check', 'files']
+const TASK_FIELDS = ['id', 'title', 'prompt', 'kind', 'effort', 'check', 'files', 'dependsOn']
 const STORY_FIELDS = ['story', 'check', 'notes']
 const MAX_MINUTES = 24 * 60
 /** The files a task may change, in the form `contract.mjs` reads. Only `writeScope` is the user's. */
@@ -27,13 +28,15 @@ export function findProgram(bin) {
   }) ?? null
 }
 
-/** Why a story cannot start now, or an empty list. */
-function storyProblems(story, stories) {
+const storyDeps = (story) => [story.dependsOn ?? []].flat()
+
+/** Why a story cannot start now, or an empty list. It may wait on the stories `inFile`, which run first. */
+function storyProblems(story, stories, inFile) {
   if (story.status === 'concluida') return ['is already done']
   if (story.status !== 'pronta') return [`is ${story.status ?? 'without a status'}, not ready to start`]
   if (!story.contract) return ['has no contract, so nothing says what done means or which files it may change']
   const { action, reasons } = admitTask({ ...story.contract, taskId: story.id })
-  const waiting = [story.dependsOn ?? []].flat().filter((id) => stories.find((s) => s?.id === id)?.status !== 'concluida')
+  const waiting = storyDeps(story).filter((id) => !inFile.has(id) && stories.find((s) => s?.id === id)?.status !== 'concluida')
   return [
     ...(action === 'admit' ? [] : [`${action === 'split' ? 'is too large' : 'has an incomplete contract'}: ${reasons.join('; ')}`]),
     ...(waiting.length ? [`waits on ${waiting.join(', ')}, not done yet`] : [])
@@ -41,7 +44,9 @@ function storyProblems(story, stories) {
 }
 
 /** The task a story describes. `given` is its entry in the task file. */
-function storyTask({ id, title, kind, effort, evidence, contract }, given) {
+function storyTask(story, given, inFile) {
+  const { id, title, kind, effort, evidence, contract } = story
+  const dependsOn = storyDeps(story).filter((dep) => inFile.has(dep))
   const { doneCriteria, writeScope, size } = contract
   const prompt = [
     title ?? id,
@@ -54,14 +59,35 @@ function storyTask({ id, title, kind, effort, evidence, contract }, given) {
   ].filter(Boolean).join('\n\n')
   // Tools are chosen by what they can do, and for them a bug or a feature is code.
   const toolKind = isValidTaskType(kind) && getTaskTypeMeta(kind).requiresCode ? 'code' : kind
-  return { id, title, prompt, kind: toolKind, effort, files: writeScope, ...('check' in given && { check: given.check }) }
+  return { id, title, prompt, kind: toolKind, effort, files: writeScope, dependsOn, ...('check' in given && { check: given.check }) }
+}
+
+/** The tasks, each after those it depends on, or the ids that wait on each other in a `circle`. */
+function inOrder(tasks) {
+  const ordered = []
+  const placed = new Set()
+  const waitsOn = (task) => (task.dependsOn ?? []).find((id) => !placed.has(id))
+  for (let rest = tasks; rest.length; rest = rest.filter((t) => !placed.has(t.id))) {
+    const next = rest.filter((t) => !waitsOn(t))
+    if (!next.length) {
+      const path = [rest[0].id]
+      for (;;) {
+        const id = waitsOn(rest.find((t) => t.id === path.at(-1)))
+        if (path.includes(id)) return { circle: [...path.slice(path.indexOf(id)), id] }
+        path.push(id)
+      }
+    }
+    for (const t of next) { ordered.push(t); placed.add(t.id) }
+  }
+  return { ordered }
 }
 
 /**
- * Reads a task file: `{ tools: { claude: {} }, tasks: [{ id, prompt, check, files }], minutes }`.
- * `check` is a program and its arguments; `files` are the paths the task may change. Both are optional.
+ * Reads a task file: `{ tools: { claude: {} }, tasks: [{ id, prompt, check, files, dependsOn }], minutes }`.
+ * `check` is a program and its arguments; `files` are the paths the task may change;
+ * `dependsOn` are the ids of tasks whose finished work it starts from. All three are optional.
  * A task may instead be `{ story, check, notes }`. `roadmap` then gives the `stories`, or the `error` that kept them from being read.
- * Returns what would run, or every reason it cannot. Starts nothing.
+ * Returns what would run, each task after those it depends on, or every reason it cannot. Starts nothing.
  */
 export function planRun(input, { find = findProgram, roadmap = () => ({ error: 'there is no roadmap to read stories from' }) } = {}) {
   const errors = []
@@ -93,6 +119,8 @@ export function planRun(input, { find = findProgram, roadmap = () => ({ error: '
   const isStory = (given) => isObject(given) && 'story' in given
   const { stories, error } = entries.some(isStory) ? roadmap() : {}
   if (error) errors.push(error)
+  const storyIds = new Set(entries.filter(isStory).map((given) => given.story))
+  const ids = new Set([...storyIds, ...entries.filter((given) => isObject(given) && !isStory(given)).map((given) => given.id)])
   for (const [i, given] of entries.entries()) {
     let task = isObject(given) ? given : {}
     if (isStory(given)) {
@@ -102,10 +130,10 @@ export function planRun(input, { find = findProgram, roadmap = () => ({ error: '
       if ('notes' in given && typeof given.notes !== 'string') errors.push(`${name}: notes must be text`)
       if (error) continue
       const story = stories.find((s) => s?.id === given.story)
-      const problems = story ? storyProblems(story, stories) : ['is not in roadmap.json as of the last commit']
+      const problems = story ? storyProblems(story, stories, storyIds) : ['is not in roadmap.json as of the last commit']
       errors.push(...problems.map((problem) => `${name}: ${problem}`))
       if (problems.length) continue
-      task = storyTask(story, given)
+      task = storyTask(story, given, storyIds)
     }
     const at = typeof task.id === 'string' && task.id ? task.id : `task ${i + 1}`
     // The id names a folder, a branch and a log file, on disks that may ignore case.
@@ -113,8 +141,14 @@ export function planRun(input, { find = findProgram, roadmap = () => ({ error: '
     else if (seen.has(task.id.toLowerCase())) errors.push(`${at}: this id is used twice`)
     else seen.add(task.id.toLowerCase())
     if (typeof task.prompt !== 'string' || !task.prompt.trim()) errors.push(`${at}: prompt is missing`)
-    if ('dependsOn' in task) errors.push(`${at}: dependsOn is not supported yet, because every task starts from your last commit`)
-    const unknown = Object.keys(task).filter((key) => key !== 'dependsOn' && !TASK_FIELDS.includes(key))
+    const deps = task.dependsOn ?? []
+    if (!Array.isArray(deps) || !deps.every((id) => typeof id === 'string')) errors.push(`${at}: dependsOn must list ids of other tasks in this file, for example ["docs"]`)
+    else {
+      if (deps.includes(task.id)) errors.push(`${at}: depends on itself`)
+      const missing = deps.filter((id) => !ids.has(id))
+      if (missing.length) errors.push(`${at}: depends on ${missing.join(', ')}, not in this file`)
+    }
+    const unknown = Object.keys(task).filter((key) => !TASK_FIELDS.includes(key))
     if (unknown.length) errors.push(`${at}: unknown field ${unknown.join(', ')}`)
     const { check, files } = task
     if ('check' in task) {
@@ -128,14 +162,16 @@ export function planRun(input, { find = findProgram, roadmap = () => ({ error: '
     }
     const effort = task.effort ?? 'M'
     if (!['S', 'M', 'L'].includes(effort)) errors.push(`${at}: effort must be S, M or L`)
-    const ready = { id: task.id, title: task.title ?? task.id, prompt: task.prompt, kind: task.kind ?? 'code', effort, ...(check && { check }), ...(files && { files }) }
+    const ready = { id: task.id, title: task.title ?? task.id, prompt: task.prompt, kind: task.kind ?? 'code', effort, ...(check && { check }), ...(files && { files }), ...(deps.length && { dependsOn: [...new Set(deps)] }) }
     const open = Object.fromEntries(tools.map((t) => [t.name, OPEN]))
     if (!errors.length && !selectHarness(ready, tools.map((t) => t.name), { budgets: open, stats: {}, used: {}, capacities: {} })) {
       errors.push(`${at}: none of the tools takes "${ready.kind}" tasks`)
     }
     tasks.push(ready)
   }
-  return errors.length ? { ok: false, errors } : { ok: true, errors: [], minutes, tools, tasks }
+  const { ordered, circle } = errors.length ? {} : inOrder(tasks)
+  if (circle) errors.push(`these tasks wait on each other in a circle: ${circle.join(' -> ')}`)
+  return errors.length ? { ok: false, errors } : { ok: true, errors: [], minutes, tools, tasks: ordered }
 }
 
 // Usage is not measured here, so nothing is claimed about it: a tool is open until it says otherwise.
@@ -216,6 +252,7 @@ export async function runTasks(plan, project, { onStart = () => {}, onEnd = () =
   const byName = new Map(plan.tools.map((t) => [t.name, t]))
   const running = new Set()
   const outputs = Object.create(null)
+  const needed = new Set(plan.tasks.flatMap((t) => t.dependsOn ?? []))
   signal?.addEventListener('abort', () => { for (const run of running) run.stop() })
   const timeoutMs = plan.minutes * 60000
 
@@ -227,9 +264,9 @@ export async function runTasks(plan, project, { onStart = () => {}, onEnd = () =
   }
 
   /** Runs once the tool ended well. A task that does not pass keeps its work and is not run again. */
-  const verify = async (task, cwd) => {
+  const verify = async (task, cwd, base) => {
     // Read before the check runs: files the check creates are not the tool's work.
-    const changed = changedFiles(cwd, project.head)
+    const changed = changedFiles(cwd, base)
     const outside = task.files && changed ? outOfScope(scopeOf(task.files), changed) : null
     let check = null
     if (task.check) {
@@ -246,7 +283,7 @@ export async function runTasks(plan, project, { onStart = () => {}, onEnd = () =
     return ok ? { ok } : { ok, error: 'its result did not pass' }
   }
 
-  const executeTask = async (task, { harness, cwd }) => {
+  const executeTask = async (task, { harness, cwd, base, branch }) => {
     if (signal?.aborted) return { ok: false, error: 'stopped by you' }
     const tool = byName.get(harness)
     const output = join(dir, `${task.id}-${task.attempts || 1}.log`)
@@ -259,9 +296,16 @@ export async function runTasks(plan, project, { onStart = () => {}, onEnd = () =
       // What the tool printed last says whether it ran out of quota or needs a login.
       : res.ok || res.failureKind ? res : { ...res, error: `${res.error}${res.stdout ? `: ${res.stdout.slice(-600)}` : ''}` }
     onEnd(task, harness, answer)
-    if (!answer.ok || !(task.check || task.files)) return answer
-    const verdict = await verify(task, cwd)
-    return verdict.ok ? answer : verdict
+    if (!answer.ok) return answer
+    // Saved before the check runs, like the list of changed files, but put on the branch only if it passes.
+    const saved = !needed.has(task.id) ? null
+      : parkedCommits(cwd, base)?.length ? { ok: false, error: 'it left commits on another branch' }
+        : saveWork(cwd, base, `${task.title}\n\nWork of the task ${task.id}, saved by turnmesh run.`)
+    const verdict = task.check || task.files ? await verify(task, cwd, base) : { ok: true }
+    if (!verdict.ok) return verdict
+    if (!saved) return answer
+    if (saved.ok && landWork(cwd, branch, saved.commit)) return { ...answer, commit: saved.commit }
+    return { ok: false, error: `its work could not be handed on: ${saved.error ?? 'git could not move its branch'}` }
   }
 
   const capacity = Object.fromEntries(plan.tools.map((t) => [t.name, t.capacity]))
@@ -295,11 +339,14 @@ export async function runTasks(plan, project, { onStart = () => {}, onEnd = () =
     if (event.work) (work[event.taskId] ??= []).push(event.work)
     if (event.type === 'task_checked') verdicts[event.taskId] = { folder: event.folder, check: event.check, changed: event.changed, outside: event.outside }
   }
+  const byId = new Map(finalState.tasks.map((t) => [t.id, t]))
+  const unmet = (t) => t.attempts ? [] : t.dependsOn.map((id) => byId.get(id)).filter((dep) => dep.status !== 'concluida')
+    .map((dep) => `${dep.id} ${dep.block === 'stopped by you' ? 'was stopped' : dep.attempts ? 'failed' : 'was not started'}`)
   const results = finalState.tasks.map((t) => ({
     id: t.id,
     ok: t.status === 'concluida',
     tool: t.harness ?? null,
-    reason: t.status === 'concluida' ? null : t.block || 'it was never started',
+    reason: t.status === 'concluida' ? null : t.block || (unmet(t).length ? `it was not started, because ${unmet(t).join(' and ')}` : 'it was never started'),
     work: work[t.id] ?? [],
     output: outputs[t.id] ?? null,
     verdict: verdicts[t.id] ?? null

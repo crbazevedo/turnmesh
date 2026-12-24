@@ -294,15 +294,19 @@ async function runUserTasks(args) {
   if (!project.ok) fail(`Cannot run here: ${project.error}`)
 
   console.log(`Project: ${project.top} at commit ${project.head.slice(0, 7)}`)
-  if (project.dirty) console.log('Your uncommitted changes are not included: every task starts from the last commit.')
+  if (project.dirty) console.log('Your uncommitted changes are not included: the work starts from the last commit.')
   for (const t of plan.tools) console.log(`Tool: ${t.name}, up to ${t.capacity} at once: ${t.bin} ${t.args.join(' ')}`)
   for (const t of plan.tasks) {
     console.log(`Task: ${t.id}: ${t.title}`)
+    if (t.dependsOn) console.log(`      starts after, and from the work of: ${t.dependsOn.join(', ')}`)
     if (t.check) console.log(`      check: ${t.check.join(' ')}`)
     if (t.files) console.log(`      may change: ${t.files.join(', ') || 'nothing'}`)
   }
+  // Every task comes after those it depends on.
+  const under = new Map()
+  for (const { id, dependsOn = [] } of plan.tasks) under.set(id, new Set(dependsOn.flatMap((dep) => [dep, ...under.get(dep)])))
   for (const [i, a] of plan.tasks.entries()) for (const b of plan.tasks.slice(i + 1)) {
-    if (a.files && b.files && scopesOverlap(a.files, b.files)) console.log(`Note: ${a.id} and ${b.id} may change the same files. Each has its own copy, so their changes may conflict when you combine them.`)
+    if (a.files && b.files && !under.get(b.id).has(a.id) && scopesOverlap(a.files, b.files)) console.log(`Note: ${a.id} and ${b.id} may change the same files. Each has its own copy, so their changes may conflict when you combine them.`)
   }
   if (!args.includes('--yes')) {
     console.log(`\nNothing was started. Each task would run in its own copy of the project, for up to ${plan.minutes} minutes${plan.tasks.some((t) => t.check) ? ', and its check for as long again' : ''}, on your own accounts for these tools.\nTo start: turnmesh run ${file} --yes`)

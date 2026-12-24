@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, realpathSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, realpathSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { envFor } from './adapters.mjs'
 
@@ -11,10 +11,13 @@ function safeId(id) {
   return safe === String(id) ? safe : `${safe}-${createHash('sha256').update(String(id)).digest('hex').slice(0, 8)}`
 }
 
-const git = (cwd, ...args) => {
-  const r = spawnSync('git', args, { cwd, env: envFor(cwd), encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+const gitWith = (env, cwd, ...args) => {
+  const r = spawnSync('git', args, { cwd, env: { ...envFor(cwd), ...env }, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
   return { ok: r.status === 0, out: (r.stdout || '').trim(), error: (r.stderr || r.stdout || r.error?.message || 'git failed').trim() }
 }
+const git = (cwd, ...args) => gitWith({}, cwd, ...args)
+/** Settings for a commit made here: a neutral author where git has none. */
+const author = (cwd) => [['user.name', 'TurnMesh'], ['user.email', 'turnmesh@local']].flatMap(([key, value]) => git(cwd, 'config', key).out ? [] : ['-c', `${key}=${value}`])
 
 const UNFINISHED = ['rebase-merge', 'rebase-apply', 'sequencer', 'MERGE_HEAD', 'MERGE_AUTOSTASH', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'BISECT_LOG']
 
@@ -45,6 +48,52 @@ export function createWorktree(repoDir, taskId, baseDir, baseRef = 'HEAD') {
     const r = git(repoDir, 'worktree', 'add', '-b', branch, target, baseRef)
     return r.ok ? { ok: true, path: target, branch, reused: false, base: git(target, 'rev-parse', 'HEAD').out } : { ok: false, path: null, branch, error: r.error }
   }
+}
+
+/**
+ * Merges the work of several tasks, `[{ id, commit }]`, in a new folder that starts from the first.
+ * If two do not merge cleanly, the folder and its branch are removed (no task has worked there yet) and `error` names them.
+ */
+export function combineWork(repoDir, wt, from) {
+  const merge = (commit, ...how) => git(wt.path, '-c', 'core.hooksPath=/dev/null', '-c', 'rerere.enabled=false', ...author(wt.path),
+    'merge', '-q', ...how, '--no-gpg-sign', '--no-verify-signatures', '-m', `Combine the work of ${from.map((f) => f.id).join(', ')}`, commit).ok
+  const at = from.findIndex(({ commit }, i) => i > 0 && !merge(commit, '--ff'))
+  if (at === -1) return { ...wt, base: git(wt.path, 'rev-parse', 'HEAD').out }
+  const before = from.slice(0, at)
+  const rival = before.find(({ commit }) => !git(wt.path, 'reset', '-q', '--hard', commit).ok || !merge(from[at].commit, '--no-ff', '--no-commit'))
+  git(repoDir, 'worktree', 'remove', '--force', wt.path)
+  git(repoDir, 'branch', '-D', wt.branch)
+  return { ok: false, path: null, branch: wt.branch, error: `the work of ${(rival ? [rival] : before).map((f) => f.id).join(', ')} and ${from[at].id} does not merge cleanly` }
+}
+
+/** Everything in a task's folder, edits and new files too, as one commit. No branch, file or staged change is touched: see `landWork`. */
+export function saveWork(path, base, message) {
+  const dir = git(path, 'rev-parse', '--absolute-git-dir')
+  const head = git(path, 'rev-parse', '--verify', 'HEAD')
+  if (!dir.ok || !head.ok) return { ok: false, error: 'git could not read its folder' }
+  if (UNFINISHED.some((name) => existsSync(join(dir.out, name)))) return { ok: false, error: 'it left a merge or rebase unfinished' }
+  if (/^[a-z] /m.test(git(path, 'ls-files', '-v').out)) return { ok: false, error: 'it told git to overlook edits in some files' }
+  const index = join(dir.out, 'turnmesh-index')
+  try {
+    copyFileSync(join(dir.out, 'index'), index)
+    const added = gitWith({ GIT_INDEX_FILE: index }, path, 'add', '-A')
+    const tree = gitWith({ GIT_INDEX_FILE: index }, path, 'write-tree')
+    const diff = git(path, 'diff-tree', '-r', base, tree.out, '--')
+    if (!added.ok || !tree.ok || !diff.ok) return { ok: false, error: 'git could not save its files' }
+    // Git would record only a pointer to it, and its files would go with the folder.
+    if (/^:\d+ 160000 /m.test(diff.out)) return { ok: false, error: 'it left another git project inside its folder' }
+    if (tree.out === git(path, 'rev-parse', 'HEAD^{tree}').out) return { ok: true, commit: head.out }
+    const made = git(path, ...author(path), 'commit-tree', tree.out, '-p', head.out, '-m', message)
+    return made.ok ? { ok: true, commit: made.out } : { ok: false, error: 'git could not commit its files' }
+  } finally {
+    rmSync(index, { force: true })
+  }
+}
+
+/** Puts a commit from `saveWork` on the task's own branch, even if the folder is on another. Files stay as they are. */
+export function landWork(path, branch, commit) {
+  if (git(path, 'symbolic-ref', 'HEAD').out !== `refs/heads/${branch}`) return git(path, 'update-ref', `refs/heads/${branch}`, commit).ok
+  return git(path, 'rev-parse', 'HEAD').out === commit || git(path, 'reset', '-q', commit).ok
 }
 
 /**
