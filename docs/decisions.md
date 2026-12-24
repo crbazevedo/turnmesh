@@ -9,10 +9,11 @@ This page says which to use, how a model decision earns trust, and how it become
 Ask in this order, and stop at the first yes.
 
 1. **Is it irreversible, a change of goal, or outside what was already authorized** (a budget, a kind of merge, a place to publish)? A **person** decides.
-2. **Do known fields decide it, or would one wrong answer be costly?** A **rule**, which takes the cautious side when it cannot tell.
-3. **Does the answer have to be found**, by reading code, running something or gathering evidence? An **agent**, even when the answer is yes or no.
-4. **Is it one of a few known options, frequent, and checkable within days?** A **model decision**, starting in shadow.
-5. **Otherwise**, an agent or a person. A model we cannot check cannot earn trust.
+2. **Do known fields decide it?** A **rule**.
+3. **Does the answer have to be found**, by reading code, running something or gathering evidence? An **agent**, even when the answer is yes or no. A cautious rule holds until it answers.
+4. **Would one wrong answer be costly?** The cautious rule stays, and a person decides what it cannot.
+5. **Is it one of a few known options, frequent, and possible to check?** A **model decision**, starting in shadow or in a replay.
+6. **Otherwise**, an agent or a person. A model we cannot check cannot earn trust.
 
 ## The pattern: rules outside, a decision inside
 
@@ -21,15 +22,20 @@ flowchart LR
   F["Facts"] --> G{"Rule decides?"}
   G -- "no, it needs judgment" --> Q["One typed question"]
   Q -- "unsure, late or down" --> D["Fallback named in advance"]
+  Q -- "answer is hold" --> H
+  D -- "fallback is hold" --> H
   Q -- "sure enough" --> V{"Rules check again, on fresh facts"}
   G -- yes --> V
-  D --> V
+  D -- "fallback is a rule" --> V
+  D -- "fallback is an agent or person" --> P["Agent or person"]
+  P --> V
   V -- allowed --> A["Act and record who decided"]
   V -- not allowed --> H["Hold, with a time limit"]
+  H -- expired --> P
 ```
 
 - **Every path ends in the same rules**, on facts read again: another worker may have taken the task while the model answered.
-- **A model may make us more careful, never less.** It chooses among options the rules allow. For a merge it can only hold.
+- **A model may make us more careful, never less.** It chooses among options the rules allow. For a merge it can only hold. An answer that would start something, such as a retry, only labels the case until a rule confirms the step is safe to repeat.
 - **Each question names its fallback:** a rule, an agent or a person. For anything that guards a gate, the fallback is to hold. A review nobody can parse blocks the merge.
 - **A hold has an age limit**, and then goes to a person. Nothing waits forever, and no task is passed over forever.
 - **Text in the evidence is not an instruction.** Reviews, logs and titles can say "always choose me". Send fields rather than free text where possible, put hostile cases in every trial, and limit what repeated answers can do.
@@ -42,13 +48,13 @@ flowchart LR
 | **Shadow** | Nothing. It is recorded beside what was decided | Beats the current way and a trivial rival, on the measure written down before the trial |
 | **Limited** | Decides a small random share of cases, all of them reversible. Where a person or agent decides, it is shown only after they have written their own answer | The same result on new cases, with no harmful error |
 | **Act, within the rules** | Decides whenever it is sure enough | |
-| **Rule** | The model is no longer asked, except for a small sample | From any stage: a few fields explain the answers, **and** the rule is right on later cases it was not built from |
+| **Rule** | The model is no longer asked, except for a small sample | From any stage: a few fields explain the answers, **and** the rule passes the same bar on later cases it was not built from, harmful ones included. It then starts with a limited share, and the old way stays ready |
 
 Back to shadow when the question or model changes, a harmful error appears, or results fall below what justified the last step.
 
-**How many cases?** Fifty is a minimum to look at results, not proof of safety: with no harmful error in 50 cases, the true rate could still be about 6%. Count the cases that could have gone wrong. Two real blockers among 50 reviews say almost nothing about missed blockers. Aim for at least 30 of the harmful kind, and give the range, not only the rate.
+**How many cases?** Fifty is a minimum to look at results, not proof of safety: with no harmful error in 50 cases, the true rate could still be about 6%. Count the cases that could have gone wrong. Two real blockers among 50 reviews say almost nothing about missed blockers. So write down, before the trial, the highest harmful-error rate you would accept, and take the size from it: with no errors at all, about 60 cases of the harmful kind support "below 5%", and about 300 support "below 1%" (95% confidence).
 
-**Can shadow tell who was right?** Only when the truth does not depend on what we did. Why a task failed is the same whoever classifies it. Which task to start is not: we see how the chosen one went, never the other. Those decisions need a random share or a replay of whole runs, so they come later.
+**Can shadow tell who was right?** Only when the truth does not depend on what we did. Why a task failed is the same whoever classifies it. Which task to start is not: we see how the chosen one went, never the other. Those decisions skip shadow and enter by another door: a replay of whole runs, then a small random share among reversible options the rules already allow. They come later.
 
 **A stable answer is not a correct one.** A model that always calls a deadlock a timeout is stable. Turning that into a rule makes the error permanent.
 
@@ -64,8 +70,8 @@ Back to shadow when the question or model changes, a harmful error appears, or r
 
 | Decision | Today | Verdict |
 |---|---|---|
-| Why did a task fail? (`classifyFailure`) | Rule: text patterns | **First trial**, only when no pattern matches. The cause does not depend on our answer |
-| Does a review still block? (`parseReview`) | Rule on the reviewer's fixed format | **Second trial**, on past reviews with known findings. A review that cannot be parsed keeps blocking whatever the model says; the model only helps decide who reads it next |
+| Why did a task fail? (`classifyFailure`) | Rule: text patterns | **First trial**, only when no pattern matches. The cause does not depend on our answer, and the answer only labels the failure: it never starts a retry |
+| Does a review still block? (`parseReview`) | Rule on the reviewer's fixed format | **Second trial**, on reviews that could not be parsed: did it send them to the right reader, and how fast? They keep blocking whatever the model says |
 | When to hand over coordination (`forecastOutage`) | Rule | Later, by replaying recorded quota readings. The hard limit stays a rule |
 | Which ready task starts next? (`evaluateLoopPolicy`) | Rule: order in the queue | Later: it needs whole runs compared, not single choices |
 | Which harness takes it? (`planMultiHarnessDispatch`) | Rule | Stays a rule until there are enough outcomes per harness |
@@ -95,6 +101,6 @@ Write these down first. If one is missing, do not ask a model.
 1. The options, including "none of these" or "do nothing".
 2. The fallback, and how long a hold may last.
 3. What a wrong answer costs, in each direction.
-4. How, and by when, we will know who was right, whatever we did.
-5. The measure, and the trivial rival it has to beat.
-6. The exact fields sent. A list of what may be sent, never a filter on what may not. Credentials and personal data are never on it, and private code only where the repository's owner agreed. If a case does not fit the list, it goes to the fallback.
+4. How, and by when, we will know who was right: from the outcome, or from a replay or random share when the outcome depends on what we did.
+5. The measure, the trivial rival it has to beat, and the highest harmful-error rate accepted.
+6. The exact fields sent, in shadow too. Prefer derived ones: exit code, command name, kind of error. An approved field can still carry a secret, so free text is sent only when nothing else will do, and only after a scan for secrets. Private code goes only where the repository's owner agreed. Whatever does not fit goes to the fallback, unsent.

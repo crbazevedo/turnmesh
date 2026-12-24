@@ -6360,7 +6360,7 @@
           },
           {
             "id": "C3",
-            "text": "Only listed fields are sent, and a case that does not fit the list is not asked"
+            "text": "Only listed fields are sent, derived ones first; any free text is scanned for secrets, and a case that does not fit is not asked"
           },
           {
             "id": "C4",
@@ -6381,7 +6381,7 @@
       "id": "TM-201",
       "milestoneId": "ms-tm-decisions",
       "workstreamId": "ws-control-plane",
-      "title": "Trial: does a review still block the merge",
+      "title": "Trial: who should read a review that cannot be parsed",
       "kind": "code",
       "status": "pronta",
       "priority": "P1",
@@ -6394,11 +6394,11 @@
         "doneCriteria": [
           {
             "id": "C1",
-            "text": "Past reviews with a recorded number of open findings are asked with those numbers hidden"
+            "text": "Past reviews that could not be parsed are asked in shadow: which reader should get them next"
           },
           {
             "id": "C2",
-            "text": "The report counts missed blockers separately from false alarms, and says how many real blockers there were"
+            "text": "The report compares the reader chosen with who resolved it, and how long that took, against a trivial rival"
           },
           {
             "id": "C3",
