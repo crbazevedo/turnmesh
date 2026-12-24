@@ -149,6 +149,9 @@ test('the snapshot follows every change to a task', (t) => {
   change({ action: 'ready', harness: 'grok' }); same([null, 'grok'])
   change({ action: 'wait', note: 'PR 1' }); same(['PR 1', 'grok'])
   change({ action: 'add', item: { id: 'A', status: 'bloqueada', block: 'by hand' } }); same(['by hand', 'grok'])
+  change({ action: 'close', note: 'PR 2' }); same([null, 'grok'])
+  change({ action: 'add', item: { id: 'A', status: 'pronta', harness: 'claude' } }); same([null, 'claude'])
+  change({ action: 'add', item: { id: 'A', harness: 'grok' } }); same([null, 'grok'])
   const before = readEvents(p.log).length
   change({ action: 'add', item: { id: 'A', title: 'renamed' } })
   assert.equal(readEvents(p.log).length, before, 'no event when the status stays the same')

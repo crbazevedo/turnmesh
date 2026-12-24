@@ -148,7 +148,7 @@ export function changeTasks(dir, { action, ids = [], item = null, harness = null
     const available = readAvailability(dir)
     try { assertLease(available.coordinator, token) } catch (err) { throw new LeaseError(err.message) }
     const doc = readTaskList(dir)
-    const logged = new Map(projectState(readEvents(log)).tasks.map((t) => [t.id, t.status]))
+    const logged = new Map(projectState(readEvents(log)).tasks.map((t) => [t.id, t]))
     if (action === 'add') {
       need(item?.id, 'add needs an item with an id')
       const i = doc.items.findIndex((x) => x.id === item.id)
@@ -201,10 +201,15 @@ export function changeTasks(dir, { action, ids = [], item = null, harness = null
       }
     } else if (action === 'add') {
       const [t] = tasks
-      if (t.status && t.status !== (logged.get(t.id) ?? 'pronta')) events.push({ type: 'task_status', taskId: t.id, status: t.status, reason: t.block, at })
+      const seen = logged.get(t.id) ?? { status: 'pronta', harness: t.harness }
+      const status = t.status ?? seen.status
+      const reason = status === 'bloqueada' ? t.block : status === 'aguardando_externo' ? t.externalDep?.label : null
+      const harness = t.harness ?? seen.harness
+      if (status !== seen.status || (reason ?? null) !== (seen.block ?? null) || (harness ?? null) !== (seen.harness ?? null)) events.push({ type: 'task_status', taskId: t.id, status, reason, harness, at })
     } else {
       throw new Error(`unknown action: ${action}`)
     }
+    if (['start', 'close', 'wait', 'ready'].includes(action)) for (const t of tasks) delete t.block // resolved
     const added = tasks.filter((t) => !logged.has(t.id)).map((t) => ({ type: 'task_added', at, task: { id: t.id, title: t.title, kind: t.kind, harness: t.harness, project: t.project } }))
     doc.updated_at = at
     recordEvents(dir, [...added, ...events])
