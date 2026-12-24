@@ -543,6 +543,7 @@
   <div class="leg-row"><span class="leg-mark" style="color:var(--ink)">●</span>Takes tasks by itself</div>
   <div class="leg-row"><span class="leg-mark" style="color:var(--ink)">○</span>Used by hand</div>
   <div class="leg-row"><span class="leg-mark" style="color:var(--violet)">■</span>Memory</div>
+  <div class="leg-row"><span class="leg-mark" style="color:#8c9eff">▲</span>Reviews only</div>
   <div class="leg-row"><span class="leg-mark" style="color:#a9d6ff">◇</span>Decisions: quick questions</div>
   <div class="leg-row"><span class="leg-mark" style="color:var(--teal)">◠</span>Outer loops, last 24 hours</div>
   <div class="leg-row"><span class="leg-mark" style="color:var(--amber)">◎</span>Out of quota</div>
@@ -1068,15 +1069,18 @@ const NODES = [
   { id: 'grok', label: 'Grok', role: 'Local execution', ring: 1, angle: Math.PI * 0.3, color: '#6aa6d9', state: 'live' },
   { id: 'gemini', label: 'Gemini', role: 'Independent review', ring: 1, angle: Math.PI * 0.7, color: '#9e87d6', state: 'idle' },
   { id: 'codex', label: 'Codex', role: 'Coding tool', ring: 1, angle: Math.PI * 1.1, color: '#5b635e', state: 'standby' },
-  { id: 'obsidian', label: 'Notes', role: 'Your Markdown folder, if you keep one', ring: 2, angle: Math.PI * 0.78, color: '#9e87d6', state: 'standby' }
+  { id: 'obsidian', label: 'Notes', role: 'Your Markdown folder, if you keep one', ring: 2, angle: Math.PI * 0.78, color: '#9e87d6', state: 'standby' },
+  { id: 'github', label: 'GitHub review', role: 'Reviews pull requests', ring: 2, angle: Math.PI * 1.02, color: '#8c9eff', state: 'standby' },
+  { id: 'openrouter', label: 'OpenRouter', role: 'Free models that review pull requests', ring: 2, angle: Math.PI * 0.5, color: '#e58fb1', state: 'standby' }
 ]
 
 const EDGES = [
   ['core', 'antigravity'], ['core', 'claude'], ['core', 'grok'], ['core', 'gemini'], ['core', 'codex'],
-  ['core', 'obsidian']
+  ['core', 'obsidian'],
+  ['core', 'github'], ['core', 'openrouter']
 ]
 
-const NODE_KIND = { gemini: 'hand', obsidian: 'memory' }
+const NODE_KIND = { gemini: 'hand', obsidian: 'memory', github: 'review', openrouter: 'review' }
 /** Project names, from the roadmap. */
 const projNames = () => Object.fromEntries((STATE?.roadmap?.projects || []).map((p) => [p.id, p.name]))
 const PACKETS = []    // traveling signals along curved arcs
@@ -1101,6 +1105,32 @@ function spawnPacket(fromId, toId, label, color) {
   if (!f || !t) return
   PACKETS.push({ fromId, toId, p: 0, speed: 0.0065 + Math.random() * 0.004, color: color || f.color, label })
   if (label) $('tickerMsg').textContent = `${f.label} → ${t.label} · ${label}`
+}
+
+/* Reviewers outside the fleet: they answer about one pull request and take no tasks. */
+const REVIEW_WHY = { findings_unusable: 'its findings pointed at no changed file', provider_error: 'the provider failed', no_review_text: 'GitHub’s reviewer did not review it', disabled: 'turned off', no_key: 'no key saved', not_registered: 'GitHub registered no reviewer', github_error: 'GitHub did not answer', rate_limited: 'model busy', no_model_answered: 'no free model answered', no_private_provider: 'no provider that keeps no data', daily_limit: 'daily budget used', minute_limit: 'too many in one minute', credential_in_diff: 'stopped: a credential is in the change', private_repo: 'stopped: private repository', answer_not_free: 'stopped: the answer was not free', key_refused: 'key refused', payment_asked: 'stopped: payment asked', left_free_tier: 'model is no longer free', timeout: 'took too long' }
+const reviewerOf = (id) => (STATE?.externalReviews || []).find((r) => r.id === id)
+let REVIEW_SEEN = null
+function syncReviewers() {
+  for (const n of NODES) if (NODE_KIND[n.id] === 'review') { const r = reviewerOf(n.id); n.state = r?.everUsed ? 'live' : 'standby'; n.reviewing = r?.active || [] }
+  const rows = (STATE?.externalReviews || []).flatMap((r) => [...r.active.map((a) => ({ id: r.id, at: a.at, to: true, text: `Reviewing PR ${a.pr}` })), ...r.recent.map((x) => ({ id: r.id, at: x.at, to: false, text: reviewResult(x) }))])
+  const last = rows.reduce((m, r) => Math.max(m, Date.parse(r.at) || 0), 0)
+  if (REVIEW_SEEN !== null) for (const r of rows) if (Date.parse(r.at) > REVIEW_SEEN) spawnPacket(r.to ? 'core' : r.id, r.to ? r.id : 'core', r.text, getNodeById(r.id).color)
+  REVIEW_SEEN = Math.max(REVIEW_SEEN ?? 0, last)
+}
+const reviewResult = (x) => `PR ${x.pr}: ${x.type === 'external_review_completed' ? `${Number(x.findings) || 0} finding${x.findings === 1 ? '' : 's'}` : `no review, ${REVIEW_WHY[x.reason] || String(x.reason || 'unknown reason').replaceAll('_', ' ')}`}`
+function openReviewerNode(id) {
+  const n = getNodeById(id), r = reviewerOf(id)
+  const sec = (label, html) => `<div class="d-sec"><div class="d-label">${label}</div><div class="d-val">${html}</div></div>`
+  openDrawer(`
+    <button class="d-close" onclick="closeDrawer()">×</button>
+    <div class="d-kicker">Reviews only, takes no tasks</div>
+    <h2 class="d-title">${esc(n.label)}</h2>
+    ${sec('Role', id === 'github' ? 'Reads a pull request on GitHub and comments on it. Its account must have a reviewer.' : 'A free model reads the change and lists problems. Only the change and the changed files are sent.')}
+    ${sec('Now', r?.active.length ? r.active.map((a) => `Reviewing PR ${esc(String(a.pr))} in ${esc(String(a.repo))}${a.model ? ` with ${esc(a.model)}` : ''}`).join('<br>') : r?.everUsed ? 'No review running.' : 'Never used.')}
+    ${r?.everUsed ? sec('Today', esc(`${r.requested} request${r.requested === 1 ? '' : 's'} · ${r.completed} finished · ${r.failed} without an answer · ${r.findings} finding${r.findings === 1 ? '' : 's'}`)) + sec('Cost today', r.costUsd === null ? 'Not measured' : `US$ ${r.costUsd.toFixed(2)}`) : ''}
+    ${(r?.recent || []).map((x) => sec(esc(fmtLocalTime(x.at)), `${esc(reviewResult(x))}${x.model ? ` · ${esc(x.model)}` : ''}${typeof x.inputTokens === 'number' ? ` · ${Number(x.inputTokens).toLocaleString('en-US')} tokens read, ${Number(x.outputTokens ?? 0).toLocaleString('en-US')} written` : ''}`)).join('')}
+  `)
 }
 
 let SUBAGENTS_OPEN = false
@@ -1693,10 +1723,19 @@ function frame(t) {
     const kind = ZOOM_LEVEL === 0 ? NODE_KIND[n.id] : null
     ctx.beginPath()
     if (kind === 'memory') ctx.roundRect(n.x - r, n.y - r, r * 2, r * 2, 2)
+    else if (kind === 'review') { ctx.moveTo(n.x, n.y - r * 1.35); ctx.lineTo(n.x + r * 1.25, n.y + r * 0.9); ctx.lineTo(n.x - r * 1.25, n.y + r * 0.9); ctx.closePath() }
     else ctx.arc(n.x, n.y, r, 0, Math.PI * 2)
     ctx.fillStyle = kind === 'hand' ? '#0b0e11' : n.state === 'standby' ? '#2c322f' : n.color
     ctx.fill()
     if (kind === 'hand') { ctx.strokeStyle = n.color; ctx.lineWidth = 1.8; ctx.stroke() }
+    if (kind === 'review' && n.reviewing?.length) {
+      ctx.save()
+      ctx.strokeStyle = n.color; ctx.lineWidth = 1.4
+      ctx.beginPath(); ctx.arc(n.x, n.y, r + 7, t * 0.003, t * 0.003 + Math.PI * 1.3); ctx.stroke()
+      ctx.font = '600 9px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = n.color
+      ctx.fillText(`REVIEWING PR ${n.reviewing.map((a) => a.pr).join(', ')}`, n.x, n.y + r + 33)
+      ctx.restore()
+    }
 
     ctx.save()
     ctx.font = n.ring === 0 ? '600 12px -apple-system, system-ui, sans-serif' : '500 11px -apple-system, system-ui, sans-serif'
@@ -1845,6 +1884,8 @@ canvas.addEventListener('click', (e) => {
   if (ZOOM_LEVEL === 0) {
     if (n.id === 'core') {
       inspectNode(n)
+    } else if (NODE_KIND[n.id] === 'review') {
+      openReviewerNode(n.id)
     } else {
       triggerZoom(1, n.id, null)
       inspectNode(n)
@@ -2301,6 +2342,7 @@ function renderAll(s) {
 
   // A tool nobody recorded is on standby, not available.
   for (const n of NODES) if (n.ring === 1) { const a = s.availability?.harnesses?.[n.id]; n.state = !a || a.enabled === false ? 'standby' : 'live' }
+  syncReviewers()
   for (const [id, a] of Object.entries(s.availability?.harnesses || {})) {
     const node = getNodeById(id)
     if (!node) continue

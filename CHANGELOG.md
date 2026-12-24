@@ -1,10 +1,10 @@
 # Changelog
 
 ## v0.8.1 (unreleased)
+- `turnmesh external-review` asks a free OpenRouter model or a GitHub reviewer to review a pull request. Both are off by default, paid models are refused, and the panel shows them as reviewers in the Mesh (TM-212, TM-213).
 - The MIT license text is now in the repository (`LICENSE`); before, only the README and `package.json` named it.
 - `turnmesh panel <state-dir>` opens a local page over the live work; `--sample` shows it with an invented project. See `docs/panel.md`. (TM-207)
 - The README now starts from the problem, with the sample panel and commands you can copy.
-- The MIT license text is now in the repository (`LICENSE`); before, only the README and `package.json` named it.
 
 ## v0.8.0 — 2026-12-24
 - `turnmesh loop-health` shows whether each outer loop runs on time, waits by rule or left no record, and which errands the rotation picks (TM-206).

@@ -11,6 +11,25 @@ const RULES = [
   { id: 'SEC-TOKEN', label: 'Possible API key or secret token', re: /\b(?:sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xoxb-[A-Za-z0-9-]{16,})\b/g }
 ]
 
+/** Credentials only: what must never leave this computer, even in a public diff. */
+const CREDENTIALS = [
+  RULES.find((r) => r.id === 'SEC-TOKEN'),
+  { id: 'SEC-PRIVATE-KEY', label: 'Private key', re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
+  { id: 'SEC-SERVICE-KEY', label: 'Service key', re: /\b(?:github_pat_[A-Za-z0-9_]{20,}|gh[ousr]_[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{30,}|xox[aprs]-[A-Za-z0-9-]{16,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})/g },
+  { id: 'SEC-LIVE-KEY', label: 'Payment or cloud key', re: /\b(?:(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|ASIA[0-9A-Z]{16})\b|-----BEGIN PGP PRIVATE KEY BLOCK-----/g },
+  { id: 'SEC-URL', label: 'Password inside an address', re: /\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@'"]*:(?!\$|\{|<)[^\s/@'"]{3,}@/gi },
+  { id: 'SEC-ASSIGNED', label: 'Secret written as a value', re: /(?:passw(?:or)?d|secret|token|api[_-]?key|access[_-]?key)\w*["']?\s*[:=]\s*["']?(?=[A-Za-z0-9+/_=-]*\d)[A-Za-z0-9+/_=-]{16,}/gi },
+  // A password needs no digit. A reference to one, a placeholder or a form label is not one.
+  { id: 'SEC-PASSWORD', label: 'Password written as a value', re: /passw(?:or)?d(?!\w*_FILE\b)\w*["']?\s*[:=]\s*(["'])(?!\$\{|\$\(|\$[A-Za-z_]\w*\1|\{\{|<|[•*xX.]+\1|(?:password|passwd|passwort|contraseña|senha|required|changeme|example|optional|hidden|invalid)\1)[^"'\s]{8,}\1/i },
+  // Env-file style only: in code a lowercase name is usually given a variable, not the password itself.
+  { id: 'SEC-PASSWORD', label: 'Password written as a value', re: /^[+ -]?\s*(?:-\s+)?["']?(?:export\s+)?(?!\w*_FILE\b)[A-Z0-9_]*PASSWORD[A-Z0-9_]*\s*[:=]\s*(?!\$|<|\{|process\.|None\b|null\b|(?:password|changeme|required|example)["']?\s*$)[^\s"'(),;]{8,}["']?\s*$/ }
+]
+
+/** Credential patterns in a text: which rule and on which line, never the value. */
+export function scanCredentials(text) {
+  return String(text).split('\n').flatMap((line, i) => CREDENTIALS.filter((r) => line.search(r.re) !== -1).map((r) => ({ rule: r.id, label: r.label, line: i + 1 })))
+}
+
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     if (IGNORE_DIRS.has(name)) continue
