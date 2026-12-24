@@ -7,7 +7,7 @@
  * get an exact, repeatable, load-balanced assignment matrix.
  */
 
-import { ACTIVE } from './triage.mjs'
+import { ACTIVE, lastSign } from './triage.mjs'
 
 export const DEFAULT_HARNESS_FLEET = Object.freeze({
   antigravity: { enabled: true, roles: ['code', 'ui', 'review', 'meta'], model: 'default', promoCredits: false, capacity: 3 },
@@ -170,9 +170,7 @@ export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, n
       continue
     }
 
-    // The latest sign of life: a task started again keeps its older updatedAt.
-    const tsMs = Math.max(...[item.updatedAt, item.updated_at, item.startedAt, item.started_at, item.dispatchedAt]
-      .map((at) => (typeof at === 'number' ? at : Date.parse(at))).filter(Number.isFinite))
+    const tsMs = lastSign(item)
     if (!Number.isFinite(tsMs)) {
       warnings.push({ id: item.id, reason: 'no_timestamp' })
       initialLoad[harness] = (initialLoad[harness] || 0) + 1

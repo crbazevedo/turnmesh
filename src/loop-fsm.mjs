@@ -14,6 +14,7 @@
  */
 
 import { createBugReport } from './intake.mjs'
+import { lastSign } from './triage.mjs'
 import { AGENT_ARCHETYPES } from './archetypes.mjs'
 import { buildExpertPrompt } from './expert.mjs'
 
@@ -228,7 +229,7 @@ export function auditOuterLoops({
   // 4. Stale em_curso pointers
   const stale = pointers.filter((p) => {
     if (!p || p.status !== 'em_curso') return false
-    const ts = Date.parse(p.updatedAt || p.updated_at || '')
+    const ts = lastSign(p)
     return Number.isFinite(ts) && now - ts > staleMs
   })
   if (stale.length > 0) {

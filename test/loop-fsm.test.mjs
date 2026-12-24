@@ -57,6 +57,15 @@ test('auditOuterLoops detects passive heartbeats, silent edits, monopoly, stale 
   assert.ok(ids.includes('SELF-UNTRACKED-CI'))
 })
 
+test('a task started again a minute ago is not a stale pointer', () => {
+  const now = Date.parse('2026-12-24T01:00:00Z')
+  const old = { id: 'T1', status: 'em_curso', updatedAt: new Date(now - 10_000_000).toISOString() }
+  const audit = (pointer) => auditOuterLoops({ pointers: [pointer], now }).findings.map((f) => f.id)
+  assert.deepEqual(audit(old), ['SELF-STALE-POINTER'])
+  assert.deepEqual(audit({ ...old, started_at: new Date(now - 60_000).toISOString() }), [])
+  assert.deepEqual(audit({ id: 'T1', status: 'em_curso' }), [], 'no date, nothing measured')
+})
+
 test('one harness getting all the work is a finding only when the eligible ones were counted', () => {
   const dispatches = Array(4).fill({ harness: 'claude' })
   const audit = (input) => auditOuterLoops({ dispatches, ...input }).findings.map((f) => f.title)
