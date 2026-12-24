@@ -109,3 +109,30 @@ test('CLI qa validate, staging validate, and meta create exit cleanly', () => {
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('runQaScenario runs sequentially, normalizes volatile errors, deduplicates, and always closes driver (TM-103)', async () => {
+  const { runQaScenario } = await import('../src/qa.mjs')
+  let closed = 0
+  const emitted = []
+  const known = new Set()
+  const scenario = { id: 'sc-1', envRef: 'local', steps: [{ action: 'goto', target: 'http://127.0.0.1:8770/' }] }
+
+  const r1 = await runQaScenario(scenario, {
+    driver: { run: async () => { throw new Error('fail at 127.0.0.1:8770 2026-12-24T01:00:00Z') }, close: async () => { closed++ } },
+    emitBug: async (b) => emitted.push(b),
+    knownDigests: known
+  })
+  assert.equal(r1.ok, false)
+  assert.equal(r1.deduped, false)
+  assert.equal(emitted.length, 1)
+  assert.equal(closed, 1)
+
+  const r2 = await runQaScenario(scenario, {
+    driver: { run: async () => { throw new Error('fail at 127.0.0.1:9999 2026-12-24T02:00:00Z') }, close: async () => { closed++ } },
+    emitBug: async (b) => emitted.push(b),
+    knownDigests: known
+  })
+  assert.equal(r2.deduped, true)
+  assert.equal(emitted.length, 1)
+  assert.equal(closed, 2)
+})

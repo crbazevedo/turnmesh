@@ -48,3 +48,61 @@ export function computeFailureDigest({ scenarioId, stepIndex, error }) {
   const normalized = `${String(scenarioId || '')}::${Number(stepIndex ?? -1)}::${String(error || '').trim().toLowerCase().slice(0, 240)}`
   return createHash('sha256').update(normalized).digest('hex').slice(0, 16)
 }
+
+/**
+ * Zero-dependency Playwright-first QA runner (`TM-103`, Claude spec).
+ * Races each step against `min(stepTimeoutMs, remainingTotal)`, normalizes
+ * volatile tokens (timestamps/ports/UUIDs) before digesting, deduplicates
+ * repeated failures via `knownDigests`, and always calls `driver.close()`.
+ */
+export async function runQaScenario(
+  scenario,
+  { driver, emitBug = null, knownDigests = new Set(), stepTimeoutMs = 10_000, totalTimeoutMs = 120_000 } = {}
+) {
+  const startMs = Date.now()
+  const v = validateQaScenario(scenario)
+  if (!v.ok) {
+    return { ok: false, scenarioId: scenario?.id || null, failedStep: -1, error: v.errors.join('; '), digest: null, deduped: false, durationMs: Date.now() - startMs, exitCode: 2 }
+  }
+  if (!driver || typeof driver.run !== 'function') {
+    return { ok: false, scenarioId: scenario.id, failedStep: -1, error: 'missing QA driver', digest: null, deduped: false, durationMs: Date.now() - startMs, exitCode: 2 }
+  }
+
+  const normalizeErr = (msg) => String(msg || '')
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<uuid>')
+    .replace(/\b\d{4}-\d{2}-\d{2}T[\d:.]+Z\b/g, '<ts>')
+    .replace(/:\d{2,5}\b/g, ':<port>')
+
+  const raceTimeout = (promise, ms) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`timeout after ${ms}ms`)), Math.max(1, ms))
+    promise.then(
+      (res) => { clearTimeout(timer); resolve(res) },
+      (err) => { clearTimeout(timer); reject(err) }
+    )
+  })
+
+  try {
+    for (let i = 0; i < scenario.steps.length; i++) {
+      const elapsed = Date.now() - startMs
+      const remaining = totalTimeoutMs - elapsed
+      if (remaining <= 0) throw Object.assign(new Error('total scenario timeout'), { stepIndex: i })
+      try {
+        await raceTimeout(Promise.resolve(driver.run(scenario.steps[i])), Math.min(stepTimeoutMs, remaining))
+      } catch (err) {
+        const cleanErr = normalizeErr(err?.message || err)
+        const digest = computeFailureDigest({ scenarioId: scenario.id, stepIndex: i, error: cleanErr })
+        const deduped = knownDigests.has(digest)
+        if (!deduped && typeof emitBug === 'function') {
+          await emitBug({ digest, scenarioId: scenario.id, stepIndex: i, error: cleanErr })
+          knownDigests.add(digest)
+        }
+        return { ok: false, scenarioId: scenario.id, failedStep: i, error: cleanErr, digest, deduped, durationMs: Date.now() - startMs, exitCode: 1 }
+      }
+    }
+    return { ok: true, scenarioId: scenario.id, failedStep: null, error: null, digest: null, deduped: false, durationMs: Date.now() - startMs, exitCode: 0 }
+  } finally {
+    if (typeof driver.close === 'function') {
+      try { await raceTimeout(Promise.resolve(driver.close()), 2000) } catch { /* bounded close */ }
+    }
+  }
+}
