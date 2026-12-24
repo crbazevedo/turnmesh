@@ -2031,7 +2031,7 @@
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "First-class retros & plannings: ritual.v1 records, CLI & backfill",
-      "status": "em_curso",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": []
@@ -2041,7 +2041,7 @@
       "milestoneId": "ms-ui-v050",
       "workstreamId": "ws-docs-ui",
       "title": "Analytics module with sample sizes & GitHub history cache",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": []
@@ -2114,7 +2114,7 @@
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "Task contract with done-criteria, write scope & size-based admission",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": []
@@ -2124,9 +2124,19 @@
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "Reviews must return runnable evidence before auto-fix",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
+      "dependsOn": []
+    },
+    {
+      "id": "TM-132",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Automated coordinator handoff before quota runs out",
+      "status": "concluida",
+      "priority": "P0",
+      "effort": "M",
       "dependsOn": []
     }
   ],

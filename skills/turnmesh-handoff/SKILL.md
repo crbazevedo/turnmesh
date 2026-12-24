@@ -13,7 +13,15 @@ Use this skill whenever the current coordinator session hits a quota limit, goes
 3. `workflow.yaml` — harness registry, enabled flags (e.g. `codex.enabled: false` to conserve credits), capacities, and guardrails.
 4. `kb/failure-modes.json` — known failure modes and remediations.
 
-## Handoff Procedure
+## Automated Handoff (preferred, before the outage)
+`src/handoff.mjs` holds the vendor-neutral logic; the host supplies quota probes and session launchers.
+1. **Forecast:** `forecastOutage` works on measured quota samples only. Missing or stale readings are `measured: false` and never trigger a handoff.
+2. **Pick:** `rankSuccessors` prefers the most measured headroom and excludes disabled, unavailable or nearly spent harnesses. If nobody qualifies, tell the user early.
+3. **Move:** `runHandoff` runs prepare, start, verify, switch, drain. The successor must repeat the current facts (`verifyAck`) before the switch; any earlier failure leaves the old coordinator in charge.
+4. **Fence:** after the switch, `assertLease` refuses state changes from a session without the handoff id. Old watchers and ticks stop.
+5. **Tell the user:** give the successor's session id and how to open it. `turnmesh handoff-status events.jsonl` shows progress.
+
+## Manual Handoff (after an outage)
 1. **Verify current state via CLI:**
    - `node src/cli.mjs replay events.jsonl`
    - `node src/cli.mjs run-eval events.jsonl`
