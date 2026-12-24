@@ -198,8 +198,7 @@ export function nextWakeup(state, config = {}, env = {}) {
   // In batch mode nothing starts until the running tasks end, and their end is an event of its own.
   const barrier = config.schedulerMode === 'batch_turn' && [...taskMap.values()].some((t) => ACTIVE.has(t.status))
   if (known.length && !barrier) {
-    const harnesses = config.harnesses || (config.capacity ? Object.keys(config.capacity) : known)
-    const next = planTick({ ...state, tasks: [...taskMap.values()] }, { ...config, harnesses }, { ...env, now })
+    const next = planTick({ ...state, tasks: [...taskMap.values()] }, config, { ...env, now })
       .emitted.find((e) => e.type === 'task_dispatched' || e.type === 'task_split')
     if (next) return { reason: 'ready_task', at: now, delayMs: 0, taskId: next.taskId ?? next.parentId }
   }

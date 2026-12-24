@@ -70,5 +70,5 @@ test('nextWakeup waits when no harness can take the ready work', () => {
   assert.deepEqual([wake(busy, { a: open, b: open }), wake(busy, { a: open, b: open }, { schedulerMode: 'batch_turn' })], [['ready_task', 0], ['watchdog', 60000]])
   assert.deepEqual(wake([ready('x', { nextRetryAt: iso(-1) })], { a: open }), ['ready_task', 0])
   assert.deepEqual(wake([ready('x', { effort: 'L' })], { a: { ...open, chunkPolicy: 'S' } }), ['ready_task', 0], 'it can be split')
-  assert.equal(nextWakeup({ tasks: [ready('x')] }, {}, { now, budgets: { a: open } }).taskId, 'x', 'harnesses come from the budgets')
+  assert.equal(nextWakeup({ tasks: [ready('x')] }, {}, { now, budgets: { a: open } }).reason, 'watchdog', 'a tick with no harnesses configured starts nothing')
 })
