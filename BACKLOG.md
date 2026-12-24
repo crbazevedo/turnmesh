@@ -106,15 +106,15 @@
 ### Audio Attribution Safety & ReCoTurn Integration — 0% (0/1) · target 2026-12-28
 - **OV-01** `bloqueada` `P2` `rca` `M` @grok — Fix persistent audio attribution (turn nonce + seq dedup) _(ov-001-decision-record.md)_
 
-## QA, Usability & Playwright (86% · 6/7)
-### QA & Usability Module (Playwright-first) — 86% (6/7) · target 2026-12-27
+## QA, Usability & Playwright (100% · 7/7)
+### QA & Usability Module (Playwright-first) — 100% (7/7) · target 2026-12-27
 - **QA-01** `concluida` `P1` `research` `S` @gemini — Research Playwright-first usability QA workflow & evidence schema _(subagent aabe7e9d)_
 - **QA-02** `concluida` `P1` `ops` `S` @antigravity — File GitHub issue for future multi-harness CUA support (#45) _(https://github.com/crbazevedo/turnmesh/issues/45)_
 - **QA-03** `concluida` `P1` `feature` `M` @antigravity [deps: TM-076] — Add turnmesh-qa skill (Playwright scenarios, evidence, bug filing) _(PR #46)_
 - **TM-078** `concluida` `P1` `default` `S` [deps: QA-01, STG-01] — Implement qa-scenario.v1 & stagingEnv/SYNTHETIC_QA validators
 - **TM-079** `concluida` `P1` `default` `S` [deps: TM-078] — Wire qa validate, staging validate & meta create into src/cli.mjs
 - **TM-103** `concluida` `P0` `default` `M` — Playwright-first CLI runner & failure-digest bug-report emitter (turnmesh qa run)
-- **TM-106** `pronta` `P0` `default` `M` [parallel] [deps: TM-102, TM-103] — Wire turnmesh qa run CLI bridging runQaScenario() -\> bug-intake -\> story-plan
+- **TM-106** `concluida` `P0` `default` `M` [deps: TM-102, TM-103] — Wire turnmesh qa run CLI bridging runQaScenario() -\> bug-intake -\> story-plan
 
 ## Staging & Synthetic Users (100% · 7/7)
 ### Staging Environments & Conversational Synthetic Users — 100% (7/7) · target 2026-12-28

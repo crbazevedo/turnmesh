@@ -14,7 +14,7 @@ import { stepOuterLoopDriver } from './loop-driver.mjs'
 import { evaluateOuterLoops, PRESET_MODES, recommendPreset, resolveOuterLoops } from './outer-loops.mjs'
 import { checkReadme } from './readme-check.mjs'
 import { projectRoadmap, renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
-import { validateQaScenario } from './qa.mjs'
+import { runQaScenario, validateQaScenario } from './qa.mjs'
 import { validateStagingEnv, validateSyntheticUserPolicy } from './staging.mjs'
 import { createMetaTask } from './task-types.mjs'
 import { listCatalog, matchTaskToAgents } from './archetypes.mjs'
@@ -257,13 +257,31 @@ if (cmd === 'demo') {
 } else if (cmd === 'qa') {
   const sub = process.argv[3] || 'validate'
   const file = process.argv[4]
-  if (sub !== 'validate' || !file) {
-    console.error('Usage: turnmesh qa validate <scenario.json>')
+  if (!['validate', 'run'].includes(sub) || !file) {
+    console.error('Usage: turnmesh qa <validate|run> <scenario.json>')
     process.exitCode = 1
   } else {
-    const res = validateQaScenario(JSON.parse(readFileSync(file, 'utf8')))
-    console.log(JSON.stringify(res, null, 2))
-    if (!res.ok) process.exitCode = 1
+    const scenario = JSON.parse(readFileSync(file, 'utf8'))
+    if (sub === 'validate') {
+      const res = validateQaScenario(scenario)
+      console.log(JSON.stringify(res, null, 2))
+      if (!res.ok) process.exitCode = 1
+    } else {
+      let driver = null
+      try {
+        await import('playwright')
+        driver = null
+      } catch {
+        const res = await runQaScenario(scenario, { driver: null })
+        console.log(JSON.stringify({ ...res, hint: 'Install playwright as an optional peer to run UI steps.' }, null, 2))
+        process.exitCode = res.exitCode
+      }
+      if (driver) {
+        const res = await runQaScenario(scenario, { driver })
+        console.log(JSON.stringify(res, null, 2))
+        process.exitCode = res.exitCode
+      }
+    }
   }
 } else if (cmd === 'staging') {
   const sub = process.argv[3] || 'validate'

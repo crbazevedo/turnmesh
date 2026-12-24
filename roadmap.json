@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T01:34:26.654Z",
+  "updatedAt": "2026-12-24T01:38:12.993Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1773,13 +1773,17 @@
       "milestoneId": "ms-qa-v070",
       "workstreamId": "ws-qa",
       "title": "Wire turnmesh qa run CLI bridging runQaScenario() -> bug-intake -> story-plan",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [
         "TM-102",
         "TM-103"
-      ]
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "completedAt": "2026-12-24T01:38:12.993Z"
+      }
     },
     {
       "id": "TM-107",
