@@ -3967,7 +3967,7 @@
       "milestoneId": "ms-tm-loops",
       "workstreamId": "ws-control-plane",
       "title": "Read workflow files as written, and ignore finished work in intake",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P2",
       "effort": "S",
       "dependsOn": [
@@ -3997,6 +3997,25 @@
         "size": {
           "files": 4,
           "lines": 330
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T05:46:45.829Z",
+          "commit": "c0bd0debd3db3437a8860a05202142b7dd759701",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-166"
         }
       }
     }
