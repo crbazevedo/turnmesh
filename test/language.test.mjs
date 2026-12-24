@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -11,7 +11,7 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url))
 
 const LETTERS = /[àáâãçéêíóôõú]/iu
 // Words that are not English, for Portuguese written without accents. Stored status identifiers are not listed.
-const WORDS = /(?<![\p{L}\p{N}])(?:nao|uma|para|quando|tambem|voce|porque|sempre|ainda|agora|depois|sobre|pelo|pela|isso|esse|tarefas?|arquivos?|projeto|usuario|pedido|falhas?|parada|saiu|resposta|fila|passos|protocolo|estude|verifique|quebra|projeta|estado|suporta|valide|rode|regenere|abra|adicione)(?![\p{L}\p{N}])/iu
+const WORDS = /(?<![\p{L}\p{N}])(?:nao|uma|para|quando|tambem|voce|porque|sempre|ainda|agora|depois|sobre|pelo|pela|isso|esse|tarefas?|arquivos?|projeto|usuario|pedido|falhas?|parada|saiu|resposta|fila|passos|protocolo|estude|verifique|quebra|projeta|estado|suporta|valide|regenere|abra|adicione)(?![\p{L}\p{N}])/iu
 
 const SKIP_FILES = new Set([
   'test/language.test.mjs' // holds the word list
@@ -36,7 +36,7 @@ const ALLOWED_IN = {
 /** Tracked files only: notes and state that git ignores are not repository text. */
 function textFiles() {
   return execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0')
-    .filter((path) => TEXT.test(path) && !SKIP_FILES.has(path))
+    .filter((path) => TEXT.test(path) && !SKIP_FILES.has(path) && existsSync(join(ROOT, path)))
 }
 
 const read = (path) => readFileSync(join(ROOT, path), 'utf8').normalize('NFC')
@@ -47,7 +47,9 @@ function looksPortuguese(line, allowed = []) {
 }
 
 test('tracked text is in English', () => {
-  const found = textFiles().flatMap((path) => read(path).split('\n').flatMap((line, i) =>
+  const files = textFiles()
+  assert.ok(files.includes('src/triage.mjs'), 'the scan found no files')
+  const found = files.flatMap((path) => read(path).split('\n').flatMap((line, i) =>
     looksPortuguese(line, ALLOWED_IN[path]?.strings) ? [`${path}:${i + 1}: ${line.trim().slice(0, 120)}`] : []))
   assert.deepEqual(found, [], 'translate these lines, or add the string to the allowed list in this file with a reason')
 })
@@ -67,6 +69,7 @@ test('the scan tells Portuguese from English and honors allowed names', () => {
   assert.ok(looksPortuguese('Valide e propague no `roadmap.json`'))
   assert.ok(looksPortuguese('Abra GitHub Issue e adicione a story'))
   assert.ok(!looksPortuguese('A paragraph about status `concluida` at github.com'))
+  assert.ok(!looksPortuguese('The fix rode along with the release'))
   assert.ok(looksPortuguese('Thanks, José'))
   assert.ok(!looksPortuguese('Thanks, José', ['José']))
 })
