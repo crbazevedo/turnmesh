@@ -35,6 +35,7 @@ import { loadOuterLoopFsms, planProactiveCascade } from './workflow-loader.mjs'
 import { prescribeStoryPlan } from './story-archetypes.mjs'
 import { readFileSync } from 'node:fs'
 import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
+import { refillCandidates } from './refill.mjs'
 import { runLoop } from './runner.mjs'
 import { planTick, nextWakeup } from './scheduler.mjs'
 import { checkReleaseReadiness, runDoctor } from './sdlc.mjs'
@@ -699,6 +700,23 @@ if (cmd === 'demo') {
     console.error(`Outcome not recorded: ${err.message}`)
     process.exitCode = 1
   }
+} else if (cmd === 'refill') {
+  try {
+    const args = process.argv.slice(3)
+    const at = args.indexOf('--dir')
+    const dir = at < 0 ? fileURLToPath(new URL('../rituals', import.meta.url)) : args.splice(at, 2)[1]
+    if (!dir || args.length > 1 || args[0]?.startsWith('--')) throw new Error('Usage: turnmesh refill [roadmap.json] [--dir rituals]')
+    if (!existsSync(dir)) throw new Error(`no such folder: ${dir}`)
+    const { stories } = JSON.parse(readFileSync(args[0] ?? fileURLToPath(new URL('../roadmap.json', import.meta.url)), 'utf8'))
+    const { rituals, warnings } = loadRituals(dir)
+    if (warnings.length) console.error(`Ignored ${warnings.length} invalid ritual record(s); run rituals validate for details`)
+    const res = refillCandidates({ stories, rituals })
+    if (!res.candidates.length) console.error('No recorded gap to suggest.')
+    console.log(JSON.stringify(res, null, 2))
+  } catch (err) {
+    console.error(err.message)
+    process.exitCode = 2
+  }
 } else if (cmd === 'outcomes') {
   const args = process.argv.slice(3)
   const owed = args.includes('--owed')
@@ -744,5 +762,5 @@ if (cmd === 'demo') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }
