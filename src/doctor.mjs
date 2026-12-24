@@ -170,10 +170,11 @@ function nextStep({ find, read, exists, platform, cwd, root, self }, core, harne
 
   const file = join(cwd, 'tasks.json')
   const hasTasks = exists(file)
-  const builtIn = harnesses.some((h) => h.found && h.command === 'built in')
-  if (!builtIn && !hasTasks) return demo('it needs no AI tool or account; `init` needs claude')
   if (project.state !== 'ok') return { step: 'project', command: project.do, why: 'every task starts from your last commit' }
-  if (!hasTasks) return { step: 'init', command: `${self} init`, why: 'writes a starter tasks.json for the tools found' }
+  if (!hasTasks) {
+    const builtIn = harnesses.some((h) => h.found && h.command === 'built in')
+    return { step: 'init', command: `${self} init`, why: builtIn ? 'writes a starter tasks.json for the tools found' : `writes a tasks.json and says what to fill in; to see TurnMesh work first, with no AI tool: ${self} demo` }
+  }
 
   const run = { step: 'run', command: `${self} run tasks.json`, why: 'shows the plan and starts nothing; add --yes to start' }
   const tools = parseJson(read, file)?.tools

@@ -34,15 +34,15 @@ const logOf = (text) => machine({ files: { '/work/app/events.jsonl': text } }).e
 const line = (event) => `${JSON.stringify(event)}\n`
 const added = line({ seq: 1, at: '2026-12-24T10:00:00Z', type: 'task_added', task: { id: 'a' } })
 
-test('nothing installed but git: fine, and the next step is the demo', () => {
+test('nothing installed but git: fine, and the next step is init, which needs no AI tool', () => {
   const r = machine()
   assert.equal(r.ok, true)
   assert.deepEqual(r.harnesses.map((h) => h.found), [false, false, false, false, null])
   assert.deepEqual(r.accounts, [])
-  assert.equal(r.next.step, 'demo')
+  assert.equal(r.next.step, 'init')
   assert.equal(named(r.optional, 'gh').state, 'missing')
   for (const i of everything(r)) assert.equal('do' in i, i.state !== 'ok', `${i.name} ${i.state}`)
-  assert.match(formatDoctor(r), /no AI tool found[\s\S]*Next: turnmesh demo/)
+  assert.match(formatDoctor(r), /no AI tool found[\s\S]*Next: turnmesh init[\s\S]*turnmesh demo/)
 })
 
 test('only Node and git can make it fail', () => {
@@ -123,7 +123,7 @@ test('the next step follows from the facts', () => {
     assert.equal(next.step, 'tool')
     assert.match(next.command, command)
   }
-  assert.equal(machine({ tools: ['git', 'grok'] }).next.step, 'demo')
+  assert.equal(machine({ tools: ['git', 'grok'] }).next.step, 'init')
   assert.equal(machine({ tools, project: { ok: true, top: '/tm' } }).next.step, 'demo')
   assert.equal(machine({ tools, platform: 'win32', root: 'C:\\Tm', project: { ok: true, top: 'c:/tm' } }).next.step, 'demo')
 })
