@@ -87,6 +87,8 @@ node ../turnmesh/src/cli.mjs run tasks.json --yes   # starts it
 | Gemini | Research, evaluations | With your `bin` and `args` | `unmeasured` |
 | Codex | Off by default | With your `bin` and `args` | `unmeasured` |
 
+Out of reviewers? A free model or GitHub can review a pull request, if you turn it on: [`docs/external-reviews.md`](docs/external-reviews.md).
+
 TurnMesh ships no quota reader. Usage is measured only from the readings you give it.
 
 ## Limits
