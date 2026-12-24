@@ -2,7 +2,7 @@ import { appendEvent, knownCount, projectState, readEvents } from './events.mjs'
 import { writeJsonAtomic } from './atomic.mjs'
 import { DEFAULT_SCHEDULER_MODE, planTick } from './scheduler.mjs'
 import { POLICIES } from './triage.mjs'
-import { createWorktree, releaseWorktree } from './worktree.mjs'
+import { combineWork, createWorktree, releaseWorktree } from './worktree.mjs'
 
 const NO_ANSWER = Symbol('no answer')
 const MAX_TIMER_MS = 2 ** 31 - 1 // Node fires longer timers at once
@@ -27,7 +27,8 @@ async function within(promise, ms) {
  * freed harnesses are immediately refilled without waiting for slower worst-case
  * tasks. A task with no answer after `config.staleActiveSec` (default 600) fails as
  * timed out and its folder is kept, since it may still be running. An answer after
- * that is only logged, as `task_late_result`. A failed result may carry `failureKind`
+ * that is only logged, as `task_late_result`. A good result may carry the `commit` that holds
+ * its work: tasks that depend on it then start from there instead of `baseRef`. A failed result may carry `failureKind`
  * (see `FAILURE_KINDS` in triage.mjs), which decides what happens next instead of its text. Set `config.schedulerMode = 'batch_turn'` to restore barrier semantics.
  */
 export async function runLoop({
@@ -49,6 +50,7 @@ export async function runLoop({
   const staleSec = config.staleActiveSec ?? 600
   const inFlight = new Map() // taskId -> Promise<{ taskId }>
   const settledIds = new Set()
+  const commits = new Map() // taskId -> the commit that holds its finished work
 
   const launchDispatch = (d, task) => {
     let wt = null
@@ -73,7 +75,18 @@ export async function runLoop({
     const promise = (async () => {
       try {
         if (useWorktree && task.isolated !== false) {
-          wt = createWorktree(repoDir, `${d.taskId}-a${task.attempts || 1}`, worktreeBaseDir, baseRef)
+          const from = (task.dependsOn || []).filter((id) => commits.has(id)).map((id) => ({ id, commit: commits.get(id) }))
+          wt = createWorktree(repoDir, `${d.taskId}-a${task.attempts || 1}`, worktreeBaseDir, from[0]?.commit ?? baseRef)
+          if (wt.ok && !wt.reused && from.length > 1) {
+            wt = combineWork(repoDir, wt, from)
+            if (!wt.ok) {
+              appendEvent(logPath, { type: 'task_failed', taskId: task.id, reason: wt.error })
+              // Trying again cannot help, and triage must not guess from the task names in the text.
+              const { action, toStatus } = POLICIES.unknown
+              appendEvent(logPath, { type: 'task_triaged', taskId: task.id, category: 'unknown', action, toStatus, nextRetryAt: null })
+              return { taskId: d.taskId }
+            }
+          }
           if (!wt?.ok) {
             appendEvent(logPath, {
               type: 'task_failed',
@@ -86,7 +99,8 @@ export async function runLoop({
         const answer = Promise.resolve(executeTask(task, {
           harness: d.harness,
           modelPolicy: d.modelPolicy || null,
-          cwd: wt?.ok ? wt.path : repoDir
+          cwd: wt?.ok ? wt.path : repoDir,
+          ...(wt?.ok && { base: wt.base, branch: wt.branch })
         }))
         const res = await within(answer, staleSec * 1000)
         if (res === NO_ANSWER) {
@@ -99,6 +113,7 @@ export async function runLoop({
         }
         const { latencyMs, usage } = measure(res)
         if (res?.ok) {
+          if (res.commit) commits.set(task.id, res.commit)
           close({
             type: 'task_completed',
             latencyMs,

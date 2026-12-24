@@ -22,7 +22,12 @@ test('a task file is checked before anything runs', () => {
   assert.match(why({ tasks: [] }), /at least one task/)
   assert.match(why({ tasks: [{ id: 'a', prompt: 'x' }, { id: 'A', prompt: 'y' }] }), /used twice/)
   assert.match(why({ tasks: [{ id: '../a', prompt: 'x' }] }), /id must be/)
-  assert.match(why({ tasks: [{ id: 'a', prompt: 'x', dependsOn: ['b'] }] }), /not supported yet/)
+  const deps = (map) => ({ tasks: Object.entries(map).map(([id, dependsOn]) => ({ id, prompt: 'x', dependsOn })) })
+  assert.equal(why(deps({ a: ['b'] })), 'a: depends on b, not in this file')
+  assert.equal(why(deps({ a: ['a'] })), 'a: depends on itself')
+  assert.match(why(deps({ a: 'b', b: [] })), /dependsOn must list ids/)
+  assert.equal(why(deps({ x: ['a'], a: ['b'], b: ['c'], c: ['a'] })), 'these tasks wait on each other in a circle: a -> b -> c -> a')
+  assert.deepEqual(planRun({ ...ok, ...deps({ c: ['b', 'a', 'b'], b: ['a'], a: [] }) }, has).tasks.map((x) => [x.id, x.dependsOn]), [['a', undefined], ['b', ['a']], ['c', ['b', 'a']]])
   assert.match(why({ tasks: [{ id: 'a', prompt: 'x', promt: 1 }] }), /unknown field promt/)
   assert.match(why({ minutes: 0 }), /minutes must be/)
   const whyTask = (over) => why({ tasks: [{ id: 'a', prompt: 'x', ...over }] })
@@ -224,7 +229,7 @@ test('a story becomes a task, and one that cannot be admitted is refused', () =>
     story('S-1', { evidence: 'Users asked', dependsOn: ['S-2'] }), story('S-2', { status: 'concluida' }), story('S-3', { status: 'bloqueada' }),
     story('S-4', { contract: undefined }), story('S-5', { contract: { ...contract, size: { files: 2 } } }),
     story('S-6', { contract: { ...contract, size: { files: 2, lines: 9000 } } }), story('S-7', { dependsOn: ['S-1', 'S-2', 'gone'] }),
-    story('S-8', { kind: 'research', contract: { ...contract, writeScope: [] } })
+    story('S-10', { dependsOn: ['S-1', 'S-2'] }), story('S-8', { kind: 'research', contract: { ...contract, writeScope: [] } })
   ]
   const plan = (...tasks) => planRun({ ...ok, tasks }, { ...has, roadmap: () => ({ stories }) })
   assert.deepEqual(plan({ story: 'S-1', check: ['npm', 'test'], notes: 'Be brief' }).tasks, [{
@@ -242,6 +247,8 @@ test('a story becomes a task, and one that cannot be admitted is refused', () =>
     assert.equal(errors.length, 1, id)
     assert.match(errors[0], why)
   }
+  assert.deepEqual(plan({ story: 'S-10' }, { story: 'S-1' }).tasks.map((x) => [x.id, x.dependsOn]), [['S-1', undefined], ['S-10', ['S-1']]])
+  assert.match(plan({ story: 'S-10' }, { id: 'S-1', prompt: 'x' }).errors[0], /waits on S-1, not done/, 'a task that only shares the name')
   assert.match(plan({ story: 'S-1', prompt: 'x' }).errors[0], /may only add check and notes, not prompt/)
   assert.match(plan({ story: 'S-1', notes: 1 }).errors[0], /notes must be text/)
   assert.match(plan({ story: 'S-1', check: 'npm test' }).errors[0], /check must list/)
@@ -273,7 +280,7 @@ test('stories are read from the last commit, and overlapping ones still run', (t
 
 for (const [signal, during] of [['SIGINT', 'tool'], ['SIGHUP', 'tool'], ['SIGINT', 'check']]) test(`stopping it also stops what it started: ${signal} during the ${during}`, async (t) => {
   const wait = 'sleep 60 & echo $! > ../../pid; wait'
-  const p = project(t, during === 'tool' ? wait : 'true', [{ id: 'a', prompt: 'x', check: ['sh', '-c', wait] },{ id: 'b', prompt: 'x' }], { capacity: 1 })
+  const p = project(t, during === 'tool' ? wait : 'true', [{ id: 'a', prompt: 'x', check: ['sh', '-c', wait] }, { id: 'b', prompt: 'x' }, { id: 'c', prompt: 'x', dependsOn: ['a'] }], { capacity: 1 })
   const child = spawn(process.execPath, [CLI, 'run', p.file, '--yes'], { cwd: p.repo })
   let out = ''
   child.stdout.on('data', (d) => { out += d })
@@ -283,8 +290,72 @@ for (const [signal, during] of [['SIGINT', 'tool'], ['SIGHUP', 'tool'], ['SIGINT
   const sleeper = pid()
   child.kill(signal)
   assert.equal(await ended, 1)
-  assert.match(out, /FAILED a: stopped by you/)
+  assert.match(out, /FAILED a: stopped by you[\s\S]*FAILED c: it was not started, because a was stopped\n/)
   assert.doesNotMatch(out, /started {2}b/)
   await new Promise((r) => setTimeout(r, 100))
   assert.throws(() => process.kill(sleeper, 0), /ESRCH/)
+})
+
+test('a task starts from the combined work of the tasks it depends on', (t) => {
+  const p = project(t, `case "$1" in
+    edits) echo edited > app.txt; echo new > "new é.txt"; echo own > .gitignore; echo x > own;;
+    commits) git checkout -qb side; echo 1 > one.txt; git add -A; git commit -qm one; echo 2 > two.txt;;
+    idle) cat app.txt one.txt;;
+    last) cat app.txt "new é.txt" one.txt two.txt; ls; echo mine > last.txt;; esac`, [
+    { id: 'last', prompt: 'last', dependsOn: ['idle', 'edits'], files: ['last.txt'] },
+    { id: 'idle', prompt: 'idle', dependsOn: ['edits', 'commits'], files: [] },
+    { id: 'edits', prompt: 'edits', files: ['app.txt', 'new é.txt', '.gitignore'], check: ['sh', '-c', 'git diff --quiet && exit 1; touch report.txt'] },
+    { id: 'commits', prompt: 'commits' }
+  ])
+  // The project has no author, a hook that refuses and a setting that forbids merges. Tools bring their own author.
+  for (const key of ['user.name', 'user.email']) p.git('config', '--unset', key)
+  p.git('config', 'merge.ff', 'only')
+  for (const hook of ['pre-commit', 'pre-merge-commit']) writeFileSync(join(p.repo, '.git', 'hooks', hook), '#!/bin/sh\n[ -n "$GIT_AUTHOR_NAME" ]\n', { mode: 0o755 })
+  const tool = join(p.dir, 'tool')
+  writeFileSync(tool, readFileSync(tool, 'utf8').replace('\n', '\nexport GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t\n'))
+  const before = [p.git('rev-parse', 'HEAD'), p.git('branch', '--show-current')]
+  assert.match(p.run().stdout, /Task: idle: idle\n +starts after, and from the work of: edits, commits\n[\s\S]*Task: last/)
+  const r = spawnSync(process.execPath, [CLI, 'run', p.file, '--yes'], { cwd: p.repo, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' } })
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+  const said = (id) => readFileSync(join(r.stdout.match(/Log: (.+)\/events\.jsonl/)[1], `${id}-1.log`), 'utf8')
+  assert.equal(said('idle'), 'edited\n1\n')
+  assert.equal(said('last'), 'edited\nnew\n1\n2\napp.txt\nnew é.txt\none.txt\ntwo.txt\n', 'nothing ignored, nothing the check made')
+  assert.deepEqual([checked(r, 'idle').changed, checked(r, 'last').changed], [0, 1])
+  assert.match(r.stdout, /DONE {3}idle\n +changed no files/)
+  assert.equal(p.git('log', '-1', '--format=%an %ae', 'turnmesh/edits-a1'), 'TurnMesh turnmesh@local\n')
+  assert.deepEqual([p.git('rev-parse', 'HEAD'), p.git('branch', '--show-current')], before)
+  assert.equal(p.git('status', '--porcelain'), '')
+})
+
+test('a task is not started when one it depends on did not end well', (t) => {
+  const p = project(t, `echo x > "$1.txt"; case "$1" in
+    bad) exit 2;;
+    nested) git init -q sub; echo x > sub/x; git -C sub add x; git -C sub -c user.name=t -c user.email=t commit -qm x;;
+    parked) git checkout -qb parked; git add -A; git commit -qm x; git checkout -q -;; esac`, [
+    { id: 'bad', prompt: 'bad' }, { id: 'unchecked', prompt: 'unchecked', check: ['false'] }, { id: 'nested', prompt: 'nested' }, { id: 'parked', prompt: 'parked' },
+    { id: 'b', prompt: 'b', dependsOn: ['bad', 'unchecked'] }, { id: 'c', prompt: 'c', dependsOn: ['b'] }, { id: 'd', prompt: 'd', dependsOn: ['nested', 'parked'] }
+  ])
+  const r = p.run('--yes')
+  assert.equal(r.status, 1)
+  assert.match(r.stdout, /FAILED b: it was not started, because bad failed and unchecked failed\n/)
+  assert.match(r.stdout, /FAILED c: it was not started, because b was not started\n/)
+  assert.match(r.stdout, /FAILED nested: .*another git project inside its folder\n +changes in (.+)/)
+  assert.match(r.stdout, /FAILED parked: .*commits on another branch\n/)
+  assert.doesNotMatch(r.stdout, /started {2}[bcd] /)
+  for (const id of ['bad', 'unchecked', 'nested']) assert.ok(existsSync(join(p.runs, r.stdout.match(/app-turnmesh\/([^/]+)/)[1], 'work', `${id}-a1`, `${id}.txt`)), id)
+})
+
+test('work that does not merge cleanly stops the task, names both and leaves nothing half done', (t) => {
+  // The names must not be read as a reason to try again.
+  const p = project(t, 'echo "$PWD" > "$1"', [
+    { id: 'fine', prompt: 'other.txt' }, { id: 'rate-limit', prompt: 'app.txt' }, { id: 'quota', prompt: 'app.txt' }, { id: 'both', prompt: 'x', dependsOn: ['fine', 'rate-limit', 'quota'] }
+  ])
+  const r = p.run('--yes')
+  assert.equal(r.status, 1)
+  assert.match(r.stdout, /FAILED both: the work of rate-limit and quota does not merge cleanly\n/)
+  assert.doesNotMatch(r.stdout, /started {2}both/)
+  assert.equal(checked(r, 'both').runs, 1)
+  assert.equal(p.git('branch', '--list', '--format=%(refname:short)', 'turnmesh/*'), 'turnmesh/fine-a1\nturnmesh/quota-a1\nturnmesh/rate-limit-a1\n')
+  assert.equal(p.git('worktree', 'list').trim().split('\n').length, 1)
+  assert.equal(p.git('status', '--porcelain'), '')
 })
