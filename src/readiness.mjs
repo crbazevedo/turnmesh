@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { isMain } from './is-main.mjs'
 import { scanSecrets } from './secret-scan.mjs'
 
 /**
@@ -21,7 +21,7 @@ export function auditReadiness(rootDir) {
   return { rootDir, score, maxScore: 100, ok: score >= 80, checks }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   const target = process.argv[2] || process.cwd()
   const res = auditReadiness(target)
   console.log(JSON.stringify(res, null, 2))
