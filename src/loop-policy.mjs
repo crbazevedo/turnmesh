@@ -1,5 +1,7 @@
 import { admitTask } from './contract.mjs'
-import { planSlots } from './slots.mjs'
+import { planSlots, usableSlots } from './slots.mjs'
+import { DEFAULT_HARNESS_FLEET, planMultiHarnessDispatch } from './dispatch-policy.mjs'
+import { commitReview } from './external-review.mjs'
 import { triageReview } from './review.mjs'
 
 /**
@@ -22,6 +24,53 @@ function readReviews(reviews) {
     else if (t.verify.length) verify.push({ taskId: r.taskId ?? null, findings: t.verify.map((f) => f.id) })
   }
   return { fix, verify }
+}
+
+/**
+ * For each pull request waiting for a review: the findings an outside reviewer
+ * already gave on its commit, or the outside request that is due now. Without a
+ * commit, or without the harnesses' live state, nothing new is sent.
+ */
+function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harnesses }, activeTasks, now) {
+  const reviews = [], requests = []
+  const list = (v) => (Array.isArray(v) ? v : [])
+  const fleet = Object.fromEntries(Object.entries(harnesses ?? {}).map(([id, h]) => {
+    const { slots } = usableSlots(h, now)
+    return [id, { roles: [], ...DEFAULT_HARNESS_FLEET[id], enabled: slots > 0, capacity: slots, headroomPct: h.headroomPct }]
+  }))
+  const load = {}
+  for (const t of activeTasks) if (t?.harness) load[t.harness] = (load[t.harness] ?? 0) + 1
+  const seen = new Set()
+  for (const p of list(pullRequests)) {
+    if (!p?.repo || !p.pr || !p.commit || seen.has(`${p.repo}#${p.pr}`)) continue
+    seen.add(`${p.repo}#${p.pr}`)
+    const target = { repo: p.repo, pr: p.pr, commit: p.commit }
+    const outside = list(externalReviewers).filter((r) => r?.id && r.reason !== 'disabled')
+    const states = ['openrouter', 'github'].map((id) => ({ id, ...commitReview(list(reviewEvents), p, id, now) }))
+    const done = states.find((s) => s.state === 'done')
+    if (done) {
+      reviews.push({ taskId: p.taskId ?? `${p.repo}#${p.pr}`, findings: done.review.findings, criteria: p.criteria, results: p.results })
+      continue
+    }
+    if (states.some((s) => s.state === 'running')) continue
+    const collect = states.find((s) => s.state === 'collect')
+    if (collect) {
+      if (outside.some((r) => r.id === collect.id)) requests.push({ ...target, reviewer: collect.id, collect: true })
+      continue
+    }
+    // A busy free model is waited for, not replaced by a reviewer that may charge.
+    if (states[0].state === 'later' && outside.some((r) => r.id === 'openrouter' && r.available)) continue
+    if (!harnesses || !p.authorHarness) continue
+    const due = outside.filter((r) => states.some((s) => s.id === r.id && s.state === 'due'))
+    const sent = (id) => requests.filter((q) => q.reviewer === id && !q.collect).length
+    const [pick] = planMultiHarnessDispatch([{ id: `${p.repo}#${p.pr}`, kind: 'review', authorHarness: p.authorHarness }], {
+      fleet, initialLoad: { ...load, openrouter: sent('openrouter'), github: sent('github') }, externalReviewers: due
+    }).assignments
+    if (!pick) continue
+    if (pick.external) requests.push({ ...target, reviewer: pick.harness })
+    else load[pick.harness] = (load[pick.harness] ?? 0) + 1 // a main reviewer's slot is taken by this one
+  }
+  return { reviews, requests }
 }
 
 /** Picks the first ready task that may start now, and explains why the others may not. */
@@ -63,6 +112,12 @@ function admitReady(readyTasks, activeTasks, { requireContracts, limits }) {
  * `run_discovery`, and one left idle too long comes back as `idle_breach`. A
  * discovery under way is an active task of kind `discovery`; `maxDiscovery` (1) may run at a time.
  *
+ * `pullRequests` waiting for a review ({ repo, pr, commit, authorHarness, taskId?,
+ * criteria?, results? }) go outside (`request_external_review`) when no other
+ * main harness can review them. This needs `harnesses`, `externalReviewers` (from
+ * reviewersNow) and `reviewEvents` (the event log). Findings that come back are
+ * triaged like `reviews`: `results` holds what whoever checked them recorded.
+ *
  * With `harnesses` (their live state, see planSlots) the policy fills every free
  * slot at once: `fill_slots` names a harness for each task, and a slot left over
  * goes to discovery. Each harness left idle comes with its reason.
@@ -100,7 +155,8 @@ export function evaluateLoopPolicy(rawInput = {}) {
     return { action: 'run_triage', reason: 'triage_issues', priority: 3, count: triageIssues }
   }
 
-  const { fix, verify } = readReviews(reviews)
+  const outside = outsideReviews(input, activeTasks, now)
+  const { fix, verify } = readReviews([...reviews, ...outside.reviews])
   if (fix.length > 0) {
     return { action: 'fix_findings', reason: 'proven_findings', priority: 3.5, targets: fix.map((r) => r.taskId), reviews: fix }
   }
@@ -116,6 +172,9 @@ export function evaluateLoopPolicy(rawInput = {}) {
   })
   if (stale.length > 0) {
     return { action: 'diagnose_stale', reason: 'stale_active_task', priority: 4, taskIds: stale.map((t) => t?.id ?? null) }
+  }
+  if (outside.requests.length) {
+    return { action: 'request_external_review', reason: 'no_free_reviewer', priority: 4.5, requests: outside.requests }
   }
   const slotInput = { active: activeTasks, harnesses: input.harnesses, maxActive, requireContracts: input.requireContracts === true, limits: input.limits ?? {}, now }
   const slots = input.harnesses ? planSlots({ ...slotInput, ready: readyTasks }) : null
