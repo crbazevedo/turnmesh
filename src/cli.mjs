@@ -197,7 +197,9 @@ function runRituals(args) {
     print({ ok: warnings.length === 0, count: rituals.length, warnings })
     if (warnings.length) process.exitCode = 1
   } else if (sub === 'import-retros') {
-    const parsed = parseRetrosMarkdown(readFileSync(arg || repoFile('RETROS.md'), 'utf8'))
+    const source = arg || repoFile('RETROS.md')
+    const parsed = parseRetrosMarkdown(readFileSync(source, 'utf8'))
+    if (!parsed.length) throw new Error(`no retro found in ${source}`)
     print(flags['--write'] ? parsed.map((r) => ({ id: r.id, written: save(r) })) : parsed)
   } else if (sub === 'new-retro') {
     if (flags['--write']) throw new Error('new-retro only drafts: fill in what went well or slipped, then run rituals add <file>')

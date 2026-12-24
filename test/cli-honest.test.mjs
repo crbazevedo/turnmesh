@@ -42,6 +42,7 @@ test('a log or folder that is not there fails, and a real one is read', (t) => {
   const roadmap = join(dir, 'roadmap.json')
   writeFileSync(roadmap, '{"stories":[]}')
   refused(['rituals', 'due', '--write', '--dir', missing, '--roadmap', roadmap], /no such folder/)
+  for (const extra of [[], ['--write']]) refused(['rituals', 'import-retros', roadmap, '--dir', missing, ...extra], /no retro found/)
   refused(['analytics', '--rituals', missing], /no such folder/)
   assert.equal(existsSync(missing), false)
 
