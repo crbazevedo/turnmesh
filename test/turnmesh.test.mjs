@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { enrichedEnv } from '../src/adapters.mjs'
@@ -14,7 +14,7 @@ import { selectHarness } from '../src/router.mjs'
 import { runLoop } from '../src/runner.mjs'
 import { planTick } from '../src/scheduler.mjs'
 import { backoffMs, classifyFailure } from '../src/triage.mjs'
-import { createWorktree, removeWorktree } from '../src/worktree.mjs'
+import { createWorktree, releaseWorktree } from '../src/worktree.mjs'
 
 test('event sourcing projeta estado e suporta time-travel replay', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tm-ev-'))
@@ -152,8 +152,8 @@ test('worktree cria e remove branch isolada com segurança', () => {
     assert.equal(created.ok, true)
     assert.ok(created.path.includes('task-alpha'))
 
-    const removed = removeWorktree(repo, created.path, { branch: created.branch, deleteBranch: true })
-    assert.equal(removed.ok, true)
+    assert.equal(releaseWorktree(repo, created), null)
+    assert.equal(existsSync(created.path), false)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
