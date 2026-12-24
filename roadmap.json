@@ -1205,7 +1205,7 @@
         "model": "research-subagent",
         "promptSummary": "Research & specify QA-01 grounded in TurnMesh zero-dep CLI principles",
         "outputArtifacts": [
-          "file:///Users/carlosazevedo/Documents/Skydive/Skydive Notes/Coordenação de IAs/engine/artifacts/qa-staging-synthetic-spec.md"
+          "engine/artifacts/qa-staging-synthetic-spec.md"
         ],
         "completedAt": "2026-12-24T00:25:50.998Z"
       }
@@ -1264,7 +1264,7 @@
         "model": "research-subagent",
         "promptSummary": "Research & specify STG-01 grounded in TurnMesh zero-dep CLI principles",
         "outputArtifacts": [
-          "file:///Users/carlosazevedo/Documents/Skydive/Skydive Notes/Coordenação de IAs/engine/artifacts/qa-staging-synthetic-spec.md"
+          "engine/artifacts/qa-staging-synthetic-spec.md"
         ],
         "completedAt": "2026-12-24T00:25:50.998Z"
       }
@@ -1289,7 +1289,7 @@
         "model": "research-subagent",
         "promptSummary": "Research & specify SYN-01 grounded in TurnMesh zero-dep CLI principles",
         "outputArtifacts": [
-          "file:///Users/carlosazevedo/Documents/Skydive/Skydive Notes/Coordenação de IAs/engine/artifacts/qa-staging-synthetic-spec.md"
+          "engine/artifacts/qa-staging-synthetic-spec.md"
         ],
         "completedAt": "2026-12-24T00:25:50.998Z"
       }
