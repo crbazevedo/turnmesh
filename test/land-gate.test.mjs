@@ -51,10 +51,6 @@ test('land-gate ties the review to the exact commit on the branch', () => {
     assert.deepEqual([run().status, JSON.parse(run().stdout).reasons], [0, []])
     for (const sha of [undefined, base, 'f'.repeat(40), '--all']) { record(sha); assert.match(run().stdout, /reviewed commit is missing/, String(sha)) }
     record(reviewed)
-    const pr = (title) => spawnSync(process.execPath, [CLI, 'land-gate-pr', title, 'main'], { cwd: dir, encoding: 'utf8' })
-    assert.equal(pr('feat: x (T1-1)').status, 0, 'not a story id: skipped')
-    assert.match(pr('chore: tidy up').stdout, /^Skipped: /)
-    assert.equal(pr('feat: x (TM-9)').status, 2, 'a story nobody planned')
     fromMain({ 19: 'theirs' }); git('merge', '-q', '--no-edit', 'main')
     assert.equal(run().status, 0, 'a clean update from main keeps the review, even in the same file')
     const updated = git('rev-parse', 'HEAD')
@@ -98,10 +94,11 @@ test('each update from the base is judged on its own', () => {
 })
 
 test('titleStories reads only the closing group and refuses what it cannot read', () => {
-  assert.deepEqual(titleStories('feat(x): y (TM-1)'), ['TM-1'])
-  assert.deepEqual(titleStories('feat: y (TM-1, RCT-2 & TM-1) '), ['TM-1', 'RCT-2'])
-  for (const title of ['chore: close TM-1', 'fix (UTF-8): x', 'docs: y (v0.8.0)', 'x (see notes)', '', undefined]) assert.deepEqual(titleStories(title), [], String(title))
-  for (const title of ['x (TM-1..3)', 'x (TM-1 and more)', 'x (part of TM-1)']) assert.throws(() => titleStories(title), /cannot read/, title)
+  const known = ['TM-1', 'RCT-2']
+  assert.deepEqual(titleStories('feat(x): y (TM-1)', known), ['TM-1'])
+  assert.deepEqual(titleStories('feat: y (TM-1, RCT-2 & TM-1) ', known), ['TM-1', 'RCT-2'])
+  for (const title of ['chore: close TM-1', 'fix (UTF-8): x', 'docs: y (v0.8.0)', 'fix: names (UTF-8)', 'x (see notes)', '', undefined]) assert.deepEqual(titleStories(title, known), [], String(title))
+  for (const title of ['x (TM-1..3)', 'x (TM-1 and more)', 'x (part of TM-1)']) assert.throws(() => titleStories(title, known), /cannot read/, title)
 })
 
 test('land-gate-pr applies the same check to the story in the title', () => {
@@ -111,7 +108,7 @@ test('land-gate-pr applies the same check to the story in the title', () => {
     writeFileSync(join(dir, 'roadmap.json'), JSON.stringify({ stories: [{ id: 'TM-1', contract, ...(outcomeCommit && { execution: { outcome: { ...outcome(), taskId: 'TM-1', commit: outcomeCommit } } }) }] }))
     git('add', '.'); git('commit', '-q', '-m', 'save'); return git('rev-parse', 'HEAD')
   }
-  const pr = () => spawnSync(process.execPath, [CLI, 'land-gate-pr', 'feat: x (TM-1)', 'main'], { cwd: dir, encoding: 'utf8' })
+  const pr = (title = 'feat: x (TM-1)') => spawnSync(process.execPath, [CLI, 'land-gate-pr', title, 'main'], { cwd: dir, encoding: 'utf8' })
   try {
     git('init', '-q', '-b', 'main'); save(); git('checkout', '-q', '-b', 'work')
     mkdirSync(join(dir, 'src')); writeFileSync(join(dir, 'src/a.mjs'), 'one\n'); git('add', '.'); git('commit', '-q', '-m', 'work')
@@ -119,5 +116,7 @@ test('land-gate-pr applies the same check to the story in the title', () => {
     assert.match(pr().stdout, /no review outcome/)
     save(git('rev-parse', 'HEAD'))
     assert.deepEqual([pr().status, JSON.parse(pr().stdout)[0].ok], [0, true])
+    for (const title of ['chore: tidy up', 'fix: names (UTF-8)', '$(exit 9)']) assert.match(pr(title).stdout, /^Skipped: /, title)
+    assert.equal(pr('feat: x (TM-9)').status, 2, 'a story nobody planned')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

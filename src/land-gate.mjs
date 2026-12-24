@@ -90,12 +90,14 @@ function cleanMerge(cwd, ours, theirs) {
 
 /**
  * Story ids named at the end of a pull request title, as in "fix: x (TM-12)".
- * Ids elsewhere in the title are only mentions. Throws on a group that looks
- * like stories but can't be read, such as the range "TM-1..3".
+ * Ids elsewhere in the title are only mentions, and so are terms like "UTF-8"
+ * whose prefix no story in `known` uses. Throws on a group that names stories
+ * but can't be read, such as the range "TM-1..3".
  */
-export function titleStories(title) {
+export function titleStories(title, known) {
   const group = /\(([^()]*)\)\s*$/.exec(String(title ?? ''))?.[1] ?? ''
-  if (!/[A-Z]{2,}-\d/.test(group)) return []
+  const prefixes = new Set(known.map((id) => String(id).split('-')[0]))
+  if (![...group.matchAll(/([A-Z]{2,})-\d/g)].some((m) => prefixes.has(m[1]))) return []
   const ids = group.split(/\s*[,&]\s*|\s+/).filter(Boolean)
   const bad = ids.filter((id) => !/^[A-Z]{2,}-\d+$/.test(id))
   if (bad.length) throw new Error(`cannot read story ids in the title: ${bad.join(', ')}`)

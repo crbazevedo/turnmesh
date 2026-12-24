@@ -631,10 +631,10 @@ if (cmd === 'demo') {
   try {
     const [title, base = 'origin/main'] = process.argv.slice(3)
     if (title === undefined) throw new Error("Usage: turnmesh land-gate-pr '<pull request title>' [base-ref]")
-    const ids = titleStories(title)
+    const { stories } = JSON.parse(readFileSync('roadmap.json', 'utf8'))
+    const ids = titleStories(title, stories.map((s) => s.id))
     if (!ids.length) console.log('Skipped: the title names no story, as in "fix: something (TM-12)".')
     else {
-      const { stories = [] } = JSON.parse(readFileSync('roadmap.json', 'utf8'))
       const missing = ids.filter((id) => !stories.some((s) => s.id === id))
       if (missing.length) throw new Error(`not in roadmap.json: ${missing.join(', ')}`)
       const results = ids.map((id) => gateStory(stories.find((s) => s.id === id), base))
