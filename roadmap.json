@@ -6577,7 +6577,7 @@
       "workstreamId": "ws-docs-ui",
       "title": "A walkthrough video of real work",
       "kind": "docs",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -6610,6 +6610,9 @@
           "files": 2,
           "lines": 50
         }
+      },
+      "execution": {
+        "harness": "claude"
       }
     },
     {
@@ -6710,6 +6713,159 @@
         },
         "harness": "claude",
         "prUrl": "https://github.com/crbazevedo/turnmesh/pull/158"
+      }
+    },
+    {
+      "id": "TM-208",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Research: how a new outer loop is asked for, checked and turned on",
+      "kind": "research",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-206"
+      ],
+      "evidence": "User idea 2026-12-24: a forge where the user, or the self-improvement loop, asks for a new outer loop. For research first; nothing is built until its result is accepted",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Compares at least four systems that let people define recurring or event-driven agent work, with a primary source for each claim"
+          },
+          {
+            "id": "C2",
+            "text": "Proposes the parameters of a loop: pace, events that trigger it, who may start it, its state machine, allowed actions, and what it uses (skills, commands, workflows, Decisions), each with a default and a limit"
+          },
+          {
+            "id": "C3",
+            "text": "Says what a loop may never grant itself, what needs a person, and how a loop proposed by the self-improvement loop is approved"
+          },
+          {
+            "id": "C4",
+            "text": "Shows today's six loops written in the proposed form, and names what does not fit"
+          }
+        ],
+        "writeScope": [
+          "docs/research/loop-forge.md"
+        ],
+        "size": {
+          "files": 1,
+          "lines": 260
+        }
+      }
+    },
+    {
+      "id": "TM-209",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Research: whether loops need types and nesting, and how the Mesh shows them",
+      "kind": "research",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "M",
+      "dependsOn": [
+        "TM-208"
+      ],
+      "evidence": "User idea 2026-12-24: a forge where the user, or the self-improvement loop, asks for a new outer loop. For research first; nothing is built until its result is accepted",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Decides whether a loop has a type of its own, with what each type guarantees, or is only configuration"
+          },
+          {
+            "id": "C2",
+            "text": "Decides whether loops may contain loops, with a limit on depth and on budget, and one real case that needs it; otherwise says no"
+          },
+          {
+            "id": "C3",
+            "text": "Compares orbits set by the number of levels with at least one simpler view, using a sketch of each with 6 and with 20 loops"
+          }
+        ],
+        "writeScope": [
+          "docs/research/loop-types-and-orbits.md"
+        ],
+        "size": {
+          "files": 1,
+          "lines": 260
+        }
+      }
+    },
+    {
+      "id": "TM-210",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Research: how to tell whether an outer loop is worth its cost",
+      "kind": "research",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-206"
+      ],
+      "evidence": "User idea 2026-12-24: a forge where the user, or the self-improvement loop, asks for a new outer loop. For research first; nothing is built until its result is accepted",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Defines benefit from recorded facts: work filed that was later delivered, bugs confirmed, time and quota spent; and says what cannot be measured today"
+          },
+          {
+            "id": "C2",
+            "text": "Applies it to the recorded runs and says for which loops there is too little data"
+          },
+          {
+            "id": "C3",
+            "text": "Proposes when to slow, change or retire a loop, tested by replaying the event log"
+          }
+        ],
+        "writeScope": [
+          "docs/research/loop-value.md"
+        ],
+        "size": {
+          "files": 1,
+          "lines": 260
+        }
+      }
+    },
+    {
+      "id": "TM-211",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Research: a skill that creates and connects outer loops, and how our library is kept",
+      "kind": "research",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "M",
+      "dependsOn": [
+        "TM-208",
+        "TM-210"
+      ],
+      "evidence": "User idea 2026-12-24: a forge where the user, or the self-improvement loop, asks for a new outer loop. For research first; nothing is built until its result is accepted",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Outlines a skill that goes from a request to a loop running in trial mode, with the checks it must pass at each step"
+          },
+          {
+            "id": "C2",
+            "text": "Defines how loops in the library are named, versioned, tested, shared and retired"
+          },
+          {
+            "id": "C3",
+            "text": "Lists the build stories that would follow, each with a contract, for the user to accept"
+          }
+        ],
+        "writeScope": [
+          "docs/research/loop-library.md"
+        ],
+        "size": {
+          "files": 1,
+          "lines": 260
+        }
       }
     }
   ],
