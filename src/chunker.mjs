@@ -26,7 +26,7 @@ export function splitTask(task, targetEffort = 'S') {
       harness: part.harness || task.harness || null,
       effort: part.effort || targetEffort,
       dependsOn,
-      prompt: part.prompt || `${task.prompt || task.title} (chunk ${i + 1}/${parts.length}: ${part.label || part.suffix})`
+      prompt: part.prompt || `${task.prompt || task.title} (chunk ${i + 1}/${parts.length}: ${part.label || part.suffix || i + 1})`
     })
     prevId = id
   }

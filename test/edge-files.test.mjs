@@ -121,12 +121,12 @@ test('addFailureMode requires every field', (t) => {
   for (const key of Object.keys(entry)) assert.throws(() => addFailureMode(file, { ...entry, [key]: undefined }), /Required fields/, key)
 })
 
-test.todo('BUG: a catalog entry without a pattern matches nothing (src/rca.mjs builds an empty regex that matches everything)', () => {
+test('a catalog entry without a pattern matches nothing', () => {
   const r = diagnoseSymptom({ symptom: 'anything', kb: { modes: [{ id: 'F', archetype: 'a' }] } })
   assert.deepEqual(r.matchedModes, [])
 })
 
-test.todo('BUG: a failed atomic write leaves no temporary file (src/atomic.mjs writeJsonAtomic has no cleanup)', (t) => {
+test('a failed atomic write leaves no temporary file', (t) => {
   const dir = folder(t, { 'target.json/keep': '' })
   assert.throws(() => writeJsonAtomic(join(dir, 'target.json'), 1))
   assert.deepEqual(readdirSync(dir), ['target.json'])

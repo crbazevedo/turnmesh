@@ -50,15 +50,15 @@ test('a dependency that is done or unknown is not a bottleneck', () => {
   assert.deepEqual(d.bottlenecks, [])
 })
 
-test.todo('BUG: 199 of 200 done is not 100% (src/retro.mjs:18 rounds up, the roadmap view caps at 99)', () => {
+test('199 of 200 done is not 100%', () => {
   const stories = Array.from({ length: 200 }, (_, i) => ({ id: `S${i}`, status: i ? 'concluida' : 'pronta' }))
   assert.equal(computeWaveDigest({ stories }).completionPct, 99)
 })
 
-test.todo('BUG: a null story next to a dependency does not crash the digest (src/retro.mjs, the find over all stories)', () => {
+test('a null story next to a dependency does not crash the digest', () => {
   computeWaveDigest({ stories: [null, { id: 'B', status: 'pronta', dependsOn: ['A'] }] })
 })
 
-test.todo('BUG: unnamed subtasks get no "undefined" in their prompt (src/chunker.mjs, the default prompt)', () => {
+test('unnamed subtasks get no "undefined" in their prompt', () => {
   assert.doesNotMatch(splitTask(task({ subtasks: [{}, {}] }))[0].prompt, /undefined/)
 })

@@ -41,7 +41,7 @@ export function validateSyntheticUserPolicy(policy) {
   if (!policy.header || policy.header !== 'X-TurnMesh-Synthetic') errors.push('header must be X-TurnMesh-Synthetic')
   if (!String(policy.tenantPrefix || '').startsWith('syn-')) errors.push('tenantPrefix must start with "syn-"')
   if (policy.analytics !== 'drop') errors.push('analytics must be "drop"')
-  if (typeof policy.maxReqPerMin !== 'number' || policy.maxReqPerMin <= 0 || policy.maxReqPerMin > 5) {
+  if (typeof policy.maxReqPerMin !== 'number' || !(policy.maxReqPerMin >= 1 && policy.maxReqPerMin <= 5)) {
     errors.push('maxReqPerMin must be between 1 and 5')
   }
   return { ok: errors.length === 0, errors }

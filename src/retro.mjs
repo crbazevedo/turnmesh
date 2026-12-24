@@ -11,11 +11,11 @@ export function computeWaveDigest(roadmap, { label = 'Wave Digest', now = new Da
   const blocked = active.filter((s) => s.status === 'bloqueada')
   const bugs = active.filter((s) => s.taskType === 'bug' || /^BUG-/i.test(String(s.id || '')))
   const openDeps = ready.filter((s) => Array.isArray(s.dependsOn) && s.dependsOn.some((dep) => {
-    const target = stories.find((x) => x.id === dep)
+    const target = stories.find((x) => x?.id === dep)
     return target && target.status !== 'concluida'
   }))
 
-  const completionPct = active.length === 0 ? 0 : Math.round((done.length / active.length) * 100)
+  const completionPct = active.length === 0 ? 0 : done.length === active.length ? 100 : Math.min(99, Math.round((done.length / active.length) * 100))
   const markdown = [
     `## ${label} (${now.slice(0, 10)})`,
     `- **Stories:** ${done.length}/${active.length} done (${completionPct}%) · ${ready.length} ready · ${inProgress.length} in progress · ${blocked.length} blocked`,
