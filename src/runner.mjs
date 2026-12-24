@@ -37,7 +37,7 @@ export async function runLoop({
     const close = (event) => {
       if (wt?.ok && work === undefined) {
         work = { path: wt.path, branches: [wt.branch] }
-        if (!config.keepWorktrees) work = releaseWorktree(repoDir, wt)
+        work = releaseWorktree(repoDir, wt, { keep: Boolean(config.keepWorktrees) })
       }
       appendEvent(logPath, { ...event, taskId: task.id, ...(work && { work }) })
     }

@@ -10,7 +10,7 @@ function safeId(id) {
 }
 
 const git = (cwd, ...args) => {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8' })
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
   return { ok: r.status === 0, out: (r.stdout || '').trim(), error: (r.stderr || r.stdout || r.error?.message || 'git failed').trim() }
 }
 
@@ -47,9 +47,9 @@ export function createWorktree(repoDir, taskId, baseDir) {
  * what was kept as `{ path, branches }`, or null. Uncommitted edits, and commits
  * on no branch, keep the folder. Commits missing from the main checkout's HEAD
  * keep their branch, whichever branch the task made them on. Files git ignores
- * go with the folder; stashes stay in the repository but are not reported.
+ * go with the folder; `keep` only reports; stashes stay in the repository but are not reported.
  */
-export function releaseWorktree(repoDir, { path, branch }) {
+export function releaseWorktree(repoDir, { path, branch }, { keep = false } = {}) {
   const main = git(repoDir, 'rev-parse', '--verify', 'HEAD').out
   // Every commit this folder had checked out. Only those already in `main` are safe without a branch.
   const seen = git(path, 'log', '-g', '--format=%H', 'HEAD', '--').out.split('\n').filter(Boolean)
@@ -58,9 +58,10 @@ export function releaseWorktree(repoDir, { path, branch }) {
   const made = news(path, [head.out, ...seen])
   const stray = news(path, [head.out, ...seen], '--branches')
   // Git does not notice edits in files marked "assume unchanged" or "skip worktree".
-  const marked = git(path, 'ls-files', '-v').out.split('\n').some((row) => /^[a-zS] /.test(row))
+  const files = git(path, 'ls-files', '-v')
+  const plain = files.ok && !files.out.split('\n').some((row) => /^[a-zS] /.test(row))
   // Without --force git refuses a folder with edits. The setting makes it see new files too.
-  const removed = head.ok && seen.length > 0 && made.ok && stray.ok && !stray.out && !marked && git(repoDir, '-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', path).ok
+  const removed = !keep && head.ok && seen.length > 0 && made.ok && stray.ok && !stray.out && plain && git(repoDir, '-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', path).ok
   const tips = made.out.split('\n').filter((sha) => sha === head.out || seen.includes(sha))
   const holding = made.ok && tips.length ? git(repoDir, 'for-each-ref', '--format=%(refname:lstrip=2)', ...tips.flatMap((sha) => ['--contains', sha]), 'refs/heads').out.split('\n').filter(Boolean) : []
   if (!removed) return { path, branches: [...new Set([branch, ...holding])] }
