@@ -1,5 +1,5 @@
-import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { spawn, spawnSync } from 'node:child_process'
+import { closeSync, existsSync, fstatSync, openSync, readSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 /**
@@ -73,4 +73,40 @@ export function runCliAdapter({ bin, args = [], harness = null, modelPolicy = nu
     error: r.error ? STOPPED[code] ?? String(r.error.message || r.error) : killed ? `killed by ${killed}` : null,
     failureKind: r.error ? KIND_BY_ERROR[code] ?? null : killed ? 'process_crash' : null
   }
+}
+
+/** The end of an open file, without reading the rest. */
+function tail(fd, bytes = 2000) {
+  const { size } = fstatSync(fd)
+  const buffer = Buffer.alloc(Math.min(size, bytes))
+  readSync(fd, buffer, 0, buffer.length, size - buffer.length)
+  return buffer.toString('utf8').trim()
+}
+
+/**
+ * Starts a program without waiting for it, so several can run at once. Its output
+ * goes to `logPath`. `done` settles with the same kind of result as `runCliAdapter`.
+ * The program leads its own process group: `stop()` and the time limit end
+ * whatever it started, too.
+ */
+export function startCliAdapter({ bin, args = [], envPaths = [], timeoutMs, cwd, logPath }) {
+  const fd = openSync(logPath, 'wx+')
+  const child = spawn(bin, args, { cwd, env: enrichedEnv(envPaths), detached: true, stdio: ['ignore', fd, fd] })
+  const stop = () => { try { process.kill(-child.pid, 'SIGKILL') } catch { /* already gone */ } }
+  let timedOut = false
+  const timer = setTimeout(() => { timedOut = true; stop() }, timeoutMs)
+  const done = new Promise((resolve) => {
+    const settle = (result) => {
+      clearTimeout(timer)
+      const stdout = tail(fd)
+      closeSync(fd)
+      resolve({ stdout, exitCode: null, failureKind: null, ...result })
+    }
+    child.once('error', (err) => settle({ ok: false, error: `could not start ${bin}: ${err.message}` }))
+    child.once('exit', (code, signal) => {
+      if (timedOut) return settle({ ok: false, error: `timeout: stopped after ${Math.round(timeoutMs / 1000)} seconds`, failureKind: 'timeout_unresponsive' })
+      settle({ ok: code === 0, exitCode: code, error: code === 0 ? null : signal ? `killed by ${signal}` : `ended with status ${code}` })
+    })
+  })
+  return { done, stop }
 }

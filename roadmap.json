@@ -99,6 +99,16 @@
       "workstreamId": "ws-staging",
       "title": "Staging Environments & Conversational Synthetic Users",
       "targetDate": "2026-12-28"
+    },
+    {
+      "id": "ms-tm-own-work",
+      "workstreamId": "ws-control-plane",
+      "title": "TurnMesh runs your own tasks on your own project"
+    },
+    {
+      "id": "ms-rc-interrupt",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "ReCoTurn handles interruptions: people first, without yielding to every sound"
     }
   ],
   "stories": [
@@ -4393,6 +4403,320 @@
             "reReviewed": true
           },
           "taskId": "TM-173"
+        }
+      }
+    },
+    {
+      "id": "TM-174",
+      "milestoneId": "ms-tm-own-work",
+      "workstreamId": "ws-control-plane",
+      "title": "Run your own tasks: turnmesh run <tasks.json>",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-173"
+      ],
+      "evidence": "A newcomer following the README on 2026-12-24 found no command that runs their own work; runCliAdapter also blocks, so nothing could run in parallel",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "One command runs a task file with the AI tools the user names, several at once, each in its own git worktree"
+          },
+          {
+            "id": "C2",
+            "text": "Without --yes it only shows the plan, and starts nothing"
+          },
+          {
+            "id": "C3",
+            "text": "The user's checkout is never changed; the result says where each task's work is, or why it failed"
+          }
+        ],
+        "writeScope": [
+          "src/run.mjs",
+          "src/adapters.mjs",
+          "src/cli.mjs",
+          "test/",
+          "README.md"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 420
+        }
+      }
+    },
+    {
+      "id": "TM-175",
+      "milestoneId": "ms-tm-own-work",
+      "workstreamId": "ws-control-plane",
+      "title": "turnmesh init finds the installed AI tools and writes a starter task file",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-174"
+      ],
+      "evidence": "",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "It lists which supported tools are installed and writes a task file that turnmesh run accepts"
+          },
+          {
+            "id": "C2",
+            "text": "It never overwrites a file"
+          }
+        ],
+        "writeScope": [
+          "src/init.mjs",
+          "src/cli.mjs",
+          "test/",
+          "README.md"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 180
+        }
+      }
+    },
+    {
+      "id": "TM-176",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Self-reflection reads the real event log and reports idle gaps",
+      "kind": "bug",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-173"
+      ],
+      "evidence": "self-reflect {} answers ok:true; the live log has gaps of 108, 59 and 51 minutes nobody reported",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Given an event log it reports idle gaps and discovery loops that never ran"
+          },
+          {
+            "id": "C2",
+            "text": "With nothing to check it says so instead of ok"
+          }
+        ],
+        "writeScope": [
+          "src/loop-fsm.mjs",
+          "src/cli.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 160
+        }
+      }
+    },
+    {
+      "id": "TM-177",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "A missing file or bad JSON gives one clear line, not a stack trace",
+      "kind": "bug",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [
+        "TM-174"
+      ],
+      "evidence": "6 of 11 commands tried print a Node stack trace",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Every command that takes a file or JSON answers a bad one with one line naming it and exit code 1 or 2"
+          }
+        ],
+        "writeScope": [
+          "src/cli.mjs",
+          "test/"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 120
+        }
+      }
+    },
+    {
+      "id": "TM-178",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "The website shows the seven outer loops and how to run your own tasks",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [
+        "TM-174"
+      ],
+      "evidence": "",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "The page matches the README on loops and quickstart"
+          }
+        ],
+        "writeScope": [
+          "docs/"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 80
+        }
+      }
+    },
+    {
+      "id": "RCT-17",
+      "milestoneId": "ms-rc-v0149",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "Oficina adapter keeps log and turn usable after a failed write, a bad return or a stale request",
+      "kind": "bug",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "RCT-15"
+      ],
+      "evidence": "Three reproduced defects, 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A failed write followed by a retry leaves a log that loads"
+          },
+          {
+            "id": "C2",
+            "text": "A refused negotiateNext leaves the floor free"
+          },
+          {
+            "id": "C3",
+            "text": "register never reports a revision that did not happen"
+          }
+        ],
+        "writeScope": [
+          "src/oficina-adapter.mjs",
+          "test/",
+          "CHANGELOG.md"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 160
+        }
+      }
+    },
+    {
+      "id": "RCT-18",
+      "milestoneId": "ms-rc-interrupt",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "Spec: interrupt the current turn, people first",
+      "kind": "research",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [],
+      "evidence": "https://arxiv.org/abs/2610.20172",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "The spec covers who may interrupt, what happens to the interrupted turn, and replay from the log"
+          },
+          {
+            "id": "C2",
+            "text": "carlos-review approves it before any code"
+          }
+        ],
+        "writeScope": [
+          "docs/"
+        ],
+        "size": {
+          "files": 1,
+          "lines": 120
+        }
+      }
+    },
+    {
+      "id": "RCT-19",
+      "milestoneId": "ms-rc-interrupt",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "Implement interruption in the room, as the spec says",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "RCT-18",
+        "RCT-17"
+      ],
+      "evidence": "",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "The acceptance tests in the spec pass"
+          },
+          {
+            "id": "C2",
+            "text": "Existing logs replay unchanged"
+          }
+        ],
+        "writeScope": [
+          "src/room.mjs",
+          "src/room.d.ts",
+          "test/",
+          "README.md",
+          "CHANGELOG.md",
+          "examples/"
+        ],
+        "size": {
+          "files": 8,
+          "lines": 350
+        }
+      }
+    },
+    {
+      "id": "RCT-20",
+      "milestoneId": "ms-rc-interrupt",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "Benchmark: yield to real interruptions, not to every uh-huh",
+      "kind": "research",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "M",
+      "dependsOn": [
+        "RCT-19"
+      ],
+      "evidence": "https://arxiv.org/abs/2610.20172",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Reports separately how often the floor is yielded to real interruptions and to backchannels, on scripted conversations with 2 to 5 speakers"
+          },
+          {
+            "id": "C2",
+            "text": "States that the conversations are synthetic"
+          }
+        ],
+        "writeScope": [
+          "bench/",
+          "README.md"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 300
         }
       }
     }
