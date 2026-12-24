@@ -66,6 +66,10 @@ test('a run counts only with startable work or a reason', () => {
   assert.match(validateDiscoveryRun({ ...run, filed: ['Z'] }, stories)[0], /not in the roadmap/)
   assert.match(validateDiscoveryRun({ ...run, filed: ['B'] }, stories)[0], /no contract/)
   assert.match(validateDiscoveryRun({ ...run, filed: ['C'] }, stories)[0], /wildcards/)
+  const with_ = (over) => validateDiscoveryRun(run, [{ id: 'A', contract, ...over }])[0]
+  assert.match(with_({ status: 'concluida' }), /already finished/)
+  assert.match(with_({ contract: { ...contract, size: { files: 50, lines: 5000 } } }), /could not start \(split\)/)
+  assert.match(validateDiscoveryRun(run, stories, [run])[0], /earlier run/)
   assert.match(validateDiscoveryRun({ ...run, looked: [] }, stories)[0], /looked/)
   assert.equal(validateDiscoveryRun(null, stories).length, 4)
 })
@@ -79,6 +83,7 @@ test('discovery-record writes the run only for the session that holds the lease'
     assert.equal(cli(run, 'old'), 3)
     assert.equal(cli({ ...run, filed: ['Z'] }, 'T'), 1)
     assert.equal(cli(run, 'T'), 0)
+    assert.equal(cli(run, 'T'), 1, 'the same story again')
     const events = readFileSync(join(dir, 'events.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l))
     assert.deepEqual(events.map((e) => [e.type, e.loop, e.filed]), [['discovery_run', 'bug_hunt', ['A']]])
   } finally { rmSync(dir, { recursive: true, force: true }) }

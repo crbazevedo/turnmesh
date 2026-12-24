@@ -5,8 +5,9 @@
  * project. A run counts only once it is recorded, with the work it filed or the
  * reason it found none.
  */
-import { contractGaps } from './contract.mjs'
-import { currentLease, LeaseError, recordEvents, withStateLock } from './coordinator.mjs'
+import { admitTask } from './contract.mjs'
+import { currentLease, LeaseError, recordEvents, statePaths, withStateLock } from './coordinator.mjs'
+import { readEvents } from './events.mjs'
 import { assertLease } from './handoff.mjs'
 import { resolveOuterLoops } from './outer-loops.mjs'
 
@@ -49,8 +50,11 @@ export function nextDiscovery({ mode, overrides, runs = [], projects, ready = 0,
   }
 }
 
-/** Problems with a run record. `stories` is the roadmap the filed work must be in. */
-export function validateDiscoveryRun(run, stories) {
+/**
+ * Problems with a run record. `stories` is the roadmap the filed work must be in,
+ * `earlier` the runs already recorded. Filed work must be new and able to start.
+ */
+export function validateDiscoveryRun(run, stories, earlier = []) {
   const errors = []
   if (!DISCOVERY_LOOPS.includes(run?.loop)) errors.push(`loop must be one of: ${DISCOVERY_LOOPS.join(', ')}`)
   if (!isText(run?.project)) errors.push('project is required')
@@ -60,9 +64,11 @@ export function validateDiscoveryRun(run, stories) {
     const story = stories.find((s) => s.id === id)
     if (!story) errors.push(`${id} is not in the roadmap`)
     else if (!story.contract) errors.push(`${id} has no contract, so it could never start`)
+    else if (['concluida', 'arquivada'].includes(story.status)) errors.push(`${id} is already finished`)
+    else if (earlier.some((r) => r.filed?.includes(id))) errors.push(`${id} was filed by an earlier run`)
     else {
-      const gaps = contractGaps({ ...story.contract, taskId: id })
-      if (gaps.length) errors.push(`${id}: ${gaps.join('; ')}`)
+      const res = admitTask({ ...story.contract, taskId: id })
+      if (res.action !== 'admit') errors.push(`${id} could not start (${res.action}): ${res.reasons.join('; ')}`)
     }
   }
   if (!run.filed.length && !isText(run.nothingBecause)) errors.push('a run that filed nothing must say why in nothingBecause')
@@ -71,11 +77,11 @@ export function validateDiscoveryRun(run, stories) {
 
 /** Records a finished run, as the coordinator. */
 export function recordDiscovery(dir, run, { stories, token = null, now = () => new Date().toISOString() }) {
-  const errors = validateDiscoveryRun(run, stories)
-  if (errors.length) throw new Error(`invalid discovery run: ${errors.join('; ')}`)
-  const { loop, project, looked, filed, nothingBecause = null } = run
   return withStateLock(dir, () => {
     try { assertLease(currentLease(dir), token) } catch (err) { throw new LeaseError(err.message) }
+    const errors = validateDiscoveryRun(run, stories, readEvents(statePaths(dir).log).filter((e) => e.type === 'discovery_run'))
+    if (errors.length) throw new Error(`invalid discovery run: ${errors.join('; ')}`)
+    const { loop, project, looked, filed, nothingBecause = null } = run
     return recordEvents(dir, [{ type: 'discovery_run', loop, project, looked, filed, nothingBecause, at: now() }])[0]
   })
 }
