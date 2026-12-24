@@ -3926,6 +3926,10 @@
           {
             "id": "C2",
             "text": "A missing file still starts a new catalog"
+          },
+          {
+            "id": "C3",
+            "text": "Updating an entry keeps what the update does not mention"
           }
         ],
         "writeScope": [
@@ -3935,7 +3939,7 @@
         ],
         "size": {
           "files": 3,
-          "lines": 60
+          "lines": 90
         }
       }
     },
