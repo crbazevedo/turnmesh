@@ -23,7 +23,7 @@ export function backoffMs(attempts = 1, baseMs = 15000, maxMs = 300000) {
 
 /** Text ready for the word rules: no stack frames, test names, file paths, options or protocol versions, and joined names such as `quotaExceeded` split. */
 const plain = (text) => text
-  .replace(/^[ \t]+at .*$|, line \d+, in \w+$|^[ \t]*(?:Collecting|Downloading|Installing) .*$|^test \S+ \.\.\. \w+$|\(reading '[^'\n]{1,100}'\)|(?<![\w.])[\w.]{0,200}\btest_\w+|\bTest[A-Z]\w+(?:\/\S+)?|\b[\w.$]{1,100} is not (?:defined|a function)\b/gm, '')
+  .replace(/^[ \t]+at .*$|, line \d+, in \w+$|^[ \t]*(?:Collecting|Downloading|Installing) \S+|^test \S+ \.\.\. \w+$|\(reading '[^'\n]{1,100}'\)|(?<![\w.])[\w.]{0,200}\btest_\w+|\bTest[A-Z]\w+(?:\/\S+)?|\b[\w.$]{1,100} is not (?:defined|a function)\b/gm, '')
   .replace(/\b(module|package) (['"`])[^'"`\n]{1,200}\2/gi, '$1')
   .replace(/[\\/][([][\w.-]+[)\]](?=[\\/])/g, '/x')
   .replace(/[\w@.~\\/-]+/g, (token) => {
