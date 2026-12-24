@@ -73,11 +73,15 @@ export const STORY_ARCHETYPES = Object.freeze({
 // Traffic spikes, news, approaching a limit: these mean something else in their other forms.
 const EXACT_ONLY = new Set(['spike', 'new', 'approach'])
 
-/** One word in its everyday forms: bug, bugs; fix, fixed; scale, scaling; migration, migrate. */
+/**
+ * One word in its everyday forms: bug, bugs; fix, fixes; scale, scaling; migration, migrate.
+ * A form in -ed counts only as the first word ("Fixed totals"); elsewhere it describes ("deprecated models").
+ */
 function forms(word) {
   if (EXACT_ONLY.has(word)) return word
-  if (word.endsWith('ion')) return `${word.slice(0, -3)}(?:ions?|e|es|ed|ing)`
-  return word.endsWith('e') ? `${word.slice(0, -1)}(?:e|es|ed|ing)` : `${word}(?:s|es|ed|ing)?`
+  const stem = word.replace(/(?:ion|e)$/, '')
+  const endings = word.endsWith('ion') ? 'ions?|e|es|ing' : word.endsWith('e') ? 'e|es|ing' : '|s|es|ing'
+  return `(?:(?<=^)${stem}ed|${stem}(?:${endings}))`
 }
 const mentions = (text, keyword, form = (word) => word) => new RegExp(`\\b${keyword.split(/[- ]/).map(form).join('[- ]')}\\b${form === forms ? '(?!-\\w)' : ''}`).test(text)
 
