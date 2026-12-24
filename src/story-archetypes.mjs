@@ -16,7 +16,7 @@ export const STORY_ARCHETYPES = Object.freeze({
     tests: Object.freeze(['unit', 'parity', 'integration', 'regression', 'rollback_check']),
     experts: Object.freeze(['expert_ddd_modeling', 'expert_distributed_systems', 'expert_observability']),
     planStages: Object.freeze(['spec_and_invariants', 'declarative_layer', 'dual_run_parity', 'cutover_and_docs', 'retro']),
-    keywords: Object.freeze(['refactor', 'architecture', 'approach', 'migration', 'migrate', 'layered', 'control-plane', 'decouple', 'fsm', 'redesign'])
+    keywords: Object.freeze(['refactor', 'architecture', 'approach', 'migration', 'layered', 'control-plane', 'decouple', 'fsm', 'redesign'])
   }),
   breaking_change: Object.freeze({
     id: 'breaking_change',
@@ -70,9 +70,12 @@ export const STORY_ARCHETYPES = Object.freeze({
   })
 })
 
-/** One word in its everyday forms: bug, bugs; fix, fixes, fixed; scale, scaling. */
-const forms = (word) => word.endsWith('e') ? `${word.slice(0, -1)}(?:e|es|ed|ing)` : `${word}(?:s|es|ed|ing)?`
-const mentions = (text, keyword) => new RegExp(`\\b${keyword.split(/[- ]/).map(forms).join('[- ]')}\\b`).test(text)
+/** One word in its everyday forms: bug, bugs; fix, fixed; scale, scaling; migration, migrate. */
+function forms(word) {
+  if (word.endsWith('ion')) return `${word.slice(0, -3)}(?:ions?|e|es|ed|ing)`
+  return word.endsWith('e') ? `${word.slice(0, -1)}(?:e|es|ed|ing)` : `${word}(?:s|es|ed|ing)?`
+}
+const mentions = (text, keyword, form = (word) => word) => new RegExp(`\\b${keyword.split(/[- ]/).map(form).join('[- ]')}\\b`).test(text)
 
 export function classifyStoryArchetype(story = {}) {
   const explicit = [story.archetype, story.taskType]
@@ -98,13 +101,17 @@ export function classifyStoryArchetype(story = {}) {
   let bestScore = 0
   let bestMatches = []
 
-  for (const arch of Object.values(STORY_ARCHETYPES)) {
-    const matches = arch.keywords.filter((kw) => mentions(text, kw))
-    if (matches.length > bestScore) {
-      bestScore = matches.length
-      best = arch
-      bestMatches = matches
+  // Exact keywords decide. Other word forms count only when there were none, so they never outvote one.
+  for (const form of [undefined, forms]) {
+    for (const arch of Object.values(STORY_ARCHETYPES)) {
+      const matches = arch.keywords.filter((kw) => mentions(text, kw, form))
+      if (matches.length > bestScore) {
+        bestScore = matches.length
+        best = arch
+        bestMatches = matches
+      }
     }
+    if (bestScore) break
   }
 
   return {
