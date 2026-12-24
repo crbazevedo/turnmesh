@@ -56,3 +56,19 @@
 - Always treat pending human gates as scoped per item (`taskIds`), never global loop blockers.
 - Always inspect `validateRoadmap` output with non-zero exit before committing `roadmap.json`.
 - Keep Grok CLI login status flagged (`model-policy-audit.md`) so promo 3rd-party credits (`gpt-6.3-astra`, Claude, Gemini) are actually dispatchable during outages.
+
+## Retro 005 — 2026-12-24 (`v0.6.0` Release, Multi-Project Mesh, Grok `gpt-6.3-astra` & Self-Unblock)
+### What went well
+- Published **`TurnMesh v0.6.0`** (`PR #28`) and shipped **PRs #29–#42** with green CI (**65/65 tests**): `Promise.race` work-stealing + `buildModelArgs()`, first-class `projects[]` (`P1/P1/P2`), proportional `allocateProjectSlots()`, `turnmesh-expert-unblock`, `computeExecutionWaves()` DAG timeline, `aguardando_externo` sub-orbit satellite + clickable `externalDep` monitor drawer, `story.execution` telemetry drawer, `turnmesh-decompose` skill, and Roadmap search bar.
+- Authenticated **Grok CLI (`2.0.25`)** and empirically proved `freeCredits`: `grok-4.7` hit weekly limit (resets in 4d), while **`grok --model gpt-6.3-astra`** ran live and delivered adversarial reviews (`tm-066`) and the `OV-01` Decision Record.
+- Shipped **`ReCoTurn` PRs #1–#4** (**98/98 tests**): `RC-EVAL-01` 9-scenario suite, root cleaned (`47 → 4 .mjs`), `.d.ts` + `tsconfig.json` + `./oficina` export, and `OficinaRoom.fromEvents()` token hydration.
+
+### What slipped
+1. **PR #29 merged before `gh pr checks` exit code was checked** (failed on `task_created` vs `task_added`); fixed in PR #30. Always chain `gh pr checks N && gh pr merge N`.
+2. **`window.__setRmProject` called non-existent `renderRoadmap()`**, causing perceived tab latency until next SSE push; replaced with instant `window.__renderRoadmapFast()` (`TM-069`).
+3. **Temporary duplicate `window.__openRoadmapNode` header** during patch editing; caught immediately by extracting `<script>` and running `node --check`.
+
+### Preventive actions
+- Always guard merges with `gh pr checks N && gh pr merge N --squash --delete-branch`.
+- Always run `node --check` on extracted `<script>` after editing `painel/index.html`.
+- Keep using `turnmesh-expert-unblock` and `turnmesh-decompose` so technical ambiguity never stalls the loop.
