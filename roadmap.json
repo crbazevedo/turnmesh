@@ -6972,7 +6972,7 @@
       "workstreamId": "ws-control-plane",
       "title": "The panel comes with TurnMesh, with sample data to try it",
       "kind": "code",
-      "status": "em_curso",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
@@ -7009,6 +7009,25 @@
         "size": {
           "files": 7,
           "lines": 2950
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T17:48:04.958Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "f48678cba7545f8bee3010eae6b8139a59f827f3",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 4
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-207"
         }
       }
     }
