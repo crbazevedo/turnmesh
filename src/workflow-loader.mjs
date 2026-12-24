@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { validateLoopFsm } from './loop-fsm.mjs'
 
 function parseScalar(raw) {
-  const s = raw.trim()
+  const s = raw.replace(/\s+#.*$/, '').trim()
   if (s === 'true') return true
   if (s === 'false') return false
   if (s === 'null') return null
