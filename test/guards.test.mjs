@@ -81,16 +81,20 @@ test('check-slice accepts a test file only by its full name', (t) => {
   for (const all of ['node --test', 'npm run lint && node --test --test-reporter=dot', 'node --test test/*.test.mjs', 'node --test "**/*.test.mjs"', 'NODE_ENV=test node --test', 'npx cross-env CI=1 node --test', 'node --test --test-reporter spec', 'node --import ./setup.mjs --test', 'node --test test/**/*.test.mjs']) assert.deepEqual(missing(all), [], all)
   assert.deepEqual(missing('npx eslint test/*.test.mjs && node --test test/scan.test.mjs'), ['secret-scan.test.mjs'], 'linting is not running')
   assert.deepEqual(missing("node --test --test-coverage-exclude='test/*.test.mjs' test/scan.test.mjs"), ['secret-scan.test.mjs'], 'an option value is not a file to run')
+  assert.deepEqual(missing('node --test --test-name-pattern="fast|smoke" test/scan.test.mjs'), ['secret-scan.test.mjs'], 'a | inside quotes does not end the command')
   assert.deepEqual(missing('node --test test/secret-*.test.mjs'), ['scan.test.mjs'])
   for (const other of ['other/', 'other/*.test.mjs', 'other/scan.test.mjs other/secret-scan.test.mjs']) assert.equal(missing(`node --test ${other}`).length, 2, other)
   assert.equal(missing('echo --test').length, 2)
 })
 
 test('check-slice reads an unquoted ** as the shell does', (t) => {
-  const errors = (script) => checkSliceConsistency(folder(t, {
-    'package.json': JSON.stringify({ version: '1.0.0', scripts: { test: script } }), 'test/top.test.mjs': '', 'test/unit/a.test.mjs': ''
-  })).errors.length
-  assert.deepEqual([errors('node --test test/**/*.test.mjs'), errors('node --test "test/**/*.test.mjs"')], [1, 0])
+  const missing = (script, nested = 'test/unit/a.test.mjs') => checkSliceConsistency(folder(t, {
+    'package.json': JSON.stringify({ version: '1.0.0', scripts: { test: script } }), 'test/top.test.mjs': '', [nested]: ''
+  })).errors.map((e) => e.split(': ')[1])
+  assert.deepEqual(missing('node --test test/**/*.test.mjs'), ['test/top.test.mjs'])
+  assert.deepEqual(missing('node --test "test/**/*.test.mjs"'), [])
+  assert.deepEqual(missing('node --test test/**/*.mjs', 'test/helpers/setup.mjs'), ['test/top.test.mjs'], 'the shell finds only the helper')
+  assert.deepEqual(missing('node --test test/*.test.mjs'), ['test/unit/a.test.mjs'], 'tests in subfolders count too')
 })
 
 test('readme-check rejects typed test counts and leaves other numbers alone', () => {

@@ -6,25 +6,29 @@ import { isMain } from './is-main.mjs'
 /**
  * TM-005: Prevents slice drift by asserting:
  * 1) package.json version matches folder basename (when semver-shaped)
- * 2) every test/*.test.mjs file is run by scripts.test: named there, matched by
+ * 2) every *.test.mjs file under test/ is run by scripts.test: named there, matched by
  *    a wildcard, or found by a bare `node --test`
  */
 const TAKES_VALUE = /\s(?:--test-(?:reporter|reporter-destination|name-pattern|skip-pattern|concurrency|timeout|shard|coverage-include|coverage-exclude)|--import|--require|-r|--loader)(?:\s+|=)(?:"[^"]*"|'[^']*'|\S+)/g
 const RUNS_NO_TESTS = new Set(['eslint', 'prettier', 'biome', 'tsc', 'echo'])
 
 /** The words of each command in the script that may run tests, without variables or option values. */
-const testCommands = (script) => script.split(/&&|\|\||[;|]/)
-  .map((command) => command.trim().replace(/^(?:npx\s+)?(?:cross-env\s+)?(?:\w+=\S*\s+)*/, '').replace(TAKES_VALUE, '').match(/"[^"]*"|'[^']*'|\S+/g) ?? [])
+const testCommands = (script) => script.replace(TAKES_VALUE, '').split(/&&|\|\||[;|]/)
+  .map((command) => command.trim().replace(/^(?:npx\s+)?(?:cross-env\s+)?(?:\w+=\S*\s+)*/, '').match(/"[^"]*"|'[^']*'|\S+/g) ?? [])
   .filter(([program]) => program && !RUNS_NO_TESTS.has(basename(program)))
 
 const findsAll = ([program, ...args]) => basename(program) === 'node' && args.includes('--test') && args.every((arg) => arg.startsWith('-'))
 
-/**
- * A path or wildcard from the script, as a pattern for paths inside the slice. The
- * shell reads an unquoted `**` as `*` when that finds something; node gets the rest.
- */
-const pattern = (word, nested) => new RegExp(`^${posix.normalize(/^["']/.test(word) ? word.slice(1, -1) : nested ? word.replaceAll('**', '*') : word)
+const pattern = (path) => new RegExp(`^${posix.normalize(path)
   .split(/(\*\*\/|\*)/).map((part) => part === '**/' ? '(?:.*/)?' : part === '*' ? '[^/]*' : part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('')}$`)
+
+/** The files a word of the script names. The shell reads an unquoted `**` as `*` when that finds something; node gets the rest. */
+function filesFor(word, files) {
+  const quoted = /^["']/.test(word)
+  const find = (path) => files.filter((f) => pattern(path).test(f))
+  const byShell = quoted ? [] : find(word.replaceAll('**', '*'))
+  return byShell.length ? byShell : find(quoted ? word.slice(1, -1) : word)
+}
 
 export function checkSliceConsistency(sliceDir) {
   const folder = basename(resolve(sliceDir))
@@ -43,13 +47,10 @@ export function checkSliceConsistency(sliceDir) {
   const testScript = String(pkg.scripts?.test || '')
   const commands = testCommands(testScript)
   if (existsSync(testDir) && !commands.some(findsAll)) {
-    const nested = readdirSync(testDir, { recursive: true }).some((f) => /[\\/].*\.test\.mjs$/.test(f))
-    const listed = commands.flat().map((word) => pattern(word, nested))
-    const files = readdirSync(testDir).filter((f) => f.endsWith('.test.mjs')).sort()
+    const files = readdirSync(testDir, { recursive: true }).map((f) => `test/${f.replaceAll('\\', '/')}`).sort()
+    const run = new Set(commands.flat().flatMap((word) => filesFor(word, files)))
     for (const f of files) {
-      if (!listed.some((re) => re.test(`test/${f}`))) {
-        errors.push(`test file missing from scripts.test: test/${f}`)
-      }
+      if (f.endsWith('.test.mjs') && !run.has(f)) errors.push(`test file missing from scripts.test: ${f}`)
     }
   }
 
