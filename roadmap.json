@@ -109,6 +109,11 @@
       "id": "ms-rc-interrupt",
       "workstreamId": "ws-recoturn-sdk",
       "title": "ReCoTurn handles interruptions: people first, without yielding to every sound"
+    },
+    {
+      "id": "ms-tm-first-run",
+      "workstreamId": "ws-docs-ui",
+      "title": "A newcomer runs the demo and their own tasks in ten minutes, from the README alone"
     }
   ],
   "stories": [
@@ -2811,7 +2816,7 @@
       "milestoneId": "ms-rc-v0149",
       "workstreamId": "ws-recoturn-sdk",
       "title": "Runnable example: a stale session is refused, reopens and continues",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P2",
       "effort": "S",
       "dependsOn": [
@@ -5017,7 +5022,7 @@
       "workstreamId": "ws-recoturn-sdk",
       "title": "Oficina adapter keeps log and turn usable after a failed write, a bad return or a stale request",
       "kind": "bug",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -5705,6 +5710,291 @@
         "size": {
           "files": 5,
           "lines": 300
+        }
+      }
+    },
+    {
+      "id": "TM-190",
+      "milestoneId": "ms-tm-first-run",
+      "workstreamId": "ws-docs-ui",
+      "title": "Every claim in the README, docs and site points to the code that backs it",
+      "kind": "docs",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [],
+      "evidence": "Mission given by Carlos on 2026-12-24; author and reviewer must be different harnesses. The README's own dispatch-plan example fails in a clean clone",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Each claim in README.md and docs/index.html is kept with a source, qualified, or removed; docs/claims.md lists claim, verdict and source"
+          },
+          {
+            "id": "C2",
+            "text": "A test fails when a cited file, or the text cited in it, is gone"
+          },
+          {
+            "id": "C3",
+            "text": "Every command shown runs from a clean clone, or says what it needs"
+          },
+          {
+            "id": "C4",
+            "text": "The removed and qualified claims are listed with the reason"
+          }
+        ],
+        "writeScope": [
+          "README.md",
+          "docs/index.html",
+          "docs/claims.md",
+          "test/claims.test.mjs"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 400
+        }
+      }
+    },
+    {
+      "id": "TM-191",
+      "milestoneId": "ms-tm-first-run",
+      "workstreamId": "ws-docs-ui",
+      "title": "doctor says what works on this machine, what is unknown, and what to do next",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [],
+      "evidence": "Mission given by Carlos on 2026-12-24; author and reviewer must be different harnesses. doctor reports Node missing while running on Node",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Reports Node and git; harnesses found, each measured or unmeasured; accounts as configured, not configured or unknown; the event log's state; one recommended next step"
+          },
+          {
+            "id": "C2",
+            "text": "Every problem says what to do, and optional tools never make it fail"
+          },
+          {
+            "id": "C3",
+            "text": "Reads no credentials, prints no secrets, spends no quota and invents no number"
+          },
+          {
+            "id": "C4",
+            "text": "Readable text by default, the same facts with --json, and tests for each diagnosis"
+          }
+        ],
+        "writeScope": [
+          "src/doctor.mjs",
+          "src/sdlc.mjs",
+          "src/cli.mjs",
+          "test/doctor.test.mjs",
+          "test/sdlc.test.mjs",
+          "CHANGELOG.md"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 450
+        }
+      }
+    },
+    {
+      "id": "TM-192",
+      "milestoneId": "ms-tm-first-run",
+      "workstreamId": "ws-docs-ui",
+      "title": "init and demo are useful on a machine with no AI tool set up",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [
+        "TM-191"
+      ],
+      "evidence": "Mission given by Carlos on 2026-12-24; author and reviewer must be different harnesses. demo prints raw JSON, and init writes nothing when Claude is missing",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "demo explains in a few lines what happened and why it matters; --json keeps today's output"
+          },
+          {
+            "id": "C2",
+            "text": "init without a known tool still leads to a task file that validates, and says exactly what to fill in"
+          },
+          {
+            "id": "C3",
+            "text": "Tests cover no tool, one known tool and a tool whose command line is unknown"
+          }
+        ],
+        "writeScope": [
+          "src/init.mjs",
+          "src/cli.mjs",
+          "src/run.mjs",
+          "test/init.test.mjs",
+          "test/demo.test.mjs",
+          "CHANGELOG.md"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 350
+        }
+      }
+    },
+    {
+      "id": "TM-193",
+      "milestoneId": "ms-tm-first-run",
+      "workstreamId": "ws-docs-ui",
+      "title": "Quickstart in three tracks: demo, your own tasks, several harnesses",
+      "kind": "docs",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [
+        "TM-190",
+        "TM-191",
+        "TM-192",
+        "TM-194",
+        "TM-195"
+      ],
+      "evidence": "Mission given by Carlos on 2026-12-24; author and reviewer must be different harnesses",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Three tracks in order, each with prerequisites, exact commands, expected output and common failures with diagnosis"
+          },
+          {
+            "id": "C2",
+            "text": "A test runs the commands of the first track, and of the second with a stand-in tool, from a clean copy"
+          },
+          {
+            "id": "C3",
+            "text": "The README gets a newcomer to both without reading source"
+          }
+        ],
+        "writeScope": [
+          "README.md",
+          "docs/quickstart.md",
+          "docs/index.html",
+          "test/quickstart.test.mjs"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 400
+        }
+      }
+    },
+    {
+      "id": "TM-194",
+      "milestoneId": "ms-tm-first-run",
+      "workstreamId": "ws-docs-ui",
+      "title": "Canonical memory in Markdown is a documented choice, with Obsidian, without it, or not at all",
+      "kind": "docs",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [],
+      "evidence": "Mission given by Carlos on 2026-12-24; author and reviewer must be different harnesses",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "The contract is written: any Markdown folder, the role of decisions, notes and handoff cards, and who wins when it disagrees with the event log"
+          },
+          {
+            "id": "C2",
+            "text": "Three equal paths: with Obsidian, with a plain folder, and none; the core works the same without it, and a test shows it needs no such folder"
+          },
+          {
+            "id": "C3",
+            "text": "A skill describes how to sync a card, and works on a plain folder"
+          }
+        ],
+        "writeScope": [
+          "docs/memory.md",
+          "skills/turnmesh-memory/",
+          "examples/memory/",
+          "test/memory-docs.test.mjs"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 300
+        }
+      }
+    },
+    {
+      "id": "TM-195",
+      "milestoneId": "ms-tm-first-run",
+      "workstreamId": "ws-docs-ui",
+      "title": "One architecture diagram, in the usual terms",
+      "kind": "docs",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-190"
+      ],
+      "evidence": "Mission given by Carlos on 2026-12-24; author and reviewer must be different harnesses",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "control plane, workflows, skills, CLIs, event log, human gates and outer loops are each defined once and tied to the code"
+          },
+          {
+            "id": "C2",
+            "text": "There is one diagram, and the README, docs and site agree with it"
+          },
+          {
+            "id": "C3",
+            "text": "No marketing words"
+          }
+        ],
+        "writeScope": [
+          "docs/architecture.md",
+          "docs/index.html",
+          "README.md"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 250
+        }
+      }
+    },
+    {
+      "id": "RCT-26",
+      "milestoneId": "ms-rc-v0149",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "A refused write inside subscribe is not swallowed",
+      "kind": "bug",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [],
+      "evidence": "Reproduced 2026-12-24: subscribe catches listener errors, so a refused append goes unnoticed",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "An error in a listener reaches the caller or a documented handler, without stopping the other listeners or corrupting the room"
+          },
+          {
+            "id": "C2",
+            "text": "The README example that saves events notices a refused write"
+          }
+        ],
+        "writeScope": [
+          "src/room.mjs",
+          "src/room.d.ts",
+          "README.md",
+          "test/",
+          "package.json",
+          "CHANGELOG.md"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 120
         }
       }
     }
