@@ -1,0 +1,98 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn, spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { LeaseError, changeTasks, coordinatorStatus, statePaths, withStateLock } from '../src/coordinator.mjs'
+import { appendEvent, readEvents } from '../src/events.mjs'
+
+const CLI = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
+const setup = (t, { lease = null, items = [{ id: 'A', title: 'A', status: 'pronta' }, { id: 'B', title: 'B', status: 'pronta' }], harnesses = {} } = {}) => {
+  const dir = mkdtempSync(join(tmpdir(), 'tm-coord-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const p = statePaths(dir)
+  writeFileSync(p.pointers, JSON.stringify({ items }))
+  writeFileSync(p.availability, JSON.stringify({ harnesses, coordinator: lease }))
+  return { dir, p, tasks: () => JSON.parse(readFileSync(p.pointers, 'utf8')).items }
+}
+
+test('tasks move through start and close with matching events', (t) => {
+  const { dir, p, tasks } = setup(t)
+  changeTasks(dir, { action: 'start', ids: ['A', 'B'], harness: 'claude' })
+  changeTasks(dir, { action: 'close', ids: ['A', 'B'], note: 'PR 1' })
+  assert.deepEqual(tasks().map((x) => x.status), ['concluida', 'concluida'])
+  const events = readEvents(p.log)
+  assert.deepEqual(events.map((e) => e.seq), [1, 2, 3, 4, 5, 6])
+  assert.equal(JSON.parse(readFileSync(p.snapshot, 'utf8')).tasks.every((x) => x.status === 'concluida'), true)
+})
+
+test('a session without the lease changes nothing', (t) => {
+  const { dir, p, tasks } = setup(t, { lease: { current: 'grok', token: 'HO-secret', sessionId: 's1' } })
+  for (const token of [null, 'HO-old']) assert.throws(() => changeTasks(dir, { action: 'start', ids: ['A'], harness: 'claude' }, { token }), LeaseError)
+  assert.equal(tasks()[0].status, 'pronta')
+  assert.equal(existsSync(p.log), false)
+  const cli = (env) => spawnSync(process.execPath, [CLI, 'coordinate', dir, 'start', 'A', 'grok'], { encoding: 'utf8', env: { ...process.env, ...env } })
+  const refused = cli({ TM_LEASE: '' })
+  assert.equal(refused.status, 3)
+  assert.equal((refused.stderr + refused.stdout).includes('HO-secret'), false)
+  assert.equal(cli({ TM_LEASE: 'HO-secret' }).status, 0)
+  assert.equal(JSON.stringify(coordinatorStatus(dir)).includes('HO-secret'), false)
+})
+
+test('a refused change leaves tasks and log untouched', (t) => {
+  const { dir, p, tasks } = setup(t, { harnesses: { codex: { enabled: false } } })
+  for (const change of [
+    { action: 'start', ids: ['A', 'missing'], harness: 'claude' }, { action: 'start', ids: ['A'], harness: 'codex' }, { action: 'start', ids: ['A'] },
+    { action: 'close', ids: ['A'] }, { action: 'start', ids: [], harness: 'claude' }, { action: 'explode', ids: ['A'] }, { action: 'add', item: null }
+  ]) assert.throws(() => changeTasks(dir, change), JSON.stringify(change))
+  assert.equal(tasks()[0].status, 'pronta')
+  assert.equal(existsSync(p.log), false)
+  writeFileSync(p.pointers, '{broken')
+  assert.throws(() => changeTasks(dir, { action: 'add', item: { id: 'C' } }))
+  assert.equal(readFileSync(p.pointers, 'utf8'), '{broken')
+})
+
+test('work this log never dispatched is reported as foreign', (t) => {
+  const { dir } = setup(t, { items: [{ id: 'A', status: 'pronta' }, { id: 'X', status: 'em_curso' }] })
+  changeTasks(dir, { action: 'start', ids: ['A'], harness: 'claude' })
+  assert.deepEqual(coordinatorStatus(dir).foreign, ['X'])
+})
+
+test('concurrent sessions never lose a change or reuse an event number', async (t) => {
+  const { dir, p, tasks } = setup(t, { items: [] })
+  writeFileSync(`${p.lock}.1`, '999999999') // everyone also races to recover a crashed owner
+  const ids = Array.from({ length: 12 }, (_, i) => `T${i}`)
+  const codes = await Promise.all(ids.map((id) => new Promise((ok) => spawn(process.execPath, [CLI, 'coordinate', dir, 'add', JSON.stringify({ id, status: 'pronta' })], { stdio: 'ignore' }).on('close', ok))))
+  assert.deepEqual(codes, ids.map(() => 0))
+  assert.deepEqual(tasks().map((x) => x.id).sort(), [...ids].sort())
+  assert.deepEqual(readEvents(p.log).map((e) => e.seq), ids.map((_, i) => i + 1))
+})
+
+test('a dead owner frees the lock, a live one keeps it, and only one file remains', (t) => {
+  const { dir, p } = setup(t)
+  const locks = () => readdirSync(dir).filter((f) => f.startsWith('state.lock'))
+  writeFileSync(`${p.lock}.7`, '999999999')
+  assert.equal(withStateLock(dir, () => locks().join()), 'state.lock.8')
+  assert.deepEqual(locks(), ['state.lock.8'])
+  assert.throws(() => withStateLock(dir, () => { throw new Error('boom') }), /boom/)
+  assert.equal(withStateLock(dir, () => 'ran'), 'ran', 'released after an error')
+  writeFileSync(`${p.lock}.50`, String(process.pid))
+  writeFileSync(`${p.lock}.3`, '0') // an older free number must not count
+  assert.throws(() => withStateLock(dir, () => 'ran', { timeoutMs: 50 }), /locked by another process/)
+})
+
+test('an unreadable lease file refuses every change', (t) => {
+  const { dir, p, tasks } = setup(t)
+  writeFileSync(p.availability, '{"coordinator":{"token":"x"')
+  assert.throws(() => changeTasks(dir, { action: 'block', ids: ['A'], note: 'x' }), /cannot tell who holds the lease/)
+  assert.equal(tasks()[0].status, 'pronta')
+})
+
+test('appending after a damaged or torn line keeps numbers unique and loses nothing', (t) => {
+  const { p } = setup(t)
+  writeFileSync(p.log, '{"seq":1,"type":"a"}\n{"seq":2,"ty\n{"seq":3,"type":"c"}\n{"seq":4,"ty')
+  assert.equal(appendEvent(p.log, { type: 'd' }).seq, 5)
+  assert.deepEqual(readEvents(p.log).map((e) => e.seq), [1, 3, 5])
+})

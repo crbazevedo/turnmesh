@@ -2261,12 +2261,31 @@
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "Move the event log and coordinator lease check from the local engine into TurnMesh",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
         "TM-132"
-      ]
+      ],
+      "execution": {
+        "harness": "claude",
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TM-135",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 8
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 1,
+            "reReviewed": true
+          },
+          "at": "2026-12-24T03:03:12Z"
+        }
+      }
     },
     {
       "id": "TM-136",
