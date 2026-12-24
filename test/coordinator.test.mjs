@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { LeaseError, changeTasks, coordinatorStatus, statePaths, withStateLock } from '../src/coordinator.mjs'
+import { LeaseError, changeTasks, coordinatorStatus, processStart, statePaths, withStateLock } from '../src/coordinator.mjs'
 import { appendEvent, readEvents } from '../src/events.mjs'
 
 const CLI = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
@@ -95,4 +95,21 @@ test('appending after a damaged or torn line keeps numbers unique and loses noth
   writeFileSync(p.log, '{"seq":1,"type":"a"}\n{"seq":2,"ty\n{"seq":3,"type":"c"}\n{"seq":4,"ty')
   assert.equal(appendEvent(p.log, { type: 'd' }).seq, 5)
   assert.deepEqual(readEvents(p.log).map((e) => e.seq), [1, 3, 5])
+})
+
+test('a reused pid frees the lock; the same process or an unknown start keeps it', (t) => {
+  const { dir, p } = setup(t)
+  const start = processStart(process.pid)
+  assert.ok(start, 'start time is readable here')
+  assert.equal(processStart(process.pid), start, 'and does not change')
+  const take = (held) => {
+    writeFileSync(`${p.lock}.90`, JSON.stringify(held))
+    try { return withStateLock(dir, () => 'ran', { timeoutMs: 50 }) } catch (err) { return /locked by another process/.test(err.message) ? 'held' : err.message } finally {
+      for (const f of readdirSync(dir)) if (f.startsWith('state.lock')) rmSync(join(dir, f))
+    }
+  }
+  assert.equal(take({ pid: process.pid, start: 'another time' }), 'ran')
+  for (const held of [{ pid: process.pid, start }, { pid: process.pid, start: null }, { pid: process.pid }, process.pid]) assert.equal(take(held), 'held', JSON.stringify(held))
+  assert.equal(take({ pid: 999999999, start }), 'ran')
+  assert.deepEqual(withStateLock(dir, () => JSON.parse(readFileSync(`${p.lock}.1`, 'utf8'))), { pid: process.pid, start })
 })
