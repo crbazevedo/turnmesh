@@ -327,6 +327,7 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
    */
   async function giveBack(before, alive) {
     const token = randomUUID()
+    let returnedAt = null
     for (;;) {
       try {
         const lease = await readLease()
@@ -336,10 +337,13 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
           if (!moved && !untouched) return `the role is with ${lease.current}, left as is`
           await moveLease({ current: from, token }, lease)
         }
+        returnedAt ??= deps.now()
         await call('adoptToken', () => deps.adoptToken(token))
         return `${from} is back in charge`
       } catch (err) {
-        alive(`returning the role to ${from}, still failing: ${err.message}`)
+        // Once the lease is back, a session that never adopts it must not hold the next handoff up.
+        if (returnedAt !== null && deps.now() - returnedAt >= o.trialMs) return `the role is with ${from}, whose session has not picked it up: ${err.message}`
+        try { alive(`returning the role to ${from}, still failing: ${err.message}`) } catch { /* reporting never stops the rollback */ }
         await pause()
       }
     }

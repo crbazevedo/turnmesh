@@ -409,7 +409,25 @@ test('F8: the rollback keeps trying until the old coordinator really has the rol
     return moveLease(next, held)
   }
   r.deps.adoptToken = async (token) => { if ((adopts += 1) <= 5) throw new Error('busy'); return adoptToken(token) }
-  await failsBack(r)
+  assert.equal((await r.run({ ...fast, trialMs: 60 * 60000 })).status, 'failed')
   assert.doesNotThrow(() => assertLease(r.lease, r.adopted.at(-1)))
   assert.equal(moves, 7, 'a token already written is not replaced while it waits to be adopted')
+})
+
+test('F8: an old session that never picks the role up ends the handoff as failed, so another can start', async () => {
+  const r = autoRig({ replies: idle })
+  r.deps.adoptToken = async () => { throw new Error('session closed') }
+  const res = await r.run(fast)
+  assert.deepEqual([res.status, r.lease.current], ['failed', 'claude'])
+  assert.match(JSON.stringify(res), /has not picked it up/)
+})
+
+test('F8: a progress report that throws does not stop the rollback', async () => {
+  const r = autoRig({ replies: idle })
+  const { adoptToken } = r.deps
+  let adopts = 0
+  r.deps.adoptToken = async (token) => { if ((adopts += 1) <= 5) { r.breakReports = true; throw new Error('busy') } r.breakReports = false; return adoptToken(token) }
+  const steps = autoHandoffSteps({ id: 'H1', from: 'claude', to: 'antigravity', deps: r.deps, ...fast, trialMs: 60 * 60000 })
+  const res = await runHandoff({ id: 'H1', from: 'claude', to: 'antigravity', reason: 'quota', steps, emit: () => { if (r.breakReports) throw new Error('log unavailable') } })
+  assert.deepEqual([res.status, r.lease.current, adopts], ['failed', 'claude', 6])
 })
