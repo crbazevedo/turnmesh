@@ -21,7 +21,7 @@ function machine({ tools = ['git'], files = {}, project = { ok: true, top: '/wor
     project: () => project,
     nodeVersion: 'v22.1.0',
     platform: 'linux',
-    env: { HOME: '/home/u' },
+    env: { HOME: '/srv/u' },
     cwd: '/work/app',
     root: '/tm',
     self: 'turnmesh',
@@ -85,7 +85,7 @@ test('outside a repository, git itself gives the reason', (t) => {
 })
 
 test('each tool is found or not, with its command, unmeasured quota and unknown account', () => {
-  const r = machine({ tools: ['git', 'claude', 'grok', 'codex'], platform: 'darwin', files: { '/home/u/Applications/Antigravity.app': '' } })
+  const r = machine({ tools: ['git', 'claude', 'grok', 'codex'], platform: 'darwin', files: { '/srv/u/Applications/Antigravity.app': '' } })
   const of = (name) => named(r.harnesses, name)
   assert.deepEqual([of('claude').state, of('claude').command], ['ok', 'built in'])
   assert.match(of('grok').do, /"bin" and "args"/)
@@ -146,8 +146,8 @@ test('the event log: absent, good, torn, damaged, unreadable or not replaying', 
 })
 
 test('the text keeps home paths short and says what the JSON says', () => {
-  const r = machine({ find: (name) => ['git', 'claude'].includes(name) ? `/home/u/bin/${name}` : null, version: () => 'git version 1' })
-  const text = formatDoctor(r, { home: '/home/u' })
+  const r = machine({ find: (name) => ['git', 'claude'].includes(name) ? `/srv/u/bin/${name}` : null, version: () => 'git version 1' })
+  const text = formatDoctor(r, { home: '/srv/u' })
   assert.match(text, /claude: found at ~\/bin\/claude/)
   for (const i of everything(r)) {
     assert.ok(text.includes(`${i.name}: `), i.name)
