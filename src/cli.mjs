@@ -6,6 +6,7 @@ import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runCliAdapter } from './adapters.mjs'
 import { computeAnalytics } from './analytics.mjs'
+import { takeConnection, URL_VAR } from './antigravity.mjs'
 import { createJsonExclusive, writeJsonAtomic } from './atomic.mjs'
 import { evaluateHarnessBudget } from './budget.mjs'
 import { evaluateEvents } from './eval.mjs'
@@ -343,14 +344,16 @@ async function runUserTasks(args) {
   const file = args.find((a) => !a.startsWith('-'))
   if (!file || args.some((a) => a !== file && a !== '--yes')) fail('Usage: turnmesh run <tasks.json> [--yes]')
   const input = orFail(() => readJson(file))
+  // Taken before anything is started (git included), so that nothing inherits them.
+  const antigravity = takeConnection()
   const project = inspectProject(process.cwd())
-  const plan = planRun(input, { roadmap: () => readStories(project) })
+  const plan = planRun(input, { antigravity, roadmap: () => readStories(project) })
   if (!plan.ok) fail(`${file} cannot run:\n${plan.errors.map((e) => `- ${e}`).join('\n')}`)
   if (!project.ok) fail(`Cannot run here: ${project.error}`)
 
   console.log(`Project: ${project.top} at commit ${project.head.slice(0, 7)}`)
   if (project.dirty) console.log('Your uncommitted changes are not included: the work starts from the last commit.')
-  for (const t of plan.tools) console.log(`Tool: ${t.name}, up to ${t.capacity} at once: ${t.bin} ${t.args.join(' ')}`)
+  for (const t of plan.tools) console.log(`Tool: ${t.name}, up to ${t.capacity} at once: ${t.start ? `the address in ${URL_VAR}` : `${t.bin} ${t.args.join(' ')}`}`)
   for (const t of plan.tasks) {
     console.log(`Task: ${t.id}: ${t.title}`)
     if (t.dependsOn) console.log(`      starts after, and from the work of: ${t.dependsOn.join(', ')}`)
