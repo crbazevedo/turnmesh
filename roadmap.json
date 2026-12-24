@@ -3602,7 +3602,7 @@
       "milestoneId": "ms-tm-loops",
       "workstreamId": "ws-control-plane",
       "title": "Loop state machine: waiting does not count as a visit",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -3626,6 +3626,25 @@
         "size": {
           "files": 2,
           "lines": 80
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T05:00:15.844Z",
+          "commit": "6dc5e0ed80771f54a3b912c9f6b5ded80c250a1a",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TM-159"
         }
       }
     },
