@@ -120,3 +120,27 @@ test('land-gate-pr applies the same check to the story in the title', () => {
     assert.equal(pr('feat: x (TM-9)').status, 2, 'a story nobody planned')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
+
+test('--repo checks another repository against the story in this roadmap', () => {
+  const root = mkdtempSync(join(tmpdir(), 'tm-gate-repo-'))
+  const [home, other] = ['home', 'other'].map((name) => { mkdirSync(join(root, name)); return join(root, name) })
+  const git = (...a) => { const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t', '-c', 'commit.gpgsign=false', ...a], { cwd: other, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim() }
+  const write = (file, text) => { writeFileSync(join(other, file), text); git('add', '.'); git('commit', '-q', '-m', file); return git('rev-parse', 'HEAD') }
+  const run = (cmd, ...args) => { const r = spawnSync(process.execPath, [CLI, cmd, ...args], { cwd: home, encoding: 'utf8' }); return { status: r.status, out: r.stdout, err: r.stderr } }
+  try {
+    git('init', '-q', '-b', 'main'); write('README.md', 'x'); git('checkout', '-q', '-b', 'work')
+    mkdirSync(join(other, 'src'))
+    const commit = write('src/a.mjs', 'one\n')
+    writeFileSync(join(home, 'roadmap.json'), JSON.stringify({ stories: [{ id: 'TM-1', contract, execution: { outcome: { ...outcome(), taskId: 'TM-1', commit } } }] }))
+    assert.equal(run('land-gate', 'TM-1', 'main', '--repo', other).status, 0)
+    assert.equal(run('landing-check', '--repo', other, 'TM-1', 'main').status, 0)
+    assert.equal(run('land-gate', 'TM-1', 'main').status, 2, 'home is not a git repository')
+    assert.match(run('land-gate', 'TM-1', 'main', '--repo').err, /--repo needs/)
+    write('CHANGELOG.md', 'late')
+    const late = run('land-gate', 'TM-1', 'main', '--repo', other)
+    assert.equal(late.status, 1)
+    assert.match(late.out, /files outside the contract: CHANGELOG.md/)
+    assert.match(late.out, /changed after the review: CHANGELOG.md/)
+    assert.equal(run('landing-check', 'TM-1', 'main', '--repo', other).status, 1)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

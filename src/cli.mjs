@@ -109,9 +109,10 @@ function runDemo() {
   }
 }
 
-function gateStory(story, base) {
+/** `repo` is a checkout of another repository; the story still comes from this roadmap. */
+function gateStory(story, base, repo) {
   const outcome = story.execution?.outcome
-  return landGate({ taskId: story.id, contract: story.contract, outcome, changes: branchChanges(base), changedSinceReview: changedSince(outcome?.commit, base) })
+  return landGate({ taskId: story.id, contract: story.contract, outcome, changes: branchChanges(base, repo), changedSinceReview: changedSince(outcome?.commit, base, repo), ...(repo && { bookkeeping: [] }) })
 }
 
 function runRituals(args) {
@@ -613,16 +614,20 @@ if (cmd === 'demo') {
 } else if (cmd === 'landing-check' || cmd === 'land-gate') {
   // landing-check compares size and scope only; land-gate also needs the review evidence.
   try {
-    const [target, base = 'origin/main'] = process.argv.slice(3)
+    const args = process.argv.slice(3)
+    const at = args.indexOf('--repo')
+    const [, repo] = at < 0 ? [] : args.splice(at, 2)
+    if (at >= 0 && (!repo || repo.startsWith('--'))) throw new Error('--repo needs the folder of the other repository')
+    const [target, base = 'origin/main'] = args
     const inline = cmd === 'landing-check' && target?.trim().startsWith('{')
-    if (!target) throw new Error(`Usage: turnmesh ${cmd} <story-id${cmd === 'landing-check' ? "|'<contract>'" : ''}> [base-ref]`)
+    if (!target) throw new Error(`Usage: turnmesh ${cmd} <story-id${cmd === 'landing-check' ? "|'<contract>'" : ''}> [base-ref] [--repo <dir>]`)
     const story = inline ? { contract: JSON.parse(target) } : JSON.parse(readFileSync('roadmap.json', 'utf8')).stories?.find((s) => s.id === target)
     if (!story) throw new Error(`no story ${target} in roadmap.json`)
     let res
-    if (cmd === 'land-gate') res = gateStory(story, base)
+    if (cmd === 'land-gate') res = gateStory(story, base, repo)
     else {
       if (!story.contract) throw new Error(`${target} has no contract in roadmap.json`)
-      res = checkLanding(inline ? story.contract : { ...story.contract, taskId: target }, branchChanges(base))
+      res = checkLanding(inline ? story.contract : { ...story.contract, taskId: target }, branchChanges(base, repo), repo ? { bookkeeping: [] } : {})
     }
     console.log(JSON.stringify(res, null, 2))
     if (!res.ok) process.exitCode = 1
@@ -739,5 +744,5 @@ if (cmd === 'demo') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | handoff-status [events.jsonl] | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }

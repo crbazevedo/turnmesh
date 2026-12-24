@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { checkLanding, isBookkeeping, parseNumstat } from './contract.mjs'
+import { BOOKKEEPING, checkLanding, isBookkeeping, parseNumstat } from './contract.mjs'
 import { validateOutcome } from './outcome.mjs'
 
 /**
@@ -8,15 +8,16 @@ import { validateOutcome } from './outcome.mjs'
  * The outcome names the commit that was reviewed (`outcome.commit`). Only
  * coordinator files may change after it, so a fix nobody looked at cannot slip
  * in. Every missing or unreadable piece of evidence is a reason to refuse.
+ * Pass an empty `bookkeeping` for another repository, where no file is the coordinator's.
  */
-export function landGate({ taskId, contract, outcome, changes, changedSinceReview }) {
+export function landGate({ taskId, contract, outcome, changes, changedSinceReview, bookkeeping = BOOKKEEPING }) {
   const reasons = []
   let landing = null
   if (!contract) reasons.push('the story has no contract')
   else {
     try {
-      landing = checkLanding({ ...contract, taskId }, changes)
-      if (landing.actual.files === 0) reasons.push('the branch changes nothing outside coordinator files')
+      landing = checkLanding({ ...contract, taskId }, changes, { bookkeeping })
+      if (landing.actual.files === 0) reasons.push(bookkeeping.length ? 'the branch changes nothing outside coordinator files' : 'the branch changes nothing')
       if (landing.outOfScope.length) reasons.push(`files outside the contract: ${landing.outOfScope.join(', ')}`)
       for (const k of landing.oversize) reasons.push(`${k}: ${landing.actual[k]}, contract allows ${landing.declared[k]}`)
     } catch (err) { reasons.push(err.message) }
@@ -35,7 +36,7 @@ export function landGate({ taskId, contract, outcome, changes, changedSinceRevie
     }
     if (!Array.isArray(changedSinceReview)) reasons.push('the reviewed commit is missing or not part of this branch')
     else {
-      const late = changedSinceReview.filter((file) => !isBookkeeping(file))
+      const late = changedSinceReview.filter((file) => !isBookkeeping(file, bookkeeping))
       if (late.length) reasons.push(`changed after the review: ${late.join(', ')}`)
     }
   }
