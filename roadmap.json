@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T00:24:01.178Z",
+  "updatedAt": "2026-12-24T00:25:50.998Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1194,12 +1194,21 @@
       "effort": "S",
       "priority": "P1",
       "criticality": "high",
-      "status": "em_curso",
+      "status": "concluida",
       "dependsOn": [],
       "assignment": {
         "harness": "gemini"
       },
-      "evidence": "subagent aabe7e9d"
+      "evidence": "subagent aabe7e9d",
+      "execution": {
+        "harness": "antigravity",
+        "model": "research-subagent",
+        "promptSummary": "Research & specify QA-01 grounded in TurnMesh zero-dep CLI principles",
+        "outputArtifacts": [
+          "engine/artifacts/qa-staging-synthetic-spec.md"
+        ],
+        "completedAt": "2026-12-24T00:25:50.998Z"
+      }
     },
     {
       "id": "QA-02",
@@ -1244,12 +1253,21 @@
       "effort": "M",
       "priority": "P1",
       "criticality": "normal",
-      "status": "em_curso",
+      "status": "concluida",
       "dependsOn": [],
       "assignment": {
         "harness": "gemini"
       },
-      "evidence": "subagent aabe7e9d"
+      "evidence": "subagent aabe7e9d",
+      "execution": {
+        "harness": "antigravity",
+        "model": "research-subagent",
+        "promptSummary": "Research & specify STG-01 grounded in TurnMesh zero-dep CLI principles",
+        "outputArtifacts": [
+          "engine/artifacts/qa-staging-synthetic-spec.md"
+        ],
+        "completedAt": "2026-12-24T00:25:50.998Z"
+      }
     },
     {
       "id": "SYN-01",
@@ -1260,12 +1278,21 @@
       "effort": "M",
       "priority": "P1",
       "criticality": "high",
-      "status": "em_curso",
+      "status": "concluida",
       "dependsOn": [],
       "assignment": {
         "harness": "gemini"
       },
-      "evidence": "subagent aabe7e9d"
+      "evidence": "subagent aabe7e9d",
+      "execution": {
+        "harness": "antigravity",
+        "model": "research-subagent",
+        "promptSummary": "Research & specify SYN-01 grounded in TurnMesh zero-dep CLI principles",
+        "outputArtifacts": [
+          "engine/artifacts/qa-staging-synthetic-spec.md"
+        ],
+        "completedAt": "2026-12-24T00:25:50.998Z"
+      }
     }
   ],
   "projects": [
