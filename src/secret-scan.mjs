@@ -19,8 +19,10 @@ const CREDENTIALS = [
   { id: 'SEC-LIVE-KEY', label: 'Payment or cloud key', re: /\b(?:(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|ASIA[0-9A-Z]{16})\b|-----BEGIN PGP PRIVATE KEY BLOCK-----/g },
   { id: 'SEC-URL', label: 'Password inside an address', re: /\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@'"]*:(?!\$|\{|<)[^\s/@'"]{3,}@/gi },
   { id: 'SEC-ASSIGNED', label: 'Secret written as a value', re: /(?:passw(?:or)?d|secret|token|api[_-]?key|access[_-]?key)\w*["']?\s*[:=]\s*["']?(?=[A-Za-z0-9+/_=-]*\d)[A-Za-z0-9+/_=-]{16,}/gi },
-  // A password needs no digit. Words a form or a translation puts there, and placeholders, are not one.
-  { id: 'SEC-PASSWORD', label: 'Password written as a value', re: /passw(?:or)?d\w*["']?\s*[:=]\s*["'](?!(?:password|passwd|required|changeme|example|optional|hidden|invalid)["'])(?!\$\{|<)[^"'\s]{8,}["']|^[+ -]?\s*(?:export\s+)?[A-Z0-9_]*PASSWORD[A-Z0-9_]*\s*[:=]\s*(?!\$|<|process\.|None\b|null\b)[^\s"'(),;]{8,}\s*$/i }
+  // A password needs no digit. A reference to one, a placeholder or a form label is not one.
+  { id: 'SEC-PASSWORD', label: 'Password written as a value', re: /passw(?:or)?d\w*["']?\s*[:=]\s*(["'])(?!\$\{|\$\(|\$[A-Za-z_]\w*\1|\{\{|<|[•*xX.]+\1|(?:password|passwd|passwort|contraseña|senha|required|changeme|example|optional|hidden|invalid)\1)[^"'\s]{8,}\1/i },
+  // Env-file style only: in code a lowercase name is usually given a variable, not the password itself.
+  { id: 'SEC-PASSWORD', label: 'Password written as a value', re: /^[+ -]?\s*(?:export\s+)?[A-Z0-9_]*PASSWORD[A-Z0-9_]*\s*[:=]\s*(?!\$|<|\{|process\.|None\b|null\b|(?:password|changeme|required|example)\s*$)[^\s"'(),;]{8,}\s*$/ }
 ]
 
 /** Credential patterns in a text: which rule and on which line, never the value. */

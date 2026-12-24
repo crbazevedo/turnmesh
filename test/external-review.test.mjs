@@ -244,3 +244,8 @@ test('passwords without digits or a user name are stopped, and form labels are n
   for (const line of ['+REDIS_URL=redis://:correcthorse' + '@cache.host:6379', `+DB_${P}=correcthorsebattery`, `  POSTGRES_${P}: correcthorsebattery`, `password: 'Pa$$wordLong'`]) assert.ok(scanCredentials(line).length, line.slice(0, 14))
   for (const line of ["password: 'Password'", "password: 'required'", 'DB_PASSWORD=${DB_PASSWORD}', 'const password = readPassword()', 'DB_PASSWORD=process.env.DB']) assert.deepEqual(scanCredentials(line), [], line)
 })
+
+test('references, lowercase code and placeholders are not passwords', () => {
+  const P = 'PASS' + 'WORD', p = 'pass' + 'word'
+  for (const line of [`PG${P}="$DB_${P}"`, `${p}: "{{db_${p}}}"`, `${P}="$(get_${p})"`, `  ${p}: hashedPassword`, `  ${p}: undefined`, `${p} = req.body.${p}`, `DB_${P}=changeme`, `${p}: 'Passwort'`, `${p}: '••••••••••'`]) assert.deepEqual(scanCredentials(line), [], line)
+})
