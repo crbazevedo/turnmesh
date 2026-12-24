@@ -6456,7 +6456,7 @@
       "workstreamId": "ws-control-plane",
       "title": "Starting, resuming or handing over coordination turns the outer loops back on and checks them",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
@@ -6475,14 +6475,32 @@
           }
         ],
         "writeScope": [
-          "src/handoff.mjs",
           "src/loop-health.mjs",
-          "skills",
+          "skills/",
           "test/handoff.test.mjs"
         ],
         "size": {
           "files": 5,
           "lines": 300
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T19:21:46.624Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "9d1adf25dd823e2dddfa85fecf5ff9ebf8a4c7a1",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-221"
         }
       }
     },
