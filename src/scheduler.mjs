@@ -139,6 +139,8 @@ export function stepOnEvent(state, event = {}, config = {}, env = {}) {
 
   if (idx !== -1 && (event.type === 'task_completed' || event.type === 'task_failed' || event.type === 'task_cancelled')) {
     nextTasks[idx].status = event.type === 'task_completed' ? 'concluida' : event.type === 'task_failed' ? 'falhou' : 'arquivada'
+    // Triage reads `block`, as projectState stores it, so an outage here is recognised too.
+    if (event.type === 'task_failed') nextTasks[idx].block = event.reason || event.error || 'unknown'
     if (event.error) nextTasks[idx].lastError = event.error
     if (event.reason) nextTasks[idx].failureReason = event.reason
   }

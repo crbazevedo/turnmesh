@@ -18,6 +18,15 @@ test('a harness found out of quota gets no work in the same tick', () => {
   assert.equal(budgets.a.available, true, 'the caller\'s budgets are not changed')
 })
 
+test('stepOnEvent recognises an outage in the failure it is given', () => {
+  const state = { tasks: [ready('x', { status: 'em_curso', harness: 'a', block: 'old' }), ready('y')] }
+  for (const why of [{ reason: 'You hit your 5-hour limit' }, { error: 'rate limit' }]) {
+    const r = stepOnEvent(state, { type: 'task_failed', taskId: 'x', ...why }, { ...config, harnesses: ['a'] }, { now, budgets: { a: open } })
+    assert.deepEqual(sent(r), [])
+    assert.ok(r.emitted.some((e) => e.type === 'harness_unavailable' && e.harness === 'a'))
+  }
+})
+
 test('only finished work unblocks a dependent task', () => {
   const met = (...tasks) => depsDone({ dependsOn: ['d'] }, new Map(tasks.map((t) => [t.id, t])))
   const split = { id: 'd', status: 'arquivada', chunks: ['d1', 'd2'] }
