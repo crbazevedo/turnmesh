@@ -413,7 +413,6 @@ test('F8: the rollback keeps trying until the old coordinator really has the rol
   assert.doesNotThrow(() => assertLease(r.lease, r.adopted.at(-1)))
   assert.equal(moves, 7, 'a token already written is not replaced while it waits to be adopted')
 })
-
 test('F8: an old session that is slow to pick the role up ends the handoff as failed, and can still pick it up later', async () => {
   const r = autoRig({ replies: idle }); let saved
   r.deps.adoptToken = async (token) => { saved = token; throw new Error('session closed') }
