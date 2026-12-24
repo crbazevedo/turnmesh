@@ -6408,6 +6408,66 @@
           "lines": 300
         }
       }
+    },
+    {
+      "id": "TM-222",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Fix the eight bugs found by testing the least tested modules",
+      "kind": "code",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-216"
+      ],
+      "evidence": "User request 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Each of the eight bugs recorded as todo is fixed in its module"
+          },
+          {
+            "id": "C2",
+            "text": "Each former todo is a normal test that passes"
+          }
+        ],
+        "writeScope": [
+          "src/rca.mjs",
+          "src/atomic.mjs",
+          "src/staging.mjs",
+          "src/retro.mjs",
+          "src/chunker.mjs",
+          "src/qa.mjs",
+          "roadmap.json",
+          "BACKLOG.md",
+          "test/"
+        ],
+        "size": {
+          "files": 14,
+          "lines": 250
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T18:38:07.811Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "11a6fa715e1de90b2af54cdefee6208c6cdcc811",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-222"
+        }
+      }
     }
   ],
   "projects": [

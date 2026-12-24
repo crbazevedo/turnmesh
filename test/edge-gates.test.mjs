@@ -40,6 +40,6 @@ test('buildExpertPrompt refuses a blank question and omits empty sections', () =
   assert.ok(!prompt.includes('## Constraints'))
 })
 
-test.todo('BUG: a rate below the stated minimum of 1 is refused (src/staging.mjs accepts 0.5 and NaN for maxReqPerMin)', () => {
+test('a rate below the stated minimum of 1 is refused', () => {
   for (const maxReqPerMin of [0.5, NaN]) assert.equal(validateSyntheticUserPolicy(policy({ maxReqPerMin })).ok, false, String(maxReqPerMin))
 })

@@ -40,6 +40,7 @@ export function diagnoseSymptom({ symptom = '', archetype = null, kbPath = null,
 
   for (const mode of store.modes || []) {
     if (archetype && mode.archetype !== archetype) continue
+    if (!mode.pattern) continue
     let re
     try { re = new RegExp(mode.pattern, 'i') } catch { continue }
     if (re.test(text)) matched.push(mode)

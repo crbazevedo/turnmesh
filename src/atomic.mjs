@@ -17,8 +17,12 @@ export function readJsonSafe(filePath, fallback = null) {
 export function writeJsonAtomic(filePath, data) {
   ensureParent(filePath)
   const tmp = `${filePath}.tmp-${process.pid}-${Math.random().toString(16).slice(2, 8)}`
-  writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', 'utf8')
-  renameSync(tmp, filePath)
+  try {
+    writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', 'utf8')
+    renameSync(tmp, filePath)
+  } finally {
+    rmSync(tmp, { force: true })
+  }
 }
 
 /** Creates `path` only if it does not exist, even with concurrent writers. Returns whether it was created. */

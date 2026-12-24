@@ -85,8 +85,8 @@ export async function runQaScenario(
     for (let i = 0; i < scenario.steps.length; i++) {
       const elapsed = Date.now() - startMs
       const remaining = totalTimeoutMs - elapsed
-      if (remaining <= 0) throw Object.assign(new Error('total scenario timeout'), { stepIndex: i })
       try {
+        if (remaining <= 0) throw new Error('total scenario timeout')
         await raceTimeout(Promise.resolve(driver.run(scenario.steps[i])), Math.min(stepTimeoutMs, remaining))
       } catch (err) {
         const cleanErr = normalizeErr(err?.message || err)
@@ -112,7 +112,7 @@ export async function runQaScenario(
  * deduplicated failure digests (`TM-116`).
  */
 export function summarizeQaResults(results = []) {
-  const list = Array.isArray(results) ? results : []
+  const list = Array.isArray(results) ? results.filter(Boolean) : []
   const total = list.length
   const passed = list.filter((r) => r && r.ok === true).length
   const failed = list.filter((r) => r && r.ok === false)

@@ -75,14 +75,14 @@ test('a bug that could not be filed is not remembered as known', async () => {
 test('summarizeQaResults has no pass rate without runs and counts only real passes and failures', () => {
   for (const none of [undefined, [], 'x', null]) assert.equal(summarizeQaResults(none).passRate, null)
   const s = summarizeQaResults([null, { ok: true }, { ok: false, scenarioId: 'a', failedStep: 0, error: 'E' }, { ok: false, scenarioId: 'a', failedStep: 0, error: ' e ' }])
-  assert.deepEqual([s.total, s.passed, s.failed, s.uniqueDigests, s.digests[0].count], [4, 1, 2, 1, 2])
+  assert.deepEqual([s.total, s.passed, s.failed, s.uniqueDigests, s.digests[0].count], [3, 1, 2, 1, 2])
 })
 
-test.todo('BUG: an empty entry is not a run (summarizeQaResults counts null in total, which lowers the pass rate)', () => {
+test('an empty entry is not a run', () => {
   assert.equal(summarizeQaResults([null, { ok: true }]).total, 1)
 })
 
-test.todo('BUG: running out of total time returns a failed result (it rejects instead: the throw at src/qa.mjs:88 is outside the step catch)', async () => {
+test('running out of total time returns a failed result', async () => {
   const r = await runQaScenario(scenario(), { driver: { run: () => {} }, totalTimeoutMs: 0 })
   assert.equal(r.ok, false)
 })
