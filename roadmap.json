@@ -3363,7 +3363,7 @@
       "milestoneId": "ms-tm-loops",
       "workstreamId": "ws-control-plane",
       "title": "Keep the runner ticking while a task never returns",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P2",
       "effort": "S",
       "dependsOn": [
@@ -3387,6 +3387,25 @@
         "size": {
           "files": 3,
           "lines": 140
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T04:30:29.568Z",
+          "commit": "69e554894a9a35d8d4fff9d1ab9bcaa9c855cc03",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-154"
         }
       }
     },
