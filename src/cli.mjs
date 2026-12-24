@@ -13,6 +13,9 @@ import { evaluateLoopPolicy } from './loop-policy.mjs'
 import { stepOuterLoopDriver } from './loop-driver.mjs'
 import { evaluateOuterLoops, PRESET_MODES, recommendPreset, resolveOuterLoops } from './outer-loops.mjs'
 import { projectRoadmap, renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
+import { validateQaScenario } from './qa.mjs'
+import { validateStagingEnv, validateSyntheticUserPolicy } from './staging.mjs'
+import { createMetaTask } from './task-types.mjs'
 import { readFileSync } from 'node:fs'
 import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
 import { runLoop } from './runner.mjs'
@@ -245,9 +248,43 @@ if (cmd === 'demo') {
       }
     }
   }
+} else if (cmd === 'qa') {
+  const sub = process.argv[3] || 'validate'
+  const file = process.argv[4]
+  if (sub !== 'validate' || !file) {
+    console.error('Usage: turnmesh qa validate <scenario.json>')
+    process.exitCode = 1
+  } else {
+    const res = validateQaScenario(JSON.parse(readFileSync(file, 'utf8')))
+    console.log(JSON.stringify(res, null, 2))
+    if (!res.ok) process.exitCode = 1
+  }
+} else if (cmd === 'staging') {
+  const sub = process.argv[3] || 'validate'
+  const file = process.argv[4]
+  if (sub !== 'validate' || !file) {
+    console.error('Usage: turnmesh staging validate <staging-env.json>')
+    process.exitCode = 1
+  } else {
+    const doc = JSON.parse(readFileSync(file, 'utf8'))
+    const envRes = validateStagingEnv(doc)
+    const synRes = doc.syntheticUserPolicy ? validateSyntheticUserPolicy(doc.syntheticUserPolicy) : { ok: true, errors: [] }
+    const out = { ok: envRes.ok && synRes.ok, errors: [...envRes.errors, ...synRes.errors] }
+    console.log(JSON.stringify(out, null, 2))
+    if (!out.ok) process.exitCode = 1
+  }
+} else if (cmd === 'meta') {
+  const sub = process.argv[3] || 'create'
+  const raw = process.argv[4]
+  if (sub !== 'create' || !raw) {
+    console.error("Usage: turnmesh meta create '<json>'")
+    process.exitCode = 1
+  } else {
+    console.log(JSON.stringify(createMetaTask(JSON.parse(raw)), null, 2))
+  }
 } else if (cmd === 'events') {
   const log = process.argv[3]
   console.log(JSON.stringify(readEvents(log), null, 2))
 } else {
-  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <demo | soak | doctor | release-check [dir] | roadmap <validate|project|export-md> [file] | qa validate <file> | staging validate <file> | meta create \'<json>\' | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }

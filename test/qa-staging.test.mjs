@@ -1,5 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { computeFailureDigest, validateQaScenario } from '../src/qa.mjs'
 import { validateStagingEnv, validateSyntheticUserPolicy } from '../src/staging.mjs'
 
@@ -67,4 +71,41 @@ test('validateStagingEnv and validateSyntheticUserPolicy enforce safety guardrai
   })
   assert.equal(synBad.ok, false)
   assert.equal(synBad.errors.length, 5)
+})
+
+test('CLI qa validate, staging validate, and meta create exit cleanly', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'turnmesh-cli-qa-'))
+  try {
+    const qaFile = join(dir, 'qa.json')
+    writeFileSync(qaFile, JSON.stringify({
+      id: 'smoke',
+      envRef: 'local',
+      steps: [{ action: 'goto', target: 'http://127.0.0.1:8770/' }]
+    }))
+    const qaRes = spawnSync(process.execPath, ['src/cli.mjs', 'qa', 'validate', qaFile], { encoding: 'utf8' })
+    assert.equal(qaRes.status, 0)
+    assert.equal(JSON.parse(qaRes.stdout).ok, true)
+
+    const stgFile = join(dir, 'stg.json')
+    writeFileSync(stgFile, JSON.stringify({
+      id: 'bad',
+      project: 'turnmesh',
+      bootCmd: 'node s.mjs',
+      readyCheck: { url: 'http://127.0.0.1:8770/' },
+      dataAccess: { mode: 'synthetic-only', allowExternalNet: true, redactPII: true }
+    }))
+    const stgRes = spawnSync(process.execPath, ['src/cli.mjs', 'staging', 'validate', stgFile], { encoding: 'utf8' })
+    assert.equal(stgRes.status, 1)
+
+    const metaRes = spawnSync(process.execPath, ['src/cli.mjs', 'meta', 'create', JSON.stringify({
+      id: 'META-T1',
+      title: 'Horizon audit',
+      harness: 'antigravity',
+      targetProjects: ['turnmesh', 'recoturn']
+    })], { encoding: 'utf8' })
+    assert.equal(metaRes.status, 0)
+    assert.equal(JSON.parse(metaRes.stdout).scope, 'cross-project')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
