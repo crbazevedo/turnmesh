@@ -18,6 +18,7 @@
 - **Review outcomes (`src/outcome.mjs`):** a finished story can record what review confirmed, what is still open, whether fixes were re-reviewed and whether the reviewer came from another vendor. `turnmesh outcome <story-id> '<json>'` records one and refuses an incomplete one; `turnmesh outcomes --owed` lists finished work that no other vendor has reviewed; `turnmesh outcomes` summarizes them all, and reports nothing measured below five tasks (PR #94).
 - **README check:** `turnmesh readme-check` fails when the README is over 120 lines or contains internal ticket IDs or hand-typed test counts. CI runs the same check, and `turnmesh release-check` includes it (PR #67, #74).
 - **QA and progress summaries:** `turnmesh qa report` gives the pass rate and groups repeated failures; `turnmesh retro-sync` summarizes roadmap progress. Both can print Markdown with `--md` (PR #82, #83, #85).
+- **Next stories (`src/refill.mjs`):** `turnmesh refill` lists recorded gaps to plan from: open review findings, blocked stories, open retro actions and reviews still owed. It never writes a story itself.
 - **Known limits:**
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
   - The loop policy uses contracts and review results only when the host passes them in. Review triage and `land-gate` trust the recorded results, and a pull request whose title names no story skips `land-gate`. The default size limits are starting points, not measured thresholds.
