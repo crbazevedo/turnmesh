@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T01:27:43.116Z",
+  "updatedAt": "2026-12-24T01:29:10.435Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1751,6 +1751,63 @@
         "harness": "gemini",
         "completedAt": "2026-12-24T01:27:43.116Z"
       }
+    },
+    {
+      "id": "TM-105",
+      "milestoneId": "ms-tm-v060",
+      "workstreamId": "ws-control-plane",
+      "title": "Low-watermark speculative cascade pre-refill in shouldTriggerProactive()",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [
+        "TM-101"
+      ]
+    },
+    {
+      "id": "TM-106",
+      "milestoneId": "ms-qa-v070",
+      "workstreamId": "ws-qa",
+      "title": "Wire turnmesh qa run CLI bridging runQaScenario() -> bug-intake -> story-plan",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [
+        "TM-102",
+        "TM-103"
+      ]
+    },
+    {
+      "id": "TM-107",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Wire checkReadme() into checkReleaseReadiness() & turnmesh readme-check CLI",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-102"
+      ]
+    },
+    {
+      "id": "TM-108",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "BUG: createBugReport() should normalize S0..S3 aliases to sev0..sev3 (caught in live smoke test)",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": []
+    },
+    {
+      "id": "RCT-09",
+      "milestoneId": "ms-rc-v0149",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "Zero-dep openOficinaRoom() auto-persisting JSONL wrapper with crash-tail recovery",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": []
     }
   ],
   "projects": [

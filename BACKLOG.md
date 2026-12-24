@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (100% · 35/35)
+## Control Plane & Outer Loops (97% · 35/36)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -23,7 +23,7 @@
 - **TM-038** `concluida` `P1` `code` `S` @antigravity [deps: TM-035] — recommendPreset() advisor _(PR #9 merged)_
 - **TM-041** `concluida` `P1` `code` `M` @antigravity [deps: TM-038] — Persistent outer-loop driver with hysteresis _(PR #11 & PR #12 merged)_
 
-### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (17/17) · target 2026-12-26
+### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 94% (17/18) · target 2026-12-26
 - **TM-050** `concluida` `P0` `code` `S` @antigravity [deps: TM-048] — Non-blocking await_gate in evaluateLoopPolicy() _(PR #20 merged (58719d0))_
 - **TM-052** `concluida` `P0` `sdlc` `M` @claude [deps: TM-050] — Upgrade release-check & loop-driver for drift & em_curso continuity _(PR #21 (Claude spec + Antigravity impl))_
 - **TM-055** `concluida` `P0` `research` `M` @gemini — Research model selection, thinking efforts & free credits across harnesses _(engine/artifacts/model-policy-audit.md)_
@@ -41,9 +41,10 @@
 - **TM-094** `concluida` `P1` `default` `S` [deps: TM-093] — \[Layered Refactor\] Dual-run parity: wire loadOuterLoopFsms() as default loader with fallback in loop-fsm.mjs
 - **TM-096** `concluida` `P1` `default` `S` [deps: TM-094, TM-095] — \[Layered Refactor\] Minor release v0.7.0 & Retro 006 (prescribed by architecture_refactor playbook)
 - **TM-101** `concluida` `P0` `default` `M` — Zero-dep proactive-cascade.yaml loader & dry-run DAG runner (turnmesh cascade-plan)
+- **TM-105** `pronta` `P0` `default` `M` [parallel] [deps: TM-101] — Low-watermark speculative cascade pre-refill in shouldTriggerProactive()
 
-## Intake, Capabilities & SDLC (100% · 18/18)
-### Feature Block 2: Intake, Capabilities & CI — 100% (18/18) · target 2026-12-24
+## Intake, Capabilities & SDLC (90% · 18/20)
+### Feature Block 2: Intake, Capabilities & CI — 90% (18/20) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -62,14 +63,17 @@
 - **TM-083** `concluida` `P1` `default` `S` [deps: TM-082] — Task \<-\> Archetype/Skills/Experts Matchmaking engine & CLI (turnmesh match)
 - **TM-084** `concluida` `P1` `default` `S` [deps: TM-083] — Attach deterministic archetypeMatch on task_dispatched (scheduler.mjs)
 - **TM-102** `concluida` `P1` `default` `S` — CLI bug-intake & story-archetype prescription bridge into roadmap.json (turnmesh bug-intake)
+- **TM-107** `pronta` `P1` `default` `S` [parallel] [deps: TM-102] — Wire checkReadme() into checkReleaseReadiness() & turnmesh readme-check CLI
+- **TM-108** `pronta` `P1` `default` `S` [parallel] — BUG: createBugReport() should normalize S0..S3 aliases to sev0..sev3 (caught in live smoke test)
 
-## ReCoTurn SDK & Benchmarks (100% · 5/5)
-### ReCoTurn v0.1.49: Topic, Store & Bench — 100% (5/5) · target 2026-12-23
+## ReCoTurn SDK & Benchmarks (83% · 5/6)
+### ReCoTurn v0.1.49: Topic, Store & Bench — 83% (5/6) · target 2026-12-23
 - **RC-TOPIC** `concluida` `P0` `code` `S` @antigravity — Native optional topic support in Room _(99/99 tests pass)_
 - **RC-BENCH** `concluida` `P1` `code` `S` @antigravity [deps: RC-TOPIC] — Zero-dep bench.mjs (10k replay in 2.32ms) _(commit 33aab7b)_
 - **RC-EVAL** `concluida` `P2` `research` `M` @gemini [deps: RC-BENCH] — Research voice-turn evaluation dataset _(engine/artifacts/rc-eval-voice-dataset.md)_
 - **TM-015** `concluida` `P0` `docs` `L` @antigravity — English ReCoTurn manifesto, 7 archetypes & 6 tutorials _(migrated from BACKLOG.md)_
 - **PROP-02** `concluida` `P1` `code` `S` @antigravity — Ship ReCoTurn bench.mjs (1k/10k replay & fairness) _(migrated from BACKLOG.md)_
+- **RCT-09** `pronta` `P1` `default` `S` [parallel] — Zero-dep openOficinaRoom() auto-persisting JSONL wrapper with crash-tail recovery
 
 ## Docs, Live UI & Observability (100% · 24/24)
 ### Live UI & GitHub Pages — 100% (24/24) · target 2026-12-24
@@ -102,14 +106,15 @@
 ### Audio Attribution Safety & ReCoTurn Integration — 0% (0/1) · target 2026-12-28
 - **OV-01** `bloqueada` `P2` `rca` `M` @grok — Fix persistent audio attribution (turn nonce + seq dedup) _(ov-001-decision-record.md)_
 
-## QA, Usability & Playwright (100% · 6/6)
-### QA & Usability Module (Playwright-first) — 100% (6/6) · target 2026-12-27
+## QA, Usability & Playwright (86% · 6/7)
+### QA & Usability Module (Playwright-first) — 86% (6/7) · target 2026-12-27
 - **QA-01** `concluida` `P1` `research` `S` @gemini — Research Playwright-first usability QA workflow & evidence schema _(subagent aabe7e9d)_
 - **QA-02** `concluida` `P1` `ops` `S` @antigravity — File GitHub issue for future multi-harness CUA support (#45) _(https://github.com/crbazevedo/turnmesh/issues/45)_
 - **QA-03** `concluida` `P1` `feature` `M` @antigravity [deps: TM-076] — Add turnmesh-qa skill (Playwright scenarios, evidence, bug filing) _(PR #46)_
 - **TM-078** `concluida` `P1` `default` `S` [deps: QA-01, STG-01] — Implement qa-scenario.v1 & stagingEnv/SYNTHETIC_QA validators
 - **TM-079** `concluida` `P1` `default` `S` [deps: TM-078] — Wire qa validate, staging validate & meta create into src/cli.mjs
 - **TM-103** `concluida` `P0` `default` `M` — Playwright-first CLI runner & failure-digest bug-report emitter (turnmesh qa run)
+- **TM-106** `pronta` `P0` `default` `M` [parallel] [deps: TM-102, TM-103] — Wire turnmesh qa run CLI bridging runQaScenario() -\> bug-intake -\> story-plan
 
 ## Staging & Synthetic Users (100% · 7/7)
 ### Staging Environments & Conversational Synthetic Users — 100% (7/7) · target 2026-12-28
