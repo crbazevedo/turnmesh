@@ -1,0 +1,166 @@
+{
+  "schema": "ritual.v1",
+  "id": "retro-008",
+  "type": "retro",
+  "title": "Retro 008: Reviews find real problems, but rarely see the fixes",
+  "at": "2026-12-24T03:18:40.560Z",
+  "window": {
+    "from": "2026-12-24T02:11:08.300Z",
+    "to": "2026-12-24T03:18:40.560Z",
+    "prs": [
+      "turnmesh#86",
+      "turnmesh#87",
+      "turnmesh#88",
+      "turnmesh#89",
+      "turnmesh#90",
+      "turnmesh#91",
+      "turnmesh#92",
+      "turnmesh#93",
+      "turnmesh#94",
+      "turnmesh#95",
+      "turnmesh#96",
+      "turnmesh#97",
+      "turnmesh#98",
+      "turnmesh#99",
+      "turnmesh#100"
+    ]
+  },
+  "projects": [
+    "turnmesh"
+  ],
+  "participants": [
+    "claude",
+    "grok"
+  ],
+  "summary": "15 PRs merged since retro-007",
+  "actions": [
+    {
+      "id": "A1",
+      "text": "Move the lease and split-brain check into TurnMesh (retro-007 A5).",
+      "status": "done",
+      "owner": "claude",
+      "storyId": "TM-135"
+    },
+    {
+      "id": "A2",
+      "text": "Mark a story in progress only when work on it starts (retro-007 A4).",
+      "status": "done",
+      "owner": "claude",
+      "storyId": null
+    },
+    {
+      "id": "A3",
+      "text": "Block a merge until the landing check passes and fixes were reviewed again.",
+      "status": "open",
+      "owner": "claude",
+      "storyId": "TM-141"
+    },
+    {
+      "id": "A4",
+      "text": "List the tasks still owed a review by another vendor, and work through them when Grok is back.",
+      "status": "open",
+      "owner": "claude",
+      "storyId": "TM-142"
+    },
+    {
+      "id": "A5",
+      "text": "Rehearse a real switch of coordinator, not only one on a copy.",
+      "status": "open",
+      "owner": "claude",
+      "storyId": null
+    }
+  ],
+  "committed": [],
+  "risks": [],
+  "metrics": {
+    "at": "2026-12-24T03:18:40.560Z",
+    "total": 135,
+    "done": 131,
+    "ready": 3,
+    "inProgress": 0,
+    "blocked": 1,
+    "completionPct": 97,
+    "bugsTotal": 1,
+    "bugsClosed": 1,
+    "bottlenecks": []
+  },
+  "links": [
+    {
+      "label": "turnmesh#86 feat(rituals): make retros and plannings first-class records (TM-123)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/86"
+    },
+    {
+      "label": "turnmesh#87 feat(analytics): add delivery analytics with sample sizes (TM-124)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/87"
+    },
+    {
+      "label": "turnmesh#88 feat(review): gate review findings on checked evidence (TM-131)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/88"
+    },
+    {
+      "label": "turnmesh#89 feat(contract): add task contracts and size-based admission (TM-130)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/89"
+    },
+    {
+      "label": "turnmesh#90 feat(handoff): hand off coordination before quota runs out (TM-132)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/90"
+    },
+    {
+      "label": "turnmesh#91 chore(roadmap): close TM-125, TM-126 and TM-127",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/91"
+    },
+    {
+      "label": "turnmesh#92 feat(rituals): tell the planning loop which ritual is due (TM-128)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/92"
+    },
+    {
+      "label": "turnmesh#93 chore(roadmap): record merge commits for TM-073, TM-074 and TM-075",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/93"
+    },
+    {
+      "label": "turnmesh#94 feat(outcome): record raw vs corrected outcome per task (TM-129)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/94"
+    },
+    {
+      "label": "turnmesh#95 chore(release): prepare v0.8.0 notes and version (TM-122)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/95"
+    },
+    {
+      "label": "turnmesh#96 feat(analytics): load ritual records and record review outcomes (TM-133, TM-134)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/96"
+    },
+    {
+      "label": "turnmesh#97 feat(coordinator): one lease-checked, locked way to change live tasks (TM-135)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/97"
+    },
+    {
+      "label": "turnmesh#98 feat(loop): admit tasks by contract and act only on proven findings (TM-136)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/98"
+    },
+    {
+      "label": "turnmesh#99 feat(analytics): fetch GitHub history from the CLI (TM-137)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/99"
+    },
+    {
+      "label": "turnmesh#100 feat(contract): compare the real change with the contract before landing (TM-138)",
+      "url": "https://github.com/crbazevedo/turnmesh/pull/100"
+    }
+  ],
+  "sections": {
+    "wentWell": [
+      "15 TurnMesh pull requests merged in 67 minutes, and all 34 CI runs in that time passed.",
+      "Review found at least one real problem in each of the 9 tasks with a recorded outcome, 32 in total. 31 are fixed.",
+      "The RCT-15 spec was refused before any code existed, which caught a gap that would have mixed two sessions in one log."
+    ],
+    "slipped": [
+      "Only 3 of those 9 tasks had their fixes reviewed again.",
+      "Only 2 of the 9 reviews came from another vendor, because Grok ran out of its weekly quota.",
+      "The automated handoff has only been rehearsed; no real switch has happened.",
+      "ReCoTurn had no merges. RCT-15 is ready as ReCoTurn#18 and needs the user's approval.",
+      "The command that drafts a retro could not read the file the new GitHub history command writes. Found and fixed while writing this one."
+    ],
+    "decisions": [
+      "Specs for ReCoTurn are judged by a separate session against the written criteria, because the old review script only matches keywords."
+    ]
+  }
+}

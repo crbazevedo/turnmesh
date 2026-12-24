@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { summarizeOutcomes, validateOutcome } from '../src/outcome.mjs'
+import { recordOutcome, summarizeOutcomes, validateOutcome } from '../src/outcome.mjs'
 import { validateRoadmap } from '../src/roadmap.mjs'
 
 const CLI = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
@@ -94,4 +94,51 @@ test('CLI outcomes summarizes a roadmap and reports what it ignored', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('recordOutcome fills in bookkeeping only and leaves the rest of the story alone', () => {
+  const doc = { note: 'keep', stories: [{ id: 'S0', execution: { harness: 'claude', prUrl: 'https://example.com/1' } }, { id: 'S1' }] }
+  const { taskId, at, ...facts } = make('S0', { found: 2 })
+  const next = recordOutcome(doc, 'S0', facts, '2026-12-24T00:00:00Z')
+  assert.deepEqual(next.stories[0].execution, { harness: 'claude', prUrl: 'https://example.com/1', outcome: { schema: 'outcome.v1', at: '2026-12-24T00:00:00Z', ...facts, taskId: 'S0' } })
+  assert.deepEqual([next.note, next.stories[1], doc.stories[0].execution.outcome], ['keep', { id: 'S1' }, undefined])
+  for (const key of ['reviewer', 'independent', 'raw', 'corrected']) assert.throws(() => recordOutcome(doc, 'S0', { ...facts, [key]: undefined }), new RegExp(key))
+  assert.throws(() => recordOutcome(doc, 'S1', make('S0')), /outcome is for S0/)
+  assert.throws(() => recordOutcome(doc, 'nope', facts), /no story nope/)
+})
+
+test('CLI outcome stores a valid result and leaves the file alone otherwise', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'turnmesh-outcome-'))
+  try {
+    const file = join(dir, 'roadmap.json')
+    const run = (...args) => spawnSync(process.execPath, [CLI, 'outcome', ...args], { encoding: 'utf8' })
+    const doc = roadmapWith([make()])
+    writeFileSync(file, JSON.stringify(doc))
+    const before = readFileSync(file, 'utf8')
+    const { taskId, ...facts } = make('S0', { found: 4 })
+    for (const args of [[], ['S0'], ['S0', 'nope', file], ['S9', JSON.stringify(facts), file], ['S0', JSON.stringify({ ...facts, reviewer: '' }), file]]) {
+      const res = run(...args)
+      assert.equal(res.status, 1, args.join(' '))
+      assert.match(res.stderr, /^Outcome not recorded: /)
+    }
+    assert.equal(readFileSync(file, 'utf8'), before)
+    assert.equal(run('S0', JSON.stringify(facts), file).status, 0)
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).stories[0].execution.outcome.raw.confirmedFindings, 4)
+    writeFileSync(file, JSON.stringify({ ...doc, milestones: [] }))
+    assert.match(run('S0', JSON.stringify(facts), file).stderr, /roadmap is invalid/)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('rituals new-retro reads the file gh-history writes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'turnmesh-retro-'))
+  try {
+    const file = join(dir, 'history.json')
+    const pr = { repo: 'a/x', number: 7, title: 't', mergedAt: new Date(Date.now() - 1000).toISOString() }
+    const draft = (data) => {
+      writeFileSync(file, JSON.stringify(data))
+      return spawnSync(process.execPath, [CLI, 'rituals', 'new-retro', '--dir', dir, '--prs', file], { encoding: 'utf8' })
+    }
+    for (const data of [[pr], { prs: [pr], runs: [] }]) assert.deepEqual(JSON.parse(draft(data).stdout).window.prs, ['x#7'])
+    assert.match(draft({ runs: [] }).stderr, /no pull request list/)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })
