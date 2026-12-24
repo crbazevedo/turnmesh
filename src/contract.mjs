@@ -102,6 +102,9 @@ export function outOfScope(contract, changedFiles) {
 /** Files the coordinator updates when landing any task; never charged to the task. */
 export const BOOKKEEPING = Object.freeze(['roadmap.json', 'BACKLOG.md', 'CHANGELOG.md', 'RETROS.md', 'rituals/'])
 
+/** Whether `file` is one of the coordinator's own files. */
+export const isBookkeeping = (file, list = BOOKKEEPING) => list.some((b) => b.endsWith('/') ? file.startsWith(b) : file === b)
+
 /** Parses `git diff --numstat -z --no-renames`. Binary files have no line count (null). */
 export function parseNumstat(text) {
   return text.split('\0').filter(Boolean).map((row) => {
@@ -116,7 +119,7 @@ export function parseNumstat(text) {
  * plus removed. Binary files are listed, because their size cannot be compared.
  */
 export function checkLanding(contract, changes, { bookkeeping = BOOKKEEPING } = {}) {
-  const own = changes.filter(({ file }) => !bookkeeping.some((b) => b.endsWith('/') ? file.startsWith(b) : file === b))
+  const own = changes.filter(({ file }) => !isBookkeeping(file, bookkeeping))
   const undeclared = outOfScope(contract, own.map((c) => c.file))
   const actual = { files: own.length, lines: own.reduce((n, c) => n + (c.lines ?? 0), 0) }
   const oversize = ['files', 'lines'].filter((k) => actual[k] > contract.size[k])
