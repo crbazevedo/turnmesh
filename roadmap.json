@@ -2676,7 +2676,7 @@
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
       "title": "Run the merge check in CI for pull requests that name a story",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -2702,6 +2702,25 @@
         "size": {
           "files": 4,
           "lines": 120
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T03:34:49.092Z",
+          "commit": "303379fb38c84077ca027199e3646e58af95df8d",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-143"
         }
       }
     },
@@ -2777,7 +2796,7 @@
       "milestoneId": "ms-oficina-safety",
       "workstreamId": "ws-oficina",
       "title": "Check whether Oficina Viva reuses audio sessions by default",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P2",
       "effort": "S",
       "dependsOn": [],
@@ -2796,6 +2815,42 @@
         "size": {
           "files": 0,
           "lines": 0
+        }
+      }
+    },
+    {
+      "id": "OV-03",
+      "milestoneId": "ms-oficina-safety",
+      "workstreamId": "ws-oficina",
+      "title": "Optional: one audio session per utterance, off by default",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "M",
+      "dependsOn": [
+        "OV-02"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "With the option on, the four audio safety tests pass"
+          },
+          {
+            "id": "C2",
+            "text": "With it off, behaviour and existing tests stay the same"
+          }
+        ],
+        "writeScope": [
+          "previa/sala/gemini.js",
+          "previa/sala/cliente-real.js",
+          "previa/provedor.mjs",
+          "previa/testes/",
+          "previa/README.md",
+          "previa/arquivos.sha256"
+        ],
+        "size": {
+          "files": 8,
+          "lines": 300
         }
       }
     }

@@ -47,8 +47,8 @@
 - **TM-118** `concluida` `P0` `default` `S` [deps: TM-112] — Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes _(turnmesh#82)_
 - **TM-119** `concluida` `P0` `default` `S` [deps: TM-118] — Wire resolveNodeDispatchEnvelope() into stepOuterLoopDriver() & harden CLI _(turnmesh#83)_
 
-## Intake, Capabilities & SDLC (95% · 40/42)
-### Feature Block 2: Intake, Capabilities & CI — 95% (40/42) · target 2026-12-24
+## Intake, Capabilities & SDLC (98% · 41/42)
+### Feature Block 2: Intake, Capabilities & CI — 98% (41/42) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -89,7 +89,7 @@
 - **TM-140** `concluida` `P2` `default` `S` [deps: TM-135] — Recover the state lock when a crashed holder's pid was reused
 - **TM-141** `concluida` `P1` `default` `S` [deps: TM-138, TM-139] — One merge check: contract respected, findings closed, fixes reviewed again
 - **TM-142** `concluida` `P2` `default` `S` [deps: TM-139] — List the tasks still owed a review by another vendor
-- **TM-143** `pronta` `P1` `default` `S` [parallel] [deps: TM-141] — Run the merge check in CI for pull requests that name a story
+- **TM-143** `concluida` `P1` `default` `S` [deps: TM-141] — Run the merge check in CI for pull requests that name a story
 - **TM-144** `pronta` `P2` `default` `S` [parallel] [deps: TM-128] — List open retro actions that have no story
 
 ## ReCoTurn SDK & Benchmarks (83% · 10/12)
@@ -139,10 +139,11 @@
 - **TM-126** `concluida` `P0` `default` `M` [deps: TM-125] — Rituals tab: browse retros & plannings, planned vs actual
 - **TM-127** `concluida` `P0` `default` `M` [deps: TM-125] — Stats overhaul: flow, quality, harness & forecast charts
 
-## Oficina Viva Audio & SDK Integration (0% · 0/2)
-### Audio Attribution Safety & ReCoTurn Integration — 0% (0/2) · target 2026-12-28
+## Oficina Viva Audio & SDK Integration (33% · 1/3)
+### Audio Attribution Safety & ReCoTurn Integration — 33% (1/3) · target 2026-12-28
 - **OV-01** `bloqueada` `P2` `rca` `M` @grok — Fix persistent audio attribution (turn nonce + seq dedup) _(ov-001-decision-record.md)_
-- **OV-02** `pronta` `P2` `default` `S` [parallel] — Check whether Oficina Viva reuses audio sessions by default
+- **OV-02** `concluida` `P2` `default` `S` — Check whether Oficina Viva reuses audio sessions by default
+- **OV-03** `pronta` `P2` `default` `M` [parallel] [deps: OV-02] — Optional: one audio session per utterance, off by default
 
 ## QA, Usability & Playwright (100% · 9/9)
 ### QA & Usability Module (Playwright-first) — 100% (9/9) · target 2026-12-27
