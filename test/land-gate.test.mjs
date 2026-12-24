@@ -39,18 +39,26 @@ test('land-gate ties the review to the exact commit on the branch', () => {
   const run = () => spawnSync(process.execPath, [CLI, 'land-gate', 'T1', 'main'], { cwd: dir, encoding: 'utf8' })
   const record = (sha) => { writeFileSync(join(dir, 'roadmap.json'), JSON.stringify({ stories: [{ id: 'T1', contract, execution: { outcome: { ...outcome(), commit: sha } } }] })); commit('record') }
   try {
+    const lines = (over) => Array.from({ length: 20 }, (_, i) => over[i] ?? `line ${i}`).join('\n') + '\n'
+    const fromMain = (over) => { git('checkout', '-q', 'main'); writeFileSync(join(dir, 'src/a.mjs'), lines(over)); commit('someone else'); git('checkout', '-q', 'work') }
     git('init', '-q', '-b', 'main'); writeFileSync(join(dir, 'roadmap.json'), '{"stories":[]}')
+    mkdirSync(join(dir, 'src')); writeFileSync(join(dir, 'src/a.mjs'), lines({}))
     const base = commit('base'); git('checkout', '-q', '-b', 'work')
     assert.equal(run().status, 2, 'unknown story')
-    mkdirSync(join(dir, 'src')); writeFileSync(join(dir, 'src/a.mjs'), 'one\n')
+    writeFileSync(join(dir, 'src/a.mjs'), lines({ 0: 'mine' }))
     const reviewed = commit('work')
     record(reviewed)
     assert.deepEqual([run().status, JSON.parse(run().stdout).reasons], [0, []])
     for (const sha of [undefined, base, 'f'.repeat(40), '--all']) { record(sha); assert.match(run().stdout, /reviewed commit is missing/, String(sha)) }
     record(reviewed)
-    git('checkout', '-q', 'main'); writeFileSync(join(dir, 'other.mjs'), 'x\n'); commit('someone else'); git('checkout', '-q', 'work'); git('merge', '-q', '--no-edit', 'main')
-    assert.equal(run().status, 0, 'updating from main keeps the review')
-    writeFileSync(join(dir, 'src/a.mjs'), 'two\n'); commit('late fix')
+    fromMain({ 19: 'theirs' }); git('merge', '-q', '--no-edit', 'main')
+    assert.equal(run().status, 0, 'a clean update from main keeps the review, even in the same file')
+    const updated = git('rev-parse', 'HEAD')
+    fromMain({ 0: 'clash', 19: 'theirs' })
+    spawnSync('git', ['merge', '-q', 'main'], { cwd: dir }); writeFileSync(join(dir, 'src/a.mjs'), lines({ 0: 'resolved', 19: 'theirs' })); commit('resolve')
+    assert.match(run().stdout, /changed after the review: src\/a.mjs/, 'a resolved conflict is new code')
+    git('reset', '-q', '--hard', updated)
+    writeFileSync(join(dir, 'src/a.mjs'), lines({ 0: 'late', 19: 'theirs' })); commit('late fix')
     assert.equal(run().status, 1)
     assert.match(run().stdout, /changed after the review: src\/a.mjs/)
   } finally { rmSync(dir, { recursive: true, force: true }) }

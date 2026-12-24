@@ -51,24 +51,27 @@ function git(cwd, ...args) {
 /** Files and lines changed between two commits. Plumbing with explicit flags: personal git settings must not hide changes. */
 const diff = (cwd, from, to) => parseNumstat(git(cwd, 'diff-tree', '-r', '--numstat', '-z', '--no-renames', '--no-relative', '--no-ext-diff', '--no-textconv', '--ignore-submodules=none', from, to))
 
-const sinceBase = (cwd, base, to) => diff(cwd, git(cwd, 'merge-base', '--end-of-options', base, to).trim(), to)
-
 /** What HEAD changed since it left `base`. Uncommitted work would be missing, so it is refused. */
 export function branchChanges(base = 'origin/main', cwd = process.cwd()) {
   if (git(cwd, 'status', '--porcelain', '--untracked-files=normal', '--ignore-submodules=none').trim()) throw new Error('commit or remove local changes first')
-  return sinceBase(cwd, base, 'HEAD')
+  return diff(cwd, git(cwd, 'merge-base', '--end-of-options', base, 'HEAD').trim(), 'HEAD')
 }
 
 /**
- * Files changed since the reviewed commit, or null if that commit is unknown or
- * not in this branch's own history. Files that only `base` changed are left out,
- * so bringing the branch up to date does not undo its review.
+ * Files that differ from the reviewed code, or null if the commit is unknown or
+ * not in this branch's own history. The reviewed code is first merged with what
+ * the branch took from `base`, so a clean update is not a change, while a
+ * hand-resolved conflict is.
  */
 export function changedSince(commit, base = 'origin/main', cwd = process.cwd()) {
   if (typeof commit !== 'string' || !/^[0-9a-f]{7,64}$/.test(commit)) return null
   const contains = (older, newer) => spawnSync('git', ['merge-base', '--is-ancestor', older, newer], { cwd }).status === 0
   // A commit already in the base holds none of this branch's work, so it can't be what was reviewed.
   if (!contains(commit, 'HEAD') || contains(commit, base)) return null
-  const own = new Set([...sinceBase(cwd, base, commit), ...sinceBase(cwd, base, 'HEAD')].map((c) => c.file))
-  return diff(cwd, commit, 'HEAD').map((c) => c.file).filter((file) => own.has(file))
+  const taken = git(cwd, 'merge-base', '--end-of-options', base, 'HEAD').trim()
+  // Exit 1 means conflicts: the tree then holds conflict markers, so the resolved files show up as changed.
+  const merged = spawnSync('git', ['merge-tree', '--write-tree', '--no-messages', '--name-only', commit, taken], { cwd, encoding: 'utf8' })
+  const tree = (merged.stdout ?? '').split('\n')[0]
+  if (![0, 1].includes(merged.status) || !/^[0-9a-f]{40,64}$/.test(tree)) throw new Error('cannot compare with the reviewed commit (needs git 2.38 or later)')
+  return diff(cwd, tree, 'HEAD').map((c) => c.file)
 }
