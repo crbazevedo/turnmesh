@@ -2852,7 +2852,7 @@
         "doneCriteria": [
           {
             "id": "C1",
-            "text": "With the option on, the four audio safety tests pass"
+            "text": "With the option on, late audio or a late end signal from one utterance never reaches the next; a duplicate within one connection stays a known open case"
           },
           {
             "id": "C2",
@@ -2860,16 +2860,116 @@
           }
         ],
         "writeScope": [
-          "previa/sala/gemini.js",
-          "previa/sala/cliente-real.js",
-          "previa/provedor.mjs",
-          "previa/testes/",
-          "previa/README.md",
-          "previa/arquivos.sha256"
+          "previa/"
         ],
         "size": {
-          "files": 8,
+          "files": 10,
           "lines": 300
+        }
+      }
+    },
+    {
+      "id": "TM-145",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Run the merge check on work in another repository",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-143"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "land-gate and landing-check compare a checkout of another repository with the story in the TurnMesh roadmap"
+          },
+          {
+            "id": "C2",
+            "text": "Without the option, results stay the same"
+          },
+          {
+            "id": "C3",
+            "text": "In another repository no file is exempt as TurnMesh bookkeeping"
+          }
+        ],
+        "writeScope": [
+          "src/land-gate.mjs",
+          "src/contract.mjs",
+          "src/cli.mjs",
+          "test/land-gate.test.mjs",
+          "test/contract.test.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 120
+        }
+      }
+    },
+    {
+      "id": "TM-146",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Suggest the next stories from recorded gaps when the queue is empty",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "M",
+      "dependsOn": [
+        "TM-144",
+        "TM-142"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Lists open retro actions, blocked stories and reviews still owed, each with its source"
+          },
+          {
+            "id": "C2",
+            "text": "Says so when there is nothing to suggest and never invents a story"
+          }
+        ],
+        "writeScope": [
+          "src/refill.mjs",
+          "src/cli.mjs",
+          "test/refill.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 160
+        }
+      }
+    },
+    {
+      "id": "TM-147",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Rehearse a real switch of coordinator between two harnesses",
+      "status": "bloqueada",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-135"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Another harness takes the lease, repeats the state and does one tick"
+          },
+          {
+            "id": "C2",
+            "text": "The old coordinator refuses to write after the switch"
+          }
+        ],
+        "writeScope": [
+          "rituals/",
+          "docs/"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 100
         }
       }
     }
