@@ -130,7 +130,9 @@ export async function runLoop({
       ticks += 1
       const state = projectState(readEvents(logPath))
       const budgets = budgetsProvider ? budgetsProvider(state, Date.now()) : {}
-      const plan = planTick(state, { ...config, schedulerMode: mode }, { now: Date.now(), budgets, readTranscript })
+      // The runner times its own tasks. A second clock here could call one stale just before it answers.
+      const tasks = state.tasks.map((t) => inFlight.has(t.id) ? { ...t, dispatchedAt: new Date().toISOString() } : t)
+      const plan = planTick({ ...state, tasks }, { ...config, schedulerMode: mode }, { now: Date.now(), budgets, readTranscript })
 
       for (const ev of plan.emitted) {
         appendEvent(logPath, ev)

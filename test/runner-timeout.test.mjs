@@ -65,3 +65,9 @@ test('a limit too long for a timer does not fire at once', async (t) => {
     assert.equal(s.task('x').status, 'concluida')
   }
 })
+
+test('a task that answers just before the limit is never called timed out', async (t) => {
+  const s = setup(t, 'quick', 'slow')
+  await s.run((task) => new Promise((r) => setTimeout(r, task.id === 'quick' ? 700 : 900, { ok: true })), { capacity: { a: 2 }, wip: 2, staleActiveSec: 1 })
+  assert.deepEqual([s.task('slow').status, s.events('task_triaged').length], ['concluida', 0])
+})
