@@ -1,0 +1,77 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { findInstalled, onboard, parseAnswer } from '../src/onboard.mjs'
+
+const CLI = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
+
+/** `claude` on the PATH and `grok` in another folder. Each leaves a mark if it is started. */
+function setup(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'tm-onboard-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const [bin, other, cwd, started] = ['bin', 'other', 'app', 'started'].map((name) => join(dir, name))
+  for (const folder of [bin, other, cwd]) mkdirSync(folder)
+  for (const file of [join(bin, 'claude'), join(other, 'grok')]) {
+    writeFileSync(file, `#!/bin/sh\necho x > "${started}"\n`)
+    chmodSync(file, 0o755)
+  }
+  const run = (...args) => spawnSync(process.execPath, [CLI, 'onboard', ...args], { cwd, encoding: 'utf8', input: '', env: { PATH: bin, OPENROUTER_API_KEY: 'sk-or-secret-value' } })
+  return { other, cwd, started, run }
+}
+
+test('an answer is read by number or name, and a bad one is not repeated', () => {
+  assert.deepEqual(parseAnswer('1, grok 1'), ['claude', 'grok'])
+  assert.deepEqual(parseAnswer('none'), [])
+  for (const bad of ['', '0', '99', 'claude sk-or-secret-value', 'none claude']) {
+    assert.throws(() => parseAnswer(bad), (err) => /Answer with numbers/.test(err.message) && !err.message.includes('secret'), bad)
+  }
+})
+
+test('another folder is looked into only when it is named', (t) => {
+  const p = setup(t)
+  const looked = []
+  const find = (bin) => { looked.push(bin); return null }
+  findInstalled({ find, env: {} })
+  assert.deepEqual(looked, ['claude', 'grok', 'codex', 'gemini'])
+  assert.match(p.run('--have', 'grok').stdout, /not found: grok: not on your PATH\n +next: .*--also/)
+  const named = p.run('--have', 'grok', '--also', p.other)
+  assert.equal(named.status, 0, named.stderr)
+  assert.match(named.stdout, /not wired: grok: found at .+other\/grok.+\n +next: .*full path/)
+  assert.match(named.stdout, /also found, not in your answer: claude/)
+})
+
+test('without a terminal it asks and stops; it starts no tool, shows no key and writes nothing', (t) => {
+  const p = setup(t)
+  const asked = p.run()
+  assert.equal(asked.status, 0, asked.stderr)
+  assert.match(asked.stdout, /Which of these do you have\?[\s\S]*--have claude,grok/)
+  assert.doesNotMatch(asked.stdout, /What you have/)
+  assert.equal(JSON.parse(p.run('--json').stdout).answerWith, '--have')
+  const answered = p.run('--have', 'claude,openrouter,antigravity')
+  assert.match(answered.stdout, /unchecked: claude: found at .+sign-in not checked/)
+  assert.match(answered.stdout, /not wired: openrouter:[\s\S]*not wired: antigravity:/)
+  for (const r of [asked, answered, p.run('--have', 'sk-or-secret-value'), p.run('sk-or-secret-value')]) {
+    assert.doesNotMatch(r.stdout + r.stderr, /secret-value/)
+  }
+  assert.equal(existsSync(p.started), false)
+  assert.deepEqual(readdirSync(p.cwd), [])
+})
+
+test('a loop that never ran is named with a next step', (t) => {
+  const now = Date.parse('2026-12-24T12:00:00Z')
+  const events = [{ type: 'discovery_run', loop: 'bug_hunt', at: '2026-12-24T11:00:00Z' }]
+  const { loops } = onboard({ have: [], tools: [], events, now })
+  const state = Object.fromEntries(loops.map((l) => [l.name, l.state]))
+  assert.deepEqual(state, { job_shop: 'never ran', proactive_horizon: 'never ran', bug_hunt: 'ran', self_improve: 'never ran' })
+  assert.ok(loops.every((l) => l.state === 'ran' || l.next))
+  assert.equal(onboard({ have: [], tools: [] }).loops[0].state, 'unchecked')
+  const p = setup(t)
+  const log = join(p.cwd, 'events.jsonl')
+  writeFileSync(log, '')
+  assert.match(p.run('--have', 'none', '--log', log).stdout, /never ran: bug_hunt/)
+  assert.match(p.run('--have', 'none', '--log', join(p.cwd, 'no')).stderr, /No event log at/)
+})
