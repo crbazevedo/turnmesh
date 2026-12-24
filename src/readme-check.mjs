@@ -20,7 +20,7 @@ export function checkReadme(markdown, { maxLines = 120 } = {}) {
   if (ticketMatch) {
     errors.push(`README contains internal ticket ID: "${ticketMatch[0]}"`)
   }
-  const countMatch = text.match(/\b(?:\d+\/)?\d+\s+(?:tests|passing|passed)\b|(?<![\w/.-])(\d+)\/\1(?![\w/]|[.-]\w)/i)
+  const countMatch = text.match(/(?<![a-z\d])(?:\d+\/)?\d+\s+(?:tests|passing|passed)(?![a-z\d])|(?<![a-z\d/.-])(\d+)\/\1(?![a-z\d/]|[.-]\w)/i)
   if (countMatch) {
     errors.push(`README contains perishable hand-typed test count: "${countMatch[0]}"`)
   }

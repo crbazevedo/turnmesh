@@ -100,6 +100,6 @@ test('check-slice reads an unquoted ** as the shell does', (t) => {
 })
 
 test('readme-check rejects typed test counts and leaves other numbers alone', () => {
-  for (const text of ['91/91', 'All green (91/91).', '91/91 passing', '90/91 tests', '91 tests', '91 passed']) assert.equal(checkReadme(text).ok, false, text)
+  for (const text of ['91/91', 'All green (91/91).', '91/91 passing', '90/91 tests', '91 tests', '91 passed', '_91/91_', '__91 tests__', '**91/91**']) assert.equal(checkReadme(text).ok, false, text)
   for (const text of ['open 24/7', 'on 12/12/2026', 'a 1/2 split', 'docs/10/10/index.md', 'v1.10/10.2', 'Node 24']) assert.equal(checkReadme(text).ok, true, text)
 })
