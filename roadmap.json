@@ -5851,6 +5851,25 @@
           "files": 7,
           "lines": 600
         }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TM-191",
+          "reviewer": "muse",
+          "independent": false,
+          "commit": "6739d40b9fab003427a5ff5e872921bb7ed75167",
+          "raw": {
+            "testsPassed": null,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "at": "2026-12-24T15:24:05Z"
+        }
       }
     },
     {
