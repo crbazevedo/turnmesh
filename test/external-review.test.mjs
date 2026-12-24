@@ -249,3 +249,9 @@ test('references, lowercase code and placeholders are not passwords', () => {
   const P = 'PASS' + 'WORD', p = 'pass' + 'word'
   for (const line of [`PG${P}="$DB_${P}"`, `${p}: "{{db_${p}}}"`, `${P}="$(get_${p})"`, `  ${p}: hashedPassword`, `  ${p}: undefined`, `${p} = req.body.${p}`, `DB_${P}=changeme`, `${p}: 'Passwort'`, `${p}: '••••••••••'`]) assert.deepEqual(scanCredentials(line), [], line)
 })
+
+test('a compose list entry is stopped, and a path to a secret file is not', () => {
+  const P = 'PASS' + 'WORD'
+  for (const line of [`+      - POSTGRES_${P}=correcthorsebattery`, `      - "POSTGRES_${P}=correcthorsebattery"`]) assert.ok(scanCredentials(line).length, line)
+  for (const line of [`POSTGRES_${P}_FILE: /run/secrets/db_${P}`, `      - "POSTGRES_${P}_FILE=/run/secrets/db"`, `      - POSTGRES_${P}=\${DB_${P}}`]) assert.deepEqual(scanCredentials(line), [], line)
+})
