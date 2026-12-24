@@ -49,7 +49,7 @@ export function loopHealth({ mode = 'balanced', overrides, events = [], rituals 
     const runs = runsOf(id, usable(events), usable(rituals)).filter((r) => ms(r.at) !== null && ms(r.at) <= now).sort(byTime)
     const recent = runs.filter((r) => ms(r.at) > now - windowMs)
     const lastAt = runs.at(-1)?.at ?? null
-    const since = ms(eligibleSince[id])
+    const since = ms(eligibleSince?.[id])
     const dueMs = !enabled || lastAt === null ? null : Math.max(ms(lastAt) + intervalSec * 1000, since ?? 0)
     const mayHaveWaited = since === null && (id === 'job_shop' || DISCOVERY_LOOPS.includes(id))
     // Work in progress is the job shop running, however long ago it started.

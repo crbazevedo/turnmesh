@@ -29,6 +29,11 @@ test('a loop without a record is not healthy, and one that is off is not late', 
   assert.deepEqual([frozen.state, frozen.intervalSec, frozen.dueAt, frozen.lateMs], ['off', null, null, null])
 })
 
+test('a null eligibleSince is the same as none', () => {
+  const events = [found('bug_hunt', 180)]
+  assert.deepEqual(health({ events, eligibleSince: null }), health({ events }))
+})
+
 test('a loop that waits by rule says why', () => {
   const events = [found('proactive_horizon', 60), found('bug_hunt', 300), { type: 'task_dispatched', at: ago(30), taskId: 'T1' }]
   const eligibleSince = { bug_hunt: ago(9999) }
