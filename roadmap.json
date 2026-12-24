@@ -5909,10 +5909,11 @@
           "test/init.test.mjs",
           "test/demo.test.mjs",
           "CHANGELOG.md",
-          "src/doctor.mjs"
+          "src/doctor.mjs",
+          "test/doctor.test.mjs"
         ],
         "size": {
-          "files": 7,
+          "files": 8,
           "lines": 350
         }
       }
