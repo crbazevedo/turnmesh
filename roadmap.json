@@ -4904,7 +4904,7 @@
       "workstreamId": "ws-control-plane",
       "title": "turnmesh run: a task can build on the work of another",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P2",
       "effort": "M",
       "dependsOn": [
@@ -4937,6 +4937,25 @@
         "size": {
           "files": 8,
           "lines": 400
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T11:57:53.383Z",
+          "commit": "d142070cd52666314dd4d521937f44422a68cb12",
+          "reviewer": "antigravity",
+          "independent": true,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-181"
         }
       }
     },

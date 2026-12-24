@@ -1,0 +1,135 @@
+{
+  "schema": "ritual.v1",
+  "id": "planning-030",
+  "type": "planning",
+  "title": "Planning 030",
+  "at": "2026-12-24T11:57:53.313Z",
+  "window": {
+    "from": "2026-12-24T11:57:53.313Z",
+    "to": null,
+    "prs": []
+  },
+  "projects": [
+    "oficina",
+    "recoturn",
+    "turnmesh"
+  ],
+  "participants": [],
+  "summary": "14 stories committed across 3 projects",
+  "actions": [],
+  "committed": [
+    {
+      "storyId": "RCT-15",
+      "harness": null,
+      "effort": "S",
+      "priority": "P1"
+    },
+    {
+      "storyId": "RCT-16",
+      "harness": null,
+      "effort": "S",
+      "priority": "P2"
+    },
+    {
+      "storyId": "OV-03",
+      "harness": null,
+      "effort": "M",
+      "priority": "P2"
+    },
+    {
+      "storyId": "TM-181",
+      "harness": null,
+      "effort": "M",
+      "priority": "P2"
+    },
+    {
+      "storyId": "TM-183",
+      "harness": null,
+      "effort": "M",
+      "priority": "P0"
+    },
+    {
+      "storyId": "RCT-17",
+      "harness": null,
+      "effort": "S",
+      "priority": "P1"
+    },
+    {
+      "storyId": "RCT-19",
+      "harness": null,
+      "effort": "M",
+      "priority": "P1"
+    },
+    {
+      "storyId": "OV-04",
+      "harness": null,
+      "effort": "S",
+      "priority": "P1"
+    },
+    {
+      "storyId": "TM-184",
+      "harness": null,
+      "effort": "M",
+      "priority": "P0"
+    },
+    {
+      "storyId": "TM-185",
+      "harness": null,
+      "effort": "M",
+      "priority": "P0"
+    },
+    {
+      "storyId": "RCT-20",
+      "harness": null,
+      "effort": "M",
+      "priority": "P2"
+    },
+    {
+      "storyId": "RCT-21",
+      "harness": null,
+      "effort": "S",
+      "priority": "P2"
+    },
+    {
+      "storyId": "OV-05",
+      "harness": null,
+      "effort": "S",
+      "priority": "P2"
+    },
+    {
+      "storyId": "OV-06",
+      "harness": null,
+      "effort": "M",
+      "priority": "P2"
+    }
+  ],
+  "risks": [
+    "RCT-16 waits on RCT-15",
+    "RCT-17 waits on RCT-15",
+    "TM-185 waits on TM-183, TM-184",
+    "RCT-20 waits on RCT-19"
+  ],
+  "metrics": {
+    "at": "2026-12-24T11:57:53.313Z",
+    "total": 191,
+    "done": 175,
+    "ready": 14,
+    "inProgress": 0,
+    "blocked": 2,
+    "completionPct": 92,
+    "bugsTotal": 1,
+    "bugsClosed": 1,
+    "bottlenecks": [
+      "RCT-16",
+      "RCT-17",
+      "RCT-20",
+      "TM-185"
+    ]
+  },
+  "links": [],
+  "sections": {
+    "wentWell": [],
+    "slipped": [],
+    "decisions": []
+  }
+}
