@@ -1,11 +1,12 @@
 import { appendEvent, projectState, readEvents } from './events.mjs'
 import { writeJsonAtomic } from './atomic.mjs'
 import { DEFAULT_SCHEDULER_MODE, planTick } from './scheduler.mjs'
-import { createWorktree, removeWorktree } from './worktree.mjs'
+import { createWorktree, releaseWorktree } from './worktree.mjs'
 
 /**
  * Connects the pure control plane (planTick) to a real task executor (CLI or custom),
- * with optional git worktree isolation, retry/triage loop, and atomic snapshot export.
+ * with optional git worktree isolation (work left in a task's folder or branch is
+ * kept, and its closing event says where in `work`), retry/triage loop, and atomic snapshot export.
  *
  * Defaults to `continuous_work_stealing`: as soon as ANY in-flight task settles,
  * freed harnesses are immediately refilled without waiting for slower worst-case
@@ -31,6 +32,15 @@ export async function runLoop({
 
   const launchDispatch = (d, task) => {
     let wt = null
+    // Cleans up before the closing event, so the log can say what was kept.
+    let work
+    const close = (event) => {
+      if (wt?.ok && work === undefined) {
+        work = { path: wt.path, branches: [wt.branch] }
+        if (!config.keepWorktrees) work = releaseWorktree(repoDir, wt)
+      }
+      appendEvent(logPath, { ...event, taskId: task.id, ...(work && { work }) })
+    }
     const startedAt = Date.now()
     const promise = (async () => {
       try {
@@ -52,34 +62,24 @@ export async function runLoop({
         })
         const latencyMs = Date.now() - startedAt
         if (res?.ok) {
-          appendEvent(logPath, {
+          close({
             type: 'task_completed',
-            taskId: task.id,
             latencyMs,
             tokens: Number(res.tokens || 0),
             evidence: res.evidence || (res.stdout ? String(res.stdout).slice(0, 180) : `exit 0 on ${d.harness}`)
           })
         } else {
-          appendEvent(logPath, {
+          close({
             type: 'task_failed',
-            taskId: task.id,
             reason: res?.error || res?.stderr || `exit code ${res?.exitCode ?? 1}`
           })
         }
       } catch (err) {
-        appendEvent(logPath, {
+        close({
           type: 'task_failed',
-          taskId: task.id,
           reason: String(err?.message || err)
         })
       } finally {
-        if (wt?.ok && wt.path && !config.keepWorktrees) {
-          try {
-            removeWorktree(repoDir, wt.path, { branch: wt.branch, deleteBranch: true })
-          } catch {
-            // Cleanup errors must not reject the loop promise
-          }
-        }
         settledIds.add(d.taskId)
       }
       return { taskId: d.taskId }
