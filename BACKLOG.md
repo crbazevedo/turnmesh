@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (95% · 71/75)
+## Control Plane & Outer Loops (96% · 72/75)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -77,12 +77,12 @@
 - **TM-118** `concluida` `P0` `default` `S` [deps: TM-112] — Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes _(turnmesh#82)_
 - **TM-119** `concluida` `P0` `default` `S` [deps: TM-118] — Wire resolveNodeDispatchEnvelope() into stepOuterLoopDriver() & harden CLI _(turnmesh#83)_
 
-### TurnMesh runs your own tasks on your own project — 40% (2/5)
+### TurnMesh runs your own tasks on your own project — 60% (3/5)
 - **TM-174** `concluida` `P1` `code` `M` [deps: TM-173] — Run your own tasks: turnmesh run \<tasks.json\> _(A newcomer following the README on 2026-12-24 found no command that runs their own work; runCliAdapter also blocks, so nothing could run in parallel)_
 - **TM-175** `concluida` `P1` `code` `S` [deps: TM-174] — turnmesh init finds the installed AI tools and writes a starter task file
-- **TM-179** `pronta` `P1` `code` `M` [parallel] [deps: TM-175] — turnmesh run checks each result: your test command and the files it may touch _(45% of 377 engineers name review capacity as the main bottleneck (vendor-sponsored LeadDev survey, 2026-11); run reports DONE whenever the tool exits 0)_
-- **TM-180** `pronta` `P2` `code` `S` [deps: TM-179] — turnmesh run builds tasks from roadmap stories and their contracts _(On 2026-12-24 the land gate stopped TM-175 and TM-177 because hand-written prompts did not match the contracts)_
-- **TM-181** `pronta` `P2` `code` `M` [deps: TM-179] — turnmesh run: a task can build on the work of another _(Comparable tools schedule dependent tasks in waves; run refuses dependsOn today)_
+- **TM-179** `concluida` `P1` `code` `M` [deps: TM-175] — turnmesh run checks each result: your test command and the files it may touch _(45% of 377 engineers name review capacity as the main bottleneck (vendor-sponsored LeadDev survey, 2026-11); run reports DONE whenever the tool exits 0)_
+- **TM-180** `pronta` `P2` `code` `S` [parallel] [deps: TM-179] — turnmesh run builds tasks from roadmap stories and their contracts _(On 2026-12-24 the land gate stopped TM-175 and TM-177 because hand-written prompts did not match the contracts)_
+- **TM-181** `pronta` `P2` `code` `M` [parallel] [deps: TM-179] — turnmesh run: a task can build on the work of another _(Comparable tools schedule dependent tasks in waves; run refuses dependsOn today)_
 
 ## Intake, Capabilities & SDLC (100% · 43/43)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24
@@ -130,8 +130,8 @@
 - **TM-144** `concluida` `P2` `default` `S` [deps: TM-128] — List open retro actions that have no story
 - **TM-145** `concluida` `P1` `default` `S` [deps: TM-143] — Run the merge check on work in another repository
 
-## ReCoTurn SDK & Benchmarks (69% · 11/16)
-### ReCoTurn v0.1.49: Topic, Store & Bench — 77% (10/13) · target 2026-12-23
+## ReCoTurn SDK & Benchmarks (65% · 11/17)
+### ReCoTurn v0.1.49: Topic, Store & Bench — 71% (10/14) · target 2026-12-23
 - **RC-TOPIC** `concluida` `P0` `code` `S` @antigravity — Native optional topic support in Room _(99/99 tests pass)_
 - **RC-BENCH** `concluida` `P1` `code` `S` @antigravity [deps: RC-TOPIC] — Zero-dep bench.mjs (10k replay in 2.32ms) _(commit 33aab7b)_
 - **RC-EVAL** `concluida` `P2` `research` `M` @gemini [deps: RC-BENCH] — Research voice-turn evaluation dataset _(engine/artifacts/rc-eval-voice-dataset.md)_
@@ -145,6 +145,7 @@
 - **RCT-15** `pronta` `P1` `default` `S` [parallel] [deps: RCT-14] — Refuse writes from a stale ReCoTurn session
 - **RCT-16** `pronta` `P2` `default` `S` [deps: RCT-15] — Runnable example: a stale session is refused, reopens and continues
 - **RCT-17** `pronta` `P1` `bug` `S` [deps: RCT-15] — Oficina adapter keeps log and turn usable after a failed write, a bad return or a stale request _(Three reproduced defects, 2026-12-24)_
+- **RCT-21** `pronta` `P2` `bug` `S` [parallel] — Type declarations describe what the code really does _(2026-12-24: impress returns no seq or type, urgency is optional in request, state has participants, activeTargets returns objects, and register, negotiateNext, yieldCurrent and resolveReturn of OficinaRoom are not declared)_
 
 ### ReCoTurn handles interruptions: people first, without yielding to every sound — 33% (1/3)
 - **RCT-18** `concluida` `P1` `research` `S` — Spec: interrupt the current turn, people first _(https://arxiv.org/abs/2610.20172 ; spec approved 2026-12-24 (rct-18-interromper.md in the coordination vault, where ReCoTurn specs live))_

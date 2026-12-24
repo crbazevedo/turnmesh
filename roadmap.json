@@ -4681,7 +4681,7 @@
       "workstreamId": "ws-control-plane",
       "title": "turnmesh run checks each result: your test command and the files it may touch",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
@@ -4713,6 +4713,25 @@
         "size": {
           "files": 6,
           "lines": 320
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T11:34:10.774Z",
+          "commit": "01b6afff3c13c937a1b38e3ba4575076e47b4fb4",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 4
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-179"
         }
       }
     },
@@ -4891,13 +4910,14 @@
         "writeScope": [
           "src/room.mjs",
           "src/room.d.ts",
+          "package.json",
           "test/",
           "README.md",
           "CHANGELOG.md",
           "examples/"
         ],
         "size": {
-          "files": 8,
+          "files": 9,
           "lines": 350
         }
       }
@@ -4933,6 +4953,42 @@
         "size": {
           "files": 4,
           "lines": 300
+        }
+      }
+    },
+    {
+      "id": "RCT-21",
+      "milestoneId": "ms-rc-v0149",
+      "workstreamId": "ws-recoturn-sdk",
+      "title": "Type declarations describe what the code really does",
+      "kind": "bug",
+      "status": "pronta",
+      "priority": "P2",
+      "effort": "S",
+      "dependsOn": [],
+      "evidence": "2026-12-24: impress returns no seq or type, urgency is optional in request, state has participants, activeTargets returns objects, and register, negotiateNext, yieldCurrent and resolveReturn of OficinaRoom are not declared",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Every public method and field of Room and OficinaRoom is declared as it behaves"
+          },
+          {
+            "id": "C2",
+            "text": "CI type-checks a sample that uses all of them, so a wrong declaration fails"
+          }
+        ],
+        "writeScope": [
+          "src/room.d.ts",
+          "src/oficina-adapter.d.ts",
+          "test/",
+          "tsconfig.json",
+          "package.json",
+          "CHANGELOG.md"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 200
         }
       }
     }
