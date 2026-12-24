@@ -48,9 +48,9 @@ export const LOOP_DEFINITIONS = Object.freeze({
   }),
   reporting: Object.freeze({
     id: 'reporting',
-    purpose: 'Concise human digests, Obsidian sync, and urgent user notifications',
+    purpose: 'Concise human digests, optional memory cards, and urgent user notifications',
     sources: Object.freeze(['pointers.json', 'events.jsonl', 'release_check']),
-    sinks: Object.freeze(['cli_report', 'obsidian_cards', 'muse_notify']),
+    sinks: Object.freeze(['cli_report', 'memory_cards', 'muse_notify']),
     preferredHarnesses: Object.freeze(['muse', 'antigravity'])
   })
 })
