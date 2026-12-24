@@ -64,6 +64,7 @@ test('story types follow what the title says', () => {
   for (const title of ['Breaking change to the API', 'Breaking: drop Node 18', 'Incompatible config format', 'Remove API v1', 'Removed API v1', 'Removing API v1', 'Deprecating the old endpoint']) assert.equal(type(title), 'breaking_change', title)
   assert.equal(type('Decoupling the scheduler from storage'), 'architecture_refactor')
   assert.equal(type('Add validation errors to the signup form'), 'new_feature', 'an exact word beats another form')
+  for (const title of ['Alert on traffic spikes', 'Warn users approaching their quota']) assert.equal(type(title), 'new_feature', title)
   assert.equal(type('README: list supported platforms'), 'docs_or_research')
   assert.equal(type('Research approaches to caching'), 'docs_or_research')
   assert.equal(type('Migrate the database to Postgres'), 'architecture_refactor')

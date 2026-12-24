@@ -70,8 +70,12 @@ export const STORY_ARCHETYPES = Object.freeze({
   })
 })
 
+// Traffic spikes, news, approaching a limit: these mean something else in their other forms.
+const EXACT_ONLY = new Set(['spike', 'new', 'approach'])
+
 /** One word in its everyday forms: bug, bugs; fix, fixed; scale, scaling; migration, migrate. */
 function forms(word) {
+  if (EXACT_ONLY.has(word)) return word
   if (word.endsWith('ion')) return `${word.slice(0, -3)}(?:ions?|e|es|ed|ing)`
   return word.endsWith('e') ? `${word.slice(0, -1)}(?:e|es|ed|ing)` : `${word}(?:s|es|ed|ing)?`
 }
