@@ -269,13 +269,18 @@ if (cmd === 'demo') {
       if (!res.ok) process.exitCode = 1
     } else {
       const emitIdx = process.argv.indexOf('--emit-bug')
-      const emitBugPath = emitIdx !== -1 ? process.argv[emitIdx + 1] : null
+      const emitBugArg = emitIdx !== -1 ? process.argv[emitIdx + 1] : null
+      if (emitIdx !== -1 && (!emitBugArg || emitBugArg.startsWith('--'))) {
+        console.error('Missing file path for --emit-bug')
+        process.exitCode = 1
+      } else {
+      const emitBugPath = emitBugArg
       const emitBug = emitBugPath
         ? async ({ digest, scenarioId, stepIndex, error }) => {
             const bug = createBugReport({
               id: `QA-${digest.slice(0, 8).toUpperCase()}`,
               title: `QA failure in ${scenarioId} step ${stepIndex}`,
-              severity: 'S1',
+              severity: 'sev1',
               project: scenario.project || 'turnmesh',
               reproSteps: [`Run scenario ${scenarioId} (${file})`, `Fails at step ${stepIndex}`],
               expected: 'Scenario step passes without error',
@@ -284,7 +289,6 @@ if (cmd === 'demo') {
             writeFileSync(emitBugPath, JSON.stringify(bug, null, 2) + '\n', 'utf8')
           }
         : null
-      let driver = null
       let pw = null
       try {
         pw = await import('playwright')
@@ -294,28 +298,38 @@ if (cmd === 'demo') {
         process.exitCode = res.exitCode
       }
       if (pw?.chromium) {
-        const browser = await pw.chromium.launch({ headless: true })
-        const page = await browser.newPage()
-        driver = {
-          async run(step) {
-            if (step.action === 'goto') await page.goto(step.target)
-            else if (step.action === 'click') await page.click(step.target)
-            else if (step.action === 'type') await page.fill(step.target, String(step.value ?? ''))
-            else if (step.action === 'assertVisible') await page.locator(step.target).waitFor({ state: 'visible' })
-            else if (step.action === 'assertText') {
-              const txt = await page.locator(step.target).innerText()
-              if (!txt.includes(String(step.value ?? ''))) throw new Error(`Expected "${step.value}" in "${txt}"`)
-            } else if (step.action === 'waitIdle') await page.waitForLoadState('networkidle')
-          },
-          async close() { await browser.close() }
+        let browser = null
+        try {
+          browser = await pw.chromium.launch({ headless: true })
+          const page = await browser.newPage()
+          const driver = {
+            async run(step) {
+              if (step.action === 'goto') await page.goto(step.target)
+              else if (step.action === 'click') await page.click(step.target)
+              else if (step.action === 'type') await page.fill(step.target, String(step.value ?? ''))
+              else if (step.action === 'assertVisible') await page.locator(step.target).waitFor({ state: 'visible' })
+              else if (step.action === 'assertText') {
+                const txt = await page.locator(step.target).innerText()
+                if (!txt.includes(String(step.value ?? ''))) throw new Error(`Expected "${step.value}" in "${txt}"`)
+              } else if (step.action === 'waitIdle') await page.waitForLoadState('networkidle')
+              else throw new Error(`Unsupported QA action: ${step.action}`)
+            },
+            async close() { if (browser) { await browser.close(); browser = null } }
+          }
+          const res = await runQaScenario(scenario, { driver, emitBug })
+          console.log(JSON.stringify(res, null, 2))
+          process.exitCode = res.exitCode
+        } catch (err) {
+          console.log(JSON.stringify({ ok: false, scenarioId: scenario?.id || null, error: String(err?.message || err), hint: 'Ensure Playwright Chromium browser is installed (npx playwright install chromium).' }, null, 2))
+          process.exitCode = 1
+        } finally {
+          if (browser) { try { await browser.close() } catch { /* best-effort */ } }
         }
-        const res = await runQaScenario(scenario, { driver, emitBug })
-        console.log(JSON.stringify(res, null, 2))
-        process.exitCode = res.exitCode
       } else if (pw) {
         const res = await runQaScenario(scenario, { driver: null, emitBug })
         console.log(JSON.stringify({ ...res, hint: 'Playwright module loaded without chromium launcher.' }, null, 2))
         process.exitCode = res.exitCode
+      }
       }
     }
   }
@@ -409,8 +423,12 @@ if (cmd === 'demo') {
     const list = (Array.isArray(parsed) ? parsed : [parsed]).map((b) => createBugReport(b))
     const prioritized = prioritizeBugs(list)
     const rIdx = process.argv.indexOf('--roadmap')
-    if (rIdx !== -1 && process.argv[rIdx + 1]) {
-      const roadmap = JSON.parse(readFileSync(process.argv[rIdx + 1], 'utf8'))
+    const rArg = rIdx !== -1 ? process.argv[rIdx + 1] : null
+    if (rIdx !== -1 && (!rArg || rArg.startsWith('--'))) {
+      console.error('Missing file path for --roadmap')
+      process.exitCode = 1
+    } else if (rArg) {
+      const roadmap = JSON.parse(readFileSync(rArg, 'utf8'))
       const stories = (Array.isArray(prioritized) ? prioritized : prioritized.ordered || list).map((bug) => ({
         id: bug.id,
         title: bug.title,
