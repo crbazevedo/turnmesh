@@ -3077,12 +3077,11 @@
         "writeScope": [
           "src/runner.mjs",
           "src/worktree.mjs",
-          "src/soak.mjs",
           "test/"
         ],
         "size": {
           "files": 5,
-          "lines": 160
+          "lines": 260
         }
       }
     },

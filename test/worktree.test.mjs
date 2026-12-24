@@ -47,6 +47,14 @@ test('releaseWorktree keeps commits, edits and new files, and removes the rest',
   git(moved.path, 'checkout', '-q', '-b', 'other'); commit(moved.path, 'other.txt')
   assert.deepEqual(releaseWorktree(repo, moved), { path: null, branches: ['other'] })
 
+  const back = make('back')
+  git(back.path, 'checkout', '-q', '-b', 'side'); commit(back.path, 'side.txt'); git(back.path, 'checkout', '-q', back.branch)
+  assert.deepEqual(releaseWorktree(repo, back), { path: null, branches: ['side'] })
+
+  const stray = make('stray')
+  git(stray.path, 'checkout', '-q', '--detach'); commit(stray.path, 'stray.txt'); git(stray.path, 'checkout', '-q', stray.branch)
+  assert.equal(releaseWorktree(repo, stray).path, stray.path, 'a commit on no branch')
+
   const merged = make('merged')
   commit(merged.path, 'merged.txt'); git(repo, 'merge', '-q', merged.branch)
   assert.equal(releaseWorktree(repo, merged), null)
