@@ -55,6 +55,10 @@ function admitReady(readyTasks, activeTasks, { requireContracts, limits }) {
  *
  * `retroDue` (true or false, from ritualsDue) says whether finished work awaits a
  * retro. Without it only the time since `lastRetroAt` counts.
+ *
+ * `discovery` (from nextDiscovery) names the discovery loop to run next. With it
+ * the policy never answers that there is nothing to do: an idle queue returns
+ * `run_discovery`, and one left idle too long comes back as `idle_breach`.
  */
 export function evaluateLoopPolicy(rawInput = {}) {
   const input = rawInput ?? {}
@@ -108,6 +112,8 @@ export function evaluateLoopPolicy(rawInput = {}) {
   }
   const { task, held } = admitReady(readyTasks, activeTasks, { requireContracts: input.requireContracts === true, limits: input.limits ?? {} })
   const heldInfo = held.length ? { held } : {}
+  const discovery = input.discovery ?? null
+  const discover = (reason, priority) => ({ action: 'run_discovery', reason, priority, loop: discovery.loop, project: discovery.project, widen: discovery.widen === true, idleMinutes: discovery.idleMinutes ?? null })
   if (activeTasks.length > 0) {
     // Beside running work, only a declared, non-overlapping scope may start.
     if (activeTasks.length < maxActive && task) {
@@ -115,6 +121,8 @@ export function evaluateLoopPolicy(rawInput = {}) {
     }
     return { action: 'monitor_active', reason: 'active_work', priority: 5, count: activeTasks.length, ...heldInfo, ...(lowWatermarkRefill ? { lowWatermarkRefill: true } : {}) }
   }
+  // Looking ahead before the last ready task is taken is what keeps the queue from running dry.
+  if (discovery?.due) return { ...discover(discovery.breach ? 'idle_breach' : 'discovery_due', 5.5), ...heldInfo }
   if (task) {
     return { action: 'dispatch_ready', reason: 'ready_tasks', priority: 6, taskId: task.id, ...heldInfo, ...(lowWatermarkRefill ? { lowWatermarkRefill: true } : {}) }
   }
@@ -122,9 +130,11 @@ export function evaluateLoopPolicy(rawInput = {}) {
     // Nothing is running, so every held task needs a contract or a split before it can start.
     return { action: 'prepare_task', reason: held[0].action === 'split' ? 'task_too_big' : 'contract_incomplete', priority: 6.5, taskId: held[0].taskId, held }
   }
+  if (discovery?.breach) return discover('idle_breach', 6.8)
   if (typeof input.retroDue === 'boolean' ? input.retroDue : now - lastRetroMs >= retroIntervalMs) {
     return { action: 'run_retro', reason: 'retro_due', priority: 7 }
   }
+  if (discovery) return discover('queue_low', 7.5)
   if (pendingGates > 0 && input.allowProactive === false) {
     return { action: 'await_gate', reason: 'pending_gates', priority: 8, count: pendingGates }
   }

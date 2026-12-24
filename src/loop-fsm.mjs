@@ -48,6 +48,17 @@ export const OUTER_LOOP_FSMS = Object.freeze({
       { id: 'intake_proposals', kind: 'deterministic', policy: 'applyProposalToRoadmap', onOk: 'done' }
     ]
   },
+  bug_hunt: {
+    id: 'bug_hunt',
+    intervalSec: 3600,
+    initial: 'pick_area',
+    nodes: [
+      { id: 'pick_area', kind: 'deterministic', policy: 'nextDiscovery', onOk: 'hunt' },
+      { id: 'hunt', kind: 'agentic', skill: 'turnmesh-proactive', archetype: 'backend_engineer', experts: ['expert_qa_playwright', 'expert_distributed_systems'], harnessPolicy: 'independent_review', onOk: 'reproduce' },
+      { id: 'reproduce', kind: 'deterministic', policy: 'runFindingRepros', onOk: 'file_stories' },
+      { id: 'file_stories', kind: 'deterministic', policy: 'recordDiscovery', onOk: 'done' }
+    ]
+  },
   planning_rituals: {
     id: 'planning_rituals',
     intervalSec: 3600,

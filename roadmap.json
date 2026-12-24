@@ -4331,6 +4331,51 @@
           "taskId": "TM-172"
         }
       }
+    },
+    {
+      "id": "TM-173",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "An idle loop with an empty backlog is a failure",
+      "kind": "bug",
+      "status": "pronta",
+      "priority": "P0",
+      "effort": "M",
+      "dependsOn": [
+        "TM-172"
+      ],
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "With nothing ready, the policy names one discovery loop and project to run, never a bare hint"
+          },
+          {
+            "id": "C2",
+            "text": "A discovery run counts only when recorded with the startable work it filed or the reason it found none"
+          },
+          {
+            "id": "C3",
+            "text": "An idle queue left alone comes back as a failure, and runs that find nothing force a wider search"
+          },
+          {
+            "id": "C4",
+            "text": "Looking for bugs is one of the outer loops"
+          }
+        ],
+        "writeScope": [
+          "src/",
+          "test/",
+          "workflows/",
+          "skills/turnmesh-proactive/",
+          "kb/",
+          "README.md"
+        ],
+        "size": {
+          "files": 14,
+          "lines": 470
+        }
+      }
     }
   ],
   "projects": [

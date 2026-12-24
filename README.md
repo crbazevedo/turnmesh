@@ -11,7 +11,7 @@ Parallel coding, research, and review agents break quickly under context compact
 
 - **Replayable event log:** every decision appends to `events.jsonl` and deterministically reconstructs.
 - **Layered control plane:** declarative `workflow.yaml` FSMs wrap `skills + CLI` agentic leaves so delegation survives context compaction.
-- **Zero-idle proactive cascade:** an empty backlog triggers immediate research, intake, decomposition, archetype classification, expert matching, and dispatch.
+- **An idle queue is a fault:** `loop-policy` names the next bug hunt, research or self-improvement run and its project. A run counts only once recorded with the work it filed.
 
 ## Demo
 
@@ -57,16 +57,17 @@ npm test
   └─────────────────────────────────────────────────────────────────────┘
 ```
 
-## The Six Outer-Loops
+## The Seven Outer-Loops
 
 ```text
   [1] job_shop         10s   preflight -> derive -> plan -> orbits -> execute -> CI -> merge
-  [2] proactive_horizon 0s*  backlog.empty -> research -> assess -> intake -> decompose -> wave
+  [2] proactive_horizon 15m* research -> assess -> intake -> decompose -> wave
   [3] planning_rituals  1h   due? -> retro / refinement -> validate roadmap & backlog
   [4] self_improve      4h   metrics -> propose upgrade -> PR + CI + human gate
   [5] reporting        30m   snapshot (stats/health) -> digest & human comms
   [6] self_reflection   5m   structural audit + semantic RCA (intent vs events) -> bug cards
-  * triggers immediately on backlog.empty (fallback safety timer: 15m)
+  [7] bug_hunt          1h*  pick area -> hunt -> reproduce -> file stories
+  * sooner when fewer than two tasks are ready
 ```
 
 Full formalization and node-by-node diagrams: [crbazevedo.github.io/turnmesh](https://crbazevedo.github.io/turnmesh/#outer-loops).
@@ -97,6 +98,6 @@ Full formalization and node-by-node diagrams: [crbazevedo.github.io/turnmesh](ht
 
 ## Docs & Links
 
-- **GitHub Pages (guides, architecture, six outer-loops):** [crbazevedo.github.io/turnmesh](https://crbazevedo.github.io/turnmesh/)
+- **GitHub Pages (guides, architecture, outer-loops):** [crbazevedo.github.io/turnmesh](https://crbazevedo.github.io/turnmesh/)
 - **README Standard (CI-enforced):** [`docs/readme-standard.md`](docs/readme-standard.md)
 - **Changelog:** [`CHANGELOG.md`](CHANGELOG.md) · **Retrospectives:** [`RETROS.md`](RETROS.md) · **License:** MIT
