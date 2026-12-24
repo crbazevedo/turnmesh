@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { accessSync, constants, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { envFor, startCliAdapter } from './adapters.mjs'
+import { contractGaps, outOfScope } from './contract.mjs'
 import { appendEvent } from './events.mjs'
 import { selectHarness } from './router.mjs'
 import { runLoop } from './runner.mjs'
@@ -10,8 +11,10 @@ import { runLoop } from './runner.mjs'
 export const TOOL_PRESETS = Object.freeze({
   claude: Object.freeze({ bin: 'claude', args: Object.freeze(['-p', '--permission-mode', 'acceptEdits', '--', '{prompt}']) })
 })
-const TASK_FIELDS = ['id', 'title', 'prompt', 'kind', 'effort']
+const TASK_FIELDS = ['id', 'title', 'prompt', 'kind', 'effort', 'check', 'files']
 const MAX_MINUTES = 24 * 60
+/** The files a task may change, in the form `contract.mjs` reads. Only `writeScope` is the user's. */
+const scopeOf = (files) => ({ taskId: 'run', doneCriteria: [{ id: 'files', text: 'changes only its files' }], writeScope: files, size: { files: 0, lines: 0 } })
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
 /** Full path of an installed program, or null. Does not start it. */
@@ -23,7 +26,8 @@ export function findProgram(bin) {
 }
 
 /**
- * Reads a task file: `{ tools: { claude: {} }, tasks: [{ id, prompt }], minutes }`.
+ * Reads a task file: `{ tools: { claude: {} }, tasks: [{ id, prompt, check, files }], minutes }`.
+ * `check` is a program and its arguments; `files` are the paths the task may change. Both are optional.
  * Returns what would run, or every reason it cannot. Starts nothing.
  */
 export function planRun(input, { find = findProgram } = {}) {
@@ -63,9 +67,19 @@ export function planRun(input, { find = findProgram } = {}) {
     if ('dependsOn' in task) errors.push(`${at}: dependsOn is not supported yet, because every task starts from your last commit`)
     const unknown = Object.keys(task).filter((key) => key !== 'dependsOn' && !TASK_FIELDS.includes(key))
     if (unknown.length) errors.push(`${at}: unknown field ${unknown.join(', ')}`)
+    const { check, files } = task
+    if ('check' in task) {
+      if (!Array.isArray(check) || !check[0] || !check.every((a) => typeof a === 'string')) errors.push(`${at}: check must list a program and its arguments, for example ["npm", "test"]`)
+      // A path may name something in the task's own folder, which does not exist yet.
+      else if (!check[0].includes('/') && !find(check[0])) errors.push(`${at}: the check program "${check[0]}" was not found`)
+    }
+    if ('files' in task) {
+      if (!Array.isArray(files)) errors.push(`${at}: files must list the paths the task may change, for example ["src/", "README.md"]`)
+      else errors.push(...contractGaps(scopeOf(files)).map((gap) => `${at}: ${gap.replace('writeScope', 'files')}`))
+    }
     const effort = task.effort ?? 'M'
     if (!['S', 'M', 'L'].includes(effort)) errors.push(`${at}: effort must be S, M or L`)
-    const ready = { id: task.id, title: task.title ?? task.id, prompt: task.prompt, kind: task.kind ?? 'code', effort }
+    const ready = { id: task.id, title: task.title ?? task.id, prompt: task.prompt, kind: task.kind ?? 'code', effort, ...(check && { check }), ...(files && { files }) }
     const open = Object.fromEntries(tools.map((t) => [t.name, OPEN]))
     if (!errors.length && !selectHarness(ready, tools.map((t) => t.name), { budgets: open, stats: {}, used: {}, capacities: {} })) {
       errors.push(`${at}: none of the tools takes "${ready.kind}" tasks`)
@@ -80,7 +94,32 @@ const OPEN = Object.freeze({ available: true, chunkPolicy: 'L', measured: false 
 
 const git = (cwd, ...args) => {
   const r = spawnSync('git', args, { cwd, env: envFor(cwd), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-  return { ok: r.status === 0, out: (r.stdout || '').trim() }
+  return { ok: r.status === 0, out: (r.stdout || '').trim(), raw: r.stdout || '' }
+}
+
+/** Commits made in this folder and left on another branch. Merely looking at another branch does not count, and neither does a commit that was amended away. */
+function parkedCommits(cwd, base) {
+  const log = git(cwd, 'log', '-g', '--no-show-signature', '--format=%H %gs', 'HEAD', '--')
+  // The folder's own start is always there, unless git keeps no such log.
+  if (!log.ok || !log.out) return null
+  const made = log.out.split('\n').filter((row) => row && !/^\S+ (checkout|reset):/.test(row)).map((row) => row.split(' ')[0])
+  if (!made.length) return []
+  const away = git(cwd, 'rev-list', '--no-walk', ...new Set(made), '--not', base, 'HEAD', '--')
+  if (!away.ok) return null
+  return away.out.split('\n').filter((sha) => sha && git(cwd, 'for-each-ref', '--contains', sha, 'refs/heads').out)
+}
+
+/** Files that differ from `base` in a task's folder: committed (on any branch), staged, edited, new, renamed (both names) or deleted. Null when git cannot say. */
+function changedFiles(cwd, base) {
+  const parked = parkedCommits(cwd, base)
+  if (!parked) return null
+  const diff = ['diff', '--name-only', '--no-renames', '-z']
+  // Three looks, because an edit undone in one place may still be in another.
+  const seen = [
+    [...diff, base, 'HEAD'], [...diff, '--cached', base], [...diff, base], ['ls-files', '--others', '--exclude-standard', '-z'],
+    ...parked.map((sha) => ['diff-tree', '-r', '-m', '--root', '--no-commit-id', '--name-only', '--no-renames', '-z', sha])
+  ].map((args) => git(cwd, ...args, '--'))
+  return seen.every((r) => r.ok) ? [...new Set(seen.flatMap((r) => r.raw.split('\0').filter(Boolean)))].sort() : null
 }
 
 /** The project a run would work on, or why it cannot. */
@@ -106,8 +145,9 @@ function newRunDir(top, now) {
  * Runs a plan from `planRun`, several tasks at once, each in its own git worktree
  * beside the project. Returns `{ dir, results }`; a result says whether the task is
  * done and where its work is, or why it failed. `signal` stops everything.
+ * `verdict` says how a task with `check` or `files` did, and is null for one that was not checked.
  */
-export async function runTasks(plan, project, { onStart = () => {}, onEnd = () => {}, signal = null } = {}) {
+export async function runTasks(plan, project, { onStart = () => {}, onEnd = () => {}, onCheck = () => {}, signal = null } = {}) {
   const dir = newRunDir(project.top, Date.now())
   const logPath = join(dir, 'events.jsonl')
   for (const task of plan.tasks) appendEvent(logPath, { type: 'task_added', task })
@@ -117,6 +157,33 @@ export async function runTasks(plan, project, { onStart = () => {}, onEnd = () =
   signal?.addEventListener('abort', () => { for (const run of running) run.stop() })
   const timeoutMs = plan.minutes * 60000
 
+  const finish = async (run) => {
+    running.add(run)
+    const res = await run.done
+    running.delete(run)
+    return res
+  }
+
+  /** Runs once the tool ended well. A task that does not pass keeps its work and is not run again. */
+  const verify = async (task, cwd) => {
+    // Read before the check runs: files the check creates are not the tool's work.
+    const changed = changedFiles(cwd, project.head)
+    const outside = task.files && changed ? outOfScope(scopeOf(task.files), changed) : null
+    let check = null
+    if (task.check) {
+      const [bin, ...args] = task.check
+      const output = join(dir, `${task.id}-${task.attempts || 1}.check.log`)
+      onCheck(task)
+      const res = await finish(startCliAdapter({ bin, args, timeoutMs, cwd, logPath: output }))
+      if (signal?.aborted) return { ok: false, error: 'stopped by you' }
+      check = { ok: res.ok, error: res.error, output }
+    }
+    appendEvent(logPath, { type: 'task_checked', taskId: task.id, folder: cwd, check, changed: changed?.length ?? null, outside })
+    const ok = (!check || check.ok) && (!task.files || outside?.length === 0)
+    // Without details: triage reads this text, and words like "killed" or "quota" would start the task again.
+    return ok ? { ok } : { ok, error: 'its result did not pass' }
+  }
+
   const executeTask = async (task, { harness, cwd }) => {
     if (signal?.aborted) return { ok: false, error: 'stopped by you' }
     const tool = byName.get(harness)
@@ -125,15 +192,14 @@ export async function runTasks(plan, project, { onStart = () => {}, onEnd = () =
     onStart(task, harness)
     // A function, so that "$&" in a prompt stays as written.
     const args = tool.args.map((a) => a.replaceAll('{prompt}', () => task.prompt))
-    const run = startCliAdapter({ bin: tool.bin, args, timeoutMs, cwd, logPath: output })
-    running.add(run)
-    const res = await run.done
-    running.delete(run)
+    const res = await finish(startCliAdapter({ bin: tool.bin, args, timeoutMs, cwd, logPath: output }))
     const answer = signal?.aborted ? { ok: false, error: 'stopped by you' }
       // What the tool printed last says whether it ran out of quota or needs a login.
       : res.ok || res.failureKind ? res : { ...res, error: `${res.error}${res.stdout ? `: ${res.stdout.slice(-600)}` : ''}` }
     onEnd(task, harness, answer)
-    return answer
+    if (!answer.ok || !(task.check || task.files)) return answer
+    const verdict = await verify(task, cwd)
+    return verdict.ok ? answer : verdict
   }
 
   const capacity = Object.fromEntries(plan.tools.map((t) => [t.name, t.capacity]))
@@ -150,8 +216,8 @@ export async function runTasks(plan, project, { onStart = () => {}, onEnd = () =
       capacity,
       wip: plan.tools.reduce((sum, t) => sum + t.capacity, 0),
       adaptiveChunking: false,
-      // The program is stopped first, so the loop never gives up on one still running.
-      staleActiveSec: plan.minutes * 60 + 60
+      // The tool and its check are stopped first, so the loop never gives up on one still running.
+      staleActiveSec: plan.minutes * 120 + 60
     },
     budgetsProvider: (state, now) => Object.fromEntries([...byName.keys()].map((name) => {
       const out = state.availability?.[name]
@@ -161,9 +227,11 @@ export async function runTasks(plan, project, { onStart = () => {}, onEnd = () =
   })
 
   const work = Object.create(null)
+  const verdicts = Object.create(null)
   for (const line of readFileSync(logPath, 'utf8').split('\n').filter(Boolean)) {
     const event = JSON.parse(line)
     if (event.work) (work[event.taskId] ??= []).push(event.work)
+    if (event.type === 'task_checked') verdicts[event.taskId] = { folder: event.folder, check: event.check, changed: event.changed, outside: event.outside }
   }
   const results = finalState.tasks.map((t) => ({
     id: t.id,
@@ -171,7 +239,8 @@ export async function runTasks(plan, project, { onStart = () => {}, onEnd = () =
     tool: t.harness ?? null,
     reason: t.status === 'concluida' ? null : t.block || 'it was never started',
     work: work[t.id] ?? [],
-    output: outputs[t.id] ?? null
+    output: outputs[t.id] ?? null,
+    verdict: verdicts[t.id] ?? null
   }))
   return { dir, results }
 }

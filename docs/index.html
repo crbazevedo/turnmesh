@@ -191,6 +191,7 @@ npm test</code></pre>
       <pre><code>node &lt;turnmesh&gt;/src/cli.mjs run tasks.json        # shows the plan, starts nothing
 node &lt;turnmesh&gt;/src/cli.mjs run tasks.json --yes  # starts the tasks</code></pre>
       <p>Each task gets its own git worktree from your last commit, so uncommitted changes are not included. The result says where its changes are. Claude Code's command is built in; other tools need <code>bin</code> and <code>args</code> with <code>{prompt}</code>. A tool runs on your account, with the permissions its command gives it.</p>
+      <p>A task may also name a <code>check</code>, such as <code>["npm", "test"]</code>, and the <code>files</code> it may change, such as <code>["src/", "README.md"]</code> (a final <code>/</code> means a whole folder). The check runs in the task's own folder once the tool ends well. A task that fails its check or changes other files is reported as failed, with its work kept; one without them is reported as not checked. Files git ignores are not looked at.</p>
       <ul>
         <li><strong>Host sleep:</strong> ticks pause safely while the host sleeps and resume from the event log.</li>
         <li><strong>Human gates:</strong> public releases, spending, credentials, user-data deletion, and policy changes always wait for explicit human approval.</li>

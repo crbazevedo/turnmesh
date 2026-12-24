@@ -25,6 +25,12 @@ test('a task file is checked before anything runs', () => {
   assert.match(why({ tasks: [{ id: 'a', prompt: 'x', dependsOn: ['b'] }] }), /not supported yet/)
   assert.match(why({ tasks: [{ id: 'a', prompt: 'x', promt: 1 }] }), /unknown field promt/)
   assert.match(why({ minutes: 0 }), /minutes must be/)
+  const whyTask = (over) => why({ tasks: [{ id: 'a', prompt: 'x', ...over }] })
+  for (const check of ['npm test', [], [''], ['npm', 1], null]) assert.match(whyTask({ check }), /check must list a program/)
+  assert.match(planRun({ ...ok, tasks: [{ id: 'a', prompt: 'x', check: ['nope'] }] }, { find: (bin) => bin === 'nope' ? null : bin }).errors[0], /check program "nope" was not found/)
+  for (const files of ['src/', null]) assert.match(whyTask({ files }), /files must list/)
+  assert.match(whyTask({ files: ['../x'] }), /files entry "\.\.\/x" must be/)
+  assert.match(whyTask({ files: ['src/*'] }), /must not use wildcards/)
   assert.match(planRun(ok, { find: () => null }).errors[0], /"claude" was not found/)
   assert.equal(planRun(null).ok, false)
   assert.deepEqual(planRun(ok, has).tools[0].args.slice(-2), ['--', '{prompt}'], 'a prompt may start with "-"')
@@ -107,7 +113,7 @@ test('a failure says why, does not stop the others, and is not repeated', (t) =>
   const r = p.run('--yes')
   assert.equal(r.status, 1)
   assert.match(r.stdout, /FAILED bad: .*no such model/)
-  assert.match(r.stdout, /DONE {3}good\n +changed no files/)
+  assert.match(r.stdout, /DONE {3}good\n +changed no files\n +not checked: no "check" command, no "files" list\n/)
   const [run] = [r.stdout.match(/Log: (.+)\/events\.jsonl/)[1]]
   assert.equal(readFileSync(join(run, 'calls'), 'utf8'), 'x\nx\n')
 })
@@ -120,8 +126,99 @@ test('a tool out of quota gets no more work', (t) => {
   assert.equal(readFileSync(join(r.stdout.match(/Log: (.+)\/events\.jsonl/)[1], 'calls'), 'utf8'), 'x\n')
 })
 
-for (const signal of ['SIGINT', 'SIGHUP']) test(`stopping it also stops the tools it started: ${signal}`, async (t) => {
-  const p = project(t, 'sleep 60 & echo $! > ../../pid; wait', [{ id: 'a', prompt: 'x' }, { id: 'b', prompt: 'x' }], { capacity: 1 })
+const checked = (r, id) => {
+  const log = r.stdout.match(/Log: (.+)/)[1]
+  const events = readFileSync(log, 'utf8').trim().split('\n').map((line) => JSON.parse(line)).filter((e) => e.taskId === id)
+  return { ...events.find((e) => e.type === 'task_checked'), runs: events.filter((e) => e.type === 'task_dispatched').length, closed: events.some((e) => e.type === 'task_completed') }
+}
+
+test('a check runs in the task folder, and files it creates are not counted', (t) => {
+  const p = project(t, '[ "$1" = idle ] || echo new > app.txt', [
+    { id: 'good', prompt: 'x', check: ['sh', '-c', 'cat app.txt; touch report.txt'], files: ['app.txt'] },
+    { id: 'idle', prompt: 'idle', check: ['touch', 'report.txt'], files: [] }
+  ])
+  const r = p.run('--yes')
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+  assert.match(r.stdout, /DONE {3}good\n +changes in .+\n.+\n +check passed\n.+\n +changed outside its list: nothing\n/)
+  assert.match(r.stdout, /DONE {3}idle\n +left by the check in .+\n.+\n +changed no files\n/)
+  assert.doesNotMatch(r.stdout, /not checked/)
+  assert.equal(readFileSync(r.stdout.match(/what the check said: (.+)/)[1], 'utf8'), 'new\n')
+})
+
+test('a failed check keeps the work and does not run the task again', (t) => {
+  // The first two would start a tool again if the tool itself had ended this way.
+  const p = project(t, 'echo new > app.txt', [
+    { id: 'killed', prompt: 'x', check: ['sh', '-c', 'kill -9 $$'] },
+    { id: 'quota', prompt: 'x', check: ['sh', '-c', 'echo rate limit; exit 1'] },
+    { id: 'missing', prompt: 'x', check: ['./nope'] }
+  ])
+  const r = p.run('--yes')
+  assert.equal(r.status, 1)
+  for (const [id, why] of [['killed', /killed by SIGKILL/], ['quota', /ended with status 1/], ['missing', /could not start/]]) {
+    const { runs, closed, check } = checked(r, id)
+    assert.deepEqual([runs, closed], [1, false], id)
+    assert.match(check.error, why)
+  }
+  assert.equal(r.stdout.match(/FAILED \w+: its result did not pass/g).length, 3, r.stdout)
+  assert.deepEqual([...r.stdout.matchAll(/changes in (.+)/g)].map((m) => readFileSync(join(m[1], 'app.txt'), 'utf8')), ['new\n', 'new\n', 'new\n'])
+})
+
+test('work left by an earlier try is not blamed on the check', (t) => {
+  const p = project(t, '[ -e ../../once ] && exit 0; touch ../../once; echo new > app.txt; echo "You hit your 5-hour limit"; exit 1', [{ id: 'a', prompt: 'x', check: ['touch', 'report.txt'] }])
+  const input = JSON.parse(readFileSync(p.file, 'utf8'))
+  writeFileSync(p.file, JSON.stringify({ ...input, tools: { ...input.tools, grok: input.tools.claude } }))
+  const r = p.run('--yes')
+  assert.equal(checked(r, 'a').runs, 2, r.stdout + r.stderr)
+  assert.match(r.stdout, /DONE {3}a\n +changes in .+-a1\n.+\n +left by the check in .+-a2\n/)
+  assert.doesNotMatch(r.stdout, /changed no files/)
+})
+
+test('every kind of change outside the list is reported', (t) => {
+  const p = project(t, `case "$1" in
+    commit) echo 1 > in.txt; echo 1 > out.txt; git add -A; git commit -qm x;;
+    parked) git checkout -qb side; echo 1 > out.txt; git add out.txt; git commit -qm x; git checkout -q -;;
+    amended) echo 1 > out.txt; echo 1 > in.txt; git add -A; git commit -qm first; git rm -q --cached out.txt; rm out.txt; git commit -q --amend -m x;;
+    looked) git checkout -q --detach other; git checkout -q -;;
+    undone) echo 1 > app.txt; git commit -qam x; git checkout -q HEAD~1 -- app.txt;;
+    edit) echo 1 > app.txt;;
+    new) mkdir d; echo 1 > "d/é x.txt";;
+    rename) git mv app.txt in.txt;;
+    delete) rm app.txt;;
+    nogit) rm .git;;
+    fine) echo 1 > in.txt;; esac`,
+  ['commit', 'parked', 'amended', 'looked', 'undone', 'edit', 'new', 'rename', 'delete', 'nogit', 'fine'].map((id) => ({ id, prompt: id, files: ['in.txt'] })), { capacity: 4 })
+  p.git('checkout', '-qb', 'other')
+  writeFileSync(join(p.repo, 'theirs.txt'), 'x')
+  p.git('add', '-A')
+  p.git('commit', '-qm', 'theirs')
+  p.git('checkout', '-q', '-')
+  const r = p.run('--yes')
+  assert.equal(r.status, 1)
+  const outside = { commit: ['out.txt'], parked: ['out.txt'], amended: [], looked: [], undone: ['app.txt'], edit: ['app.txt'], new: ['d/é x.txt'], rename: ['app.txt'], delete: ['app.txt'], nogit: null, fine: [] }
+  for (const [id, files] of Object.entries(outside)) {
+    assert.deepEqual(checked(r, id).outside, files, id)
+    assert.equal(checked(r, id).closed, files?.length === 0, id)
+  }
+  assert.match(r.stdout, /changed outside its list: "out\.txt"/)
+  assert.match(r.stdout, /could not be read/)
+  assert.match(r.stdout, /DONE {3}fine[\s\S]*not checked: no "check" command\n/)
+})
+
+test('a check has a time limit, and what it left behind ends with it', async (t) => {
+  const check = (id, then) => ['sh', '-c', `sleep 60 & echo $! > ../../${id}; ${then}`]
+  const p = project(t, 'true', [{ id: 'slow', prompt: 'x', check: check('slow', 'wait') }, { id: 'left', prompt: 'x', check: check('left', 'true') }])
+  writeFileSync(p.file, JSON.stringify({ ...JSON.parse(readFileSync(p.file, 'utf8')), minutes: 0.03 }))
+  const r = p.run('--yes')
+  assert.match(checked(r, 'slow').check.error, /^timeout/)
+  assert.equal(checked(r, 'left').closed, true)
+  await new Promise((done) => setTimeout(done, 100))
+  const run = r.stdout.match(/Log: (.+)\/events\.jsonl/)[1]
+  for (const id of ['slow', 'left']) assert.throws(() => process.kill(Number(readFileSync(join(run, id), 'utf8')), 0), /ESRCH/)
+})
+
+for (const [signal, during] of [['SIGINT', 'tool'], ['SIGHUP', 'tool'], ['SIGINT', 'check']]) test(`stopping it also stops what it started: ${signal} during the ${during}`, async (t) => {
+  const wait = 'sleep 60 & echo $! > ../../pid; wait'
+  const p = project(t, during === 'tool' ? wait : 'true', [{ id: 'a', prompt: 'x', check: ['sh', '-c', wait] },{ id: 'b', prompt: 'x' }], { capacity: 1 })
   const child = spawn(process.execPath, [CLI, 'run', p.file, '--yes'], { cwd: p.repo })
   let out = ''
   child.stdout.on('data', (d) => { out += d })

@@ -296,9 +296,13 @@ async function runUserTasks(args) {
   console.log(`Project: ${project.top} at commit ${project.head.slice(0, 7)}`)
   if (project.dirty) console.log('Your uncommitted changes are not included: every task starts from the last commit.')
   for (const t of plan.tools) console.log(`Tool: ${t.name}, up to ${t.capacity} at once: ${t.bin} ${t.args.join(' ')}`)
-  for (const t of plan.tasks) console.log(`Task: ${t.id}: ${t.title}`)
+  for (const t of plan.tasks) {
+    console.log(`Task: ${t.id}: ${t.title}`)
+    if (t.check) console.log(`      check: ${t.check.join(' ')}`)
+    if (t.files) console.log(`      may change: ${t.files.join(', ') || 'nothing'}`)
+  }
   if (!args.includes('--yes')) {
-    console.log(`\nNothing was started. Each task would run in its own copy of the project, for up to ${plan.minutes} minutes, on your own accounts for these tools.\nTo start: turnmesh run ${file} --yes`)
+    console.log(`\nNothing was started. Each task would run in its own copy of the project, for up to ${plan.minutes} minutes${plan.tasks.some((t) => t.check) ? ', and its check for as long again' : ''}, on your own accounts for these tools.\nTo start: turnmesh run ${file} --yes`)
     return
   }
 
@@ -311,17 +315,25 @@ async function runUserTasks(args) {
   const { dir, results } = await runTasks(plan, project, {
     signal: stop.signal,
     onStart: (task, tool) => console.log(`started  ${task.id} (${tool})`),
-    onEnd: (task, tool, res) => console.log(`${res.ok ? 'finished' : 'stopped '} ${task.id} (${tool})`)
+    onEnd: (task, tool, res) => console.log(`${res.ok ? 'finished' : 'stopped '} ${task.id} (${tool})`),
+    onCheck: (task) => console.log(`checking ${task.id}`)
   })
   for (const s of signals) process.off(s, onSignal)
   console.log('')
   for (const r of results) {
     console.log(`${r.ok ? 'DONE  ' : 'FAILED'} ${r.id}${r.ok ? '' : `: ${r.reason.split('\n').at(-1).slice(0, 300)}`}`)
+    const { folder, check, changed, outside } = r.verdict ?? {}
+    // A folder can be kept only for what the check left in it. Earlier tries have their own folders.
+    const onlyCheck = (w) => check && changed === 0 && w.path === folder
     for (const w of r.work) {
-      if (w.path) console.log(`       changes in ${w.path}`)
+      if (w.path) console.log(`       ${onlyCheck(w) ? 'left by the check' : 'changes'} in ${w.path}`)
       if (w.branches.length) console.log(`       branch ${w.branches.join(', ')}`)
     }
-    if (r.ok && !r.work.length) console.log('       changed no files')
+    if (r.work.length ? r.work.every(onlyCheck) : r.ok) console.log('       changed no files')
+    if (check) console.log(`       check ${check.ok ? 'passed' : `did not pass: ${check.error}`}\n       what the check said: ${check.output}`)
+    if (outside) console.log(`       changed outside its list: ${outside.slice(0, 20).map((f) => JSON.stringify(f)).join(', ') || 'nothing'}${outside.length > 20 ? ` and ${outside.length - 20} more` : ''}`)
+    else if (r.verdict && changed === null) console.log('       which files it changed could not be read')
+    if (r.ok && !(check && outside)) console.log(`       not checked: ${[!check && 'no "check" command', !outside && 'no "files" list'].filter(Boolean).join(', ')}`)
     if (r.output) console.log(`       what it said: ${r.output}`)
   }
   console.log(`\nYour own files were not touched. Log: ${join(dir, 'events.jsonl')}`)

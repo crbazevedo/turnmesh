@@ -42,6 +42,8 @@ Run your own tasks, several at once. Put this in `tasks.json`:
 
 Or let `node <turnmesh>/src/cli.mjs init` find your installed AI tools and write a starter `tasks.json`. Then, inside your project, `node <turnmesh>/src/cli.mjs run tasks.json` shows the plan and `--yes` starts it. Each task gets its own git worktree from your last commit, and the result says where its changes are. Claude Code's command is built in; other tools need `bin` and `args` with `{prompt}`. A tool runs on your account, with the permissions its command gives it.
 
+A task may also name a `check`, such as `["npm", "test"]`, and the `files` it may change, such as `["src/", "README.md"]` (a final `/` means a whole folder). The check runs in the task's own folder once the tool ends well. A task that fails its check or changes other files is reported as failed, with its work kept; one without them is reported as not checked. Files git ignores are not looked at.
+
 ## Overall Architecture
 
 ```text
