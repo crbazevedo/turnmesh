@@ -30,7 +30,6 @@ Use this skill whenever the current coordinator session hits a quota limit, goes
 5. **Drain:** only then the old ticks and watchers stop, and the user is told which session to open (`userNotice`), even if stopping failed.
 6. **Return:** if the new coordinator runs out of quota, `guardReturn` says whether to give the role back to the previous holder. The host must run it outside the exhausted session.
 `turnmesh handoff-assess '<json>'` runs the checks by hand.
-
 ## Manual Handoff (after an outage)
 1. **Verify current state via CLI:**
    - `node src/cli.mjs replay events.jsonl`
