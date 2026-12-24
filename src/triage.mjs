@@ -19,6 +19,7 @@ export function backoffMs(attempts = 1, baseMs = 15000, maxMs = 300000) {
 
 /** Text ready for the word rules: no file paths or protocol versions, and joined names such as `quotaExceeded` split. */
 const plain = (text) => text
+  .replace(/[\\/][([][\w.-]+[)\]](?=[\\/])/g, '/x')
   .replace(/[\w@.~\\/-]+/g, (token) => {
     if (/^http\//i.test(token)) return 'http'
     const isPath = /[\w-]\.[a-z]\w{0,4}$/i.test(token.slice(-200)) || token.split(/[\\/]/, 4).length > 3 || /^[^\\/]+[\\/][^\\/]+[\\/]/.test(token)
@@ -28,18 +29,18 @@ const plain = (text) => text
   .toLowerCase()
 
 /** Whole words, also inside identifiers like `rate_limit_error`. */
-const words = (...list) => new RegExp(`(?<![a-z0-9]|[a-z0-9][/\\\\])(?:${list.join('|')})(?![a-z0-9]|[/\\\\][a-z0-9])`)
+const words = (...list) => new RegExp(`(?<![a-z0-9]|[a-z0-9.][/\\\\])(?:${list.join('|')})(?![a-z0-9])`)
 
 /** An HTTP status where the words around it say so. Alone, the digits are usually a line number or a count. */
 const httpStatus = (code, name) => new RegExp(
-  `(?<![a-z0-9])(?:https?|status(?:[ _]?code)?|code|error|returned|response|got|request failed)(?: of)?["'\\s:=(]{1,4}${code}(?![\\w.:]*\\d)|(?<![a-z0-9])e${code}(?![a-z0-9])|(?<![\\w:.]|\\S\\()${code}\\W{0,3}(?:status|client|error|${name})(?![a-z0-9])`)
+  `(?<![a-z0-9])(?:https?|status(?:[ _]?code)?|code|error|returned|received|response|got|with|request failed)(?: of)?["'\\s:=(]{1,4}${code}(?![\\w.:]*\\d|\\s+(?:rows?|tests?|errors?|files?|lines?|items?|results?|times?|bytes?|ms)\\b)|(?<![a-z0-9])e${code}(?![a-z0-9])|(?<![\\w:.]|\\S\\()${code}\\W{0,3}(?:status|client|error|${name})(?![a-z0-9(])`)
 
 const RATE_LIMITED = [
   words('5-hour limit', 'rate[ _-]?limit(?:s|ed|ing)?', 'quotas?', 'too many requests', 'out of (?:usage )?credits'),
   /\blimit\b.{0,200}\bresets\b/, httpStatus(429, 'too many|rate|resource|quota')
 ]
 const AUTH_REQUIRED = [
-  words('o?auth', 'authenticat(?:e|es|ed|ing|ion)', 'authori[sz](?:e|es|ed|ing|ation)', 'unauthori[sz]ed', 'unauthenticated', 'login', 'log in', 'not logged in', 'token (?:has |is )?expired'),
+  words('o?auth', '(?:re-?)?authenticat(?:e|es|ed|ing|ion)', 'authori[sz](?:e|es|ed|ing|ation)', 'unauthori[sz]ed', 'unauthenticated', 'login', 'log in', 'not logged in', 'token (?:has |is )?expired'),
   httpStatus(401, 'unauthori[sz]ed|invalid|incorrect|missing|expired')
 ]
 const HUNG = [/sem resposta final|parada desde|parada em/, words('(?<!set |clear )timeouts?', 'timed out', 'etimedout', 'hung')]
