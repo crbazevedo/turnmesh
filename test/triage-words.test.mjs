@@ -1,0 +1,29 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { classifyFailure, triageTasks } from '../src/triage.mjs'
+
+const kind = (block) => classifyFailure({ status: 'falhou', block }).category
+const all = (category, texts) => { for (const text of texts) assert.equal(kind(text), category, text) }
+
+test('a crash is not hidden by look-alike words', () => all('process_crash', [
+  'Author: Ana\nexit code 1', '1429 tests, exit code 1', '429 tests passed\nexit code 1', 'at run (src/a.mjs:429:12)\nexit code 1', 'at run (src/a.mjs:401)\nsegfault',
+  'FAIL src/auth/login.test.mjs\nexit code 1', 'authored by the team, exit code 2', 'src/quota.mjs changed\nexit code 1', 'catalogin, exit code 1',
+  'setTimeout is not defined, exit code 1', 'changhung crashed', 'took 401 ms, exit code 3', 'error: 4290 rows, exit code 1'
+]))
+
+test('real quota, login and timeout failures are still recognised', () => {
+  all('rate_limit', ['You hit your 5-hour limit', 'rate limit', 'rate_limit: x', '{"type":"rate_limit_error"}', 'Rate limited', 'insufficient_quota', 'Quota exceeded.', 'HTTP 429', 'HTTP/1.1 429 Too Many Requests',
+    '429 too many requests', 'status: 429', '"status":429,', 'status_code=429', 'statusCode: 429', 'Error 429', 'API returned 429', 'quota (429) mid-tick', 'usage limit reached, resets 10am', 'out of credits', 'exit code 1: 429 rate exceeded'])
+  all('auth_required', ['not logged in', 'Please login.', 'please log in', 'authentication_error', 'auth required', 'OAuth token expired', 'token has expired', 'Unauthorized', '401 Unauthorized', 'HTTP 401', 'status 401'])
+  all('timeout_unresponsive', ['timeout: the run was stopped at timeoutMs', 'request timed out', 'process hung', 'parada desde 10h'])
+})
+
+test('silence is measured from the last update', () => {
+  const now = Date.parse('2026-12-24T01:00:00Z')
+  const at = (min) => new Date(now + min * 60000).toISOString()
+  const found = (item) => triageTasks([{ id: 'x', status: 'em_curso', ...item }], { now, staleSec: 600 }).findings.map((f) => f.evidence)
+  assert.deepEqual(found({ dispatchedAt: at(-30), updatedAt: at(-1) }), [])
+  assert.match(found({ dispatchedAt: at(-30), updatedAt: at(-20) })[0], /for 1200s/)
+  assert.match(found({ startedAt: at(-30) })[0], /for 1800s/)
+  assert.deepEqual(found({ dispatchedAt: 'unknown' }), [], 'an unreadable time is not silence')
+})
