@@ -47,8 +47,8 @@
 - **TM-118** `concluida` `P0` `default` `S` [deps: TM-112] — Resolve loop-fsm agentic node archetype & experts into buildExpertPrompt() dispatch envelopes _(turnmesh#82)_
 - **TM-119** `concluida` `P0` `default` `S` [deps: TM-118] — Wire resolveNodeDispatchEnvelope() into stepOuterLoopDriver() & harden CLI _(turnmesh#83)_
 
-## Intake, Capabilities & SDLC (97% · 29/30)
-### Feature Block 2: Intake, Capabilities & CI — 97% (29/30) · target 2026-12-24
+## Intake, Capabilities & SDLC (100% · 30/30)
+### Feature Block 2: Intake, Capabilities & CI — 100% (30/30) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -72,7 +72,7 @@
 - **TM-114** `concluida` `P1` `default` `S` [deps: TM-108] — Add bug-intake --roadmap bridge & sync v0.8.0 CLI usage help _(turnmesh#80)_
 - **TM-117** `concluida` `P1` `default` `S` [deps: TM-114] — Automate self-reflection wave digest (turnmesh retro-sync) feeding RETROS.md _(turnmesh#82)_
 - **TM-121** `concluida` `P1` `default` `S` [deps: TM-119, TM-120] — Cover stepOuterLoopDriver envelopes & --md CLI output with tests _(turnmesh#85)_
-- **TM-122** `pronta` `P1` `default` `S` [parallel] [deps: TM-121] — Prepare v0.8.0 CHANGELOG, version bump & release-check (no tag or publish)
+- **TM-122** `concluida` `P1` `default` `S` [deps: TM-121] — Prepare v0.8.0 CHANGELOG, version bump & release-check (no tag or publish)
 - **TM-123** `concluida` `P0` `default` `M` — First-class retros & plannings: ritual.v1 records, CLI & backfill
 - **TM-128** `concluida` `P1` `default` `S` [deps: TM-123, TM-126, TM-127] — planning_rituals loop writes ritual records; document Rituals & Stats
 - **TM-129** `concluida` `P1` `default` `S` [deps: TM-124] — Record raw (pre-review) vs corrected outcome per task
