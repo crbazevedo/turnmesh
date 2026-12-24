@@ -9,6 +9,7 @@ import { runCliAdapter } from './adapters.mjs'
 import { computeAnalytics } from './analytics.mjs'
 import { takeConnection, URL_VAR } from './antigravity.mjs'
 import { createJsonExclusive, writeJsonAtomic } from './atomic.mjs'
+import { decide, KEY_NAME as DECIDE_KEY, loadDecisions } from './decide.mjs'
 import { evaluateHarnessBudget, readResetTime } from './budget.mjs'
 import { evaluateEvents } from './eval.mjs'
 import { appendEvent, projectState, readEvents } from './events.mjs'
@@ -51,6 +52,7 @@ import { runLoop } from './runner.mjs'
 import { planTick, nextWakeup } from './scheduler.mjs'
 import { checkReleaseReadiness, runDoctor } from './sdlc.mjs'
 
+const DEFAULT_DECISIONS = fileURLToPath(new URL('../kb/decisions.json', import.meta.url))
 const DEFAULT_KB = fileURLToPath(new URL('../kb/failure-modes.json', import.meta.url))
 const DEFAULT_OUTER_LOOPS_YAML = fileURLToPath(new URL('../workflows/outer-loops.yaml', import.meta.url))
 
@@ -1115,6 +1117,21 @@ if (cmd === 'demo') {
     console.error(err.message)
     process.exitCode = 1
   }
+} else if (cmd === 'decide') {
+  const args = process.argv.slice(3)
+  const log = optValue('--log') ?? join(homedir(), '.turnmesh', 'decisions', 'events.jsonl')
+  if (args.includes('--log')) args.splice(args.indexOf('--log'), 2)
+  try {
+    if (args.length !== 2) throw new Error(`Usage: turnmesh decide <question> '<json-object>' [--log events.jsonl]; the key goes in ${DECIDE_KEY}`)
+    const [name, text] = args
+    let input
+    // The parser's own message would repeat the input.
+    try { input = JSON.parse(text) } catch { throw new Error('The input must be a JSON object that is not empty') }
+    console.log(JSON.stringify(await decide({ decisions: loadDecisions(DEFAULT_DECISIONS), name, input, log, key: process.env[DECIDE_KEY] }), null, 2))
+  } catch (err) {
+    console.error(err.message)
+    process.exitCode = 1
+  }
 } else if (cmd === 'events') {
   console.log(JSON.stringify(readLog(process.argv[3]), null, 2))
 } else {
@@ -1123,5 +1140,5 @@ if (cmd === 'demo') {
     console.error(`Unknown command: ${cmd}`)
     process.exitCode = 1
   }
-  console.log('Usage: turnmesh <init [tasks.json] | run <tasks.json> [--yes] | panel <state-dir> [--sample] | external-review <status|openrouter|github> | demo [--json] | soak | doctor [events.jsonl] [--json] | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | slots \'<json>\' | utilization <events.jsonl> [\'<json>\'] [--hours <n>] | loop-health <events.jsonl> [\'<json>\'] | loop-metrics <events.jsonl> [\'<json>\'] [--hours <n>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | heartbeat <state-dir> [--busy <minutes>] | handoff-watch <state-dir> [--limit <minutes>] | handoff-assess \'<json>\' | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect [\'<json>\'] [--log <events.jsonl>] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <init [tasks.json] | run <tasks.json> [--yes] | panel <state-dir> [--sample] | external-review <status|openrouter|github> | decide <question> \'<json-object>\' [--log <events.jsonl>] | demo [--json] | soak | doctor [events.jsonl] [--json] | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | slots \'<json>\' | utilization <events.jsonl> [\'<json>\'] [--hours <n>] | loop-health <events.jsonl> [\'<json>\'] | loop-metrics <events.jsonl> [\'<json>\'] [--hours <n>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | heartbeat <state-dir> [--busy <minutes>] | handoff-watch <state-dir> [--limit <minutes>] | handoff-assess \'<json>\' | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect [\'<json>\'] [--log <events.jsonl>] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }

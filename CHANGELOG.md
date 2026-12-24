@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- `turnmesh decide <question> '<json-object>'` asks one typed question, defined with its version and fallback in `kb/decisions.json`, and records the answer without the input. It calls the OpenAI Decisions API (`gpt-6-luna`) only when `OPENAI_API_KEY` is set, once, with a timeout and a daily spending limit per log (0.01 USD by default); otherwise the fallback answers. The request and reply format was taken from a private local caller. This code has been tested only against a fake provider and never run against the live API (TM-199).
+
 ## v0.8.1 — 2026-12-24
 - `turnmesh run` can hand tasks to Antigravity through a local bridge that you supply; TurnMesh does not include one. It has been tested only against a fake server, never against Antigravity itself. See "Antigravity" in the README (TM-186).
 - Every errand in the rotation now gets a turn. Loop health tells `offline` (nothing is running the loops) apart from `overdue`, and the panel's Loops view keeps your scroll position and works with any number of projects (TM-215, TM-216).
