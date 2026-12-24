@@ -4545,7 +4545,7 @@
       "workstreamId": "ws-control-plane",
       "title": "A missing file or bad JSON gives one clear line, not a stack trace",
       "kind": "bug",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P2",
       "effort": "S",
       "dependsOn": [
@@ -4565,7 +4565,26 @@
         ],
         "size": {
           "files": 3,
-          "lines": 120
+          "lines": 260
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T11:14:44.016Z",
+          "commit": "93d0cf63bf3a7dd307b230f42f65a290d8d46a7b",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-177"
         }
       }
     },

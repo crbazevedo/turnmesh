@@ -44,6 +44,7 @@
 - **An idle queue is a fault (`src/discovery.mjs`):** given its recorded runs, the loop policy names the next bug hunt, research or self-improvement run and its project, before the queue runs dry. A run counts only once `turnmesh discovery-record` logs it with new work that can start, or the reason there was none. An idle queue left alone returns `idle_breach`, and three runs that find nothing ask for a wider search. Bug hunting is now one of the outer loops.
 - **Run your own tasks (`turnmesh run <tasks.json>`):** runs a task file with the AI tools you name, several at once, each task in its own git worktree from your last commit. Without `--yes` it only shows the plan. The result says where each task's changes are, or why it failed. Tasks cannot depend on each other yet.
 - **Website:** shows the seven outer loops and how to run your own tasks.
+- **Clear input errors:** a missing or unreadable file, or bad JSON, gets one line that names it instead of a stack trace.
 - **Known limits:**
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
   - The loop policy uses contracts and review results only when the host passes them in. Review triage and `land-gate` trust the recorded results, and a pull request whose title names no story skips `land-gate`. The default size limits are starting points, not measured thresholds.

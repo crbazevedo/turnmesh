@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -46,9 +46,29 @@ const DEFAULT_KB = fileURLToPath(new URL('../kb/failure-modes.json', import.meta
 const DEFAULT_OUTER_LOOPS_YAML = fileURLToPath(new URL('../workflows/outer-loops.yaml', import.meta.url))
 
 /** Stops with a message instead of answering about something that was not read or understood. */
-function fail(message) {
+function fail(message, code = 1) {
   console.error(message)
-  process.exit(1)
+  process.exit(code)
+}
+
+/** A JSON error quotes the input, line breaks included. */
+const oneLine = (text) => text.replace(/\s+/g, ' ')
+
+/** Text of a file. The error names the file. */
+function readText(file) {
+  try { return readFileSync(file, 'utf8') } catch (err) { throw new Error(`Could not read ${file}: ${oneLine(err.message)}`) }
+}
+
+/** Value of a JSON text. The error names where it came from: a file, or an argument as the usage calls it. */
+function parseJson(text, name) {
+  try { return JSON.parse(text) } catch (err) { throw new Error(`Could not read ${name}: ${oneLine(err.message)}`) }
+}
+
+const readJson = (file) => parseJson(readText(file), file)
+
+/** Stops with the message when input cannot be read. Wrap only the reading, so that a bug elsewhere keeps its stack trace. */
+function orFail(read, code) {
+  try { return read() } catch (err) { return fail(err.message, code) }
 }
 
 /** Value of an option, or null when it was not given. Given without a value is an error. */
@@ -59,10 +79,18 @@ function optValue(name) {
   return !value || value.startsWith('--') ? fail(`Missing value for ${name}`) : value
 }
 
+/** Events of a log. Read only once, since the log may be a pipe. */
+function logEvents(file, options, code) {
+  try { return readEvents(file, options) } catch (err) {
+    if (!err.syscall) throw err
+    return fail(`Could not read ${file}: ${oneLine(err.message)}`, code)
+  }
+}
+
 /** Events of a log that must exist: a mistyped path is not an empty log. */
 function readLog(file, options) {
   if (!file || !existsSync(file)) fail(file ? `No event log at ${file}` : 'Name the event log to read')
-  return readEvents(file, options)
+  return logEvents(file, options)
 }
 
 function runDemo() {
@@ -150,7 +178,6 @@ function runRituals(args) {
     } else rest.push(args[i])
   }
   const repoFile = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url))
-  const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
   // A plain list, or the file `gh-history` writes.
   const readPrs = () => {
     if (!flags['--prs']) return []
@@ -176,7 +203,7 @@ function runRituals(args) {
     // Log first and only once, so a failure at either step can simply be retried.
     const retros = flags['--retros'] || (flags['--dir'] ? null : repoFile('RETROS.md'))
     if (log && retros && ritual.type === 'retro') {
-      const seen = existsSync(retros) && readFileSync(retros, 'utf8').includes(`\n## Retro ${ritual.id.split('-')[1]} `)
+      const seen = existsSync(retros) && readText(retros).includes(`\n## Retro ${ritual.id.split('-')[1]} `)
       if (!seen) appendFileSync(retros, `\n${renderRitualMarkdown(ritual)}`)
     }
     return createJsonExclusive(file, ritual)
@@ -200,7 +227,7 @@ function runRituals(args) {
     if (warnings.length) process.exitCode = 1
   } else if (sub === 'import-retros') {
     const source = arg || repoFile('RETROS.md')
-    const parsed = parseRetrosMarkdown(readFileSync(source, 'utf8'))
+    const parsed = parseRetrosMarkdown(readText(source))
     if (!parsed.length) throw new Error(`no retro found in ${source}`)
     print(flags['--write'] ? parsed.map((r) => ({ id: r.id, written: save(r) })) : parsed)
   } else if (sub === 'new-retro') {
@@ -240,8 +267,7 @@ function runRituals(args) {
 async function runUserTasks(args) {
   const file = args.find((a) => !a.startsWith('-'))
   if (!file || args.some((a) => a !== file && a !== '--yes')) fail('Usage: turnmesh run <tasks.json> [--yes]')
-  let input
-  try { input = JSON.parse(readFileSync(file, 'utf8')) } catch (err) { fail(`Could not read ${file}: ${err.message}`) }
+  const input = orFail(() => readJson(file))
   const plan = planRun(input)
   if (!plan.ok) fail(`${file} cannot run:\n${plan.errors.map((e) => `- ${e}`).join('\n')}`)
   const project = inspectProject(process.cwd())
@@ -362,7 +388,8 @@ if (cmd === 'demo') {
   console.log(JSON.stringify(diagnoseSymptom({ symptom, archetype, kbPath: DEFAULT_KB }), null, 2))
 } else if (cmd === 'kb-add') {
   const raw = process.argv.slice(3).join(' ')
-  console.log(JSON.stringify(addFailureMode(DEFAULT_KB, JSON.parse(raw)), null, 2))
+  const mode = orFail(() => parseJson(raw, '<json>'))
+  console.log(JSON.stringify(addFailureMode(DEFAULT_KB, mode), null, 2))
 } else if (cmd === 'replay') {
   const at = optValue('--at')
   if (at !== null && !/^\d+$/.test(at)) fail(`--at needs an event number, not "${at}"`)
@@ -377,26 +404,26 @@ if (cmd === 'demo') {
   console.log(JSON.stringify(report, null, 2))
   if (!report.ok) process.exitCode = 1
 } else if (cmd === 'intake-assess') {
-  const payload = JSON.parse(process.argv[3] || '{}')
+  const payload = orFail(() => parseJson(process.argv[3] || '{}', '<json>'))
   const proposal = createIntakeProposal(payload.proposal || payload)
   const roadmap = Array.isArray(payload.roadmap) ? payload.roadmap : []
   console.log(JSON.stringify(assessRoadmapImpact(proposal, roadmap, payload.options || {}), null, 2))
 } else if (cmd === 'intake-apply') {
-  const payload = JSON.parse(process.argv[3] || '{}')
+  const payload = orFail(() => parseJson(process.argv[3] || '{}', '<json>'))
   const proposal = createIntakeProposal(payload.proposal)
   const roadmap = Array.isArray(payload.roadmap) ? payload.roadmap : []
   console.log(JSON.stringify(applyIntakeDecision(proposal, roadmap, payload.decision, payload.options || {}), null, 2))
 } else if (cmd === 'proactive-check') {
-  const payload = JSON.parse(process.argv[3] || '{}')
+  const payload = orFail(() => parseJson(process.argv[3] || '{}', '<json>'))
   console.log(JSON.stringify(shouldTriggerProactive(payload.state || payload, payload.options || {}), null, 2))
 } else if (cmd === 'next-wakeup') {
-  const payload = JSON.parse(process.argv[3] || '{}')
+  const payload = orFail(() => parseJson(process.argv[3] || '{}', '<json>'))
   console.log(JSON.stringify(nextWakeup(payload.state || payload, payload.config || {}, payload.env || {}), null, 2))
 } else if (cmd === 'loop-policy') {
-  const payload = JSON.parse(process.argv[3] || '{}')
+  const payload = orFail(() => parseJson(process.argv[3] || '{}', '<json>'))
   console.log(JSON.stringify(evaluateLoopPolicy(payload), null, 2))
 } else if (cmd === 'loop') {
-  const payload = JSON.parse(process.argv[3] || '{}')
+  const payload = orFail(() => parseJson(process.argv[3] || '{}', '<json>'))
   try {
     console.log(JSON.stringify(stepOuterLoopDriver(payload), null, 2))
   } catch (err) {
@@ -404,7 +431,7 @@ if (cmd === 'demo') {
     process.exitCode = 1
   }
 } else if (cmd === 'outer-loops') {
-  const payload = JSON.parse(process.argv[3] || '{}')
+  const payload = orFail(() => parseJson(process.argv[3] || '{}', '<json>'))
   if (payload.listPresets) {
     console.log(JSON.stringify(PRESET_MODES, null, 2))
   } else if (payload.advise) {
@@ -425,7 +452,7 @@ if (cmd === 'demo') {
     try {
       doc = JSON.parse(readFileSync(file, 'utf8'))
     } catch (err) {
-      console.error(`Failed to read/parse roadmap file (${file}): ${err.message}`)
+      console.error(`Failed to read/parse roadmap file (${file}): ${oneLine(err.message)}`)
       process.exitCode = 1
     }
     if (doc !== undefined) {
@@ -450,7 +477,7 @@ if (cmd === 'demo') {
     console.error('Usage: turnmesh qa <validate|run|report> <file.json>')
     process.exitCode = 1
   } else {
-    const scenario = JSON.parse(readFileSync(file, 'utf8'))
+    const scenario = orFail(() => readJson(file))
     if (sub === 'report') {
       const summary = summarizeQaResults(Array.isArray(scenario) ? scenario : [scenario])
       if (process.argv.includes('--md')) {
@@ -545,13 +572,13 @@ if (cmd === 'demo') {
     process.exitCode = 1
   }
 } else if (cmd === 'analytics') {
-  const load = (name, fallback) => optValue(name) ? JSON.parse(readFileSync(optValue(name), 'utf8')) : fallback
+  const load = (name, fallback) => optValue(name) ? orFail(() => readJson(optValue(name))) : fallback
   const history = load('--gh-cache', { prs: [], runs: [] })
   const ritualsDir = optValue('--rituals') || fileURLToPath(new URL('../rituals', import.meta.url))
-  if (!existsSync(ritualsDir)) fail(`no such folder: ${ritualsDir}`)
+  if (!statSync(ritualsDir, { throwIfNoEntry: false })?.isDirectory()) fail(`no such folder: ${ritualsDir}`)
   const { rituals, warnings } = loadRituals(ritualsDir)
   if (warnings.length) console.error(`Ignored ${warnings.length} invalid ritual record(s); run rituals validate for details`)
-  const roadmap = JSON.parse(readFileSync(optValue('--roadmap') || fileURLToPath(new URL('../roadmap.json', import.meta.url)), 'utf8'))
+  const roadmap = orFail(() => readJson(optValue('--roadmap') || fileURLToPath(new URL('../roadmap.json', import.meta.url))))
   console.log(JSON.stringify(computeAnalytics({ roadmap, pointers: load('--pointers', {}), prs: history.prs, runs: history.runs, rituals }), null, 2))
 } else if (cmd === 'staging') {
   const sub = process.argv[3] || 'validate'
@@ -560,7 +587,7 @@ if (cmd === 'demo') {
     console.error('Usage: turnmesh staging validate <staging-env.json>')
     process.exitCode = 1
   } else {
-    const doc = JSON.parse(readFileSync(file, 'utf8'))
+    const doc = orFail(() => readJson(file))
     const envRes = validateStagingEnv(doc)
     const synRes = doc.syntheticUserPolicy ? validateSyntheticUserPolicy(doc.syntheticUserPolicy) : { ok: true, errors: [] }
     const out = { ok: envRes.ok && synRes.ok, errors: [...envRes.errors, ...synRes.errors] }
@@ -574,7 +601,7 @@ if (cmd === 'demo') {
     console.error("Usage: turnmesh meta create '<json>'")
     process.exitCode = 1
   } else {
-    console.log(JSON.stringify(createMetaTask(JSON.parse(raw)), null, 2))
+    console.log(JSON.stringify(createMetaTask(orFail(() => parseJson(raw, '<json>'))), null, 2))
   }
 } else if (cmd === 'archetypes') {
   console.log(JSON.stringify(listCatalog(), null, 2))
@@ -584,7 +611,7 @@ if (cmd === 'demo') {
     console.error("Usage: turnmesh match '<task-json>'")
     process.exitCode = 1
   } else {
-    console.log(JSON.stringify(matchTaskToAgents(JSON.parse(raw)), null, 2))
+    console.log(JSON.stringify(matchTaskToAgents(orFail(() => parseJson(raw, '<task-json>'))), null, 2))
   }
 } else if (cmd === 'dispatch-plan') {
   const raw = process.argv[3]
@@ -592,13 +619,13 @@ if (cmd === 'demo') {
     console.error("Usage: turnmesh dispatch-plan '<tasks-json-array-or-obj>' [--pointers <pointers.json>]")
     process.exitCode = 1
   } else {
-    const parsed = JSON.parse(raw)
+    const parsed = orFail(() => parseJson(raw, '<tasks-json-array-or-obj>'))
     const tasks = Array.isArray(parsed) ? parsed : (parsed.tasks || [])
     const opts = { ...(parsed.options || {}) }
     const pointersFile = optValue('--pointers')
     let warnings = []
     if (pointersFile) {
-      const derived = deriveDispatchState(JSON.parse(readFileSync(pointersFile, 'utf8')))
+      const derived = deriveDispatchState(orFail(() => readJson(pointersFile)))
       opts.initialLoad = derived.initialLoad
       opts.assignedIds = [...new Set([...(opts.assignedIds || []), ...derived.assignedIds])]
       warnings = derived.warnings
@@ -628,12 +655,12 @@ if (cmd === 'demo') {
         console.log(JSON.stringify(resolveNodeDispatchEnvelope(node), null, 2))
       }
     } else {
-      const payload = arg4 ? JSON.parse(arg4) : null
+      const payload = arg4 ? orFail(() => parseJson(arg4, '<json>')) : null
       console.log(JSON.stringify(payload ? { ...stepLoopFsm(fsm, payload), source } : { ...fsm, source, validation }, null, 2))
     }
   }
 } else if (cmd === 'self-reflect') {
-  const payload = JSON.parse(process.argv[3] || '{}')
+  const payload = orFail(() => parseJson(process.argv[3] || '{}', '<json>'))
   console.log(JSON.stringify(auditOuterLoops(payload), null, 2))
 } else if (cmd === 'story-plan') {
   const raw = process.argv[3]
@@ -641,8 +668,8 @@ if (cmd === 'demo') {
     console.error("Usage: turnmesh story-plan '<story-json>' ['<overrides-json>']")
     process.exitCode = 1
   } else {
-    const story = JSON.parse(raw)
-    const overrides = process.argv[4] ? JSON.parse(process.argv[4]) : {}
+    const story = orFail(() => parseJson(raw, '<story-json>'))
+    const overrides = process.argv[4] ? orFail(() => parseJson(process.argv[4], '<overrides-json>')) : {}
     console.log(JSON.stringify(prescribeStoryPlan(story, overrides), null, 2))
   }
 } else if (cmd === 'bug-intake') {
@@ -651,7 +678,7 @@ if (cmd === 'demo') {
     console.error("Usage: turnmesh bug-intake '<bug-json-or-array>' [--roadmap <roadmap.json>]")
     process.exitCode = 1
   } else {
-    const parsed = JSON.parse(raw)
+    const parsed = orFail(() => parseJson(raw, '<bug-json-or-array>'))
     const list = (Array.isArray(parsed) ? parsed : [parsed]).map((b) => createBugReport(b))
     const prioritized = prioritizeBugs(list)
     const rIdx = process.argv.indexOf('--roadmap')
@@ -660,7 +687,7 @@ if (cmd === 'demo') {
       console.error('Missing file path for --roadmap')
       process.exitCode = 1
     } else if (rArg) {
-      const roadmap = JSON.parse(readFileSync(rArg, 'utf8'))
+      const roadmap = orFail(() => readJson(rArg))
       const stories = (Array.isArray(prioritized) ? prioritized : prioritized.ordered || list).map((bug) => ({
         id: bug.id,
         title: bug.title,
@@ -678,9 +705,9 @@ if (cmd === 'demo') {
 } else if (cmd === 'admit' || cmd === 'scope-check') {
   try {
     if (!process.argv[3]) throw new Error("Usage: turnmesh admit '<contract>' ['{\"active\":[],\"limits\":{}}'] | turnmesh scope-check '<contract>' [changed-file...]")
-    const contract = JSON.parse(process.argv[3])
+    const contract = parseJson(process.argv[3], '<contract>')
     const res = cmd === 'admit'
-      ? admitTask(contract, JSON.parse(process.argv[4] || '{}'))
+      ? admitTask(contract, parseJson(process.argv[4] || '{}', '<json>'))
       : { outOfScope: outOfScope(contract, process.argv.slice(4)) }
     console.log(JSON.stringify(res, null, 2))
     if (cmd === 'admit' ? res.action !== 'admit' : res.outOfScope.length) process.exitCode = 1
@@ -698,7 +725,7 @@ if (cmd === 'demo') {
     const [target, base = 'origin/main'] = args
     const inline = cmd === 'landing-check' && target?.trim().startsWith('{')
     if (!target) throw new Error(`Usage: turnmesh ${cmd} <story-id${cmd === 'landing-check' ? "|'<contract>'" : ''}> [base-ref] [--repo <dir>]`)
-    const story = inline ? { contract: JSON.parse(target) } : JSON.parse(readFileSync('roadmap.json', 'utf8')).stories?.find((s) => s.id === target)
+    const story = inline ? { contract: parseJson(target, '<contract>') } : readJson('roadmap.json').stories?.find((s) => s.id === target)
     if (!story) throw new Error(`no story ${target} in roadmap.json`)
     let res
     if (cmd === 'land-gate') res = gateStory(story, base, repo)
@@ -716,7 +743,7 @@ if (cmd === 'demo') {
   try {
     const [title, base = 'origin/main'] = process.argv.slice(3)
     if (title === undefined) throw new Error("Usage: turnmesh land-gate-pr '<pull request title>' [base-ref]")
-    const { stories } = JSON.parse(readFileSync('roadmap.json', 'utf8'))
+    const { stories } = readJson('roadmap.json')
     const ids = titleStories(title, stories.map((s) => s.id))
     if (!ids.length) console.log('Skipped: the title names no story, as in "fix: something (TM-12)".')
     else {
@@ -733,7 +760,7 @@ if (cmd === 'demo') {
 } else if (cmd === 'review-triage') {
   try {
     if (!process.argv[3]) throw new Error("Usage: turnmesh review-triage <reply.txt> ['{\"criteria\":[],\"results\":{}}']")
-    const res = triageReview(parseReview(readFileSync(process.argv[3], 'utf8')), JSON.parse(process.argv[4] || '{}'))
+    const res = triageReview(parseReview(readText(process.argv[3])), parseJson(process.argv[4] || '{}', '<json>'))
     console.log(JSON.stringify(res, null, 2))
     if (res.verdict !== 'approve') process.exitCode = 1
   } catch (err) {
@@ -745,29 +772,31 @@ if (cmd === 'demo') {
   if (!existsSync(file)) {
     console.error(`No event log at ${file}`)
     process.exitCode = 2
-  } else console.log(JSON.stringify(projectHandoff(readEvents(file)), null, 2))
+  } else {
+    console.log(JSON.stringify(projectHandoff(logEvents(file, {}, 2)), null, 2))
+  }
 } else if (cmd === 'cascade-plan') {
   const file = process.argv[3] || fileURLToPath(new URL('../workflows/proactive-cascade.yaml', import.meta.url))
-  const res = planProactiveCascade(readFileSync(file, 'utf8'))
+  const res = planProactiveCascade(orFail(() => readText(file)))
   console.log(JSON.stringify(res, null, 2))
   if (!res.ok) process.exitCode = 1
 } else if (cmd === 'readme-check') {
   const file = process.argv[3] || 'README.md'
-  const res = checkReadme(readFileSync(file, 'utf8'))
+  const res = checkReadme(orFail(() => readText(file)))
   console.log(JSON.stringify(res, null, 2))
   if (!res.ok) process.exitCode = 1
 } else if (cmd === 'retro-sync') {
   const args = process.argv.slice(3).filter((a) => a !== '--md')
   const file = args[0] || fileURLToPath(new URL('../roadmap.json', import.meta.url))
   const label = args[1] || 'Wave Digest'
-  const digest = computeWaveDigest(JSON.parse(readFileSync(file, 'utf8')), { label })
+  const digest = computeWaveDigest(orFail(() => readJson(file)), { label })
   if (process.argv.includes('--md')) process.stdout.write(digest.markdown + '\n')
   else console.log(JSON.stringify(digest, null, 2))
 } else if (cmd === 'outcome') {
   const [storyId, json, file = 'roadmap.json'] = process.argv.slice(3)
   try {
     if (!storyId || !json) throw new Error("usage: turnmesh outcome <story-id> '<json>' [roadmap.json]")
-    const next = recordOutcome(JSON.parse(readFileSync(file, 'utf8')), storyId, JSON.parse(json))
+    const next = recordOutcome(readJson(file), storyId, parseJson(json, '<json>'))
     const { ok, errors } = validateRoadmap(next)
     if (!ok) throw new Error(`roadmap is invalid: ${errors.join('; ')}`)
     writeJsonAtomic(file, next)
@@ -783,7 +812,7 @@ if (cmd === 'demo') {
     const dir = at < 0 ? fileURLToPath(new URL('../rituals', import.meta.url)) : args.splice(at, 2)[1]
     if (!dir || args.length > 1 || args[0]?.startsWith('--')) throw new Error('Usage: turnmesh refill [roadmap.json] [--dir rituals]')
     if (!existsSync(dir)) throw new Error(`no such folder: ${dir}`)
-    const { stories } = JSON.parse(readFileSync(args[0] ?? fileURLToPath(new URL('../roadmap.json', import.meta.url)), 'utf8'))
+    const { stories } = readJson(args[0] ?? fileURLToPath(new URL('../roadmap.json', import.meta.url)))
     const { rituals, warnings } = loadRituals(dir)
     if (warnings.length) console.error(`Ignored ${warnings.length} invalid ritual record(s); run rituals validate for details`)
     const res = refillCandidates({ stories, rituals })
@@ -807,7 +836,7 @@ if (cmd === 'demo') {
     if (invalid) console.error(`Ignored ${invalid} invalid outcome(s); run roadmap validate for details`)
     console.log(JSON.stringify(owed ? owedReviews(stories) : summarizeOutcomes(outcomes), null, 2))
   } catch (err) {
-    console.error(`Failed to read outcomes (${file}): ${err.message}`)
+    console.error(`Failed to read outcomes (${file}): ${oneLine(err.message)}`)
     process.exitCode = 2
   }
 } else if (cmd === 'coordinate') {
@@ -818,7 +847,7 @@ if (cmd === 'demo') {
     if (action === 'status') console.log(JSON.stringify(coordinatorStatus(dir), null, 2))
     else {
       const change = action === 'add'
-        ? { action, item: JSON.parse(target ?? 'null') }
+        ? { action, item: parseJson(target ?? 'null', '<json>') }
         : { action, ids: (target || '').split(',').filter(Boolean), harness: ['start', 'ready'].includes(action) ? value : null, note: value, link }
       const tasks = changeTasks(dir, change, { token: process.env.TM_LEASE || null })
       console.log(JSON.stringify(tasks.map((t) => ({ id: t.id, status: t.status, harness: t.harness ?? null }))))
@@ -831,8 +860,8 @@ if (cmd === 'demo') {
   const [dir, run, file] = process.argv.slice(3)
   try {
     if (!dir || !run) throw new Error("Usage: turnmesh discovery-record <state-dir> '<json>' [roadmap.json]; the lease token goes in TM_LEASE")
-    const { stories } = JSON.parse(readFileSync(file || fileURLToPath(new URL('../roadmap.json', import.meta.url)), 'utf8'))
-    console.log(JSON.stringify(recordDiscovery(dir, JSON.parse(run), { stories, token: process.env.TM_LEASE || null }), null, 2))
+    const { stories } = readJson(file || fileURLToPath(new URL('../roadmap.json', import.meta.url)))
+    console.log(JSON.stringify(recordDiscovery(dir, parseJson(run, '<json>'), { stories, token: process.env.TM_LEASE || null }), null, 2))
   } catch (err) {
     console.error(err.message)
     process.exitCode = err instanceof LeaseError ? 3 : 1
