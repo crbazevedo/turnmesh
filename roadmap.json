@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T00:32:59.482Z",
+  "updatedAt": "2026-12-24T00:36:29.237Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -1365,6 +1365,58 @@
         "prUrl": "https://github.com/crbazevedo/ReCoTurn/pull/7",
         "commitUrl": "https://github.com/crbazevedo/ReCoTurn/commit/be03044",
         "completedAt": "2026-12-24T00:32:59.482Z"
+      }
+    },
+    {
+      "id": "TM-080",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Usage Mode Settings API & UI switcher (max_throughput, balanced, lean_conserve, research_only, release_freeze)",
+      "status": "em_curso",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": []
+    },
+    {
+      "id": "TM-081",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Analytics & Stats dashboard tab (KPIs, project/taskType/harness/archetype breakdowns, honest measured flags)",
+      "status": "em_curso",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-080"
+      ]
+    },
+    {
+      "id": "TM-082",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Agent Archetypes (9 roles) & Specialist Experts (7 domains) catalog (src/archetypes.mjs)",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [],
+      "execution": {
+        "harness": "antigravity",
+        "completedAt": "2026-12-24T00:36:29.237Z"
+      }
+    },
+    {
+      "id": "TM-083",
+      "milestoneId": "ms-tm-sdlc",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Task <-> Archetype/Skills/Experts Matchmaking engine & CLI (turnmesh match)",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TM-082"
+      ],
+      "execution": {
+        "harness": "antigravity",
+        "completedAt": "2026-12-24T00:36:29.237Z"
       }
     }
   ],

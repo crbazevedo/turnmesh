@@ -32,8 +32,8 @@
 - **TM-067** `concluida` `P1` `code` `S` @antigravity [deps: TM-064] — Weighted proportional fair-share project allocator (P1/P1/P2 parallel) _(PR #34)_
 - **BUG-001** `concluida` `P0` `bug` `S` @antigravity — Fix watchdog skipping loop-policy on empty backlog (#44) _(Issue #44 + PR #46)_
 
-## Intake, Capabilities & SDLC (100% · 14/14)
-### Feature Block 2: Intake, Capabilities & CI — 100% (14/14) · target 2026-12-24
+## Intake, Capabilities & SDLC (100% · 16/16)
+### Feature Block 2: Intake, Capabilities & CI — 100% (16/16) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
 - **TM-040** `concluida` `P0` `rca` `S` @claude [deps: TM-032] — Enforce enabled!==false end-to-end _(PR #10 merged)_
@@ -48,6 +48,8 @@
 - **TM-074** `concluida` `P1` `code` `M` @antigravity [deps: TM-068, TM-070] — Add semantic epic-to-story decomposition engine & turnmesh-decompose skill _(PR #41)_
 - **TM-076** `concluida` `P0` `feature` `S` @antigravity [deps: TM-074] — First-class task types registry (feature, bug, qa_usability, synthetic_eval...) _(PR #46)_
 - **TM-077** `concluida` `P0` `feature` `M` @antigravity [deps: TM-076] — Bug intake & severity prioritization (createBugReport, prioritizeBugs) _(PR #46)_
+- **TM-082** `concluida` `P1` `default` `M` — Agent Archetypes (9 roles) & Specialist Experts (7 domains) catalog (src/archetypes.mjs)
+- **TM-083** `concluida` `P1` `default` `S` [deps: TM-082] — Task \<-\> Archetype/Skills/Experts Matchmaking engine & CLI (turnmesh match)
 
 ## ReCoTurn SDK & Benchmarks (100% · 5/5)
 ### ReCoTurn v0.1.49: Topic, Store & Bench — 100% (5/5) · target 2026-12-23
@@ -57,8 +59,8 @@
 - **TM-015** `concluida` `P0` `docs` `L` @antigravity — English ReCoTurn manifesto, 7 archetypes & 6 tutorials _(migrated from BACKLOG.md)_
 - **PROP-02** `concluida` `P1` `code` `S` @antigravity — Ship ReCoTurn bench.mjs (1k/10k replay & fairness) _(migrated from BACKLOG.md)_
 
-## Docs, Live UI & Observability (100% · 18/18)
-### Live UI & GitHub Pages — 100% (18/18) · target 2026-12-24
+## Docs, Live UI & Observability (90% · 18/20)
+### Live UI & GitHub Pages — 90% (18/20) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
 - **UI-ROADMAP** `concluida` `P0` `code` `S` @antigravity [deps: TM-044] — Roadmap drawer showing real user stories & assignments _(painel/server.mjs + index.html live on :8770)_
@@ -77,6 +79,8 @@
 - **TM-072** `concluida` `P1` `code` `S` @antigravity [deps: TM-071] — Clickable external-monitor sub-orbit (Airflow/SageMaker/GH CI) with statusUrl & context _(PR #39 merged (c2a4a21))_
 - **TM-073** `concluida` `P1` `code` `S` @antigravity [deps: TM-072] — Clickable story execution telemetry drawer (commit/PR links, prompt, tokens, artifacts) _(PR #40)_
 - **TM-075** `concluida` `P1` `code` `S` @antigravity [deps: TM-073] — Add Roadmap search bar with auto-focus, scrollIntoView & highlight pulse _(PR #42)_
+- **TM-080** `em_curso` `P1` `default` `S` — Usage Mode Settings API & UI switcher (max_throughput, balanced, lean_conserve, research_only, release_freeze)
+- **TM-081** `em_curso` `P1` `default` `M` [deps: TM-080] — Analytics & Stats dashboard tab (KPIs, project/taskType/harness/archetype breakdowns, honest measured flags)
 
 ## Oficina Viva Audio & SDK Integration (0% · 0/1)
 ### Audio Attribution Safety & ReCoTurn Integration — 0% (0/1) · target 2026-12-28

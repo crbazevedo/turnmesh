@@ -16,6 +16,7 @@ import { projectRoadmap, renderBacklogMarkdown, validateRoadmap } from './roadma
 import { validateQaScenario } from './qa.mjs'
 import { validateStagingEnv, validateSyntheticUserPolicy } from './staging.mjs'
 import { createMetaTask } from './task-types.mjs'
+import { listCatalog, matchTaskToAgents } from './archetypes.mjs'
 import { readFileSync } from 'node:fs'
 import { addFailureMode, diagnoseSymptom, TOPOLOGY } from './rca.mjs'
 import { runLoop } from './runner.mjs'
@@ -281,6 +282,16 @@ if (cmd === 'demo') {
     process.exitCode = 1
   } else {
     console.log(JSON.stringify(createMetaTask(JSON.parse(raw)), null, 2))
+  }
+} else if (cmd === 'archetypes') {
+  console.log(JSON.stringify(listCatalog(), null, 2))
+} else if (cmd === 'match') {
+  const raw = process.argv[3]
+  if (!raw) {
+    console.error("Usage: turnmesh match '<task-json>'")
+    process.exitCode = 1
+  } else {
+    console.log(JSON.stringify(matchTaskToAgents(JSON.parse(raw)), null, 2))
   }
 } else if (cmd === 'events') {
   const log = process.argv[3]
