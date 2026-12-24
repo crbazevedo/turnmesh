@@ -1,6 +1,7 @@
 # Changelog
 
 ## v0.8.1 (unreleased)
+- The MIT license text is now in the repository (`LICENSE`); before, only the README and `package.json` named it.
 - `turnmesh panel <state-dir>` opens a local page over the live work; `--sample` shows it with an invented project. See `docs/panel.md`. (TM-207)
 - The README now starts from the problem, with the sample panel and commands you can copy.
 - The MIT license text is now in the repository (`LICENSE`); before, only the README and `package.json` named it.

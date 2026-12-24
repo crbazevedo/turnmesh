@@ -101,4 +101,4 @@ TurnMesh ships no quota reader. Usage is measured only from the readings you giv
 - [Guides](https://crbazevedo.github.io/turnmesh/) · [Architecture](docs/architecture.md) · [The panel](docs/panel.md) · [Changelog](CHANGELOG.md)
 - [Notes in Markdown, if you want them](docs/memory.md) · [Claims and their sources](docs/claims.md)
 - Before a change: `npm test`, and the [editorial principles](EDITORIAL.md) for anything people read.
-- License: MIT
+- License: [MIT](LICENSE)
