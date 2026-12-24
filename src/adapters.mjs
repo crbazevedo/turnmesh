@@ -93,8 +93,8 @@ function tail(fd, bytes = 2000) {
 /**
  * Starts a program without waiting for it, so several can run at once. Its output
  * goes to `logPath`. `done` settles with the same kind of result as `runCliAdapter`.
- * The program leads its own process group: `stop()` and the time limit end
- * whatever it started, too.
+ * The program leads its own process group: `stop()`, the time limit and
+ * its own end also end whatever it started.
  */
 export function startCliAdapter({ bin, args = [], envPaths = [], timeoutMs, cwd, logPath }) {
   const fd = openSync(logPath, 'wx+')
@@ -111,6 +111,7 @@ export function startCliAdapter({ bin, args = [], envPaths = [], timeoutMs, cwd,
     }
     child.once('error', (err) => settle({ ok: false, error: `could not start ${bin}: ${err.message}` }))
     child.once('exit', (code, signal) => {
+      stop() // what it left in the background would go on in a folder nobody watches
       if (timedOut) return settle({ ok: false, error: `timeout: stopped after ${Math.round(timeoutMs / 1000)} seconds`, failureKind: 'timeout_unresponsive' })
       settle({ ok: code === 0, exitCode: code, error: code === 0 ? null : signal ? `killed by ${signal}` : `ended with status ${code}` })
     })

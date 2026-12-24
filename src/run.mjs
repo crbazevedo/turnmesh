@@ -8,7 +8,7 @@ import { runLoop } from './runner.mjs'
 
 /** Tools whose command line is known. Any other needs its own `bin` and `args`. */
 export const TOOL_PRESETS = Object.freeze({
-  claude: Object.freeze({ bin: 'claude', args: Object.freeze(['-p', '{prompt}', '--permission-mode', 'acceptEdits']) })
+  claude: Object.freeze({ bin: 'claude', args: Object.freeze(['-p', '--permission-mode', 'acceptEdits', '--', '{prompt}']) })
 })
 const TASK_FIELDS = ['id', 'title', 'prompt', 'kind', 'effort']
 const MAX_MINUTES = 24 * 60

@@ -27,6 +27,7 @@ test('a task file is checked before anything runs', () => {
   assert.match(why({ minutes: 0 }), /minutes must be/)
   assert.match(planRun(ok, { find: () => null }).errors[0], /"claude" was not found/)
   assert.equal(planRun(null).ok, false)
+  assert.deepEqual(planRun(ok, has).tools[0].args.slice(-2), ['--', '{prompt}'], 'a prompt may start with "-"')
 })
 
 function project(t, script, tasks, over = {}) {
@@ -49,6 +50,15 @@ function project(t, script, tasks, over = {}) {
   const run = (...args) => spawnSync(process.execPath, [CLI, 'run', file, ...args], { cwd: repo, encoding: 'utf8' })
   return { dir, repo, git, file, run, runs: join(dir, 'app-turnmesh') }
 }
+
+test('nothing a tool left behind outlives its task', async (t) => {
+  const p = project(t, 'sleep 60 & echo $! > ../../pid', [{ id: 'a', prompt: 'x' }])
+  const r = p.run('--yes')
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+  const pid = Number(readFileSync(join(r.stdout.match(/Log: (.+)\/events\.jsonl/)[1], 'pid'), 'utf8'))
+  await new Promise((done) => setTimeout(done, 100))
+  assert.throws(() => process.kill(pid, 0), /ESRCH/)
+})
 
 test('without --yes it only shows the plan', (t) => {
   const p = project(t, 'echo changed > app.txt', [{ id: 'a', prompt: 'x' }])
