@@ -297,7 +297,8 @@ const bounded = (ms, what, work) => new Promise((resolve, reject) => {
  *   readLease() -> { current, token }
  *   moveLease({ current, token }, expected)  compare-and-swap: must throw, writing nothing,
  *     unless the lease still has the `current` and `token` of `expected`
- *   adoptToken(token)  gives the old coordinator its new fencing token after a rollback
+ *   adoptToken(token)  gives the old coordinator its new fencing token after a rollback. Must save the
+ *     token first and keep delivering it after a rejection or timeout here, for as long as the lease holds it
  *   stopOld(handoffId) -> { ticks, watchers }  safe to repeat
  *   now()   sleep(ms)
  * Until the switch step the old coordinator holds the lease; a rolled-back trial returns it.
@@ -323,7 +324,7 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
 
   /**
    * Undoes the move under a fresh token, so neither the successor nor a late write of the move can act.
-   * It has no limit: stopping halfway would leave nobody able to coordinate.
+   * Returning the lease has no limit. Waiting for the session does: `adoptToken` keeps delivering after that.
    */
   async function giveBack(before, alive) {
     const token = randomUUID()
@@ -342,7 +343,7 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
         return `${from} is back in charge`
       } catch (err) {
         // Once the lease is back, a session that never adopts it must not hold the next handoff up.
-        if (returnedAt !== null && deps.now() - returnedAt >= o.trialMs) return `the role is with ${from}, whose session has not picked it up: ${err.message}`
+        if (returnedAt !== null && deps.now() - returnedAt >= o.trialMs) return `the role is with ${from}, whose session has not picked it up yet: ${err.message}`
         try { alive(`returning the role to ${from}, still failing: ${err.message}`) } catch { /* reporting never stops the rollback */ }
         await pause()
       }

@@ -414,13 +414,12 @@ test('F8: the rollback keeps trying until the old coordinator really has the rol
   assert.equal(moves, 7, 'a token already written is not replaced while it waits to be adopted')
 })
 
-test('F8: an old session that never picks the role up ends the handoff as failed, so another can start', async () => {
-  const r = autoRig({ replies: idle })
-  r.deps.adoptToken = async () => { throw new Error('session closed') }
-  assert.match(JSON.stringify(await r.run(fast)), /failed.*has not picked it up/)
-  assert.equal(r.lease.current, 'claude')
+test('F8: an old session that is slow to pick the role up ends the handoff as failed, and can still pick it up later', async () => {
+  const r = autoRig({ replies: idle }); let saved
+  r.deps.adoptToken = async (token) => { saved = token; throw new Error('session closed') }
+  assert.match(JSON.stringify(await r.run(fast)), /failed.*has not picked it up yet/)
+  assert.deepEqual({ ...r.lease }, { current: 'claude', token: saved }) // the token it was given is the one that works
 })
-
 test('F8: a progress report that throws does not stop the rollback', async () => {
   const r = autoRig({ replies: idle })
   const { adoptToken } = r.deps; let adopts = 0
