@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { readEvents } from '../src/events.mjs'
@@ -126,4 +127,57 @@ test('stepOuterLoopDriver keeps pending gates non-blocking, preserves em_curso c
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('a loop whose promise rejects is logged as failed and stays due', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'turnmesh-driver-async-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const [statePath, logPath] = [join(dir, 'driver.json'), join(dir, 'events.jsonl')]
+  const saved = () => JSON.parse(readFileSync(statePath, 'utf8'))
+  const step = (now, onLoopDue) => stepOuterLoopDriver({ statePath, logPath, now, onLoopDue })
+  const fail = (loop) => (loop.id === 'job_shop' ? Promise.reject(new Error('late')) : Promise.resolve())
+  const t0 = Date.parse('2026-12-24T01:00:00Z')
+  const day = 24 * 3600 * 1000
+
+  const first = step(t0, fail)
+  assert.ok(first.fired.includes('job_shop'), 'the step does not wait')
+  assert.deepEqual(await first.settled, [{ loop: 'job_shop', error: 'late' }])
+  assert.equal('job_shop' in saved().lastRunAt, false)
+  assert.ok('reporting' in saved().lastRunAt, 'the others keep their run')
+  assert.deepEqual([saved().watchdog.errors, saved().watchdog.fired.includes('job_shop'), 'job_shop' in first.state.lastRunAt], [['job_shop'], false, false])
+  assert.equal(readEvents(logPath).filter((e) => e.type === 'outer_loop.error' && e.loop === 'job_shop' && e.error === 'late').length, 1)
+
+  const second = step(t0 + 1000, () => Promise.resolve())
+  assert.deepEqual([second.fired, await second.settled], [['job_shop'], []])
+  await step(t0 + day, fail).settled
+  assert.equal(saved().lastRunAt.job_shop, new Date(t0 + 1000).toISOString(), 'goes back to its last good run')
+
+  let reject
+  const slow = step(t0 + 2 * day, (loop) => (loop.id === 'job_shop' ? new Promise((_, r) => { reject = r }) : undefined))
+  step(t0 + 3 * day, null)
+  reject(new Error('old'))
+  assert.equal((await slow.settled).length, 1)
+  assert.equal(saved().lastRunAt.job_shop, new Date(t0 + 3 * day).toISOString(), 'a later run is not undone')
+
+  writeFileSync(statePath, '{}')
+  const broken = step(t0 + 4 * day, fail)
+  writeFileSync(statePath, '{broken')
+  assert.match((await broken.settled)[0].notSaved, /damaged/)
+})
+
+test('a damaged state file stops the step and is kept', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'turnmesh-driver-damaged-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const statePath = join(dir, 'driver.json')
+  let fired = 0
+  for (const text of ['{"mode":"release_freeze","lastRu', '', 'null', '[]', '3']) {
+    writeFileSync(statePath, text)
+    assert.throws(() => stepOuterLoopDriver({ statePath, onLoopDue: () => { fired += 1 } }), /damaged/, text)
+    assert.equal(readFileSync(statePath, 'utf8'), text)
+  }
+  assert.equal(fired, 0)
+  const cli = spawnSync(process.execPath, ['src/cli.mjs', 'loop', JSON.stringify({ statePath })], { encoding: 'utf8' })
+  assert.deepEqual([cli.status, /damaged/.test(cli.stderr), cli.stdout], [1, true, ''])
+  rmSync(statePath)
+  assert.ok(stepOuterLoopDriver({ statePath }).fired.length > 0, 'a first run needs no file')
 })
