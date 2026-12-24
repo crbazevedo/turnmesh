@@ -23,6 +23,7 @@ import { evaluateOuterLoops, PRESET_MODES, recommendPreset, resolveOuterLoops } 
 import { checkReadme } from './readme-check.mjs'
 import { projectRoadmap, renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
 import { runQaScenario, summarizeQaResults, validateQaScenario } from './qa.mjs'
+import { externalReviewCommand, loadReviewConfig, readKey, reviewersNow } from './external-review.mjs'
 import { checkStateDir, createPanel, writeSample } from './panel.mjs'
 import { computeWaveDigest } from './retro.mjs'
 import { LeaseError, changeTasks, coordinatorStatus } from './coordinator.mjs'
@@ -735,7 +736,7 @@ if (cmd === 'demo') {
 } else if (cmd === 'dispatch-plan') {
   const raw = process.argv[3]
   if (!raw) {
-    console.error("Usage: turnmesh dispatch-plan '<tasks-json-array-or-obj>' [--pointers <pointers.json>]")
+    console.error("Usage: turnmesh dispatch-plan '<tasks-json-array-or-obj>' [--pointers <pointers.json>] [--reviews <external-review.json> [--log <events.jsonl>]]")
     process.exitCode = 1
   } else {
     const parsed = orFail(() => parseJson(raw, '<tasks-json-array-or-obj>'))
@@ -749,6 +750,8 @@ if (cmd === 'demo') {
       opts.assignedIds = [...new Set([...(opts.assignedIds || []), ...derived.assignedIds])]
       warnings = derived.warnings
     }
+    const reviewConfig = optValue('--reviews')
+    if (reviewConfig) opts.externalReviewers = reviewersNow({ config: orFail(() => loadReviewConfig(reviewConfig)), events: readEvents(optValue('--log') || 'events.jsonl'), hasKey: Boolean(readKey()) })
     const plan = planMultiHarnessDispatch(tasks, opts)
     console.log(JSON.stringify(warnings.length ? { ...plan, warnings } : plan, null, 2))
   }
@@ -875,6 +878,13 @@ if (cmd === 'demo') {
       console.log(JSON.stringify(results, null, 2))
       if (results.some((r) => !r.ok)) process.exitCode = 1
     }
+  } catch (err) {
+    console.error(err.message)
+    process.exitCode = 2
+  }
+} else if (cmd === 'external-review') {
+  try {
+    console.log(JSON.stringify(await externalReviewCommand({ action: process.argv[3], repo: optValue('--repo'), pr: optValue('--pr'), configFile: optValue('--config') || 'external-review.json', log: optValue('--log') || 'events.jsonl' }), null, 2))
   } catch (err) {
     console.error(err.message)
     process.exitCode = 2
@@ -1023,5 +1033,5 @@ if (cmd === 'demo') {
     console.error(`Unknown command: ${cmd}`)
     process.exitCode = 1
   }
-  console.log('Usage: turnmesh <init [tasks.json] | run <tasks.json> [--yes] | panel <state-dir> [--sample] | demo [--json] | soak | doctor [events.jsonl] [--json] | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | slots \'<json>\' | utilization <events.jsonl> [\'<json>\'] [--hours <n>] | loop-health <events.jsonl> [\'<json>\'] | loop-metrics <events.jsonl> [\'<json>\'] [--hours <n>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | handoff-assess \'<json>\' | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect [\'<json>\'] [--log <events.jsonl>] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <init [tasks.json] | run <tasks.json> [--yes] | panel <state-dir> [--sample] | external-review <status|openrouter|github> | demo [--json] | soak | doctor [events.jsonl] [--json] | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | slots \'<json>\' | utilization <events.jsonl> [\'<json>\'] [--hours <n>] | loop-health <events.jsonl> [\'<json>\'] | loop-metrics <events.jsonl> [\'<json>\'] [--hours <n>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | handoff-assess \'<json>\' | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect [\'<json>\'] [--log <events.jsonl>] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }

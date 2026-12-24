@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (85% · 82/96)
+## Control Plane & Outer Loops (81% · 84/104)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix ReCoTurn package version and test script _(migrated from BACKLOG.md)_
@@ -16,7 +16,7 @@
 - **PROP-01** `concluida` `P0` `ops` `S` @antigravity — Ship CHANGELOG.md and GitHub Releases v0.4.0 / v0.1.49 _(migrated from BACKLOG.md)_
 - **PROP-03** `concluida` `P0` `sdlc` `S` @antigravity — Enable GitHub Actions CI in both repositories _(migrated from BACKLOG.md)_
 
-### Feature Block 1: Deterministic Outer Loops — 89% (39/44) · target 2026-12-23
+### Feature Block 1: Deterministic Outer Loops — 79% (41/52) · target 2026-12-23
 - **TM-007** `concluida` `P1` `code` `S` @antigravity — Reactive nextWakeup() planner _(commit 2da8902)_
 - **TM-028** `concluida` `P0` `sdlc` `M` @antigravity [deps: TM-007] — Deterministic loop-policy & RETROS.md _(PR #1 merged)_
 - **TM-035** `concluida` `P0` `code` `M` @antigravity [deps: TM-028] — 5-clock outer-loop topology & preset menu _(PR #7 & PR #8 merged)_
@@ -61,6 +61,14 @@
 - **TM-210** `pronta` `P1` `research` `M` [parallel] [deps: TM-206] — Research: how to tell whether an outer loop is worth its cost _(User idea 2026-12-24: a forge where the user, or the self-improvement loop, asks for a new outer loop. For research first; nothing is built until its result is accepted)_
 - **TM-211** `pronta` `P2` `research` `M` [deps: TM-208, TM-210] — Research: a skill that creates and connects outer loops, and how our library is kept _(User idea 2026-12-24: a forge where the user, or the self-improvement loop, asks for a new outer loop. For research first; nothing is built until its result is accepted)_
 - **TM-207** `concluida` `P1` `code` `M` [deps: TM-206] — The panel comes with TurnMesh, with sample data to try it _(User request 2026-12-24: the panel existed on one computer only, with no version history)_
+- **TM-212** `concluida` `P1` `code` `M` [deps: TM-207] — A free outside model or GitHub can review a pull request _(User request 2026-12-24: a free independent reviewer, and GitHub review as a first-class part of the mesh)_
+- **TM-213** `concluida` `P1` `code` `M` [deps: TM-212] — The Mesh shows outside reviews while they run _(User request 2026-12-24: a free independent reviewer, and GitHub review as a first-class part of the mesh)_
+- **TM-214** `pronta` `P1` `code` `M` [parallel] [deps: TM-212] — The loop asks an outside reviewer by itself when the main ones are out _(User request 2026-12-24: a free independent reviewer, and GitHub review as a first-class part of the mesh)_
+- **TM-215** `pronta` `P1` `code` `M` [parallel] [deps: TM-213] — The Loops view stays where you scroll, tells offline from overdue and works with any number of projects _(User request 2026-12-24)_
+- **TM-216** `pronta` `P1` `code` `M` [parallel] [deps: TM-213] — Every errand gets its turn, and a stopped scheduler shows as offline _(User request 2026-12-24)_
+- **TM-217** `pronta` `P1` `code` `M` [parallel] [deps: TM-213] — The public repository carries only TurnMesh work and examples; the live roadmap of other projects lives outside it _(User request 2026-12-24)_
+- **TM-218** `pronta` `P1` `code` `M` [deps: TM-214] — The coordinator runs independent sub-tasks side by side, across tools _(User request 2026-12-24)_
+- **TM-219** `pronta` `P1` `research` `M` [parallel] — How each tool runs work in parallel: sub-agents, sessions, limits _(User request 2026-12-24)_
 
 ### TurnMesh v0.6.0: Non-Blocking Loops, Model Policy & Intake Sync — 100% (22/22) · target 2026-12-26
 - **TM-050** `concluida` `P0` `code` `S` @antigravity [deps: TM-048] — Non-blocking await_gate in evaluateLoopPolicy() _(PR #20 merged (58719d0))_

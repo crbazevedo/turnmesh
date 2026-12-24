@@ -7030,6 +7030,360 @@
           "taskId": "TM-207"
         }
       }
+    },
+    {
+      "id": "TM-212",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "A free outside model or GitHub can review a pull request",
+      "kind": "code",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-207"
+      ],
+      "evidence": "User request 2026-12-24: a free independent reviewer, and GitHub review as a first-class part of the mesh",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Without a config or a key nothing is sent and the current flow is the same"
+          },
+          {
+            "id": "C2",
+            "text": "A model that is not free is refused in the config, in the catalog and in the answer"
+          },
+          {
+            "id": "C3",
+            "text": "A credential in the material, a private repository or a spent budget stops the call before it is made"
+          },
+          {
+            "id": "C4",
+            "text": "Each try is in the event log with model, tokens and cost, and a failure never stops the loop"
+          },
+          {
+            "id": "C5",
+            "text": "The planner uses an outside reviewer only when no independent main reviewer has quota to spare"
+          }
+        ],
+        "writeScope": [
+          "src/external-review.mjs",
+          "src/secret-scan.mjs",
+          "src/dispatch-policy.mjs",
+          "src/cli.mjs",
+          "test/external-review.test.mjs",
+          "docs/external-reviews.md",
+          "README.md",
+          "CHANGELOG.md",
+          ".gitignore",
+          "panel/index.html",
+          "src/panel.mjs"
+        ],
+        "size": {
+          "files": 12,
+          "lines": 950
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T18:01:36.375Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "1a06b356fe3c53f147abb09eff370c6eb19625df",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 27
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-212"
+        }
+      }
+    },
+    {
+      "id": "TM-213",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "The Mesh shows outside reviews while they run",
+      "kind": "code",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-212"
+      ],
+      "evidence": "User request 2026-12-24: a free independent reviewer, and GitHub review as a first-class part of the mesh",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "GitHub and OpenRouter have their own shape, because they review and take no tasks"
+          },
+          {
+            "id": "C2",
+            "text": "A running review shows its pull request, and a failed one shows why"
+          },
+          {
+            "id": "C3",
+            "text": "Cost and tokens that nobody reported are shown as not measured"
+          }
+        ],
+        "writeScope": [
+          "panel/index.html",
+          "src/panel.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 120
+        }
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-24T17:56:16.578Z",
+          "reviewer": "claude (separate session)",
+          "independent": false,
+          "commit": "6b5ee4f437765e633e298ddead421cd8ed86ee7a",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 24
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-213"
+        }
+      }
+    },
+    {
+      "id": "TM-214",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "The loop asks an outside reviewer by itself when the main ones are out",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-212"
+      ],
+      "evidence": "User request 2026-12-24: a free independent reviewer, and GitHub review as a first-class part of the mesh",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A pull request waiting for a review is sent outside when no independent main reviewer is free, and once per commit"
+          },
+          {
+            "id": "C2",
+            "text": "Findings enter the queue only after their evidence is checked"
+          },
+          {
+            "id": "C3",
+            "text": "A busy free model is tried again later within the daily budget"
+          }
+        ],
+        "writeScope": [
+          "src/loop-policy.mjs",
+          "src/external-review.mjs",
+          "test/loop-policy.test.mjs"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 250
+        }
+      }
+    },
+    {
+      "id": "TM-215",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "The Loops view stays where you scroll, tells offline from overdue and works with any number of projects",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-213"
+      ],
+      "evidence": "User request 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "New data does not move the scroll position"
+          },
+          {
+            "id": "C2",
+            "text": "A loop with nothing alive to run it shows as offline, not overdue"
+          },
+          {
+            "id": "C3",
+            "text": "Errands by project stay readable with three projects and with twelve"
+          }
+        ],
+        "writeScope": [
+          "panel/index.html"
+        ],
+        "size": {
+          "files": 1,
+          "lines": 250
+        }
+      }
+    },
+    {
+      "id": "TM-216",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "Every errand gets its turn, and a stopped scheduler shows as offline",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-213"
+      ],
+      "evidence": "User request 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "An errand that never ran for any project is picked before one that has"
+          },
+          {
+            "id": "C2",
+            "text": "Loop health reports offline when the last sign of life is old"
+          }
+        ],
+        "writeScope": [
+          "src/routines.mjs",
+          "src/loop-health.mjs",
+          "src/panel.mjs",
+          "test/routines.test.mjs",
+          "test/loop-health.test.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 200
+        }
+      }
+    },
+    {
+      "id": "TM-217",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "The public repository carries only TurnMesh work and examples; the live roadmap of other projects lives outside it",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-213"
+      ],
+      "evidence": "User request 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "The committed roadmap and backlog name no other project as live work"
+          },
+          {
+            "id": "C2",
+            "text": "Other project names appear only as labelled examples"
+          },
+          {
+            "id": "C3",
+            "text": "The live loop keeps working from the private roadmap"
+          }
+        ],
+        "writeScope": [
+          "roadmap.json",
+          "BACKLOG.md",
+          "kb",
+          "docs"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 4000
+        }
+      }
+    },
+    {
+      "id": "TM-218",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "The coordinator runs independent sub-tasks side by side, across tools",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TM-214"
+      ],
+      "evidence": "User request 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A dependency check splits a task into parts and says which can run at once"
+          },
+          {
+            "id": "C2",
+            "text": "Only the parts that depend on each other run in sequence"
+          },
+          {
+            "id": "C3",
+            "text": "Parts go to free slots of any tool"
+          }
+        ],
+        "writeScope": [
+          "src/decompose.mjs",
+          "skills",
+          "test/decompose.test.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 400
+        }
+      }
+    },
+    {
+      "id": "TM-219",
+      "milestoneId": "ms-tm-loops",
+      "workstreamId": "ws-control-plane",
+      "title": "How each tool runs work in parallel: sub-agents, sessions, limits",
+      "kind": "research",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [],
+      "evidence": "User request 2026-12-24",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "One row per tool with what it can run at once, how it is started and how results come back, with sources"
+          },
+          {
+            "id": "C2",
+            "text": "Unknowns are written as unknown"
+          }
+        ],
+        "writeScope": [
+          "docs/research"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 200
+        }
+      }
     }
   ],
   "projects": [

@@ -1,4 +1,5 @@
 // The panel: a local page over the state folder. Read-only, except for the usage mode.
+import { externalReviewSummary } from './external-review.mjs'
 import { createServer } from 'node:http'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -7,7 +8,7 @@ import { computeAnalytics } from './analytics.mjs'
 import { readJsonSafe, writeJsonAtomic } from './atomic.mjs'
 import { changeTasks, statePaths } from './coordinator.mjs'
 import { OUTER_SHARE, recordDiscovery } from './discovery.mjs'
-import { readEvents } from './events.mjs'
+import { appendEvent, readEvents } from './events.mjs'
 import { errandRotation, loopHealth } from './loop-health.mjs'
 import { measureLoops } from './loop-metrics.mjs'
 import { PRESET_MODES } from './outer-loops.mjs'
@@ -117,7 +118,7 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
     rituals: () => { const r = rituals(); return { ...r, rituals: [...r.rituals].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) } },
     state: () => scrub({
       at: new Date(now()).toISOString(), sample, roadmap: roadmap(), pointers: tasks(), events: events().slice(-40).reverse(),
-      availability: availability(), decisions: decisions(), outer: outer(), handoff: readJsonSafe(at('last-handoff.json'), null)
+      availability: availability(), decisions: decisions(), externalReviews: externalReviewSummary(events(), now()), outer: outer(), handoff: readJsonSafe(at('last-handoff.json'), null)
     }, readJsonSafe(statePaths(dir).availability, {}).coordinator?.token),
     stats() {
       const history = readJsonSafe(at('gh-history.json'), null)
@@ -231,6 +232,10 @@ export function writeSample(dir, now = Date.now()) {
   for (const [min, loop, proj, routine] of [[190, 'bug_hunt', 'shop', 'test-least-tested'], [20, 'proactive_horizon', 'api', 'watch-competitors-and-literature'], [35, 'bug_hunt', 'api', 'find-and-report-bugs']]) {
     steps.push([min, () => recordDiscovery(dir, { loop, project: proj, routine, looked: ['sample'], filed: [], nothingBecause: 'sample data' }, { stories, now: () => ago(min) })])
   }
+  const review = (min, type, more) => steps.push([min, () => appendEvent(statePaths(dir).log, { type: `external_review_${type}`, at: ago(min), repo: 'sample/shop', ...more })])
+  review(52, 'requested', { reviewer: 'openrouter', pr: 11, model: 'sample/model:free' })
+  review(51, 'completed', { reviewer: 'openrouter', pr: 11, model: 'sample/model:free', inputTokens: 4100, outputTokens: 380, costUsd: 0, findings: [{ id: 'F1', claim: 'Sample finding' }] })
+  review(3, 'requested', { reviewer: 'github', pr: 12 })
   // The log keeps the order it is written in, so the oldest step goes first.
   for (const [, run] of steps.sort((a, b) => b[0] - a[0])) run()
 }
