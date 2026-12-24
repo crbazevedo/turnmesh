@@ -2918,6 +2918,114 @@
       }
     },
     {
+      "id": "OV-04",
+      "title": "The voices work on current macOS, and the spoken test never fails by chance",
+      "kind": "bug",
+      "priority": "P1",
+      "effort": "S",
+      "evidence": "2026-12-24, macOS 27.3, fresh clone: `make check` fails. `say -v '?'` lists \"Luciana (Portuguese (Brazil))\" but sidecar/voz.py looks for exactly \"Luciana\", so the Codex mode cannot speak. In live/desafio.py, 2 of 60 random prompts last over the 12 s limit, which stops the paid rehearsal at random",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "The four voices are found whether macOS lists the short or the long name, and a voice that is really missing is still refused"
+          },
+          {
+            "id": "C2",
+            "text": "Every prompt that can be drawn fits the limit with the installed voice, or is spoken again within it"
+          },
+          {
+            "id": "C3",
+            "text": "`make check` passes on a Mac with these voices"
+          }
+        ],
+        "writeScope": [
+          "sidecar/voz.py",
+          "sidecar/teste_voz.py",
+          "live/desafio.py",
+          "live/teste_desafio.py",
+          "live/README.md"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 120
+        }
+      },
+      "milestoneId": "ms-oficina-safety",
+      "workstreamId": "ws-oficina",
+      "status": "pronta",
+      "dependsOn": []
+    },
+    {
+      "id": "OV-05",
+      "title": "The offline tests run by themselves on every pull request",
+      "kind": "ops",
+      "priority": "P2",
+      "effort": "S",
+      "evidence": "The repository has no CI: the failures of OV-04 were found by hand",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "The checks that need no Mac voice, key or network run on every pull request and on main"
+          },
+          {
+            "id": "C2",
+            "text": "The four known audio-attribution failures are reported as known, not hidden"
+          }
+        ],
+        "writeScope": [
+          ".github/workflows/",
+          "README.md"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 80
+        }
+      },
+      "milestoneId": "ms-oficina-safety",
+      "workstreamId": "ws-oficina",
+      "status": "pronta",
+      "dependsOn": []
+    },
+    {
+      "id": "OV-06",
+      "title": "After a meeting, see who spoke how much, who interrupted, and whether the proposal changed afterwards",
+      "kind": "feature",
+      "priority": "P2",
+      "effort": "M",
+      "evidence": "Council 17 and 18 notes: Caio used 71% of the voice time, Bia did not speak, and nobody could say whether an interruption changed the decision. https://arxiv.org/pdf/2606.00820 warns that many changes of answer are not caused by the others",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "The report of a Codex meeting shows each participant's speaking time and share, including those who did not speak"
+          },
+          {
+            "id": "C2",
+            "text": "It lists each audible interruption with a link to that moment, and the proposal before and after it"
+          },
+          {
+            "id": "C3",
+            "text": "It says that a change came after an interruption, never that the interruption caused it, and says when the log is not enough to tell"
+          }
+        ],
+        "writeScope": [
+          "sidecar/medir.py",
+          "sidecar/teste_medir.py",
+          "sidecar/README.md"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 260
+        }
+      },
+      "milestoneId": "ms-oficina-safety",
+      "workstreamId": "ws-oficina",
+      "status": "pronta",
+      "dependsOn": []
+    },
+    {
       "id": "TM-145",
       "milestoneId": "ms-tm-sdlc",
       "workstreamId": "ws-intake-sdlc",
