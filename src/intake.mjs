@@ -250,9 +250,10 @@ export function applyIntakeDecision(proposal, roadmap = [], decision, { capacity
   }
   const indexed = roadmap.map((m, i) => ({ ...m, order: Number.isFinite(m.order) ? m.order : i }))
   if (decision === 'defer') {
+    // The proposal lives only in this event until someone picks it up again.
     return {
       roadmap: indexed.map((m) => ({ ...m })),
-      event: { type: 'intake.deferred', proposalId: proposal.id, source: proposal.source }
+      event: { type: 'intake.deferred', proposalId: proposal.id, source: proposal.source, proposal }
     }
   }
   // Push-back guard: disrupting any critical delivery requires explicit user ack
@@ -323,7 +324,7 @@ export function applyProposalToRoadmap(doc, proposal, decision = 'accept', { mil
   if (!valid.ok) throw new RangeError(`Invalid roadmap: ${valid.errors.join('; ')}`)
   if (!proposal?.id || !proposal?.title) throw new TypeError('proposal must have id and title')
   if (decision === 'defer') {
-    return { doc, markdown: renderBacklogMarkdown(doc), event: { type: 'intake.deferred', proposalId: proposal.id } }
+    return { doc, markdown: renderBacklogMarkdown(doc), event: { type: 'intake.deferred', proposalId: proposal.id, proposal } }
   }
   const wsId = workstreamId || doc.workstreams.find((w) => w.id === proposal.workstream)?.id || doc.workstreams[0]?.id
   const msId = milestoneId || doc.milestones.find((m) => m.workstreamId === wsId)?.id

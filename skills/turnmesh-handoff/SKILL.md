@@ -27,5 +27,5 @@ Use this skill whenever the current coordinator session hits a quota limit, goes
    - `node src/cli.mjs run-eval events.jsonl`
 2. **Respect disabled/conserved harnesses:** never dispatch to any harness with `enabled: false` (e.g. `codex` when conserving credits).
 3. **Check open anomalies first:** for any `falhou` or stale active task, run `node src/cli.mjs rca "<symptom>"` before re-dispatching.
-4. **Emit handoff event:** append `{ "type": "coordinator_handoff", "from": "<old>", "to": "<new>", "reason": "<why>" }` to `events.jsonl`.
+4. **Emit handoff event:** append `{ "type": "coordinator_handoff", "from": "<old>", "to": "<new>", "reason": "<why>" }` to `events.jsonl`. `handoff-status` shows automated handoffs only.
 5. **Resume only inside guardrails:** keep `publish_without_approval: false` and `atomic_state_writes: true`.

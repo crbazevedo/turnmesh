@@ -14,5 +14,5 @@ Keeps roadmaps, dependencies, priorities, and ETAs causally consistent whenever 
    - `accept_reestimate`: add at declared priority and accept updated ETAs.
    - `swap_priority`: promote to `P0` and acknowledge displaced lower-priority items.
    - `split_chunk`: downsize scope (`L/M → S`) to preserve existing deadlines.
-   - `defer`: park in backlog without disturbing the active roadmap.
-4. Call `applyIntakeDecision(proposal, roadmap, decision)` and append the returned `intake.*` event to `events.jsonl` atomically.
+   - `defer`: leave the roadmap unchanged. The full proposal is kept only in the returned event, so append it.
+4. Call `applyIntakeDecision(proposal, roadmap, decision, { capacityPerDay })` with the capacity from step 1 and append the returned `intake.*` event to `events.jsonl` atomically. If `swap_priority` would delay a critical item, the call is refused until the user accepts that delay; then add `ack: true` to those options.

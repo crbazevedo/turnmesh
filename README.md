@@ -20,7 +20,7 @@ $ node src/cli.mjs cascade-plan
 # Validates workflows/proactive-cascade.yaml (9 ordered stages, zero external deps).
 
 $ node src/cli.mjs dispatch-plan '[{"id":"c1","kind":"code","effort":"M"},{"id":"r1","kind":"review","effort":"S","authorHarness":"antigravity"}]' --pointers pointers.json
-# Spreads work fairly across enabled harnesses, protects promo credits, keeps reviews independent.
+# Spreads work fairly across enabled harnesses, protects promo credits, prefers reviewers other than the author.
 ```
 
 ## Quickstart
@@ -78,7 +78,7 @@ Full formalization and node-by-node diagrams: [crbazevedo.github.io/turnmesh](ht
 | Antigravity | Code, UI, review, cross-project meta | `unmeasured` (no local quota API) |
 | Claude CLI | Deep review, architecture specs, complex code | `measured` (`/usage` percentages) |
 | Grok CLI | Code & independent review (promo-credit aware) | `measured` (`grok usage --json`) |
-| Gemini | Research, docs, evals (non-code/CLI) | `unmeasured` |
+| Gemini | Research, evals (non-code/CLI) | `unmeasured` |
 | Muse | Personal offload (email, calendar, comms) | `unmeasured` |
 | Codex | Supported; opt-out via `enabled: false` | `unmeasured` |
 
@@ -93,7 +93,7 @@ Full formalization and node-by-node diagrams: [crbazevedo.github.io/turnmesh](ht
 
 - `turnmesh rituals due` says whether a retro or planning is due; `--write` records a due planning. Retros need judgement: draft with `rituals new-retro`, then `rituals add <file>`.
 - `turnmesh analytics` reports flow, quality and forecasts with sample sizes, and `measured: false` when data is thin.
-- `turnmesh handoff-status events.jsonl` shows the latest coordinator handoff.
+- `turnmesh handoff-status events.jsonl` shows the latest automated coordinator handoff.
 
 ## Docs & Links
 
