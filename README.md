@@ -86,6 +86,7 @@ node ../turnmesh/src/cli.mjs run tasks.json --yes   # starts it
 - **Loop health** tells a loop that is late from one that is waiting for a reason, and from one that left no record (`loop-health`).
 - **One coordinator at a time.** With a lease in place, `coordinate` refuses changes from any session that does not hold it.
 - **A silent coordinator** is noticed when you run `turnmesh handoff-watch <state-dir>` on a schedule outside the coordinator. After 20 minutes without a sign of life (`--limit`), it opens a handoff to an available tool and prints what to tell it. You open that session: the role does not move by itself. The coordinator shows it is alive with `turnmesh heartbeat <state-dir>`, adding `--busy <minutes>` before a long task.
+- **A recording of each handoff**, if your own program runs it with `runHandoff` from `src/handoff.mjs`. Pass `record: panelRecorder({ url, dir })`, where `url` is a running panel and `dir` is the folder for the videos. Your program must also write `projectHandoff(events)` to `last-handoff.json` in the state folder, so the panel can draw it. It needs [Playwright](https://playwright.dev) and its Chromium, which TurnMesh does not install. Without them the handoff goes on and records why there is no video. Rehearsals are not filmed, and `handoff-watch` does not film. To try it on sample data: `node examples/record-handoff.mjs`.
 - **When to ask a model, and when to use a rule:** [`docs/decisions.md`](docs/decisions.md).
 
 ## Tools

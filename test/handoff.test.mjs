@@ -163,7 +163,7 @@ test('guard never starts a second handoff beside one still moving, but not forev
 })
 
 // ---- TM-187 self-driving handoff, all side effects faked ----
-import { assessCycle, assessSession, autoHandoffSteps, buildBrief, parseAck } from '../src/handoff.mjs'
+import { assessCycle, assessSession, autoHandoffSteps, buildBrief, panelRecorder, parseAck, RECORD_DEFAULTS } from '../src/handoff.mjs'
 
 const st = { lastSeq: 7, nextAction: 'dispatch_ready', openTasks: ['T1', 'T2'] }
 function autoRig({ replies, cycleAfter = 0, openFail = false } = {}) {
@@ -397,6 +397,138 @@ test('the knowledge base recognises a role that was never returned', () => {
   const { modes } = JSON.parse(readFileSync(new URL('../kb/failure-modes.json', import.meta.url), 'utf8'))
   const mode = modes.find((m) => m.id === 'FM-COORDINATOR-QUOTA')
   assert.match('coordinator ran out of quota and nobody returned the role', new RegExp(mode.pattern, 'i'))
+})
+
+// ---- TM-189: a recording of each real handoff, with a fake recorder or browser ----
+function camera(h) {
+  const seen = []
+  const record = async () => {
+    seen.push(['start', h.events.length])
+    return { stop: async () => { seen.push(['stop', h.events.at(-1).type]); return 'clip.webm' } }
+  }
+  return { seen, record }
+}
+
+test('TM-189 C1: recording starts before the first event and stops after the last', async () => {
+  const h = harness()
+  const c = camera(h)
+  const res = await runHandoff({ ...h.args, record: c.record })
+  assert.deepEqual(c.seen, [['start', 0], ['stop', 'handoff_concluded']])
+  assert.deepEqual(res.video, { path: 'clip.webm', reason: null })
+  assert.deepEqual(projectHandoff(h.events).videos, [res.video])
+})
+
+test('TM-189 C1: a wait for the user ends one clip and resuming starts another; rehearsals are not filmed', async () => {
+  const h = harness({ start: async () => ({ waiting: true }) })
+  const c = camera(h)
+  await runHandoff({ ...h.args, record: c.record })
+  await runHandoff({ ...h.args, record: c.record, resumeAt: 'verify' })
+  assert.deepEqual(c.seen.map((x) => x[0]), ['start', 'stop', 'start', 'stop'])
+  assert.equal(projectHandoff(h.events).videos.length, 2)
+  const r = harness()
+  const unused = camera(r)
+  assert.equal((await runHandoff({ ...r.args, rehearsal: true, record: unused.record })).video, undefined)
+  assert.deepEqual(unused.seen, [])
+})
+
+test('TM-189 C2: a failed handoff and a returned role are on film before it stops', async () => {
+  const h = harness({ verify: async () => { throw new Error('bad ack') } })
+  const c = camera(h)
+  assert.equal((await runHandoff({ ...h.args, record: c.record })).status, 'failed')
+  assert.deepEqual(c.seen.at(-1), ['stop', 'handoff_failed'])
+
+  const r = autoRig({ replies: idle })
+  let atStop
+  const record = async () => ({ stop: async () => { atStop = [r.events.at(-1).type, r.lease.current]; return 'back.webm' } })
+  const steps = autoHandoffSteps({ id: 'H1', from: 'claude', to: 'antigravity', deps: r.deps, ...fast })
+  await runHandoff({ id: 'H1', from: 'claude', to: 'antigravity', reason: 'quota', steps, record, emit: (e) => r.events.push(e) })
+  assert.deepEqual(atStop, ['handoff_failed', 'claude'])
+})
+
+test('TM-189 C2: the recording is closed even when the event log breaks', async () => {
+  const h = harness()
+  let stopped = 0
+  const emit = (e) => { if (e.type === 'handoff_step') throw new Error('log unavailable') }
+  await assert.rejects(runHandoff({ ...h.args, emit, record: async () => ({ stop: async () => { stopped += 1 } }) }), /log unavailable/)
+  assert.equal(stopped, 1)
+})
+
+test('TM-189 C3: without a browser the handoff goes on and says there is no video', async () => {
+  const h = harness()
+  const load = async () => { throw new Error("Cannot find package 'playwright'\n    at somewhere") }
+  const res = await runHandoff({ ...h.args, record: panelRecorder({ url: 'http://127.0.0.1:1/', dir: 'v', load }) })
+  assert.deepEqual([res.status, res.video], ['concluded', { path: null, reason: "Cannot find package 'playwright'" }])
+  assert.deepEqual(projectHandoff(h.events).videos, [res.video])
+})
+
+test('TM-189 C3: a recorder that hangs or fails to save does not hold the handoff', { timeout: 3000 }, async () => {
+  let late = 0
+  const slow = () => new Promise((resolve) => setTimeout(() => resolve({ stop: async () => { late += 1 } }), 60))
+  const res = await runHandoff({ ...harness().args, record: slow, recordTimeoutMs: 20 })
+  assert.match(res.video.reason, /did not answer/)
+  await new Promise((resolve) => setTimeout(resolve, 80))
+  assert.equal(late, 1, 'one that starts too late is closed')
+  for (const stop of [async () => { throw new Error('disk full') }, () => new Promise(() => {}), async () => null]) {
+    const out = await runHandoff({ ...harness().args, record: async () => ({ stop }), recordTimeoutMs: 20 })
+    assert.deepEqual([out.status, out.video.path, Boolean(out.video.reason)], ['concluded', null, true])
+  }
+})
+
+/** Stands in for Playwright, noting what is called on it. */
+function fakeBrowser({ ok = true, ...faults } = {}) {
+  const calls = []
+  const page = {
+    goto: async (url) => { calls.push(['goto', url]); return { ok: () => ok, status: () => 403 } },
+    video: () => ({ path: async () => 'v/clip.webm' }),
+    waitForTimeout: async (ms) => { calls.push(['hold', ms]) }
+  }
+  const context = { newPage: async () => page, close: async () => { calls.push(['saved']) } }
+  const browser = { newContext: async (o) => { calls.push(['record', o.recordVideo.dir]); return context }, close: async () => { calls.push(['closed']) } }
+  Object.assign(page, faults.page)
+  Object.assign(context, faults.context)
+  return { calls, load: async () => ({ chromium: { launch: async () => browser } }) }
+}
+
+test('TM-189: panelRecorder films the panel page and saves the file on stop', async () => {
+  const b = fakeBrowser()
+  const rec = await panelRecorder({ url: 'http://panel/', dir: 'v', holdMs: 5, load: b.load })()
+  assert.equal(await rec.stop(), 'v/clip.webm')
+  assert.deepEqual(b.calls, [['record', 'v'], ['goto', 'http://panel/'], ['hold', 5], ['saved'], ['closed']])
+  const refused = fakeBrowser({ ok: false })
+  await assert.rejects(panelRecorder({ url: 'http://panel/', dir: 'v', load: refused.load })(), /answered 403/)
+  assert.deepEqual(refused.calls.at(-1), ['closed'])
+})
+
+const hang = () => new Promise(() => {})
+
+test('TM-189: a hung browser is still closed', { timeout: 3000 }, async () => {
+  for (const faults of [{ context: { close: hang } }, { page: { waitForTimeout: hang } }]) {
+    const b = fakeBrowser(faults)
+    const rec = await panelRecorder({ url: 'http://panel/', dir: 'v', holdMs: 5, deadlineMs: 20, load: b.load })()
+    await assert.rejects(rec.stop(), /did not answer/)
+    assert.deepEqual(b.calls.at(-1), ['closed'])
+  }
+  for (const faults of [{ context: { newPage: hang } }, { page: { goto: hang } }]) {
+    const b = fakeBrowser(faults)
+    await assert.rejects(panelRecorder({ url: 'http://panel/', dir: 'v', deadlineMs: 20, load: b.load })(), /did not answer/)
+    assert.deepEqual(b.calls.at(-1), ['closed'])
+  }
+  assert.ok(RECORD_DEFAULTS.holdMs < RECORD_DEFAULTS.deadlineMs && RECORD_DEFAULTS.deadlineMs < RECORD_DEFAULTS.timeoutMs)
+})
+
+test('TM-189: a panel URL with a token reaches no event or result', async () => {
+  const url = 'http://user:s3cret-pass@panel/?token=s3cret-token'
+  for (const [message, reason] of [
+    [`page.goto: net::ERR_CONNECTION_REFUSED at ${url}\nCall log:\n  - navigating to "${url}"`, 'the panel could not be opened (net::ERR_CONNECTION_REFUSED)'],
+    [`page.goto: Protocol error: Cannot navigate to invalid URL ${url}`, 'the panel could not be opened']
+  ]) {
+    const h = harness()
+    const b = fakeBrowser({ page: { goto: async () => { throw new Error(message) } } })
+    const res = await runHandoff({ ...h.args, record: panelRecorder({ url, dir: 'v', load: b.load }) })
+    assert.deepEqual(res.video, { path: null, reason })
+    assert.doesNotMatch(JSON.stringify([res, h.events, projectHandoff(h.events)]), /s3cret/)
+    assert.deepEqual(b.calls.at(-1), ['closed'])
+  }
 })
 
 test('F8: the rollback keeps trying until the old coordinator really has the role', async () => {
