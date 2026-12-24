@@ -23,6 +23,7 @@
 - **Unknown usage stays unknown:** a task or outage without usage numbers is logged with `measured: false`, and totals and averages leave it out instead of counting it as zero. `totalTokens` is null until some task reports usage.
 - **Scheduler (`src/scheduler.mjs`):** a harness found out of quota gets no work in that same tick, and a known reset time is kept. Cancelled or superseded tasks no longer unblock the tasks that depend on them, and a split task counts as done only when all its parts are. `nextWakeup` waits when a tick could start nothing.
 - **Hung retries (`src/triage.mjs`):** a task retried after a failure and then silent past the stale limit is now reported as timed out. Before, the text of the earlier failure hid it. A running task is judged by its own start time and transcript, not by its notes.
+- **Long output (`src/adapters.mjs`):** a successful run with more than 1 MiB of output is no longer reported as failed. The limit is now 256 MiB, set with `maxOutputBytes`. Too much output, a timeout (exit code 124) and a missing program (now 127) are each reported as such.
 - **Known limits:**
   - Automated handoff has only been rehearsed; no real switch has happened yet. The host must supply the quota readings and session launchers.
   - The loop policy uses contracts and review results only when the host passes them in. Review triage and `land-gate` trust the recorded results, and a pull request whose title names no story skips `land-gate`. The default size limits are starting points, not measured thresholds.
