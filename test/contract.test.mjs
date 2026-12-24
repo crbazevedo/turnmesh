@@ -98,6 +98,9 @@ test('landing-check reads the branch itself and refuses uncommitted work', () =>
     git('config', 'diff.ignoreSubmodules', 'all')
     mkdirSync(join(dir, 'vendor/lib'), { recursive: true })
     assert.deepEqual(JSON.parse(run('T1', 'main').stdout).outOfScope, ['extra.mjs', 'vendor/lib'])
+    git('config', 'diff.relative', 'true')
+    const sub = spawnSync(process.execPath, [CLI, 'landing-check', JSON.stringify(make()), 'main'], { cwd: join(dir, 'src'), encoding: 'utf8' })
+    assert.deepEqual(JSON.parse(sub.stdout).outOfScope, ['extra.mjs', 'vendor/lib'], 'run from a subfolder')
     for (const args of [['T2', 'main'], ['T1', 'missing-ref'], []]) assert.equal(run(...args).status, 2, args.join())
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

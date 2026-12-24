@@ -613,8 +613,9 @@ if (cmd === 'demo') {
     }
     // Uncommitted work would be missing from the comparison, so it is refused.
     if (git('status', '--porcelain', '--untracked-files=normal', '--ignore-submodules=none').trim()) throw new Error('commit or remove local changes first')
+    // Plumbing with explicit flags: personal git settings must not hide changes.
     const from = git('merge-base', '--end-of-options', base, 'HEAD').trim()
-    const res = checkLanding(contract, parseNumstat(git('diff', '--numstat', '-z', '--no-renames', '--no-ext-diff', '--ignore-submodules=none', from, 'HEAD')))
+    const res = checkLanding(contract, parseNumstat(git('diff-tree', '-r', '--numstat', '-z', '--no-renames', '--no-relative', '--no-ext-diff', '--no-textconv', '--ignore-submodules=none', from, 'HEAD')))
     console.log(JSON.stringify(res, null, 2))
     if (!res.ok) process.exitCode = 1
   } catch (err) {

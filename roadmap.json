@@ -2402,6 +2402,25 @@
           "files": 3,
           "lines": 150
         }
+      },
+      "execution": {
+        "harness": "claude",
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TM-138",
+          "reviewer": "claude",
+          "independent": false,
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 3
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "at": "2026-12-24T03:17:03Z"
+        }
       }
     },
     {
