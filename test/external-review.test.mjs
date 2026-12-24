@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { planMultiHarnessDispatch } from '../src/dispatch-policy.mjs'
 import { appendEvent, readEvents } from '../src/events.mjs'
+import { scanCredentials } from '../src/secret-scan.mjs'
 import { changedFiles, checkReviewConfig, externalReviewCommand, externalReviewSummary, loadReviewConfig, readKey, reviewOnGitHub, reviewWithOpenRouter, reviewersNow } from '../src/external-review.mjs'
 
 const A = 'lab/alpha:free', B = 'lab/beta:free', KEY = 'test-key-not-real'
@@ -236,4 +237,10 @@ test('passwords in addresses are stopped, renamed quoted files are read, and the
   appendEvent(log, { type: 'external_review_requested', reviewer: 'github', repo: 'o/r', pr: 1 })
   assert.equal(reviewersNow({ config: g, events: readEvents(log) })[1].reason, 'daily_limit')
   assert.throws(() => config({ timeoutMs: 420_000 }), /300000/)
+})
+
+test('passwords without digits or a user name are stopped, and form labels are not', () => {
+  const P = 'PASS' + 'WORD'
+  for (const line of ['+REDIS_URL=redis://:correcthorse' + '@cache.host:6379', `+DB_${P}=correcthorsebattery`, `  POSTGRES_${P}: correcthorsebattery`, `password: 'Pa$$wordLong'`]) assert.ok(scanCredentials(line).length, line.slice(0, 14))
+  for (const line of ["password: 'Password'", "password: 'required'", 'DB_PASSWORD=${DB_PASSWORD}', 'const password = readPassword()', 'DB_PASSWORD=process.env.DB']) assert.deepEqual(scanCredentials(line), [], line)
 })

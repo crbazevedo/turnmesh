@@ -216,7 +216,7 @@ const COPILOT = ['copilot-pull-request-reviewer[bot]', 'copilot-pull-request-rev
 const isReviewer = (user, wanted) => (COPILOT.includes(wanted) ? COPILOT.includes(user?.login) : user?.login === wanted) && (user?.type === 'Bot' || !COPILOT.includes(wanted))
 
 /** A review with no line comments counts only when its text says the change was read. */
-const wasReviewed = (r) => r.state === 'APPROVED' || (/pull request overview|reviewed [1-9]\d* (?:out of \d+ )?(?:changed )?files?|no (?:new )?(?:issues|comments)/i.test(r.body ?? '') && !/copilot (?:was unable|wasn.t able|could not|couldn.t|failed) to review|reviewed 0 /i.test(r.body ?? ''))
+const wasReviewed = (r) => r.state === 'APPROVED' || (/pull request overview|reviewed [1-9]\d* (?:out of \d+ )?(?:changed )?files?|no (?:new )?(?:issues|comments)/i.test(r.body ?? '') && !/copilot (?:was unable|wasn.t able|could not|couldn.t|failed) to review|^\s*copilot reviewed 0 (?:out of \d+ )?(?:changed )?files?/im.test(r.body ?? ''))
 
 /**
  * Asks GitHub's reviewer for a review, or collects one that is ready. GitHub can
