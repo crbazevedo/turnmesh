@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T02:11:08.099Z",
+  "updatedAt": "2026-12-25T03:35:19.198Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -83,6 +83,11 @@
       "id": "ms-tm-decisions",
       "workstreamId": "ws-control-plane",
       "title": "Fast model decisions where rules fall short, and rules wherever a decision has proved itself"
+    },
+    {
+      "id": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Remote reliability and verifiable coordination"
     }
   ],
   "stories": [
@@ -6632,6 +6637,399 @@
             "reReviewed": true
           },
           "taskId": "TM-223"
+        }
+      }
+    },
+    {
+      "id": "TMR-185",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Remote SDLC: spec-first delivery, evidence, and safe reconciliation",
+      "kind": "sdlc",
+      "effort": "S",
+      "priority": "P0",
+      "status": "concluida",
+      "dependsOn": [],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/185",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "A repeatable workflow covers intake, refinement, test-first implementation, CI, independent review, landing and reconciliation; a blocked step cannot be represented as passed."
+          },
+          {
+            "id": "C2",
+            "text": "A single-story draft PR names its contract, base, test evidence, unknowns and blockers; no direct main writes or claim of live coordination."
+          },
+          {
+            "id": "C3",
+            "text": "The workflow DAG is validated by the existing planner; the generated backlog exactly matches the canonical roadmap; tests exercise a missing prerequisite and an invalid remote story admission."
+          }
+        ],
+        "writeScope": [
+          "AGENTS.md",
+          "skills/turnmesh-remote-sdlc/SKILL.md",
+          "workflows/remote-sdlc.yaml",
+          "test/remote-sdlc.test.mjs",
+          "docs/specs/TMR-185.md"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 400
+        }
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-185.md",
+          "test/remote-sdlc.test.mjs"
+        ],
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/194",
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TMR-185",
+          "reviewer": "Claude Opus 5.6 (Anthropic; session 501aeb25-3c5d-56c2-b153-a4dd45ae31e0)",
+          "independent": true,
+          "commit": "7ba68a34e10ed99bc3de99bd3c155b41d29b47df",
+          "at": "2026-12-25T03:18:54Z",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/194#pullrequestreview-6503678936",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/51713828137"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "authorization": "Owner-authorized one-PR exception, conditional on final CI and squash merge.",
+          "authorizationReceipt": "https://github.com/crbazevedo/turnmesh/pull/194#issuecomment-8054818375",
+          "liveState": "unknown",
+          "leaseChanged": false
+        }
+      }
+    },
+    {
+      "id": "TMR-186",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Event log integrity: expose corruption and sequence anomalies",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P0",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-185"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/186",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Provide a read-only integrity diagnostic that reports malformed records and non-monotonic/duplicate sequence numbers with line numbers."
+          },
+          {
+            "id": "C2",
+            "text": "Distinguish a missing file, clean empty log, valid log and truncated final record; do not mutate input."
+          },
+          {
+            "id": "C3",
+            "text": "Existing replay behavior remains unchanged until a separate compatibility decision."
+          }
+        ],
+        "writeScope": [
+          "src/events.mjs",
+          "test/event-integrity.test.mjs",
+          "docs/specs/TMR-186.md"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 250
+        }
+      }
+    },
+    {
+      "id": "TMR-187",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Crash consistency: reproduce coordinator log, snapshot and pointer divergence",
+      "kind": "qa_usability",
+      "effort": "M",
+      "priority": "P0",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-185",
+        "TMR-186"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/187",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Use temporary synthetic state and deterministic interruption points; preserve fixtures."
+          },
+          {
+            "id": "C2",
+            "text": "Report whether replay and pointer state disagree, with exact reproduction and exit evidence."
+          },
+          {
+            "id": "C3",
+            "text": "Keep a passing characterization test or a clearly linked known-failure case; do not suppress a regression."
+          }
+        ],
+        "writeScope": [
+          "test/coordinator-crash.test.mjs",
+          "test/fixtures/",
+          "docs/specs/TMR-187.md"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 400
+        }
+      }
+    },
+    {
+      "id": "TMR-188",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Event append concurrency and scaling: deterministic regression harness",
+      "kind": "eval",
+      "effort": "M",
+      "priority": "P0",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-185",
+        "TMR-186"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/188",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Exercise multiple local writer processes against a disposable log, both through the public lock boundary and the raw append API."
+          },
+          {
+            "id": "C2",
+            "text": "Check event count, unique sequences, parseability, and replay invariants."
+          },
+          {
+            "id": "C3",
+            "text": "Capture empirical operation counts or timings without unstable wall-clock assertions; record a reproducible baseline."
+          }
+        ],
+        "writeScope": [
+          "test/event-concurrency.test.mjs",
+          "test/fixtures/",
+          "docs/specs/TMR-188.md"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 400
+        }
+      }
+    },
+    {
+      "id": "TMR-189",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Scheduling parity: characterize router and dispatch policy disagreements",
+      "kind": "investigation",
+      "effort": "M",
+      "priority": "P0",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-185"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/189",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Define a common scenario fixture and compare eligibility and selected harness for both existing paths."
+          },
+          {
+            "id": "C2",
+            "text": "Separate intentional semantics from contradictions; record reproducible minimal examples."
+          },
+          {
+            "id": "C3",
+            "text": "Produce a proposed compatibility contract and small follow-up stories only for demonstrated gaps."
+          }
+        ],
+        "writeScope": [
+          "test/scheduling-parity.test.mjs",
+          "docs/research/scheduling-parity.md",
+          "docs/specs/TMR-189.md"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 400
+        }
+      }
+    },
+    {
+      "id": "TMR-190",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Coordinator authority: handoff state-version race characterization",
+      "kind": "investigation",
+      "effort": "M",
+      "priority": "P0",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-185",
+        "TMR-186"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/190",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Simulate state mutation between acknowledgement and lease switch, stale token writes, rollback and late replies."
+          },
+          {
+            "id": "C2",
+            "text": "Define invariants for authority and accepted state version; report existing behavior honestly."
+          },
+          {
+            "id": "C3",
+            "text": "Specify smallest backward-compatible fence improvement if a counterexample is reproduced."
+          }
+        ],
+        "writeScope": [
+          "test/handoff-version.test.mjs",
+          "docs/research/handoff-version.md",
+          "docs/specs/TMR-190.md"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 400
+        }
+      }
+    },
+    {
+      "id": "TMR-191",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Harness lifecycle: model cancellation acknowledgement and orphan risk",
+      "kind": "investigation",
+      "effort": "M",
+      "priority": "P1",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-185"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/191",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Specify lifecycle states and cancellation acknowledgements independently of provider."
+          },
+          {
+            "id": "C2",
+            "text": "Characterize existing CLI and fake HTTP bridge behavior using temporary fixtures."
+          },
+          {
+            "id": "C3",
+            "text": "Define when capacity and files must stay reserved after an unconfirmed stop."
+          }
+        ],
+        "writeScope": [
+          "docs/research/harness-lifecycle.md",
+          "test/harness-lifecycle.test.mjs",
+          "docs/specs/TMR-191.md"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 400
+        }
+      }
+    },
+    {
+      "id": "TMR-192",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Deterministic supervisor: executable state-machine specification",
+      "kind": "research",
+      "effort": "M",
+      "priority": "P1",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-185",
+        "TMR-187",
+        "TMR-188",
+        "TMR-189",
+        "TMR-190",
+        "TMR-191"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/192",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Specify a small supervisor that preserves invariants across restarts, has bounded retries and no implicit authority to act."
+          },
+          {
+            "id": "C2",
+            "text": "Map each transition to existing code and list unresolved dependencies."
+          },
+          {
+            "id": "C3",
+            "text": "Define fault-injection acceptance scenarios and migration/rollback boundaries."
+          }
+        ],
+        "writeScope": [
+          "docs/research/deterministic-supervisor.md",
+          "docs/specs/TMR-192.md"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 300
+        }
+      }
+    },
+    {
+      "id": "TMR-193",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Reproducible validation: cross-platform and synthetic benchmark plan",
+      "kind": "research",
+      "effort": "S",
+      "priority": "P1",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-185"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/193",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Document a minimal Linux/macOS and Node 20/22 test matrix with supported-version checks."
+          },
+          {
+            "id": "C2",
+            "text": "Specify deterministic seeded workload fixtures, baselines, metrics and acceptance thresholds before collecting results."
+          },
+          {
+            "id": "C3",
+            "text": "Keep synthetic outcomes separate from actual provider utilization and cost."
+          }
+        ],
+        "writeScope": [
+          "docs/research/reliability-benchmarks.md",
+          "docs/specs/TMR-193.md"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 300
         }
       }
     }
