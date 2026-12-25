@@ -28,7 +28,7 @@ test('integrity distinguishes missing and empty logs without creating or writing
 })
 
 test('integrity accepts clean CRLF, gaps, future types, Unicode and a complete final record without LF', t => {
-  const content = record(1, { message: 'ação' }) + '\r\n\r\n' + record(4)
+  const content = record(1, { message: 'a\u00e7\u00e3o' }) + '\r\n\r\n' + record(4)
   const { path } = fixture(t, content)
   assert.deepEqual(inspect(path), { status: 'clean', ok: true, records: 2, findings: [] })
   assert.equal(readFileSync(path, 'utf8'), content)
