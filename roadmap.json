@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T22:39:55.222Z",
+  "updatedAt": "2026-12-25T23:41:04.120Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -7521,7 +7521,7 @@
       "kind": "qa_usability",
       "effort": "S",
       "priority": "P0",
-      "status": "backlog",
+      "status": "concluida",
       "dependsOn": [
         "TMR-212",
         "TMR-187"
@@ -7553,17 +7553,56 @@
         }
       },
       "refinement": {
-        "pending": true,
+        "pending": false,
         "source": "TMR-212",
         "plannedSpec": "docs/specs/TMR-203.md",
         "plannedTests": [
           "test/coordinator-crash.test.mjs"
         ],
-        "missing": [
-          "accepted versioned specification",
-          "executable acceptance tests",
-          "live admission and conflict check"
-        ]
+        "missing": [],
+        "spec": "docs/specs/TMR-203.md",
+        "tests": [
+          "test/coordinator-crash.test.mjs"
+        ],
+        "liveAdmission": "unknown; remote draft only",
+        "baseline": "8d8cc0db964d919c467820cfc90976445f56291e"
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-203.md",
+          "test/coordinator-crash.test.mjs",
+          "test/fixtures/coordinator-crash-worker.txt"
+        ],
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/219",
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TMR-203",
+          "reviewer": "Claude Opus 5.6 (Anthropic; session 501aeb25-3c5d-56c2-b153-a4dd45ae31e0)",
+          "independent": true,
+          "commit": "4475113671f3276bef92706263cf20b8d1dee67a",
+          "at": "2026-12-25T23:22:31Z",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/219#pullrequestreview-6510942378",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/51861178088"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "authorization": "Owner-authorized one-PR exception, conditional on final CI and squash merge.",
+          "authorizationReceipt": "https://github.com/crbazevedo/turnmesh/pull/219#issuecomment-8079261645",
+          "liveState": "unknown",
+          "leaseChanged": false
+        }
       }
     },
     {

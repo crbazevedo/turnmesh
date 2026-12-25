@@ -38,6 +38,11 @@ const statuses = items => ['A', 'B'].map(id => items.find(x => x.id === id)?.sta
 function observe(f) {
   const integrity = inspectEventLog(f.p.log)
   assert.equal(integrity.status, 'clean', JSON.stringify(integrity))
+  return observeProjections(f)
+}
+
+// Used explicitly with the integrity result for the torn-append experiment.
+function observeProjections(f) {
   const events = readEvents(f.p.log)
   const replay = projectState(events)
   const snapshot = JSON.parse(readFileSync(f.p.snapshot, 'utf8'))
@@ -59,9 +64,10 @@ function startNormally(f) {
   assert.ifError(result.error)
   assert.equal(result.status, 0, result.stderr)
   assert.equal(result.signal, null)
+  return { code: result.status, signal: result.signal, acknowledged: result.stdout === 'ACK\n' }
 }
 
-async function interrupt(f, cut) {
+async function interrupt(f, cut, { readView = observe, expectedActive = [] } = {}) {
   const child = spawn(process.execPath, args(f, 'start', cut), {
     ...options(f), stdio: ['ignore', 'pipe', 'pipe']
   })
@@ -81,11 +87,11 @@ async function interrupt(f, cut) {
   try {
     assert.equal(await marker, 'CUT ' + cut)
     const hashes = hashFiles(f.dir)
-    const view = observe(f)
+    const view = readView(f)
     const expected = coordinatorStatus(f.dir)
     const reads = await Promise.all([0, 1].map(() => exec(process.execPath, args(f, 'read'), options(f))))
     for (const reader of reads) assert.deepEqual(JSON.parse(reader.stdout), expected)
-    assert.deepEqual(expected.active, [])
+    assert.deepEqual(expected.active, expectedActive)
     assert.equal(expected.lastSeq, view.seqs.at(-1))
     assert.deepEqual(hashFiles(f.dir), hashes, 'readers changed state')
     assert.equal(child.kill('SIGKILL'), true)
@@ -93,9 +99,10 @@ async function interrupt(f, cut) {
     assert.deepEqual(exit, { code: null, signal: 'SIGKILL' })
     assert.equal(stderr, '')
     assert.equal(stdout, 'CUT ' + cut + '\n')
-    assert.deepEqual(observe(f), view, 'cut and crash state differ')
+    assert.deepEqual(hashFiles(f.dir), hashes, 'writer changed state after the cut')
+    assert.deepEqual(readView(f), view, 'cut and crash state differ')
     assert.deepEqual(readFileSync(f.p.availability), f.lease)
-    return { exit, view }
+    return { exit, view, status: expected }
   } finally {
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
     await closed
@@ -152,4 +159,76 @@ test('characterization refuses corrupt tails without changing bytes', t => {
     assert.throws(() => observe(f), /corrupt/)
     assert.deepEqual(hashFiles(f.dir), hashes)
   }
+})
+
+const observeWithIntegrity = f => ({
+  ...observeProjections(f), integrity: inspectEventLog(f.p.log)
+})
+const cleanIntegrity = records => ({ status: 'clean', ok: true, records, findings: [] })
+const corruptIntegrity = (records, code) => ({
+  status: 'corrupt', ok: false, records, findings: [{ code, line: 4 }]
+})
+const activeBoth = ['A', 'B'].map(id => ({ id, harness: 'fixture' }))
+function assertReleased(f) {
+  const locks = readdirSync(f.dir).filter(name => /^state\.lock\.\d+$/.test(name))
+  assert.equal(locks.length, 1)
+  assert.equal(JSON.parse(readFileSync(join(f.dir, locks[0]), 'utf8')), 0)
+  assert.ok(!readdirSync(f.dir).some(name => name.includes('.tmp-') || name.endsWith('.new')))
+  assert.deepEqual(readFileSync(f.p.availability), f.lease)
+}
+
+test('characterize committed pointers with lost acknowledgement and same-operation retry', async t => {
+  const f = setup(t)
+  const before = await interrupt(f, 'after-pointers', {
+    readView: observeWithIntegrity, expectedActive: activeBoth
+  })
+  assert.deepEqual(before.view, {
+    seqs: [1, 2, 3, 4], snapshotSeq: 4, replay: running, snapshot: running,
+    pointers: running, snapshotMatches: true, attempts: [1, 1], dispatches: [1, 1],
+    integrity: cleanIntegrity(4)
+  })
+  assert.deepEqual(before.status.foreign, [])
+  const committed = readFileSync(f.p.log)
+  const retry = startNormally(f)
+  assert.deepEqual(retry, { code: 0, signal: null, acknowledged: true })
+  const after = observeWithIntegrity(f)
+  assert.deepEqual(after, {
+    seqs: [1, 2, 3, 4, 5, 6], snapshotSeq: 6, replay: running, snapshot: running,
+    pointers: running, snapshotMatches: true, attempts: [2, 2], dispatches: [2, 2],
+    integrity: cleanIntegrity(6)
+  })
+  assert.deepEqual(readFileSync(f.p.log).subarray(0, committed.length), committed)
+  assertReleased(f)
+  t.diagnostic(JSON.stringify({ cut: 'after-pointers', ...before, retry, after, readers: 2 }))
+})
+
+test('characterize a torn second append and real coordinator retry on a corrupt log', async t => {
+  const f = setup(t)
+  const before = await interrupt(f, 'torn-second-append', { readView: observeWithIntegrity })
+  assert.deepEqual(before.view, {
+    seqs: [1, 2, 3], snapshotSeq: 2, replay: partial, snapshot: ready,
+    pointers: ready, snapshotMatches: false, attempts: [1, 0], dispatches: [1, 0],
+    integrity: corruptIntegrity(4, 'truncated_tail')
+  })
+  assert.deepEqual(before.status.foreign, [])
+  const damaged = readFileSync(f.p.log)
+  const tail = damaged.subarray(damaged.lastIndexOf(0x0a) + 1)
+  assert.equal(tail.length, 20)
+  assert.equal(tail.toString('utf8'), '{"seq":4,"at":"2026-')
+  assert.throws(() => observe(f), /corrupt/, 'the ordinary observation guard must still refuse')
+  const retry = startNormally(f)
+  assert.deepEqual(retry, { code: 0, signal: null, acknowledged: true })
+  const after = observeWithIntegrity(f)
+  assert.deepEqual(after, {
+    seqs: [1, 2, 3, 5, 6], snapshotSeq: 6, replay: running, snapshot: running,
+    pointers: running, snapshotMatches: true, attempts: [2, 1], dispatches: [2, 1],
+    integrity: corruptIntegrity(6, 'malformed_json')
+  })
+  const retained = readFileSync(f.p.log)
+  assert.deepEqual(retained.subarray(0, damaged.length), damaged)
+  assert.equal(retained[damaged.length], 0x0a, 'retry terminates the damaged line but does not repair it')
+  assert.throws(() => observe(f), /corrupt/)
+  assertReleased(f)
+  t.diagnostic(JSON.stringify({ cut: 'torn-second-append', ...before, retry, after,
+    tornBytes: tail.length, damagedPrefixPreserved: true, readers: 2 }))
 })
