@@ -121,7 +121,7 @@
 
 ### Remote reliability and verifiable coordination — 11% (1/9)
 - **TMR-185** `concluida` `P0` `sdlc` `S` — Remote SDLC: spec-first delivery, evidence, and safe reconciliation _(https://github.com/crbazevedo/turnmesh/issues/185)_
-- **TMR-186** `backlog` `P0` `code` `S` [deps: TMR-185] — Event log integrity: expose corruption and sequence anomalies _(https://github.com/crbazevedo/turnmesh/issues/186)_
+- **TMR-186** `em_curso` `P0` `code` `S` [deps: TMR-185] — Event log integrity: expose corruption and sequence anomalies _(https://github.com/crbazevedo/turnmesh/issues/186)_
 - **TMR-187** `backlog` `P0` `qa_usability` `M` [deps: TMR-185, TMR-186] — Crash consistency: reproduce coordinator log, snapshot and pointer divergence _(https://github.com/crbazevedo/turnmesh/issues/187)_
 - **TMR-188** `backlog` `P0` `eval` `M` [deps: TMR-185, TMR-186] — Event append concurrency and scaling: deterministic regression harness _(https://github.com/crbazevedo/turnmesh/issues/188)_
 - **TMR-189** `backlog` `P0` `investigation` `M` [deps: TMR-185] — Scheduling parity: characterize router and dispatch policy disagreements _(https://github.com/crbazevedo/turnmesh/issues/189)_

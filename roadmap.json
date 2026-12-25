@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T03:35:19.198Z",
+  "updatedAt": "2026-12-25T03:39:35.625Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -6723,7 +6723,7 @@
       "kind": "code",
       "effort": "S",
       "priority": "P0",
-      "status": "backlog",
+      "status": "em_curso",
       "dependsOn": [
         "TMR-185"
       ],
@@ -6752,6 +6752,12 @@
           "files": 3,
           "lines": 250
         }
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-186.md",
+          "test/event-integrity.test.mjs"
+        ]
       }
     },
     {
