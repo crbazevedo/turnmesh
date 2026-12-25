@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T03:35:19.198Z",
+  "updatedAt": "2026-12-25T03:56:40.287Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -6723,7 +6723,7 @@
       "kind": "code",
       "effort": "S",
       "priority": "P0",
-      "status": "backlog",
+      "status": "concluida",
       "dependsOn": [
         "TMR-185"
       ],
@@ -6751,6 +6751,42 @@
         "size": {
           "files": 3,
           "lines": 250
+        }
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-186.md",
+          "test/event-integrity.test.mjs"
+        ],
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/197",
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TMR-186",
+          "reviewer": "Claude Opus 5.6 (Anthropic; session 501aeb25-3c5d-56c2-b153-a4dd45ae31e0)",
+          "independent": true,
+          "commit": "bec28754f074fe0d74c863ccd6fa14f8e33c7bbb",
+          "at": "2026-12-25T03:53:10Z",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/197#pullrequestreview-6503890304",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/51718777574"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "authorization": "Owner-authorized one-PR exception, conditional on final CI and squash merge.",
+          "authorizationReceipt": "https://github.com/crbazevedo/turnmesh/pull/197#issuecomment-8055251147",
+          "liveState": "unknown",
+          "leaseChanged": false
         }
       }
     },
