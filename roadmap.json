@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T03:56:40.287Z",
+  "updatedAt": "2026-12-25T15:15:47.769Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -6798,7 +6798,7 @@
       "kind": "qa_usability",
       "effort": "M",
       "priority": "P0",
-      "status": "backlog",
+      "status": "em_curso",
       "dependsOn": [
         "TMR-185",
         "TMR-186"
@@ -6828,6 +6828,13 @@
           "files": 5,
           "lines": 400
         }
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-187.md",
+          "test/coordinator-crash.test.mjs",
+          "test/fixtures/coordinator-crash-worker.txt"
+        ]
       }
     },
     {
