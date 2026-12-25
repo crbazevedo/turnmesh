@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T21:45:13.618Z",
+  "updatedAt": "2026-12-25T21:47:31.868Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -5587,7 +5587,8 @@
       "dependsOn": [
         "TM-200",
         "TM-201",
-        "TM-202"
+        "TM-202",
+        "TMR-209"
       ],
       "evidence": "Asked by the owner on 2026-12-24",
       "contract": {
@@ -7045,7 +7046,13 @@
         "TMR-188",
         "TMR-189",
         "TMR-190",
-        "TMR-191"
+        "TMR-191",
+        "TMR-201",
+        "TMR-202",
+        "TMR-205",
+        "TMR-206",
+        "TMR-207",
+        "TMR-208"
       ],
       "evidence": "https://github.com/crbazevedo/turnmesh/issues/192",
       "contract": {
@@ -7154,6 +7161,891 @@
         "contextArtifacts": [
           "docs/specs/TMR-212.md",
           "test/canonical-replan.test.mjs"
+        ]
+      }
+    },
+    {
+      "id": "TMR-195",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Remote SDLC: strengthen regression checks for mandatory gates and backlog status",
+      "kind": "qa_usability",
+      "effort": "S",
+      "priority": "P1",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-185"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/195",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Test every mandatory workflow dependency and gate label with negative fixtures; removing a required edge or label fails the protocol checks."
+          },
+          {
+            "id": "C2",
+            "text": "Detect premature promotion of an unrefined remote story, without freezing valid future refinement and status changes."
+          },
+          {
+            "id": "C3",
+            "text": "Keep the workflow declarative and the existing land gate unchanged; no gate authority claim."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-195.md",
+          "test/remote-sdlc.test.mjs"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 180
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-195.md",
+        "plannedTests": [
+          "test/remote-sdlc.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-196",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Remote SDLC: say that recording the outcome moves the head before the land gate",
+      "kind": "docs",
+      "effort": "S",
+      "priority": "P1",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-185"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/196",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Document the coordinator-recorded outcome commit after review and distinguish its new head from the reviewed implementation SHA."
+          },
+          {
+            "id": "C2",
+            "text": "Require a bookkeeping-only diff, unchanged authorized base, and fresh CI on the final head; a non-bookkeeping edit requires review."
+          },
+          {
+            "id": "C3",
+            "text": "Add a regression check for the protocol wording; do not change the runtime land gate."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-196.md",
+          "skills/turnmesh-remote-sdlc/SKILL.md",
+          "test/remote-sdlc.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 120
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-196.md",
+        "plannedTests": [
+          "test/remote-sdlc.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-198",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Event log integrity: tell a tail torn inside a UTF-8 character from other invalid bytes",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-186"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/198",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Expose whether an invalid UTF-8 finding is on an unterminated final physical line, with a backward-compatible and versioned diagnostic contract."
+          },
+          {
+            "id": "C2",
+            "text": "Preserve invalid_utf8 for a damaged terminated line and corrupt status for all damaged input; never infer safe repair or mutate the log."
+          },
+          {
+            "id": "C3",
+            "text": "Test cuts at every byte of a multi-byte final record, terminated invalid bytes, and existing replay compatibility."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-198.md",
+          "src/events.mjs",
+          "test/event-integrity.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 220
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-198.md",
+        "plannedTests": [
+          "test/event-integrity.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-199",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Event log integrity: cover byte order marks and Unicode blank lines in tests",
+      "kind": "qa_usability",
+      "effort": "S",
+      "priority": "P2",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-186"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/199",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Add disposable BOM and non-ASCII blank-line fixtures asserting their exact malformed_json line findings."
+          },
+          {
+            "id": "C2",
+            "text": "Show the existing decoder/BOM and ASCII-blank-line mutations are caught; preserve current code and existing tests."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-199.md",
+          "test/event-integrity.test.mjs"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 120
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-199.md",
+        "plannedTests": [
+          "test/event-integrity.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-201",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Detect and contain coordinator projection divergence before new work",
+      "kind": "bug",
+      "effort": "M",
+      "priority": "P0",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-187",
+        "TMR-203"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/201",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Specify the selected coordinator mutation/dispatch authority boundary and identify log, snapshot and pointer divergence from the six crash cases and clean/foreign-task controls."
+          },
+          {
+            "id": "C2",
+            "text": "Refuse unsafe new work through the tested boundary when relevant projections disagree or the log is corrupt, including torn JSON and invalid UTF-8; preserve original bytes and lease on refusal."
+          },
+          {
+            "id": "C3",
+            "text": "Preserve legitimate foreign tasks, unrelated metadata and clean operations. Report the disagreement without silently repairing or resetting state; distinguish consistent-but-unacknowledged retries handled by TMR-202."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-201.md",
+          "src/coordinator.mjs",
+          "test/coordinator-consistency.test.mjs",
+          "test/coordinator-crash.test.mjs"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 400
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-201.md",
+        "plannedTests": [
+          "test/coordinator-consistency.test.mjs",
+          "test/coordinator-crash.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-202",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Make interrupted coordinator mutations retry-safe",
+      "kind": "bug",
+      "effort": "M",
+      "priority": "P0",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-201",
+        "TMR-203"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/202",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Define persisted logical intent identity and commit/unknown semantics separately from the task attempt epoch; distinguish retry of one operation from a legitimate later dispatch."
+          },
+          {
+            "id": "C2",
+            "text": "Exercise all six interruption cases, including committed but unacknowledged pointers and torn append; the same intent cannot append duplicate logical effects or must fail closed with explicit evidence."
+          },
+          {
+            "id": "C3",
+            "text": "Keep valid subsequent dispatches, unique sequences, lease fencing and existing log compatibility. Define partial-batch handling and migration/rollback before implementing a broader recovery scheme."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-202.md",
+          "src/coordinator.mjs",
+          "src/cli.mjs",
+          "test/coordinator-retry.test.mjs",
+          "test/coordinator-crash.test.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 450
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-202.md",
+        "plannedTests": [
+          "test/coordinator-retry.test.mjs",
+          "test/coordinator-crash.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-203",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Crash characterization: cover a crash after the pointers rename and a torn append",
+      "kind": "qa_usability",
+      "effort": "S",
+      "priority": "P0",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-187"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/203",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Add actual subprocess cuts inside a torn append and after pointer rename before acknowledgement; verify exact marker, SIGKILL, cleanup and lease preservation."
+          },
+          {
+            "id": "C2",
+            "text": "Characterize replay/snapshot/pointer agreement, integrity status, command exit and dispatch counts after retry for both cases with disposable fixtures."
+          },
+          {
+            "id": "C3",
+            "text": "Record baseline defects separately from the tests; extend TMR-201 and TMR-202 acceptance evidence without modifying production source."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-203.md",
+          "test/coordinator-crash.test.mjs",
+          "test/fixtures/coordinator-crash-worker.txt"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 250
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-203.md",
+        "plannedTests": [
+          "test/coordinator-crash.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-204",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Crash characterization: use a tail that only the UTF-8 check can refuse",
+      "kind": "qa_usability",
+      "effort": "S",
+      "priority": "P1",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-186",
+        "TMR-187"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/204",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Use a final record that is JSON-valid under lossy decoding but invalid UTF-8, so the observation guard specifically tests encoding damage."
+          },
+          {
+            "id": "C2",
+            "text": "Assert the invalid_utf8 finding and untouched bytes; show disabling fatal decoding is caught by this test. Keep runtime unchanged."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-204.md",
+          "test/coordinator-crash.test.mjs"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 120
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-204.md",
+        "plannedTests": [
+          "test/coordinator-crash.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-205",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Pin approved task contracts to a trusted revision",
+      "kind": "investigation",
+      "effort": "M",
+      "priority": "P0",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-185",
+        "TMR-206",
+        "TM-130",
+        "TM-141",
+        "TM-143"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/205",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Reproduce candidate-branch mutations of criteria, scope, size, accepted test obligations and story identity; distinguish valid outcome-only bookkeeping."
+          },
+          {
+            "id": "C2",
+            "text": "Bind the approved contract/spec and test obligations to an independently trusted identity from TMR-206; changing them requires a new approved revision and invalidates old admission/review evidence."
+          },
+          {
+            "id": "C3",
+            "text": "A bounded guard rejects weakened contracts, enlarged scope, substituted evidence and missing trusted admission receipts, while preserving legitimate spec-first onboarding. Split enforcement if the proposed slice exceeds its cap."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-205.md",
+          "src/contract.mjs",
+          "src/land-gate.mjs",
+          "src/cli.mjs",
+          "test/contract-pinning.test.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 450
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-205.md",
+        "plannedTests": [
+          "test/contract-pinning.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-206",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Separate worker authority from trusted gates and evidence receipts",
+      "kind": "investigation",
+      "effort": "M",
+      "priority": "P0",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-185",
+        "TM-141",
+        "TM-143"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/206",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Specify the threat model and minimally enforceable trusted gate/evidence authority for worker, reviewer, coordinator, human and CI; distinguish provider attestation from shared account authority."
+          },
+          {
+            "id": "C2",
+            "text": "Use disposable negative fixtures for worker-authored PASS, changed policy, evidence replay/tampering, omitted gate and mismatched candidate digest. The selected guard must refuse absent or untrusted evidence."
+          },
+          {
+            "id": "C3",
+            "text": "Preserve legitimate outcome-only bookkeeping, independent review and explicit owner approval. Document limits under shared privileged credentials; no live credentials, permission changes or branch-protection bypass. Split broader enforcement before admission."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-206.md",
+          "src/land-gate.mjs",
+          "src/cli.mjs",
+          ".github/workflows/ci.yml",
+          "test/gate-authority.test.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 450
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-206.md",
+        "plannedTests": [
+          "test/gate-authority.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-207",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Fence stale task-attempt results at the acceptance boundary",
+      "kind": "code",
+      "effort": "M",
+      "priority": "P0",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-190",
+        "TMR-191",
+        "TMR-201",
+        "TMR-202",
+        "TMR-205",
+        "TMR-206"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/207",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Specify persistent logical intent and attempt epoch and the managed acceptance compare-and-swap boundary using the trusted authority and lifecycle contracts."
+          },
+          {
+            "id": "C2",
+            "text": "Test old/new worker races, delayed success, duplicate completion, restart and unconfirmed cancellation. A stale epoch cannot update accepted task result, completion, managed canonical publication or accepted evidence."
+          },
+          {
+            "id": "C3",
+            "text": "Keep recoverable artifacts and quarantine provenance, reserve resources until safe, and permit valid current attempts. State limitations against arbitrary privileged filesystem or remote writes; split wider enforcement before admission."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-207.md",
+          "src/coordinator.mjs",
+          "src/runner.mjs",
+          "src/run.mjs",
+          "test/task-epoch.test.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 450
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-207.md",
+        "plannedTests": [
+          "test/task-epoch.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-208",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Validate shared invariants at the combined candidate, not just individual task branches",
+      "kind": "qa_usability",
+      "effort": "M",
+      "priority": "P1",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-205",
+        "TMR-206"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/208",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Reproduce textual conflicts, disjoint changes that violate a shared invariant when combined, and compatible changes; show independent checks can miss the semantic case."
+          },
+          {
+            "id": "C2",
+            "text": "Bind declared integration invariants and test evidence to the actual combined candidate and accepted contract; reject unsafe integration and recheck after relevant changes."
+          },
+          {
+            "id": "C3",
+            "text": "Preserve conflicting artifacts and route semantic resolution to authorized review; distinguish textual conflict, semantic violation and unrelated failure. Split wider integration enforcement before admission."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-208.md",
+          "src/worktree.mjs",
+          "src/run.mjs",
+          "test/integration-invariants.test.mjs"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 400
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-208.md",
+        "plannedTests": [
+          "test/integration-invariants.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-209",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Bind decision graduation to versioned execution and evaluation evidence",
+      "kind": "code",
+      "effort": "M",
+      "priority": "P1",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-205",
+        "TMR-206",
+        "TM-199"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/209",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Specify a versioned promotion identity over question, relevant harness/adapter/model revision, schema, thresholds, fallback, rules, evaluation data and acceptance policy; no raw sensitive input."
+          },
+          {
+            "id": "C2",
+            "text": "Bind graduation evidence to the trusted identity and fail closed for stale, tampered, mismatched or unknown-required evidence; material changes return to shadow/replay or hold without expanding authority."
+          },
+          {
+            "id": "C3",
+            "text": "Test mock model/harness swaps, threshold/schema changes, alias drift probes and harmful errors; distinguish known revisions from opaque ones and preserve deterministic fallback. Split broad enforcement before admission."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-209.md",
+          "src/decide.mjs",
+          "src/decision-promotion.mjs",
+          "test/decision-promotion.test.mjs"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 400
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-209.md",
+        "plannedTests": [
+          "test/decision-promotion.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-210",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Rehearse task resumption from a durable handoff bundle",
+      "kind": "investigation",
+      "effort": "M",
+      "priority": "P1",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-190",
+        "TMR-191",
+        "TMR-201",
+        "TMR-202",
+        "TMR-207",
+        "TM-194"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/210",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Define a minimal versioned handoff bundle with approved contract, base, attempt, worktree/commit, log cursor, evidence, next action, blockers and optional decision notes; mark unknown or stale data."
+          },
+          {
+            "id": "C2",
+            "text": "In a disposable restart/lost-context trial, a fresh process reconstructs progress and allowed action from persisted artifacts; test stale Markdown, absent optional memory, corrupt log, changed contract and stale attempt."
+          },
+          {
+            "id": "C3",
+            "text": "Do not let notes grant authority or initiate a retry. Report synthetic sufficiency and remaining real-harness validation separately; no mandatory memory backend."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-210.md",
+          "src/handoff.mjs",
+          "test/task-resume.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 350
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-210.md",
+        "plannedTests": [
+          "test/task-resume.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-211",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Capture routing decision provenance for reproducible policy evaluation",
+      "kind": "eval",
+      "effort": "M",
+      "priority": "P1",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-188",
+        "TMR-189",
+        "TMR-193"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/211",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Specify a minimal versioned routing receipt for policy, task/attempt, capability, eligible candidates, rejection reasons, scores, selected action and known/unknown quota and capacity provenance."
+          },
+          {
+            "id": "C2",
+            "text": "Link available outcomes, review acceptance, latency and cost while keeping unknowns distinct from zero; do not log credentials or raw prompts. Implement one bounded producer after parity is understood."
+          },
+          {
+            "id": "C3",
+            "text": "Reproduce selected actions from fixtures, including disabled/full/exhausted tools, fallback reviewers and quota renewal; distinguish actual from counterfactual outcomes and use TMR-193 preregistered metrics."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-211.md",
+          "src/router.mjs",
+          "src/dispatch-policy.mjs",
+          "src/run.mjs",
+          "test/routing-provenance.test.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 450
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-211.md",
+        "plannedTests": [
+          "test/routing-provenance.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-213",
+      "milestoneId": "ms-tm-remote-planning",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Opt-in backlog discipline: evidence-grounded intake, refinement and dependency planning",
+      "kind": "sdlc",
+      "effort": "S",
+      "priority": "P1",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-212",
+        "TMR-185",
+        "TM-019",
+        "TM-044",
+        "TM-074"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/213",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Deliver an opt-in portable skill/checklist, example and adoption/disable instructions using the existing intake, contract, validation and renderer; no mandatory runtime or provider dependency."
+          },
+          {
+            "id": "C2",
+            "text": "Demonstrate grounded intake disposition, deduplication, stable issue/story identities, bounded contracts, planned spec/test obligations, hard dependencies and explicit readiness reasons in propose mode."
+          },
+          {
+            "id": "C3",
+            "text": "Exercise duplicate feedback, overlap, missing dependency/spec/tests, cycles, valid ready candidate, unknown live admission and attempted contract change; document authority limitations, preserve unrelated stories and require authorization for apply."
+          },
+          {
+            "id": "C4",
+            "text": "Keep the existing canonical queue and baseline behavior. If a tested apply mode needs runtime enforcement beyond the cap, split the remaining issue requirements into linked stories before closure."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-213.md",
+          "skills/turnmesh-backlog-discipline/SKILL.md",
+          "workflows/backlog-discipline.yaml",
+          "examples/backlog-discipline.json",
+          "test/backlog-discipline.test.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 450
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "TMR-212",
+        "plannedSpec": "docs/specs/TMR-213.md",
+        "plannedTests": [
+          "test/backlog-discipline.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "live admission and conflict check"
         ]
       }
     }
