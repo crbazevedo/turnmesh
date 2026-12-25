@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T22:39:55.222Z",
+  "updatedAt": "2026-12-25T22:47:11.977Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -8076,6 +8076,46 @@
           "accepted versioned specification",
           "executable acceptance tests",
           "live admission and conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-217",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Diagnostic: standalone run and coordinator lease boundary",
+      "kind": "investigation",
+      "effort": "S",
+      "priority": "P0",
+      "status": "em_curso",
+      "dependsOn": [
+        "TMR-212"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/217",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Execute actual CLI with synthetic held lease and stand-in; compare dry plan, missing/wrong token, and authorized coordinate control."
+          },
+          {
+            "id": "C2",
+            "text": "Record actual dispatch, completion, isolated work, and unchanged shared state and checkout; no runtime changes or live effects."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-217.md",
+          "test/run-lease-probe.test.mjs"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 220
+        }
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-217.md",
+          "test/run-lease-probe.test.mjs"
         ]
       }
     }
