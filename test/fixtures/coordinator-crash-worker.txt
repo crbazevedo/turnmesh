@@ -13,7 +13,7 @@ if (mode === 'read') {
   const { coordinatorStatus } = await import(moduleURL)
   console.log(JSON.stringify(coordinatorStatus(dir)))
 } else if (mode === 'start') {
-  const allowed = ['none', 'after-first-append', 'after-all-appends', 'after-snapshot', 'before-pointers']
+  const allowed = ['none', 'after-first-append', 'after-all-appends', 'after-snapshot', 'before-pointers', 'after-pointers', 'torn-second-append']
   if (!allowed.includes(cut) || !process.env.TM_CRASH_TEST_LEASE) throw new Error('invalid fixture invocation')
   const log = join(dir, 'events.jsonl')
   const snapshot = join(dir, 'snapshot.json')
@@ -30,6 +30,13 @@ if (mode === 'read') {
   const write = fs.writeFileSync
   let appends = 0
   fs.appendFileSync = (path, ...args) => {
+    if (path === log && cut === 'torn-second-append' && appends === 1) {
+      // Interrupt the actual second serialized append, not an artificial post-call edit.
+      const bytes = Buffer.from(args[0], 'utf8')
+      if (bytes.length <= 20 || bytes.subarray(0, 20).includes(0x0a)) throw new Error('invalid torn-write fixture')
+      append(path, bytes.subarray(0, 20), ...args.slice(1))
+      barrier('torn-second-append')
+    }
     const result = append(path, ...args)
     if (path === log) {
       appends += 1
@@ -41,6 +48,7 @@ if (mode === 'read') {
   fs.renameSync = (from, to) => {
     const result = rename(from, to)
     if (to === snapshot) barrier('after-snapshot')
+    if (to === pointers) barrier('after-pointers')
     return result
   }
   fs.writeFileSync = (path, ...args) => {
@@ -52,6 +60,7 @@ if (mode === 'read') {
   changeTasks(dir, { action: 'start', ids: ['A', 'B'], harness: 'fixture' },
     { token: process.env.TM_CRASH_TEST_LEASE, now: () => '2026-01-01T00:01:00Z' })
   if (cut !== 'none') throw new Error('requested crash boundary was never reached')
+  fs.writeSync(1, 'ACK\n')
 } else {
   throw new Error('unknown fixture mode')
 }
