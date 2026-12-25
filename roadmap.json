@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T20:47:07.900Z",
+  "updatedAt": "2026-12-25T21:45:13.618Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -88,6 +88,11 @@
       "id": "ms-tm-remote-reliability",
       "workstreamId": "ws-control-plane",
       "title": "Remote reliability and verifiable coordination"
+    },
+    {
+      "id": "ms-tm-remote-planning",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Evidence-grounded planning and optional backlog discipline"
     }
   ],
   "stories": [
@@ -7104,6 +7109,52 @@
           "files": 2,
           "lines": 300
         }
+      }
+    },
+    {
+      "id": "TMR-212",
+      "milestoneId": "ms-tm-remote-planning",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Canonical reliability replan: integrate evidence-grounded intake",
+      "kind": "sdlc",
+      "effort": "M",
+      "priority": "P0",
+      "status": "em_curso",
+      "dependsOn": [
+        "TMR-185",
+        "TMR-186",
+        "TMR-187"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/212",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Map sixteen qualified issues once to bounded S/M backlog stories with source evidence and explicit pending refinement, without assignments or premature readiness."
+          },
+          {
+            "id": "C2",
+            "text": "Validate the canonical dependency graph and backlog projection, add only the two disclosed existing dependency constraints, and test missing prerequisites and cycles."
+          },
+          {
+            "id": "C3",
+            "text": "Preserve previous story contracts, statuses, priorities and receipts; report hypothetical intake impact separately from unmeasured capacity; no live state or production source changes."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-212.md",
+          "test/canonical-replan.test.mjs"
+        ],
+        "size": {
+          "files": 2,
+          "lines": 400
+        }
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-212.md",
+          "test/canonical-replan.test.mjs"
+        ]
       }
     }
   ],

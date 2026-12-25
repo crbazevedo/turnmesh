@@ -130,7 +130,7 @@
 - **TMR-192** `backlog` `P1` `research` `M` [deps: TMR-185, TMR-187, TMR-188, TMR-189, TMR-190, TMR-191] — Deterministic supervisor: executable state-machine specification _(https://github.com/crbazevedo/turnmesh/issues/192)_
 - **TMR-193** `backlog` `P1` `research` `S` [deps: TMR-185] — Reproducible validation: cross-platform and synthetic benchmark plan _(https://github.com/crbazevedo/turnmesh/issues/193)_
 
-## Intake, Capabilities & SDLC (100% · 43/43)
+## Intake, Capabilities & SDLC (98% · 43/44)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
@@ -175,6 +175,9 @@
 - **TM-143** `concluida` `P1` `default` `S` [deps: TM-141] — Run the merge check in CI for pull requests that name a story
 - **TM-144** `concluida` `P2` `default` `S` [deps: TM-128] — List open retro actions that have no story
 - **TM-145** `concluida` `P1` `default` `S` [deps: TM-143] — Run the merge check on work in another repository
+
+### Evidence-grounded planning and optional backlog discipline — 0% (0/1)
+- **TMR-212** `em_curso` `P0` `sdlc` `M` [deps: TMR-185, TMR-186, TMR-187] — Canonical reliability replan: integrate evidence-grounded intake _(https://github.com/crbazevedo/turnmesh/issues/212)_
 
 ## Docs, Live UI & Observability (85% · 33/39)
 ### Live UI & GitHub Pages — 100% (30/30) · target 2026-12-24
