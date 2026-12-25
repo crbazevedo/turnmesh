@@ -44,6 +44,10 @@ node src/secret-scan.mjs .             # no secrets or personal paths
 node src/cli.mjs rca "<symptom>"       # look up a failure before retrying it
 ```
 
+### Remote work without access to the state folder
+
+Follow [the remote SDLC skill](skills/turnmesh-remote-sdlc/SKILL.md) for a proposed change when live coordination is inaccessible. It does not grant a lease or replace live tracking. Record the work on GitHub before editing, keep changes in a draft PR, and reconcile with the live coordinator before landing. All existing review, authorization and release gates still apply.
+
 ## Layout
 - `src/` — the program; `src/cli.mjs` is the entry point. Each module has tests in `test/`.
   - Coordination: `coordinator`, `handoff`, `events`, `panel`.

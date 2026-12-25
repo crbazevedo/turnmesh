@@ -1,0 +1,55 @@
+version: 1
+kind: remote-sdlc
+# A declared DAG for manual/agent-driven remote work. The planner checks
+# dependencies; it does not execute steps, verify receipts or grant authority.
+nodes:
+  - id: preflight
+    kind: deterministic
+    needs: []
+  - id: intake
+    kind: agentic
+    needs: [preflight]
+  - id: refine
+    kind: agentic
+    needs: [intake]
+  - id: spec
+    kind: agentic
+    needs: [refine]
+  - id: test_first
+    kind: agentic
+    needs: [spec]
+  - id: draft_pr
+    kind: deterministic
+    needs: [test_first]
+  - id: admit
+    kind: deterministic
+    needs: [draft_pr]
+    gate: contract_and_test_evidence
+  - id: implement
+    kind: agentic
+    needs: [admit]
+  - id: ci
+    kind: deterministic
+    needs: [implement]
+  - id: review
+    kind: agentic
+    needs: [ci]
+    gate: independent_review
+  - id: reconcile_live
+    kind: deterministic
+    needs: [review]
+    gate: live_coordinator
+  - id: land_gate
+    kind: deterministic
+    needs: [review, reconcile_live]
+    gate: existing_land_gate
+  - id: merge
+    kind: deterministic
+    needs: [land_gate]
+    gate: human_approval
+  - id: reconcile
+    kind: deterministic
+    needs: [merge]
+  - id: retro
+    kind: agentic
+    needs: [reconcile]
