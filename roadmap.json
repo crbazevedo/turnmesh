@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T22:39:55.222Z",
+  "updatedAt": "2026-12-25T22:59:36.965Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -7521,7 +7521,7 @@
       "kind": "qa_usability",
       "effort": "S",
       "priority": "P0",
-      "status": "backlog",
+      "status": "em_curso",
       "dependsOn": [
         "TMR-212",
         "TMR-187"
@@ -7553,16 +7553,25 @@
         }
       },
       "refinement": {
-        "pending": true,
+        "pending": false,
         "source": "TMR-212",
         "plannedSpec": "docs/specs/TMR-203.md",
         "plannedTests": [
           "test/coordinator-crash.test.mjs"
         ],
-        "missing": [
-          "accepted versioned specification",
-          "executable acceptance tests",
-          "live admission and conflict check"
+        "missing": [],
+        "spec": "docs/specs/TMR-203.md",
+        "tests": [
+          "test/coordinator-crash.test.mjs"
+        ],
+        "liveAdmission": "unknown; remote draft only",
+        "baseline": "8d8cc0db964d919c467820cfc90976445f56291e"
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-203.md",
+          "test/coordinator-crash.test.mjs",
+          "test/fixtures/coordinator-crash-worker.txt"
         ]
       }
     },

@@ -135,7 +135,7 @@
 - **TMR-199** `backlog` `P2` `qa_usability` `S` [deps: TMR-212, TMR-186] — Event log integrity: cover byte order marks and Unicode blank lines in tests _(https://github.com/crbazevedo/turnmesh/issues/199)_
 - **TMR-201** `backlog` `P0` `bug` `M` [deps: TMR-212, TMR-187, TMR-203] — Detect and contain coordinator projection divergence before new work _(https://github.com/crbazevedo/turnmesh/issues/201)_
 - **TMR-202** `backlog` `P0` `bug` `M` [deps: TMR-212, TMR-201, TMR-203] — Make interrupted coordinator mutations retry-safe _(https://github.com/crbazevedo/turnmesh/issues/202)_
-- **TMR-203** `backlog` `P0` `qa_usability` `S` [deps: TMR-212, TMR-187] — Crash characterization: cover a crash after the pointers rename and a torn append _(https://github.com/crbazevedo/turnmesh/issues/203)_
+- **TMR-203** `em_curso` `P0` `qa_usability` `S` [deps: TMR-212, TMR-187] — Crash characterization: cover a crash after the pointers rename and a torn append _(https://github.com/crbazevedo/turnmesh/issues/203)_
 - **TMR-204** `backlog` `P1` `qa_usability` `S` [deps: TMR-212, TMR-186, TMR-187] — Crash characterization: use a tail that only the UTF-8 check can refuse _(https://github.com/crbazevedo/turnmesh/issues/204)_
 - **TMR-205** `backlog` `P0` `investigation` `M` [deps: TMR-212, TMR-185, TMR-206, TM-130, TM-141, TM-143] — Pin approved task contracts to a trusted revision _(https://github.com/crbazevedo/turnmesh/issues/205)_
 - **TMR-206** `backlog` `P0` `investigation` `M` [deps: TMR-212, TMR-185, TM-141, TM-143] — Separate worker authority from trusted gates and evidence receipts _(https://github.com/crbazevedo/turnmesh/issues/206)_
