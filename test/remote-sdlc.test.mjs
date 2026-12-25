@@ -66,3 +66,13 @@ test('the committed backlog is the exact roadmap projection and remote stories a
     assert.equal(verdict.action, 'admit', story.id + ': ' + JSON.stringify(verdict))
   }
 })
+
+test('remote review prompt is scoped, reproducible and formalized without enhancement churn', () => {
+  const skill = read('skills/turnmesh-remote-sdlc/SKILL.md')
+  for (const required of [
+    '## Independent review prompt', 'PR URL', 'base SHA', 'head SHA',
+    'BLOCKER', 'ENHANCEMENT', 'outcome.v1', 'review-triage',
+    'one bounded correction round', 'REQUEST_CHANGES', 'APPROVE',
+    'independent: false'
+  ]) assert.ok(skill.includes(required), required)
+})
