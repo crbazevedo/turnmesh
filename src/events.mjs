@@ -33,6 +33,72 @@ export function readEvents(logPath, { upToSeq = null } = {}) {
   return out
 }
 
+/** Read-only diagnosis of a JSONL event log; deliberately separate from replay.
+ * Reports physical lines without returning event content or parse errors.
+ */
+export function inspectEventLog(logPath) {
+  let bytes
+  try {
+    bytes = readFileSync(logPath)
+  } catch (error) {
+    if (error.code === 'ENOENT') return { status: 'missing', ok: false, records: null, findings: [] }
+    throw error
+  }
+
+  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+  const findings = []
+  const firstLines = new Map()
+  let previousSeq = null
+  let records = 0
+  for (let start = 0, line = 1; start < bytes.length; line += 1) {
+    const lf = bytes.indexOf(0x0a, start)
+    const terminated = lf !== -1
+    const raw = bytes.subarray(start, terminated ? lf : bytes.length)
+    start = terminated ? lf + 1 : bytes.length
+    let text
+    try {
+      text = decoder.decode(raw)
+    } catch {
+      records += 1
+      findings.push({ code: 'invalid_utf8', line })
+      continue
+    }
+    if (/^[ \t\r]*$/.test(text)) continue
+    records += 1
+    let record
+    try {
+      record = JSON.parse(text)
+    } catch {
+      findings.push({ code: terminated ? 'malformed_json' : 'truncated_tail', line })
+      continue
+    }
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      findings.push({ code: 'invalid_record', line })
+      continue
+    }
+    if (typeof record.type !== 'string' || !record.type.trim()) {
+      findings.push({ code: 'invalid_type', line })
+    }
+    const seq = record.seq
+    if (!Number.isSafeInteger(seq) || seq <= 0) {
+      findings.push({ code: 'invalid_sequence', line })
+      continue
+    }
+    if (firstLines.has(seq)) {
+      findings.push({ code: 'duplicate_sequence', line, seq, firstLine: firstLines.get(seq) })
+    } else {
+      firstLines.set(seq, line)
+    }
+    if (previousSeq !== null && seq < previousSeq) {
+      findings.push({ code: 'out_of_order_sequence', line, seq, previousSeq })
+    }
+    previousSeq = seq
+  }
+
+  const ok = findings.length === 0
+  return { status: !ok ? 'corrupt' : records === 0 ? 'empty' : 'clean', ok, records, findings }
+}
+
 /** A usage count, or null when it was not reported. Zero only when zero was reported. */
 export function knownCount(value) {
   const n = typeof value === 'string' && value.trim() ? Number(value) : value
