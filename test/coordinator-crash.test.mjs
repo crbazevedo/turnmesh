@@ -123,13 +123,27 @@ test('no-crash control agrees and dispatches each task once', t => {
   assert.deepEqual(readFileSync(f.p.availability), f.lease)
 })
 
+function retryRefused(f, pattern) {
+  const data = () => ['log', 'snapshot', 'pointers', 'availability'].map(k => readFileSync(f.p[k]))
+  const before = data()
+  const result = spawnSync(process.execPath, args(f, 'start'), options(f))
+  assert.ifError(result.error)
+  assert.equal(result.status, 1, result.stdout + result.stderr)
+  assert.equal(result.signal, null)
+  assert.equal(result.stdout, '', 'a refusal must not acknowledge success')
+  assert.match(result.stderr, pattern)
+  assert.deepEqual(data(), before, 'refusal changed persisted data')
+  assertReleased(f)
+  return { code: result.status, signal: result.signal, acknowledged: false }
+}
+
 const cuts = [
-  ['after-first-append', [1, 2, 3], partial, ready, 2, false, [1, 0], [2, 1]],
-  ['after-all-appends', [1, 2, 3, 4], running, ready, 2, false, [1, 1], [2, 2]],
-  ['after-snapshot', [1, 2, 3, 4], running, running, 4, true, [1, 1], [2, 2]],
-  ['before-pointers', [1, 2, 3, 4], running, running, 4, true, [1, 1], [2, 2]]
+  ['after-first-append', [1, 2, 3], partial, ready, 2, false, [1, 0], /snapshot.*pointers/],
+  ['after-all-appends', [1, 2, 3, 4], running, ready, 2, false, [1, 1], /snapshot.*pointers/],
+  ['after-snapshot', [1, 2, 3, 4], running, running, 4, true, [1, 1], /pointers/],
+  ['before-pointers', [1, 2, 3, 4], running, running, 4, true, [1, 1], /pointers/]
 ]
-for (const [cut, seqs, replay, snapshot, snapshotSeq, snapshotMatches, attempts, retryCounts] of cuts) {
+for (const [cut, seqs, replay, snapshot, snapshotSeq, snapshotMatches, attempts, refusal] of cuts) {
   test('characterize crash ' + cut + ' and restart with the same operation', async t => {
     const f = setup(t)
     const before = await interrupt(f, cut)
@@ -137,16 +151,10 @@ for (const [cut, seqs, replay, snapshot, snapshotSeq, snapshotMatches, attempts,
       seqs, snapshotSeq, replay, snapshot, pointers: ready,
       snapshotMatches, attempts, dispatches: attempts
     }, 'baseline divergence changed; investigate before updating the characterization')
-    startNormally(f)
-    const last = seqs.length + 2
+    const retry = retryRefused(f, refusal)
     const after = observe(f)
-    assert.deepEqual(after, {
-      seqs: Array.from({ length: last }, (_, i) => i + 1),
-      snapshotSeq: last, replay: running, snapshot: running, pointers: running,
-      snapshotMatches: true, attempts: retryCounts, dispatches: retryCounts
-    })
-    assert.deepEqual(readFileSync(f.p.availability), f.lease)
-    t.diagnostic(JSON.stringify({ cut, ...before, after, readers: 2 }))
+    assert.deepEqual(after, before.view)
+    t.diagnostic(JSON.stringify({ cut, ...before, retry, after, readers: 2 }))
   })
 }
 
@@ -202,7 +210,7 @@ test('characterize committed pointers with lost acknowledgement and same-operati
   t.diagnostic(JSON.stringify({ cut: 'after-pointers', ...before, retry, after, readers: 2 }))
 })
 
-test('characterize a torn second append and real coordinator retry on a corrupt log', async t => {
+test('contain a torn second append at the real coordinator retry boundary', async t => {
   const f = setup(t)
   const before = await interrupt(f, 'torn-second-append', { readView: observeWithIntegrity })
   assert.deepEqual(before.view, {
@@ -216,19 +224,60 @@ test('characterize a torn second append and real coordinator retry on a corrupt 
   assert.equal(tail.length, 20)
   assert.equal(tail.toString('utf8'), '{"seq":4,"at":"2026-')
   assert.throws(() => observe(f), /corrupt/, 'the ordinary observation guard must still refuse')
-  const retry = startNormally(f)
-  assert.deepEqual(retry, { code: 0, signal: null, acknowledged: true })
+  const retry = retryRefused(f, /log integrity.*truncated_tail.*4/)
   const after = observeWithIntegrity(f)
-  assert.deepEqual(after, {
-    seqs: [1, 2, 3, 5, 6], snapshotSeq: 6, replay: running, snapshot: running,
-    pointers: running, snapshotMatches: true, attempts: [2, 1], dispatches: [2, 1],
-    integrity: corruptIntegrity(6, 'malformed_json')
-  })
-  const retained = readFileSync(f.p.log)
-  assert.deepEqual(retained.subarray(0, damaged.length), damaged)
-  assert.equal(retained[damaged.length], 0x0a, 'retry terminates the damaged line but does not repair it')
+  assert.deepEqual(after, before.view)
+  assert.deepEqual(readFileSync(f.p.log), damaged)
   assert.throws(() => observe(f), /corrupt/)
-  assertReleased(f)
   t.diagnostic(JSON.stringify({ cut: 'torn-second-append', ...before, retry, after,
-    tornBytes: tail.length, damagedPrefixPreserved: true, readers: 2 }))
+    tornBytes: tail.length, damagedBytesPreserved: true, readers: 2 }))
+})
+
+test('ordinary partial write error is contained even after the lock is released (#220)', t => {
+  const f = setup(t)
+  const original = readFileSync(f.p.log)
+  const first = JSON.stringify({ seq: 3, at: '2026-01-01T00:01:00Z',
+    type: 'task_dispatched', taskId: 'A', harness: 'fixture' }) + '\n'
+  const kernel = process.platform === 'linux' && spawnSync('prlimit', ['--version']).status === 0
+  const injected = [
+    "import fs from 'node:fs'",
+    "import { syncBuiltinESMExports } from 'node:module'",
+    "const [url, dir] = process.argv.slice(1)",
+    "const append = fs.appendFileSync; let count = 0",
+    "fs.appendFileSync = (p, data, ...rest) => {",
+    "  if (p === dir + '/events.jsonl' && ++count === 2) {",
+    "    append(p, Buffer.from(data).subarray(0, 20), ...rest)",
+    "    throw Object.assign(new Error('EFBIG (injected write error)'), { code: 'EFBIG' })",
+    "  } return append(p, data, ...rest)",
+    "}",
+    "syncBuiltinESMExports()",
+    "const { changeTasks } = await import(url)",
+    "changeTasks(dir, { action: 'start', ids: ['A', 'B'], harness: 'fixture' },",
+    "  { token: process.env.TM_CRASH_TEST_LEASE, now: () => '2026-01-01T00:01:00Z' })"
+  ].join('\n')
+  const failed = kernel
+    ? spawnSync('prlimit', ['--fsize=' + (original.length + Buffer.byteLength(first) + 20),
+      '--', process.execPath, ...args(f, 'start')], options(f))
+    : spawnSync(process.execPath, ['--input-type=module', '-e', injected, moduleURL, f.dir], options(f))
+  assert.ifError(failed.error)
+  assert.equal(failed.status, 1, failed.stdout + failed.stderr)
+  assert.equal(failed.signal, null)
+  assert.equal(failed.stdout, '')
+  assert.match(failed.stderr, /EFBIG/)
+  assertReleased(f)
+  const damaged = readFileSync(f.p.log)
+  assert.deepEqual(damaged.subarray(0, original.length), original)
+  assert.equal(damaged.length, original.length + Buffer.byteLength(first) + 20)
+  const before = observeWithIntegrity(f)
+  assert.deepEqual(before, {
+    seqs: [1, 2, 3], snapshotSeq: 2, replay: partial, snapshot: ready, pointers: ready,
+    snapshotMatches: false, attempts: [1, 0], dispatches: [1, 0],
+    integrity: corruptIntegrity(4, 'truncated_tail')
+  })
+  const retry = retryRefused(f, /log integrity.*truncated_tail.*4/)
+  assert.deepEqual(observeWithIntegrity(f), before)
+  assert.deepEqual(readFileSync(f.p.log), damaged)
+  t.diagnostic(JSON.stringify({ method: kernel ? 'kernel RLIMIT_FSIZE' : 'injected partial write',
+    error: 'EFBIG', exit: failed.status, signal: failed.signal, lockReleased: true,
+    before, retry, damagedBytesPreserved: true }))
 })

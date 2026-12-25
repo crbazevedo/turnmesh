@@ -1,10 +1,11 @@
 import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { createJsonExclusive, ensureParent, writeJsonAtomic } from './atomic.mjs'
 import { readResetTime } from './budget.mjs'
-import { appendEvent, projectState, readEvents } from './events.mjs'
+import { appendEvent, inspectEventLog, projectState, readEvents } from './events.mjs'
 import { assertLease } from './handoff.mjs'
 
 /**
@@ -139,9 +140,75 @@ const need = (value, message) => {
 const readTaskList = (dir, { create = false } = {}) => {
   const { pointers } = statePaths(dir)
   if (create && !existsSync(pointers)) return { items: [] } // the first `add` in a new state folder
-  const doc = JSON.parse(readFileSync(pointers, 'utf8'))
+  let doc
+  try { doc = readStrictJson(pointers) } catch (error) {
+    if (error.code === 'ENOENT') throw error
+    throw new Error('pointers.json is unreadable or invalid JSON/UTF-8')
+  }
   if (!Array.isArray(doc?.items)) throw new Error('pointers.json needs an items array')
   return doc
+}
+
+// Do not silently replace damaged bytes with Unicode replacement characters.
+const readStrictJson = file => JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(file)))
+const stored = value => JSON.parse(JSON.stringify(value))
+
+function readTaskHistory(log) {
+  const integrity = inspectEventLog(log)
+  if (!integrity.ok && integrity.status !== 'missing') {
+    const details = integrity.findings.map(({ code, line }) => code + ' at line ' + line)
+    throw new Error('coordinator log integrity: ' + details.join('; '))
+  }
+  return readEvents(log)
+}
+
+function replayTasks(history) {
+  try { return projectState(history) } catch {
+    throw new Error('coordinator replay failed; persisted task state is unknown')
+  }
+}
+
+/** Under the same lock as the mutation, validate the projections we rely on.
+ * Non-task observations may advance the log without changing the task snapshot.
+ * Pointer-only legacy/foreign tasks are not reconstructed from replay. */
+function assertTaskState(dir, history, doc) {
+  const { snapshot } = statePaths(dir)
+  const replay = replayTasks(history)
+  const problems = new Set()
+  if (existsSync(snapshot)) {
+    try {
+      const saved = readStrictJson(snapshot)
+      if (!Number.isSafeInteger(saved?.lastSeq) || saved.lastSeq < 0) {
+        problems.add('snapshot has invalid sequence')
+      } else {
+        const prefix = replayTasks(history.filter(e => e.seq <= saved.lastSeq))
+        if (prefix.lastSeq !== saved.lastSeq || !isDeepStrictEqual(saved, stored(prefix))) {
+          problems.add('snapshot does not match its replay prefix')
+        } else if (!isDeepStrictEqual(saved.tasks, stored(replay.tasks))) {
+          problems.add('snapshot is stale for task state')
+        }
+      }
+    } catch { problems.add('snapshot is unreadable or invalid') }
+  } else if (replay.tasks.length) {
+    problems.add('snapshot missing for logged tasks')
+  }
+
+  const pointers = new Map()
+  for (const item of doc.items) {
+    if (typeof item?.id !== 'string' || !item.id.trim() || pointers.has(item.id)) {
+      problems.add('pointers contain invalid or duplicate task IDs')
+    } else pointers.set(item.id, item)
+  }
+  for (const task of replay.tasks) {
+    const item = pointers.get(task.id)
+    if (!item) problems.add('pointers missing a logged task')
+    else if ((item.status ?? 'pronta') !== task.status) problems.add('pointers disagree with replay status')
+    else if (task.status === 'em_curso' && (item.harness ?? null) !== (task.harness ?? null)) {
+      problems.add('pointers disagree with replay active harness')
+    }
+  }
+  if (problems.size) throw new Error('coordinator state inconsistent: ' + [...problems].join('; '))
+  return new Map(replay.tasks.map(t => [t.id, t]))
 }
 
 /** Changes tasks as the coordinator. `token` is the lease token this session was given, if any. */
@@ -150,10 +217,10 @@ export function changeTasks(dir, { action, ids = [], item = null, harness = null
   return withStateLock(dir, () => {
     const available = readAvailability(dir)
     try { assertLease(available.coordinator, token) } catch (err) { throw new LeaseError(err.message) }
-    const history = readEvents(log)
+    const history = readTaskHistory(log)
     // A folder with history but no task list is damage, not a new folder.
     const doc = readTaskList(dir, { create: action === 'add' && !history.length })
-    const logged = new Map(projectState(history).tasks.map((t) => [t.id, t]))
+    const logged = assertTaskState(dir, history, doc)
     if (action === 'add') {
       need(item?.id, 'add needs an item with an id')
       const i = doc.items.findIndex((x) => x.id === item.id)

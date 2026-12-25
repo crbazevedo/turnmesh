@@ -133,7 +133,7 @@
 - **TMR-196** `backlog` `P1` `docs` `S` [deps: TMR-212, TMR-185] — Remote SDLC: say that recording the outcome moves the head before the land gate _(https://github.com/crbazevedo/turnmesh/issues/196)_
 - **TMR-198** `backlog` `P1` `code` `S` [deps: TMR-212, TMR-186] — Event log integrity: tell a tail torn inside a UTF-8 character from other invalid bytes _(https://github.com/crbazevedo/turnmesh/issues/198)_
 - **TMR-199** `backlog` `P2` `qa_usability` `S` [deps: TMR-212, TMR-186] — Event log integrity: cover byte order marks and Unicode blank lines in tests _(https://github.com/crbazevedo/turnmesh/issues/199)_
-- **TMR-201** `backlog` `P0` `bug` `M` [deps: TMR-212, TMR-187, TMR-203] — Detect and contain coordinator projection divergence before new work _(https://github.com/crbazevedo/turnmesh/issues/201)_
+- **TMR-201** `em_curso` `P0` `bug` `M` [deps: TMR-212, TMR-187, TMR-203] — Detect and contain coordinator projection divergence before new work _(https://github.com/crbazevedo/turnmesh/issues/201)_
 - **TMR-202** `backlog` `P0` `bug` `M` [deps: TMR-212, TMR-201, TMR-203] — Make interrupted coordinator mutations retry-safe _(https://github.com/crbazevedo/turnmesh/issues/202)_
 - **TMR-203** `concluida` `P0` `qa_usability` `S` [deps: TMR-212, TMR-187] — Crash characterization: cover a crash after the pointers rename and a torn append _(https://github.com/crbazevedo/turnmesh/issues/203)_
 - **TMR-204** `backlog` `P1` `qa_usability` `S` [deps: TMR-212, TMR-186, TMR-187] — Crash characterization: use a tail that only the UTF-8 check can refuse _(https://github.com/crbazevedo/turnmesh/issues/204)_
