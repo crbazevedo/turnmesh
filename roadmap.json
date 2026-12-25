@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T21:47:31.868Z",
+  "updatedAt": "2026-12-25T22:39:55.222Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -7126,7 +7126,7 @@
       "kind": "sdlc",
       "effort": "M",
       "priority": "P0",
-      "status": "em_curso",
+      "status": "concluida",
       "dependsOn": [
         "TMR-185",
         "TMR-186",
@@ -7161,7 +7161,37 @@
         "contextArtifacts": [
           "docs/specs/TMR-212.md",
           "test/canonical-replan.test.mjs"
-        ]
+        ],
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/214",
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TMR-212",
+          "reviewer": "Claude Opus 5.6 (Anthropic; session 501aeb25-3c5d-56c2-b153-a4dd45ae31e0)",
+          "independent": true,
+          "commit": "0bf7ec214d8b2585b0554c1d713aa95699fd97dd",
+          "at": "2026-12-25T22:00:54Z",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/214#pullrequestreview-6510594326",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/51852833199"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state and accepted canonical replan",
+          "authorization": "Owner-authorized one-PR exception, conditional on final CI and squash merge.",
+          "authorizationReceipt": "https://github.com/crbazevedo/turnmesh/pull/214#issuecomment-8078151857",
+          "liveState": "unknown",
+          "leaseChanged": false
+        }
       }
     },
     {
