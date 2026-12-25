@@ -1,0 +1,57 @@
+// Executed as ESM source by the crash characterization test, never by discovery.
+import fs from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
+import { basename, dirname, join } from 'node:path'
+import { tmpdir } from 'node:os'
+
+const [moduleURL, dir, mode, cut] = process.argv.slice(1)
+if (!dir || !basename(dir).startsWith('tm-crash-') ||
+    dirname(fs.realpathSync(dir)) !== fs.realpathSync(tmpdir())) {
+  throw new Error('worker requires a disposable crash fixture directory')
+}
+if (mode === 'read') {
+  const { coordinatorStatus } = await import(moduleURL)
+  console.log(JSON.stringify(coordinatorStatus(dir)))
+} else if (mode === 'start') {
+  const allowed = ['none', 'after-first-append', 'after-all-appends', 'after-snapshot', 'before-pointers']
+  if (!allowed.includes(cut) || !process.env.TM_CRASH_TEST_LEASE) throw new Error('invalid fixture invocation')
+  const log = join(dir, 'events.jsonl')
+  const snapshot = join(dir, 'snapshot.json')
+  const pointers = join(dir, 'pointers.json')
+  function barrier(name) {
+    if (cut !== name) return
+    fs.writeSync(1, 'CUT ' + name + '\n')
+    // The parent reads while the writer is paused, then kills and reaps it.
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 12000)
+    throw new Error('parent did not terminate the paused writer')
+  }
+  const append = fs.appendFileSync
+  const rename = fs.renameSync
+  const write = fs.writeFileSync
+  let appends = 0
+  fs.appendFileSync = (path, ...args) => {
+    const result = append(path, ...args)
+    if (path === log) {
+      appends += 1
+      if (appends === 1) barrier('after-first-append')
+      if (appends === 2) barrier('after-all-appends')
+    }
+    return result
+  }
+  fs.renameSync = (from, to) => {
+    const result = rename(from, to)
+    if (to === snapshot) barrier('after-snapshot')
+    return result
+  }
+  fs.writeFileSync = (path, ...args) => {
+    if (typeof path === 'string' && path.startsWith(pointers + '.tmp-')) barrier('before-pointers')
+    return write(path, ...args)
+  }
+  syncBuiltinESMExports()
+  const { changeTasks } = await import(moduleURL)
+  changeTasks(dir, { action: 'start', ids: ['A', 'B'], harness: 'fixture' },
+    { token: process.env.TM_CRASH_TEST_LEASE, now: () => '2026-01-01T00:01:00Z' })
+  if (cut !== 'none') throw new Error('requested crash boundary was never reached')
+} else {
+  throw new Error('unknown fixture mode')
+}
