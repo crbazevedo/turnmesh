@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T18:18:25.006Z",
+  "updatedAt": "2026-12-26T21:42:20.662Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -7757,7 +7757,7 @@
       "kind": "investigation",
       "effort": "M",
       "priority": "P0",
-      "status": "backlog",
+      "status": "concluida",
       "dependsOn": [
         "TMR-212",
         "TMR-185",
@@ -7804,6 +7804,41 @@
           "executable acceptance tests",
           "live admission and conflict check"
         ]
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-206.md",
+          "test/gate-authority.test.mjs"
+        ],
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/222",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-26T21:10:37Z",
+          "taskId": "TMR-206",
+          "reviewer": "Claude Opus 5.6 (Anthropic; session a55e8857-ff41-5ad8-82b5-1d038f2b78cf)",
+          "independent": true,
+          "commit": "e13d2994f8bfc9fa0871ed12c9cffd6f9cd6cc10",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/222#pullrequestreview-6517091848",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/51989190376"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "authorization": "Owner authorized serial remote reconciliation and squash merge of #222, #225 and #223 on 2026-12-26, conditional on green CI and land-gate for each candidate.",
+          "liveState": "unknown",
+          "leaseChanged": false
+        }
       }
     },
     {
