@@ -110,14 +110,21 @@ const gates = Object.freeze({ review: 'reviewer', verify: 'ci', 'land-gate': 'ci
 const copy = (x) => structuredClone(x)
 const checkout = () => ({ tree: 'reviewed code plus bookkeeping', policy: 'approved policy', paths: ['roadmap.json'] })
 
-function authority(expected) {
+function authority(expected, observe) {
   const pinned = copy(expected)
   const receipts = new Map()
   let consumed = false
+  let proposal
+  const workerFacing = Object.freeze({
+    submit(claim, projectedOutcome) { proposal = copy({ claim, projectedOutcome }) }
+  })
   // This method is available only to the trusted fixture driver, not worker-facing code.
   const publish = (receipt) => receipts.set(receipt.gate, copy(receipt))
-  const allow = (observed, projectedOutcome) => {
-    if (consumed || hash(observed) !== hash(pinned.observed)) return false
+  const accept = () => {
+    if (consumed || !proposal) return false
+    const { claim, projectedOutcome } = proposal
+    const observed = observe()
+    if (!claim || hash(observed) !== hash(pinned.observed) || hash(claim) !== hash(observed)) return false
     if (!pinned.authorizedDelta || !validateOutcome(projectedOutcome).ok) return false
     if (projectedOutcome.taskId !== taskId || projectedOutcome.commit !== pinned.observed.reviewed) return false
     if (projectedOutcome.corrected.testsPassed !== true || projectedOutcome.corrected.openFindings !== 0 ||
@@ -133,10 +140,10 @@ function authority(expected) {
     consumed = true
     return true
   }
-  return { publish, workerFacing: Object.freeze({ allow }) }
+  return { publish, workerFacing, coordinator: Object.freeze({ accept }) }
 }
 
-function model(over = {}) {
+function model(over = {}, readCheckout = checkout) {
   const observed = {
     repository: 'fixture/repository', story: taskId, base: hash('base'), reviewed: hash('reviewed code'),
     candidate: hash('reviewed code plus bookkeeping'), policy: hash('approved policy'), challenge: 'attempt-2',
@@ -144,7 +151,12 @@ function model(over = {}) {
   }
   const expected = { observed, authorizedDelta: true, authorSession: 'author', authorVendor: 'vendor-A', externalOptIn: false, ...over }
   const projected = outcome(expected.observed.reviewed)
-  const a = authority(expected)
+  // Only the fixture driver has the checkout reader. The proposal cannot supply these fields.
+  const { repository, story, base, reviewed, challenge } = expected.observed
+  const a = authority(expected, () => {
+    const { tree, policy, paths } = readCheckout()
+    return { repository, story, base, reviewed, candidate: hash(tree), policy: hash(policy), challenge, delta: copy(paths) }
+  })
   const receipt = (gate, extra = {}, o = projected) => ({
     gate, role: gates[gate], pass: true, context: hash(expected.observed), outcomeDigest: hash(o),
     ...(gate === 'review' ? { session: 'reviewer', vendor: 'vendor-B', external: false } : {}), ...extra
@@ -152,7 +164,12 @@ function model(over = {}) {
   const publishAll = (except, extra = {}, o = projected) => {
     for (const gate of Object.keys(gates)) if (gate !== except) a.publish(receipt(gate, gate === 'review' ? extra : {}, o))
   }
-  return { expected, projected, ...a, receipt, publishAll, check: (obs = expected.observed, o = projected) => a.workerFacing.allow(obs, o) }
+  // Driver shortcut for tests that exercise both roles in sequence.
+  const check = (claim = expected.observed, o = projected) => {
+    a.workerFacing.submit(claim, o)
+    return a.coordinator.accept()
+  }
+  return { expected, projected, ...a, receipt, publishAll, check }
 }
 
 test('R1 reference: worker PASS, missing gate, wrong issuer or failed check cannot authorize', () => {
