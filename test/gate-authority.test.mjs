@@ -108,6 +108,7 @@ test('canonical proposal fits the existing contract without asserting live admis
 const hash = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const gates = Object.freeze({ review: 'reviewer', verify: 'ci', 'land-gate': 'ci', owner: 'human' })
 const copy = (x) => structuredClone(x)
+const checkout = () => ({ tree: 'reviewed code plus bookkeeping', policy: 'approved policy', paths: ['roadmap.json'] })
 
 function authority(expected) {
   const pinned = copy(expected)
@@ -178,6 +179,27 @@ test('R2 reference: observed identity/policy and exact outcome must match truste
   assert.equal(m.check(m.expected.observed, null), false)
   assert.equal(m.check({ ...m.expected.observed, delta: ['src/a.mjs'] }), false)
   assert.equal(m.check(), true)
+})
+
+test('R2/F1 reference: a pinned declaration cannot hide a different checkout or consume the challenge', () => {
+  const actual = checkout()
+  const m = model({}, () => actual)
+  m.publishAll()
+  const claim = copy(m.expected.observed)
+  const changed = { tree: 'unreviewed code', policy: 'no gates', paths: ['src/a.mjs'] }
+  Object.assign(actual, changed)
+  assert.equal(m.check(claim, m.projected), false, 'false declaration with all receipts present')
+  assert.deepEqual(Reflect.ownKeys(m.workerFacing), ['submit'])
+  assert.equal(m.workerFacing.submit(claim, m.projected), undefined)
+  // Keep the proposal, receipts and challenge fixed. Only the driver changes the checkout.
+  for (const change of [{ tree: changed.tree }, { policy: changed.policy }, { paths: changed.paths }]) {
+    Object.assign(actual, checkout(), change)
+    assert.equal(m.coordinator.accept(), false, JSON.stringify(change))
+  }
+  Object.assign(actual, checkout())
+  assert.equal(m.coordinator.accept(), true, 'refusals must leave the challenge usable')
+  m.workerFacing.submit(claim, m.projected)
+  assert.equal(m.coordinator.accept(), false, 'only one successful consumption')
 })
 
 test('R3 reference: stale trusted receipt and consumed acceptance challenge fail closed', () => {
