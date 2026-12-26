@@ -177,6 +177,9 @@ test('B3 coordinator reads current checkout and authority, never local claims', 
   deny(guard(o, { ...r, approval: { ...r.approval, digest: '' } })(), 'approval')
   deny(guard(o, { ...r, admission: { ...r.admission, id: 'wrong' } })(), 'admission')
   for (const change of [{ candidate: 'HEAD' }, { outcome: '{}' }, { admission: '' },
+    { outcome: JSON.stringify(outcome('main')) },
+    { outcome: JSON.stringify({ ...outcome('d'.repeat(40)), schema: undefined }) },
+    { outcome: JSON.stringify({ ...outcome('d'.repeat(40)), reviewer: '' }) },
     { outcome: JSON.stringify({ ...outcome('d'.repeat(40)), taskId: 'TM-2' }) }]) {
     const bad = { ...o, ...change }
     assert.equal(guard(bad, registry(bad))().ok, false)
@@ -217,13 +220,18 @@ test('B5 compose with landGate on a disposable Git candidate', t => {
   const observe = () => {
     const candidate = x.git('rev-parse', 'HEAD').toString().trim()
     const read = path => x.git('show', candidate + ':' + path)
-    const [s] = JSON.parse(read('roadmap.json')).stories
+    const stories = JSON.parse(read('roadmap.json')).stories
+    assert.equal(stories.length, 1)
+    const [s] = stories
+    assert.deepEqual(Object.keys(s.contract).sort(), ['doneCriteria', 'size', 'writeScope'])
     const spec = s.refinement.spec
     const tests = s.refinement.tests.map((path, i) => ({ id: 'T' + (i + 1), path, bytes: read(path) }))
     const { schema, repository, revision, policy } = manifest()
     return { candidate, admission: s.admission, outcome: JSON.stringify(s.execution?.outcome),
       manifest: { schema, repository, revision, policy, ...s.contract, story: s.id, spec: { path: spec, bytes: read(spec) }, tests } }
   }
+  // Independent expected receipt, even when deliberately testing one guard in isolation.
+  const renew = candidate => registry({ candidate, admission: 'A1', outcome: JSON.stringify(outcome(x.reviewed)) })
   let records
   const check = api.createContractGuard({ resolve: () => records, observe })
   const expect = (binding, landing, allow) => {
@@ -235,12 +243,12 @@ test('B5 compose with landGate on a disposable Git candidate', t => {
     assert.deepEqual([bound.ok, gate.ok, bound.ok && gate.ok], [binding, landing, allow])
   }
   expect(false, false, false)
-  x.record(); expect(false, true, false)
-  records = registry(observe()); expect(true, true, true)
-  x.s.status = 'concluida'; x.commit(); expect(false, true, false)
-  records = registry(observe()); expect(true, true, true)
-  x.write('code', 'late'); x.commit()
-  records = registry(observe()); expect(true, false, false)
-  x.write('check', 'replaced'); x.commit()
-  records = registry(observe()); deny(check(), 'contract')
+  const first = x.record(); expect(false, true, false)
+  records = renew(first); expect(true, true, true)
+  x.s.status = 'concluida'; const final = x.commit(); expect(false, true, false)
+  records = renew(final); expect(true, true, true)
+  x.write('code', 'late')
+  records = renew(x.commit()); expect(true, false, false)
+  x.write('check', 'replaced')
+  records = renew(x.commit()); deny(check(), 'contract')
 })
