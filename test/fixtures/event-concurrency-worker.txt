@@ -1,0 +1,91 @@
+// Executed as ESM source by the concurrency test, not by test discovery.
+import fs from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
+import { basename, dirname, join, resolve, sep } from 'node:path'
+import { tmpdir } from 'node:os'
+
+const [dir, mode, cut, id, countText, seed, eventsURL, coordinatorURL] = process.argv.slice(1)
+const count = Number(countText)
+if (!dir || !basename(dir).startsWith('tm-concurrency-') ||
+    dirname(fs.realpathSync(dir)) !== fs.realpathSync(tmpdir()) ||
+    fs.realpathSync(dir) !== fs.realpathSync(process.cwd()) ||
+    !['raw', 'locked'].includes(mode) || !['none', 'before', 'observe', 'torn'].includes(cut) ||
+    !/^[a-z0-9]+$/.test(id) || !Number.isInteger(count) || count < 1 || count > 4 ||
+    !['17', '29'].includes(seed) || (cut !== 'none' && count !== 1)) {
+  throw new Error('invalid disposable concurrency fixture invocation')
+}
+const root = resolve(dir)
+const guard = path => {
+  if (typeof path !== 'string' || (resolve(path) !== root && !resolve(path).startsWith(root + sep))) {
+    throw new Error('write outside disposable fixture')
+  }
+}
+for (const name of ['mkdirSync', 'writeFileSync', 'appendFileSync', 'rmSync', 'linkSync', 'renameSync']) {
+  const original = fs[name]
+  fs[name] = (path, ...args) => {
+    guard(path)
+    if (name === 'linkSync' || name === 'renameSync') guard(args[0])
+    return original(path, ...args)
+  }
+}
+const log = join(dir, 'events.jsonl')
+const send = line => fs.writeSync(1, line + '\n')
+const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+function barrier(name) {
+  send(name)
+  const gate = join(dir, 'gate-' + name + '-' + id)
+  const deadline = Date.now() + 25000
+  while (!fs.existsSync(gate)) {
+    if (Date.now() > deadline) throw new Error('barrier timed out: ' + name)
+    sleep(5)
+  }
+}
+const fresh = () => ({ reads: 0, readBytes: 0, appends: 0, appendBytes: 0 })
+let metric = fresh(), contended = false
+const read = fs.readFileSync
+fs.readFileSync = (path, ...args) => {
+  const result = read(path, ...args)
+  if (path === log) {
+    metric.reads++
+    metric.readBytes += Buffer.byteLength(result)
+  }
+  if (cut === 'observe' && !contended && typeof path === 'string' && path.startsWith(join(dir, 'state.lock.'))) {
+    const held = JSON.parse(result.toString())
+    if (Number.isInteger(held?.pid) && held.pid !== process.pid) {
+      contended = true
+      send('CONTENDED')
+    }
+  }
+  return result
+}
+const append = fs.appendFileSync
+fs.appendFileSync = (path, data, ...args) => {
+  if (path !== log) return append(path, data, ...args)
+  if (cut === 'before') barrier('BEFORE')
+  if (cut === 'torn') {
+    const prefix = Buffer.from(data).subarray(0, 20)
+    if (prefix.length !== 20 || prefix.includes(0x0a)) throw new Error('invalid torn prefix')
+    append(path, prefix, ...args)
+    barrier('TORN')
+    throw new Error('parent did not terminate torn writer')
+  }
+  const result = append(path, data, ...args)
+  metric.appends++
+  metric.appendBytes += Buffer.byteLength(data)
+  return result
+}
+syncBuiltinESMExports()
+const { appendEvent } = await import(eventsURL)
+const coordinator = mode === 'locked' ? await import(coordinatorURL) : null
+barrier('READY')
+const records = [], metrics = []
+for (let i = 0; i < count; i++) {
+  const event = { type: 'task_added', at: '2026-01-01T00:00:00Z',
+    task: { id: 'w-' + id + '-' + i, title: seed + '-' + id + '-' + i } }
+  metric = fresh()
+  const record = mode === 'raw' ? appendEvent(log, event) :
+    coordinator.withStateLock(dir, () => coordinator.recordEvents(dir, [event])[0], { timeoutMs: 25000 })
+  records.push(record)
+  metrics.push(metric)
+}
+send('ACK ' + JSON.stringify({ records, metrics }))
