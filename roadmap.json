@@ -6911,6 +6911,21 @@
           "files": 5,
           "lines": 400
         }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "TMR-188",
+        "plannedSpec": "docs/specs/TMR-188.md",
+        "plannedTests": [
+          "test/event-concurrency.test.mjs"
+        ],
+        "missing": [],
+        "spec": "docs/specs/TMR-188.md",
+        "tests": [
+          "test/event-concurrency.test.mjs"
+        ],
+        "liveAdmission": "unknown; remote draft only",
+        "baseline": "fcbf318dafece23c08e26e11c2d5b8c188642e8d"
       }
     },
     {
