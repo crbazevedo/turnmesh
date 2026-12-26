@@ -7793,17 +7793,21 @@
         }
       },
       "refinement": {
-        "pending": true,
+        "pending": false,
         "source": "TMR-212",
         "plannedSpec": "docs/specs/TMR-206.md",
         "plannedTests": [
           "test/gate-authority.test.mjs"
         ],
         "missing": [
-          "accepted versioned specification",
-          "executable acceptance tests",
           "live admission and conflict check"
-        ]
+        ],
+        "spec": "docs/specs/TMR-206.md",
+        "tests": [
+          "test/gate-authority.test.mjs"
+        ],
+        "liveAdmission": "unknown; owner-authorized remote exception only",
+        "baseline": "fcbf318dafece23c08e26e11c2d5b8c188642e8d"
       },
       "execution": {
         "contextArtifacts": [
