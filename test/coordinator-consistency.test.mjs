@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { changeTasks, claimCoordinator, coordinatorStatus, LeaseError, statePaths } from '../src/coordinator.mjs'
 import { appendEvent, inspectEventLog, projectState, readEvents } from '../src/events.mjs'
+import { applyIntakeDecision } from '../src/intake.mjs'
 
 const setup = (t, { tasks = true } = {}) => {
   const dir = mkdtempSync(join(tmpdir(), 'tm-consistency-'))
@@ -36,8 +37,42 @@ const edit = (path, fn) => {
   writeFileSync(path, JSON.stringify(doc))
 }
 
+const handoff = '{ "type": "coordinator_handoff", "from": "claude", "to": "codex", "reason": "quota" }\n'
+const intake = applyIntakeDecision({ id: 'P', source: 'fixture' }, [], 'defer').event
+for (const line of [handoff, JSON.stringify(intake) + '\n']) {
+  test('F1: mutations across a snapshot after unnumbered ' + JSON.parse(line).type, t => {
+    const f = setup(t, { tasks: false })
+    f.change({ action: 'add', item: { id: 'A' } })
+    f.change(start)
+    appendFileSync(f.p.log, line)
+    const original = readFileSync(f.p.log)
+    f.change({ action: 'close', ids: ['A'], note: 'done' })
+    assert.deepEqual(JSON.parse(readFileSync(f.p.snapshot)), JSON.parse(JSON.stringify(projectState(readEvents(f.p.log)))))
+    f.change({ action: 'add', item: { id: 'B' } })
+    assert.deepEqual(readFileSync(f.p.log).subarray(0, original.length), original)
+    appendFileSync(f.p.log, '{"seq":20,"type":"note"}\n\n' + line)
+    f.change({ action: 'add', item: { id: 'B', title: 'rename' } })
+    f.change({ ...start, ids: ['B'] })
+    assert.ok(readEvents(f.p.log).at(-1).seq > 20)
+    f.change({ action: 'block', ids: ['B'], note: 'hold' })
+  })
+}
+
+for (const patch of [{ harness: null }, { harness: '' }, { status: null }]) {
+  test('F2: refuse inconsistent active edit ' + JSON.stringify(patch) + ' before writing', t => {
+    const f = setup(t)
+    f.change(start)
+    refuses(f, /pointers disagree/, { action: 'add', item: { id: 'A', ...patch } })
+    f.change({ ...start, ids: ['B'] })
+    f.change({ action: 'close', ids: ['A'], note: 'done' })
+  })
+}
+
 test('actual mutation boundary refuses corrupt logs regardless of action or lease-conflict order', t => {
   for (const [tail, code] of [
+    [Buffer.from(handoff + '{"type":"task_status","taskId":"A","status":"bloqueada"}\n'), 'invalid_sequence'],
+    [Buffer.from(handoff + '{"type":"coordinator_handoff","seq":null}\n'), 'invalid_sequence'],
+    [Buffer.from('{"type":"intake.deferred","seq":0}\n'), 'invalid_sequence'],
     [Buffer.from('{"seq":3,'), 'truncated_tail'],
     [Buffer.from('{"seq":3,\n'), 'malformed_json'],
     [Buffer.concat([Buffer.from('{"seq":3,"type":"note","text":"'), Buffer.from([0xff]), Buffer.from('"}\n')]), 'invalid_utf8'],
