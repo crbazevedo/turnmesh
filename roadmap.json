@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T21:45:57.836Z",
+  "updatedAt": "2026-12-26T21:48:04.668Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -7087,7 +7087,7 @@
       "kind": "investigation",
       "effort": "M",
       "priority": "P1",
-      "status": "backlog",
+      "status": "concluida",
       "dependsOn": [
         "TMR-185"
       ],
@@ -7115,6 +7115,42 @@
         "size": {
           "files": 3,
           "lines": 400
+        }
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-191.md",
+          "test/harness-lifecycle.test.mjs"
+        ],
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/223",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-26T00:32:17Z",
+          "taskId": "TMR-191",
+          "reviewer": "Claude Opus 5.6 (Anthropic)",
+          "independent": true,
+          "commit": "e6d0560b5a13ac349b8acac9fedd3c9c42ab30e8",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "outputArtifacts": [
+          "docs/research/harness-lifecycle.md",
+          "https://github.com/crbazevedo/turnmesh/pull/223#pullrequestreview-6511255572",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/51869180606"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "authorization": "Owner authorized serial remote reconciliation and squash merge of #222, #225 and #223 on 2026-12-26, conditional on green CI and land-gate for each candidate.",
+          "liveState": "unknown",
+          "leaseChanged": false
         }
       }
     },
