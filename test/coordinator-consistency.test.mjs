@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { changeTasks, claimCoordinator, coordinatorStatus, LeaseError, statePaths } from '../src/coordinator.mjs'
+import { changeTasks, claimCoordinator, coordinatorStatus, LeaseError, recordEvents, statePaths, withStateLock } from '../src/coordinator.mjs'
 import { appendEvent, inspectEventLog, projectState, readEvents } from '../src/events.mjs'
 import { applyIntakeDecision } from '../src/intake.mjs'
 
@@ -40,6 +40,17 @@ const edit = (path, fn) => {
 const handoff = '{ "type": "coordinator_handoff", "from": "claude", "to": "codex", "reason": "quota" }\n'
 const intake = applyIntakeDecision({ id: 'P', source: 'fixture' }, [], 'defer').event
 for (const line of [handoff, JSON.stringify(intake) + '\n']) {
+  test('F1: upgrade a legacy snapshot ending in ' + JSON.parse(line).type, t => {
+    const f = setup(t)
+    appendFileSync(f.p.log, handoff.replace('codex', 'earlier') + line)
+    withStateLock(f.dir, () => recordEvents(f.dir, [])) // metadata-only add in v0.8.1
+    assert.equal(Object.hasOwn(JSON.parse(readFileSync(f.p.snapshot)), 'lastSeq'), false)
+    appendFileSync(f.p.log, handoff.replace('codex', 'later'))
+    edit(f.p.snapshot, d => { d.coordinator.reason = 'altered' })
+    refuses(f, /snapshot/)
+    edit(f.p.snapshot, d => { d.coordinator.reason = 'quota' })
+    f.change(start)
+  })
   test('F1: mutations across a snapshot after unnumbered ' + JSON.parse(line).type, t => {
     const f = setup(t, { tasks: false })
     f.change({ action: 'add', item: { id: 'A' } })
@@ -100,6 +111,7 @@ test('snapshot and pointer divergence hold an unrelated mutation without repair'
   const cases = [
     ['missing snapshot', f => rmSync(f.p.snapshot), /snapshot/],
     ['damaged snapshot', f => writeFileSync(f.p.snapshot, '{broken'), /snapshot/],
+    ['missing sequence without observation', f => edit(f.p.snapshot, d => { delete d.lastSeq }), /snapshot/],
     ['snapshot wrong prefix', f => edit(f.p.snapshot, d => { d.lastSeq = 99 }), /snapshot/],
     ['snapshot altered task', f => edit(f.p.snapshot, d => { d.tasks[1].status = 'em_curso' }), /snapshot/],
     ['deleted history', f => rmSync(f.p.log), /snapshot/],
