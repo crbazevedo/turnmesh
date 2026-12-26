@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T21:50:16.162Z",
+  "updatedAt": "2026-12-26T22:13:32.075Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -7531,7 +7531,7 @@
       "kind": "bug",
       "effort": "M",
       "priority": "P0",
-      "status": "em_curso",
+      "status": "concluida",
       "dependsOn": [
         "TMR-212",
         "TMR-187",
@@ -7588,7 +7588,36 @@
           "docs/specs/TMR-201.md",
           "test/coordinator-consistency.test.mjs",
           "test/coordinator-crash.test.mjs"
-        ]
+        ],
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-26T22:10:27Z",
+          "taskId": "TMR-201",
+          "reviewer": "Claude Opus 5.6 (Anthropic; session cd69fd30-cde5-5240-a317-9b4a2524e542)",
+          "independent": true,
+          "commit": "d27683e5c1af9a9aadde9d2c747d17857832ddc8",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/221",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/221#pullrequestreview-6517349693",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52013799018"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "unknown",
+          "leaseChanged": false,
+          "authorization": "Owner authorized remote reconciliation and squash merge of PR #221 on 2026-12-26, conditional on green CI and land-gate. Local reconciliation pending under this one-PR exception."
+        }
       }
     },
     {
