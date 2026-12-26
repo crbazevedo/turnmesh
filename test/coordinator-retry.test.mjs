@@ -170,3 +170,29 @@ test('pointer-only tasks acquire a single history and preserve foreign metadata'
   assert.deepEqual(attempts(p), [1, 1])
   assert.deepEqual(json(p.pointers).items[1], foreign)
 })
+
+test('invalid lease bytes refuse both a retry and a fresh intent before log inspection', t => {
+  const { p, change, refuse } = setup(t)
+  change()
+  const broken = readFileSync(p.availability)
+  const offset = broken.indexOf('fixture')
+  assert.ok(offset >= 0)
+  broken[offset] = 0xff // forgiving UTF-8 decoding would still yield valid JSON and the right token
+  writeFileSync(p.availability, broken)
+  refuse(LeaseError)
+  refuse(LeaseError, { ...start, operationId: 'next' })
+  appendFileSync(p.log, '{')
+  refuse(LeaseError)
+})
+
+test('an inherited operationId still selects replay after the harness is disabled', t => {
+  const { p, change, refuse } = setup(t)
+  change()
+  const available = json(p.availability)
+  available.harnesses = { fixture: { enabled: false } }
+  writeFileSync(p.availability, JSON.stringify(available))
+  const before = bytes(p)
+  assert.equal(change(Object.create(start)).replayed, true)
+  assert.deepEqual(bytes(p), before)
+  refuse(/disabled/, { ...start, operationId: 'next' })
+})
