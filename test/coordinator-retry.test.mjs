@@ -55,6 +55,7 @@ test('identity survives later state changes, conflict and legitimate same-harnes
   assert.equal(change({ ...start, operationId: 'batch-2' }).replayed, false)
   change({ action: 'close', ids: ['A'], note: 'done' })
   change({ ...start, ids: ['B'], harness: 'other', operationId: 'batch-3' })
+  refuse(/conflict/, { ...start, ids: ['B', 'A'], harness: 'other', operationId: 'batch-3' })
   const later = bytes(p)
   assert.deepEqual(change(), { operationId: 'batch-1', replayed: true, tasks: json(p.pointers).items })
   assert.deepEqual(bytes(p), later)

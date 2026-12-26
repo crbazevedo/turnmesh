@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
@@ -108,8 +108,20 @@ export function withStateLock(dir, fn, { timeoutMs = 5000 } = {}) {
   }
 }
 
-const readAvailability = (dir) => {
+const readAvailability = (dir, { requireLease = false } = {}) => {
   const { availability } = statePaths(dir)
+  if (requireLease) {
+    let available
+    try { available = readStrictJson(availability) } catch {
+      throw new LeaseError('identified start requires a readable coordinator lease')
+    }
+    const lease = available?.coordinator
+    if (typeof lease?.token !== 'string' || !lease.token.trim() ||
+        typeof lease.current !== 'string' || !lease.current.trim()) {
+      throw new LeaseError('identified start requires an active coordinator lease')
+    }
+    return available
+  }
   if (!existsSync(availability)) return {}
   try { return JSON.parse(readFileSync(availability, 'utf8')) || {} } catch { throw new Error(`cannot tell who holds the lease: ${availability} is unreadable`) }
 }
@@ -220,16 +232,55 @@ function assertPointers(doc, replay, message, problems = new Set()) {
   if (problems.size) throw new Error(message + ': ' + [...problems].join('; '))
 }
 
-/** Changes tasks as the coordinator. `token` is the lease token this session was given, if any. */
-export function changeTasks(dir, { action, ids = [], item = null, harness = null, note = null, link = null }, { token = null, now = () => new Date().toISOString() } = {}) {
+// Commit all identified starts with the existing pointers rename. Rebuild the
+// digest from explicit fields so JSON key order and unrelated telemetry do not matter.
+function startDigest(records) {
+  if (!records.length) return undefined
+  const hash = createHash('sha256')
+  for (const e of records) {
+    const added = e.type === 'task_added'
+    hash.update(JSON.stringify([e.seq, e.type, e.startIntentV1,
+      added ? e.task.id : e.taskId, added ? e.task.harness : e.harness]))
+  }
+  return hash.digest('hex')
+}
+
+function isStartReplay(tagged, operationId, ids, harness) {
+  need(operationId, 'start needs a nonblank operationId')
+  need(harness, 'start needs a harness')
+  if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length ||
+      ids.some(id => typeof id !== 'string' || !id.trim())) {
+    throw new Error('identified start needs distinct nonblank task ids')
+  }
+  const previous = tagged.filter(e => e.startIntentV1 === operationId)
+  if (!previous.length) return false
+  const dispatches = previous.filter(e => e.type === 'task_dispatched')
+  if (dispatches.length !== ids.length ||
+      dispatches.some((e, i) => e.taskId !== ids[i] || e.harness !== harness)) {
+    throw new Error('operationId conflicts with a previous start')
+  }
+  return true
+}
+
+/** Legacy calls return tasks. Identified starts acknowledge a commit with current tasks. */
+export function changeTasks(dir, change, { token = null, now = () => new Date().toISOString() } = {}) {
+  const { action, item = null, harness = null, note = null, link = null, operationId } = change
+  let { ids = [] } = change
+  const identified = 'operationId' in change
   const { log, pointers } = statePaths(dir)
   return withStateLock(dir, () => {
-    const available = readAvailability(dir)
+    const available = readAvailability(dir, { requireLease: identified })
     try { assertLease(available.coordinator, token) } catch (err) { throw new LeaseError(err.message) }
+    if (identified && action !== 'start') throw new Error('operationId is only supported for start')
     const history = readTaskHistory(log)
     // A folder with history but no task list is damage, not a new folder.
     const doc = readTaskList(dir, { create: action === 'add' && !history.length })
     const logged = assertTaskState(dir, history, doc)
+    const tagged = history.filter(e => Object.hasOwn(e, 'startIntentV1'))
+    if (doc.startDigestV1 !== startDigest(tagged)) {
+      throw new Error('start commit unknown: log and pointers disagree on identified starts')
+    }
+    const replayed = identified && isStartReplay(tagged, operationId, ids, harness)
     if (action === 'add') {
       need(item?.id, 'add needs an item with an id')
       const i = doc.items.findIndex((x) => x.id === item.id)
@@ -243,6 +294,7 @@ export function changeTasks(dir, { action, ids = [], item = null, harness = null
       if (!task) throw new Error(`task not found: ${id}`)
       return task
     })
+    if (replayed) return { operationId, replayed, tasks }
     const at = now()
     const events = []
     if (action === 'start') {
@@ -302,9 +354,13 @@ export function changeTasks(dir, { action, ids = [], item = null, harness = null
     // appendEvent sees only the final record and line count. Preserve a higher sequence across a gap.
     if (unnumberedTail && pending.length && lastSeq > history.length) pending[0].seq = lastSeq + 1
     // A metadata-only edit must not replace a valid snapshot with one lacking lastSeq.
-    if (pending.length || !unnumberedTail) recordEvents(dir, pending)
+    if (identified) {
+      for (const event of pending) event.startIntentV1 = operationId
+      const records = recordEvents(dir, pending)
+      doc.startDigestV1 = startDigest([...tagged, ...records])
+    } else if (pending.length || !unnumberedTail) recordEvents(dir, pending)
     writeJsonAtomic(pointers, doc)
-    return tasks
+    return identified ? { operationId, replayed, tasks } : tasks
   })
 }
 
