@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (76% · 100/132)
+## Control Plane & Outer Loops (79% · 104/132)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix an example SDK’s package version and test script _(migrated from BACKLOG.md)_
@@ -119,14 +119,14 @@
 - **TM-203** `pronta` `P1` `code` `M` [deps: TM-200, TM-201, TM-202, TMR-209] — Proven decisions become rules _(Asked by the owner on 2026-12-24)_
 - **TM-205** `pronta` `P2` `code` `S` [deps: TM-200, TM-201] — Trial: which story to start next, by comparing whole runs _(Asked by the owner on 2026-12-24)_
 
-### Remote reliability and verifiable coordination — 17% (4/24)
+### Remote reliability and verifiable coordination — 33% (8/24)
 - **TMR-185** `concluida` `P0` `sdlc` `S` — Remote SDLC: spec-first delivery, evidence, and safe reconciliation _(https://github.com/crbazevedo/turnmesh/issues/185)_
 - **TMR-186** `concluida` `P0` `code` `S` [deps: TMR-185] — Event log integrity: expose corruption and sequence anomalies _(https://github.com/crbazevedo/turnmesh/issues/186)_
 - **TMR-187** `concluida` `P0` `qa_usability` `M` [deps: TMR-185, TMR-186] — Crash consistency: reproduce coordinator log, snapshot and pointer divergence _(https://github.com/crbazevedo/turnmesh/issues/187)_
-- **TMR-188** `backlog` `P0` `eval` `M` [deps: TMR-185, TMR-186] — Event append concurrency and scaling: deterministic regression harness _(https://github.com/crbazevedo/turnmesh/issues/188)_
-- **TMR-189** `backlog` `P0` `investigation` `M` [deps: TMR-185] — Scheduling parity: characterize router and dispatch policy disagreements _(https://github.com/crbazevedo/turnmesh/issues/189)_
+- **TMR-188** `concluida` `P0` `eval` `M` [deps: TMR-185, TMR-186] — Event append concurrency and scaling: deterministic regression harness _(https://github.com/crbazevedo/turnmesh/issues/188)_
+- **TMR-189** `concluida` `P0` `investigation` `M` [deps: TMR-185] — Scheduling parity: characterize router and dispatch policy disagreements _(https://github.com/crbazevedo/turnmesh/issues/189)_
 - **TMR-190** `backlog` `P0` `investigation` `M` [deps: TMR-185, TMR-186] — Coordinator authority: handoff state-version race characterization _(https://github.com/crbazevedo/turnmesh/issues/190)_
-- **TMR-191** `backlog` `P1` `investigation` `M` [deps: TMR-185] — Harness lifecycle: model cancellation acknowledgement and orphan risk _(https://github.com/crbazevedo/turnmesh/issues/191)_
+- **TMR-191** `concluida` `P1` `investigation` `M` [deps: TMR-185] — Harness lifecycle: model cancellation acknowledgement and orphan risk _(https://github.com/crbazevedo/turnmesh/issues/191)_
 - **TMR-192** `backlog` `P1` `research` `M` [deps: TMR-185, TMR-187, TMR-188, TMR-189, TMR-190, TMR-191, TMR-201, TMR-202, TMR-205, TMR-206, TMR-207, TMR-208] — Deterministic supervisor: executable state-machine specification _(https://github.com/crbazevedo/turnmesh/issues/192)_
 - **TMR-193** `backlog` `P1` `research` `S` [deps: TMR-185] — Reproducible validation: cross-platform and synthetic benchmark plan _(https://github.com/crbazevedo/turnmesh/issues/193)_
 - **TMR-195** `backlog` `P1` `qa_usability` `S` [deps: TMR-212, TMR-185] — Remote SDLC: strengthen regression checks for mandatory gates and backlog status _(https://github.com/crbazevedo/turnmesh/issues/195)_
@@ -138,7 +138,7 @@
 - **TMR-203** `concluida` `P0` `qa_usability` `S` [deps: TMR-212, TMR-187] — Crash characterization: cover a crash after the pointers rename and a torn append _(https://github.com/crbazevedo/turnmesh/issues/203)_
 - **TMR-204** `backlog` `P1` `qa_usability` `S` [deps: TMR-212, TMR-186, TMR-187] — Crash characterization: use a tail that only the UTF-8 check can refuse _(https://github.com/crbazevedo/turnmesh/issues/204)_
 - **TMR-205** `backlog` `P0` `investigation` `M` [deps: TMR-212, TMR-185, TMR-206, TM-130, TM-141, TM-143] — Pin approved task contracts to a trusted revision _(https://github.com/crbazevedo/turnmesh/issues/205)_
-- **TMR-206** `backlog` `P0` `investigation` `M` [deps: TMR-212, TMR-185, TM-141, TM-143] — Separate worker authority from trusted gates and evidence receipts _(https://github.com/crbazevedo/turnmesh/issues/206)_
+- **TMR-206** `concluida` `P0` `investigation` `M` [deps: TMR-212, TMR-185, TM-141, TM-143] — Separate worker authority from trusted gates and evidence receipts _(https://github.com/crbazevedo/turnmesh/issues/206)_
 - **TMR-207** `backlog` `P0` `code` `M` [deps: TMR-212, TMR-190, TMR-191, TMR-201, TMR-202, TMR-205, TMR-206] — Fence stale task-attempt results at the acceptance boundary _(https://github.com/crbazevedo/turnmesh/issues/207)_
 - **TMR-208** `backlog` `P1` `qa_usability` `M` [deps: TMR-212, TMR-205, TMR-206] — Validate shared invariants at the combined candidate, not just individual task branches _(https://github.com/crbazevedo/turnmesh/issues/208)_
 - **TMR-209** `backlog` `P1` `code` `M` [deps: TMR-212, TMR-205, TMR-206, TM-199] — Bind decision graduation to versioned execution and evaluation evidence _(https://github.com/crbazevedo/turnmesh/issues/209)_
