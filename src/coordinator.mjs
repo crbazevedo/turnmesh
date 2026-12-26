@@ -187,18 +187,12 @@ function assertTaskState(dir, history, doc) {
   if (existsSync(snapshot)) {
     try {
       const saved = readStrictJson(snapshot)
-      if (!Number.isSafeInteger(saved?.lastSeq) || saved.lastSeq < 0) {
-        problems.add('snapshot has invalid sequence')
-      } else {
-        // Include observations before the numbered boundary, never those after it.
-        const end = history.findIndex(e => e.seq === saved.lastSeq) + 1
-        const prefix = replayTasks(history.slice(0, end))
-        if (prefix.lastSeq !== saved.lastSeq || !isDeepStrictEqual(saved, stored(prefix))) {
-          problems.add('snapshot does not match its replay prefix')
-        } else if (!isDeepStrictEqual(saved.tasks, stored(replay.tasks))) {
-          problems.add('snapshot is stale for task state')
-        }
-      }
+      // Only observations may lack seq. Legacy snapshots can end at any such record.
+      const matches = end => isDeepStrictEqual(saved, stored(replayTasks(history.slice(0, end))))
+      const valid = saved.lastSeq === 0 ? matches(0)
+        : history.findLastIndex((e, i) => e.seq === saved.lastSeq && matches(i + 1)) >= 0
+      if (!valid) problems.add('snapshot does not match its replay prefix')
+      else if (!isDeepStrictEqual(saved.tasks, stored(replay.tasks))) problems.add('snapshot is stale for task state')
     } catch { problems.add('snapshot is unreadable or invalid') }
   } else if (replay.tasks.length) {
     problems.add('snapshot missing for logged tasks')
