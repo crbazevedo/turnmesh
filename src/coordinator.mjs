@@ -153,11 +153,20 @@ const readTaskList = (dir, { create = false } = {}) => {
 const readStrictJson = file => JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(file)))
 const stored = value => JSON.parse(JSON.stringify(value))
 
+// Task transitions in projectState require a sequence even when a later event supersedes them.
+const taskTransitions = new Set(['task_added', 'task_split', 'task_dispatched', 'task_completed',
+  'task_failed', 'task_triaged', 'task_status'])
+
 function readTaskHistory(log) {
   const integrity = inspectEventLog(log)
   if (!integrity.ok && integrity.status !== 'missing') {
-    const details = integrity.findings.map(({ code, line }) => code + ' at line ' + line)
-    throw new Error('coordinator log integrity: ' + details.join('; '))
+    const lines = readFileSync(log, 'utf8').split('\n')
+    const details = integrity.findings.filter(({ code, line }) => {
+      if (code !== 'invalid_sequence') return true
+      const event = JSON.parse(lines[line - 1])
+      return Object.hasOwn(event, 'seq') || taskTransitions.has(event.type)
+    }).map(({ code, line }) => code + ' at line ' + line)
+    if (details.length) throw new Error('coordinator log integrity: ' + details.join('; '))
   }
   return readEvents(log)
 }
@@ -181,7 +190,9 @@ function assertTaskState(dir, history, doc) {
       if (!Number.isSafeInteger(saved?.lastSeq) || saved.lastSeq < 0) {
         problems.add('snapshot has invalid sequence')
       } else {
-        const prefix = replayTasks(history.filter(e => e.seq <= saved.lastSeq))
+        // Include observations before the numbered boundary, never those after it.
+        const end = history.findIndex(e => e.seq === saved.lastSeq) + 1
+        const prefix = replayTasks(history.slice(0, end))
         if (prefix.lastSeq !== saved.lastSeq || !isDeepStrictEqual(saved, stored(prefix))) {
           problems.add('snapshot does not match its replay prefix')
         } else if (!isDeepStrictEqual(saved.tasks, stored(replay.tasks))) {
@@ -193,6 +204,11 @@ function assertTaskState(dir, history, doc) {
     problems.add('snapshot missing for logged tasks')
   }
 
+  assertPointers(doc, replay, 'coordinator state inconsistent', problems)
+  return new Map(replay.tasks.map(t => [t.id, t]))
+}
+
+function assertPointers(doc, replay, message, problems = new Set()) {
   const pointers = new Map()
   for (const item of doc.items) {
     if (typeof item?.id !== 'string' || !item.id.trim() || pointers.has(item.id)) {
@@ -207,8 +223,7 @@ function assertTaskState(dir, history, doc) {
       problems.add('pointers disagree with replay active harness')
     }
   }
-  if (problems.size) throw new Error('coordinator state inconsistent: ' + [...problems].join('; '))
-  return new Map(replay.tasks.map(t => [t.id, t]))
+  if (problems.size) throw new Error(message + ': ' + [...problems].join('; '))
 }
 
 /** Changes tasks as the coordinator. `token` is the lease token this session was given, if any. */
@@ -285,7 +300,15 @@ export function changeTasks(dir, { action, ids = [], item = null, harness = null
     if (['start', 'close', 'wait', 'ready'].includes(action)) for (const t of tasks) delete t.block // resolved
     const added = tasks.filter((t) => !logged.has(t.id)).map((t) => ({ type: 'task_added', at, task: { id: t.id, title: t.title, kind: t.kind, harness: t.harness, project: t.project } }))
     doc.updated_at = at
-    recordEvents(dir, [...added, ...events])
+    const pending = [...added, ...events]
+    if (action === 'add') assertPointers(doc, replayTasks([...history, ...stored(pending)]), 'add would make state inconsistent')
+    const lastSeq = history.findLast(e => e.seq !== undefined)?.seq ?? 0
+    if (!Number.isSafeInteger(lastSeq + pending.length)) throw new Error('coordinator log sequence exhausted')
+    const unnumberedTail = history.at(-1)?.seq === undefined
+    // appendEvent sees only the final record and line count. Preserve a higher sequence across a gap.
+    if (unnumberedTail && pending.length && lastSeq > history.length) pending[0].seq = lastSeq + 1
+    // A metadata-only edit must not replace a valid snapshot with one lacking lastSeq.
+    if (pending.length || !unnumberedTail) recordEvents(dir, pending)
     writeJsonAtomic(pointers, doc)
     return tasks
   })
