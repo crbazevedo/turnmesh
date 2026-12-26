@@ -137,11 +137,11 @@ const reply = (res) => res.end(JSON.stringify({ status: 'done', output: 'fixture
 for (const scenario of ['normal', 'stop', 'lost', 'timeout']) {
   test('HTTP lifecycle: ' + scenario, { timeout: 15000 }, async (t) => {
     const dir = temporary(t)
-    const accepted = deferred(), release = deferred(), finished = deferred()
-    let started = false
+    const release = deferred(), finished = deferred()
+    let accepted, started = false
     const fake = await bridge(async (task, res) => {
       started = true
-      accepted.resolve({ task, res })
+      accepted = { task, res }
       try {
         await release.promise
         writeFileSync(join(task.folder, 'late'), 'worked')
@@ -153,7 +153,7 @@ for (const scenario of ['normal', 'stop', 'lost', 'timeout']) {
       taskId: 'a', prompt: 'fixture', folder: dir, logPath, timeoutMs: scenario === 'timeout' ? 1500 : 8000
     })
     try {
-      const { task, res } = await accepted.promise
+      const { task, res } = await until(() => accepted, 'fake bridge did not accept request')
       assert.equal(task.taskId, 'a')
       assert.equal(task.folder, dir)
       if (scenario === 'normal') release.resolve()
