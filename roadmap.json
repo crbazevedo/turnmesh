@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T23:41:04.120Z",
+  "updatedAt": "2026-12-26T21:45:57.836Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -6881,7 +6881,7 @@
       "kind": "eval",
       "effort": "M",
       "priority": "P0",
-      "status": "backlog",
+      "status": "concluida",
       "dependsOn": [
         "TMR-185",
         "TMR-186"
@@ -6911,6 +6911,57 @@
           "files": 5,
           "lines": 400
         }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "TMR-188",
+        "plannedSpec": "docs/specs/TMR-188.md",
+        "plannedTests": [
+          "test/event-concurrency.test.mjs"
+        ],
+        "missing": [],
+        "spec": "docs/specs/TMR-188.md",
+        "tests": [
+          "test/event-concurrency.test.mjs"
+        ],
+        "liveAdmission": "unknown; remote draft only",
+        "baseline": "fcbf318dafece23c08e26e11c2d5b8c188642e8d"
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-188.md",
+          "test/event-concurrency.test.mjs",
+          "test/fixtures/event-concurrency-worker.txt"
+        ],
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/225",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-26T00:30:41Z",
+          "taskId": "TMR-188",
+          "reviewer": "Claude Opus 5.6 (Anthropic; session a84cec4b-2224-54d3-aed6-505475299896)",
+          "independent": true,
+          "commit": "fa5e9f399dc5b00552f48a8ce0a261a2061d4932",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/225#pullrequestreview-6511247215",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/51869082043"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "authorization": "Owner authorized serial remote reconciliation and squash merge of #222, #225 and #223 on 2026-12-26, conditional on green CI and land-gate for each candidate.",
+          "liveState": "unknown",
+          "leaseChanged": false
+        }
       }
     },
     {
@@ -6921,7 +6972,7 @@
       "kind": "investigation",
       "effort": "M",
       "priority": "P0",
-      "status": "backlog",
+      "status": "concluida",
       "dependsOn": [
         "TMR-185"
       ],
@@ -6949,6 +7000,42 @@
         "size": {
           "files": 3,
           "lines": 400
+        }
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-189.md",
+          "test/scheduling-parity.test.mjs"
+        ],
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/224",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-26T00:23:34Z",
+          "taskId": "TMR-189",
+          "reviewer": "Claude Opus 5.6 (Anthropic)",
+          "independent": true,
+          "commit": "8ba48b60043d126b290e0b76ae988b0767353565",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "outputArtifacts": [
+          "docs/research/scheduling-parity.md",
+          "https://github.com/crbazevedo/turnmesh/pull/224#pullrequestreview-6511208679",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/51869005258"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "authorization": "Owner authorized remote reconciliation and squash merge for PR #224 only in the coordination session on 2026-12-26, conditional on green CI and land-gate.",
+          "liveState": "unknown",
+          "leaseChanged": false
         }
       }
     },
@@ -7721,7 +7808,7 @@
       "kind": "investigation",
       "effort": "M",
       "priority": "P0",
-      "status": "backlog",
+      "status": "concluida",
       "dependsOn": [
         "TMR-212",
         "TMR-185",
@@ -7757,17 +7844,56 @@
         }
       },
       "refinement": {
-        "pending": true,
+        "pending": false,
         "source": "TMR-212",
         "plannedSpec": "docs/specs/TMR-206.md",
         "plannedTests": [
           "test/gate-authority.test.mjs"
         ],
         "missing": [
-          "accepted versioned specification",
-          "executable acceptance tests",
           "live admission and conflict check"
-        ]
+        ],
+        "spec": "docs/specs/TMR-206.md",
+        "tests": [
+          "test/gate-authority.test.mjs"
+        ],
+        "liveAdmission": "unknown; owner-authorized remote exception only",
+        "baseline": "fcbf318dafece23c08e26e11c2d5b8c188642e8d"
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-206.md",
+          "test/gate-authority.test.mjs"
+        ],
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/222",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-26T21:10:37Z",
+          "taskId": "TMR-206",
+          "reviewer": "Claude Opus 5.6 (Anthropic; session a55e8857-ff41-5ad8-82b5-1d038f2b78cf)",
+          "independent": true,
+          "commit": "e13d2994f8bfc9fa0871ed12c9cffd6f9cd6cc10",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/222#pullrequestreview-6517091848",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/51989190376"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "authorization": "Owner authorized serial remote reconciliation and squash merge of #222, #225 and #223 on 2026-12-26, conditional on green CI and land-gate for each candidate.",
+          "liveState": "unknown",
+          "leaseChanged": false
+        }
       }
     },
     {
