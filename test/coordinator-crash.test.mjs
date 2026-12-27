@@ -28,7 +28,21 @@ function setup(t) {
   return { dir, p, token, lease: readFileSync(p.availability) }
 }
 
-const args = (f, mode, cut = 'none') => ['--input-type=module', '-e', worker(), moduleURL, f.dir, mode, cut]
+// Run the original controls and the same cuts with a caller-owned ID.
+function both(name, run) {
+  for (const identified of [false, true]) {
+    test(name + (identified ? ' with ID' : ' without ID'), t => run(t, { ...setup(t), identified }))
+  }
+}
+
+function adapt(f, source) {
+  if (!f.identified) return source
+  const identified = source.replace("action: 'start'", "action: 'start', operationId: 'batch-1'")
+  assert.notEqual(identified, source)
+  return identified
+}
+const args = (f, mode, cut = 'none') => ['--input-type=module', '-e', adapt(f, worker()), moduleURL, f.dir, mode, cut]
+const persisted = f => ['log', 'snapshot', 'pointers', 'availability'].map(k => readFileSync(f.p[k]))
 const options = f => ({ encoding: 'utf8', timeout: 15000, killSignal: 'SIGKILL',
   env: { ...process.env, TM_CRASH_TEST_LEASE: f.token } })
 const hashFiles = dir => readdirSync(dir).sort().map(name =>
@@ -144,8 +158,7 @@ const cuts = [
   ['before-pointers', [1, 2, 3, 4], running, running, 4, true, [1, 1], /pointers/]
 ]
 for (const [cut, seqs, replay, snapshot, snapshotSeq, snapshotMatches, attempts, refusal] of cuts) {
-  test('characterize crash ' + cut + ' and restart with the same operation', async t => {
-    const f = setup(t)
+  both('characterize crash ' + cut + ' and restart with the same operation', async (t, f) => {
     const before = await interrupt(f, cut)
     assert.deepEqual(before.view, {
       seqs, snapshotSeq, replay, snapshot, pointers: ready,
@@ -185,8 +198,7 @@ function assertReleased(f) {
   assert.deepEqual(readFileSync(f.p.availability), f.lease)
 }
 
-test('characterize committed pointers with lost acknowledgement and same-operation retry', async t => {
-  const f = setup(t)
+both('characterize committed pointers with lost acknowledgement and same-operation retry', async (t, f) => {
   const before = await interrupt(f, 'after-pointers', {
     readView: observeWithIntegrity, expectedActive: activeBoth
   })
@@ -197,9 +209,18 @@ test('characterize committed pointers with lost acknowledgement and same-operati
   })
   assert.deepEqual(before.status.foreign, [])
   const committed = readFileSync(f.p.log)
+  const saved = persisted(f)
   const retry = startNormally(f)
   assert.deepEqual(retry, { code: 0, signal: null, acknowledged: true })
   const after = observeWithIntegrity(f)
+  if (f.identified) {
+    t.diagnostic(JSON.stringify({ cut: 'after-pointers', ...before, retry, after, readers: 2 }))
+    assert.deepEqual(after, before.view)
+    assert.deepEqual(startNormally(f), retry)
+    assert.deepEqual(persisted(f), saved)
+    assertReleased(f)
+    return
+  }
   assert.deepEqual(after, {
     seqs: [1, 2, 3, 4, 5, 6], snapshotSeq: 6, replay: running, snapshot: running,
     pointers: running, snapshotMatches: true, attempts: [2, 2], dispatches: [2, 2],
@@ -210,8 +231,7 @@ test('characterize committed pointers with lost acknowledgement and same-operati
   t.diagnostic(JSON.stringify({ cut: 'after-pointers', ...before, retry, after, readers: 2 }))
 })
 
-test('contain a torn second append at the real coordinator retry boundary', async t => {
-  const f = setup(t)
+both('contain a torn second append at the real coordinator retry boundary', async (t, f) => {
   const before = await interrupt(f, 'torn-second-append', { readView: observeWithIntegrity })
   assert.deepEqual(before.view, {
     seqs: [1, 2, 3], snapshotSeq: 2, replay: partial, snapshot: ready,
@@ -233,11 +253,12 @@ test('contain a torn second append at the real coordinator retry boundary', asyn
     tornBytes: tail.length, damagedBytesPreserved: true, readers: 2 }))
 })
 
-test('ordinary partial write error is contained even after the lock is released (#220)', t => {
-  const f = setup(t)
+both('ordinary partial write error is contained even after the lock is released (#220)', (t, f) => {
   const original = readFileSync(f.p.log)
-  const first = JSON.stringify({ seq: 3, at: '2026-01-01T00:01:00Z',
-    type: 'task_dispatched', taskId: 'A', harness: 'fixture' }) + '\n'
+  // Measure the real first record so the kernel still cuts 20 bytes into the second.
+  const control = { ...setup(t), identified: f.identified }
+  assert.ok(startNormally(control).acknowledged)
+  const first = readFileSync(control.p.log, 'utf8').split('\n')[2] + '\n'
   const kernel = process.platform === 'linux' && spawnSync('prlimit', ['--version']).status === 0
   const injected = [
     "import fs from 'node:fs'",
@@ -258,7 +279,7 @@ test('ordinary partial write error is contained even after the lock is released 
   const failed = kernel
     ? spawnSync('prlimit', ['--fsize=' + (original.length + Buffer.byteLength(first) + 20),
       '--', process.execPath, ...args(f, 'start')], options(f))
-    : spawnSync(process.execPath, ['--input-type=module', '-e', injected, moduleURL, f.dir], options(f))
+    : spawnSync(process.execPath, ['--input-type=module', '-e', adapt(f, injected), moduleURL, f.dir], options(f))
   assert.ifError(failed.error)
   assert.equal(failed.status, 1, failed.stdout + failed.stderr)
   assert.equal(failed.signal, null)
@@ -280,4 +301,17 @@ test('ordinary partial write error is contained even after the lock is released 
   t.diagnostic(JSON.stringify({ method: kernel ? 'kernel RLIMIT_FSIZE' : 'injected partial write',
     error: 'EFBIG', exit: failed.status, signal: failed.signal, lockReleased: true,
     before, retry, damagedBytesPreserved: true }))
+})
+
+test('same-harness redispatch before pointers has no commit even with matching projections', async t => {
+  const f = setup(t)
+  startNormally(f)
+  f.identified = true
+  const before = await interrupt(f, 'before-pointers', { expectedActive: activeBoth })
+  assert.deepEqual(before.view, {
+    seqs: [1, 2, 3, 4, 5, 6], snapshotSeq: 6, replay: running, snapshot: running,
+    pointers: running, snapshotMatches: true, attempts: [2, 2], dispatches: [2, 2]
+  })
+  retryRefused(f, /unknown.*commit|commit.*unknown/)
+  assert.deepEqual(observe(f), before.view)
 })

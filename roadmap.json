@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T22:13:32.075Z",
+  "updatedAt": "2026-12-27T00:34:28.782Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -7628,7 +7628,7 @@
       "kind": "bug",
       "effort": "M",
       "priority": "P0",
-      "status": "backlog",
+      "status": "concluida",
       "dependsOn": [
         "TMR-212",
         "TMR-201",
@@ -7663,7 +7663,7 @@
         }
       },
       "refinement": {
-        "pending": true,
+        "pending": false,
         "source": "TMR-212",
         "plannedSpec": "docs/specs/TMR-202.md",
         "plannedTests": [
@@ -7671,10 +7671,51 @@
           "test/coordinator-crash.test.mjs"
         ],
         "missing": [
-          "accepted versioned specification",
-          "executable acceptance tests",
           "live admission and conflict check"
-        ]
+        ],
+        "spec": "docs/specs/TMR-202.md",
+        "tests": [
+          "test/coordinator-retry.test.mjs",
+          "test/coordinator-crash.test.mjs"
+        ],
+        "liveAdmission": "unknown; remote reconciliation only",
+        "baseline": "ccbc15bc6e32e1d2539dceb26707c67f23a93046"
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-202.md",
+          "test/coordinator-retry.test.mjs",
+          "test/coordinator-crash.test.mjs"
+        ],
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TMR-202",
+          "reviewer": "Claude Opus 5.6 (Anthropic; session 4496d4a9-321d-51fc-80c6-db742e6ac4ff)",
+          "independent": true,
+          "commit": "aee9286bee1a5948c6017745fea7a85e61ecb4b3",
+          "at": "2026-12-27T00:20:30Z",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/229",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/229#pullrequestreview-6518168961",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52019083499"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "unknown",
+          "leaseChanged": false,
+          "authorization": "Owner authorized remote reconciliation and squash merge of PR #229 on 2026-12-27, conditional on green CI and land-gate. Local reconciliation pending under this one-PR exception."
+        }
       }
     },
     {
