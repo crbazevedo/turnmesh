@@ -1117,9 +1117,17 @@ if (cmd === 'demo') {
   }
 } else if (cmd === 'coordinate') {
   // Exit 3 means this session no longer coordinates and must stop.
-  const [dir, action, target, value, link] = process.argv.slice(3)
+  const args = process.argv.slice(3)
+  const [dir, action, target, value, link] = args
   try {
-    if (!dir || !action) throw new Error("Usage: turnmesh coordinate <state-dir> <status | claim <tool> | add '<json>' | start <id,id> <harness> | close <id,id> <evidence> | block <id> <reason> | wait <id> <label> [url] | ready <id,id> [harness]>; the lease token goes in TM_LEASE")
+    if (!dir || !action) throw new Error("Usage: turnmesh coordinate <state-dir> <status | claim <tool> | add '<json>' | start <id,id> <harness> [--operation-id <id>] | close <id,id> <evidence> | block <id> <reason> | wait <id> <label> [url] | ready <id,id> [harness]>; the lease token goes in TM_LEASE")
+    const identified = args.slice(2).some(arg => /^--operation-id(?:=|$)/.test(arg))
+    if (identified || (action === 'start' && args.length > 4)) {
+      if (action !== 'start' || args.length !== 6 || link !== '--operation-id' ||
+          [target, value, args[5]].some(arg => arg.startsWith('--'))) {
+        throw new Error('expected start <ids> <harness> [--operation-id <id>]')
+      }
+    }
     // Using the lease token shows the holder is alive. A failed note must not fail the command.
     const alive = () => { try { if (process.env.TM_LEASE && currentLease(dir).token === process.env.TM_LEASE) heartbeat(dir) } catch { /* the command matters more */ } }
     if (action === 'status') { alive(); console.log(JSON.stringify(coordinatorStatus(dir), null, 2)) }
@@ -1132,9 +1140,14 @@ if (cmd === 'demo') {
       const change = action === 'add'
         ? { action, item: parseJson(target ?? 'null', '<json>') }
         : { action, ids: (target || '').split(',').filter(Boolean), harness: ['start', 'ready'].includes(action) ? value : null, note: value, link }
-      const tasks = changeTasks(dir, change, { token: process.env.TM_LEASE || null })
+      if (identified) {
+        change.operationId = args[5]
+        change.ids = target.split(',')
+      }
+      const result = changeTasks(dir, change, { token: process.env.TM_LEASE || null })
       alive()
-      console.log(JSON.stringify(tasks.map((t) => ({ id: t.id, status: t.status, harness: t.harness ?? null }))))
+      const tasks = (identified ? result.tasks : result).map(t => ({ id: t.id, status: t.status, harness: t.harness ?? null }))
+      console.log(JSON.stringify(identified ? { ...result, tasks } : tasks))
     }
   } catch (err) {
     console.error(err.message)
