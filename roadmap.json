@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T22:32:33.885Z",
+  "updatedAt": "2026-12-27T23:40:16.293Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -8460,7 +8460,7 @@
       "kind": "sdlc",
       "priority": "P1",
       "effort": "S",
-      "status": "backlog",
+      "status": "concluida",
       "dependsOn": [],
       "evidence": "https://github.com/crbazevedo/turnmesh/issues/238",
       "contract": {
@@ -8490,22 +8490,58 @@
         }
       },
       "refinement": {
-        "pending": true,
+        "pending": false,
         "source": "#238",
         "plannedSpec": "docs/specs/TMR-238.md",
         "plannedTests": [
           "test/work-protocol.test.mjs"
         ],
         "missing": [
-          "independent review of the planning candidate",
-          "live conflict check and authorized reconciliation before landing"
+          "local reconciliation and live conflict check"
         ],
         "spec": "docs/specs/TMR-238.md",
         "tests": [
           "test/work-protocol.test.mjs"
         ],
         "baseline": "9e2deed295381bc9b4e2a8ebec3f8433e7917d16",
-        "liveAdmission": "unknown; remote planning draft only"
+        "liveAdmission": "unknown; remote reconciliation only"
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-238.md",
+          "test/work-protocol.test.mjs"
+        ],
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-27T22:44:48Z",
+          "taskId": "TMR-238",
+          "reviewer": "claude",
+          "independent": true,
+          "commit": "fa3da3832234f0974d14e2d8f468f567c52cfedb",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/239",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/239#pullrequestreview-6524201354",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52181956978/job/161361294673"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "unknown",
+          "leaseChanged": false,
+          "authorization": "Owner authorized remote reconciliation and squash merge of PR #239 on 2026-12-27, conditional on unchanged reviewed content, no remote conflicts, green CI and land-gate. Local reconciliation pending under this one-PR exception.",
+          "integrationBase": "9e2deed295381bc9b4e2a8ebec3f8433e7917d16"
+        },
+        "limitations": "Planning and documentation only. Claude reviewed in a separate session and provider. GitHub recorded COMMENTED under the author account. No live admission, operational verification or Mac pilot."
       }
     }
   ],
