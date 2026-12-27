@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto'
+import { validateOutcome } from './outcome.mjs'
+
 /**
  * Task contract and size-based admission (TM-130).
  *
@@ -135,5 +138,114 @@ export function checkLanding(contract, changes, { bookkeeping = BOOKKEEPING } = 
     declared: { files: contract.size.files, lines: contract.size.lines },
     actual,
     unmeasured: own.filter((c) => c.lines === null).map((c) => c.file)
+  }
+}
+
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
+const digestId = s => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s)
+const commitId = s => typeof s === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(s) && !/^0+$/.test(s)
+const identifier = s => typeof s === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(s)
+const canonicalText = s => isText(s) && s.isWellFormed() && s === s.normalize('NFC')
+const dataField = (obj, key) => {
+  const d = Object.getOwnPropertyDescriptor(obj, key)
+  return d?.enumerable && Object.hasOwn(d, 'value')
+}
+
+function record(obj, keys) {
+  return obj != null && typeof obj === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(obj)) &&
+    Reflect.ownKeys(obj).length === keys.length && keys.every(k => dataField(obj, k))
+}
+
+function requireField(valid) {
+  if (!valid) throw new Error('invalid contract manifest')
+}
+
+function list(items) {
+  requireField(Array.isArray(items) && Object.getPrototypeOf(items) === Array.prototype &&
+    Reflect.ownKeys(items).length === items.length + 1)
+  for (let i = 0; i < items.length; i++) requireField(dataField(items, i))
+  return [...items]
+}
+
+function distinct(set, key) {
+  requireField(!set.has(key))
+  set.add(key)
+}
+
+/** contract.v1. Only explicitly projected data enters the digest. Hash actual artifact bytes. */
+export function contractDigest(m) {
+  requireField(record(m, ['schema', 'repository', 'story', 'revision', 'policy', 'doneCriteria', 'writeScope', 'size', 'spec', 'tests']))
+  const { schema, repository, story, revision, policy, size, spec } = m
+  requireField(schema === 'contract.v1' && identifier(story) && commitId(revision) && digestId(policy))
+  requireField(isText(repository) && repository.split('/').length === 2 && repository.split('/').every(identifier))
+  requireField(record(size, ['files', 'lines']) && [size.files, size.lines].every(n =>
+    Number.isSafeInteger(n) && n >= 0 && !Object.is(n, -0)))
+
+  const criteriaIds = new Set(), testIds = new Set(), scopePaths = new Set(), artifacts = new Set()
+  const criteria = list(m.doneCriteria).map(c => {
+    requireField(record(c, ['id', 'text']) && identifier(c.id) && canonicalText(c.text))
+    distinct(criteriaIds, c.id)
+    return [c.id, c.text]
+  })
+  const scope = list(m.writeScope)
+  for (const path of scope) {
+    requireField(canonicalText(path) && !scopeProblem(path))
+    distinct(scopePaths, path.replace(/\/$/, '').toLowerCase())
+  }
+  const artifact = ({ path, bytes }) => {
+    requireField(canonicalText(path) && !scopeProblem(path) && !path.endsWith('/') && Buffer.isBuffer(bytes))
+    distinct(artifacts, path.toLowerCase())
+    return [path, sha256(bytes)]
+  }
+  requireField(record(spec, ['path', 'bytes']))
+  const specification = artifact(spec)
+  const tests = list(m.tests).map(t => {
+    requireField(record(t, ['id', 'path', 'bytes']) && identifier(t.id))
+    distinct(testIds, t.id)
+    return [t.id, ...artifact(t)]
+  })
+  requireField(criteria.length && tests.length)
+  return sha256(JSON.stringify([schema, repository, story, revision, policy, criteria, scope,
+    [size.files, size.lines], specification, tests]))
+}
+
+const refuse = reason => ({ ok: false, reason })
+const verified = (receipt, kind, ...extra) =>
+  record(receipt, ['kind', 'verified', 'digest', ...extra]) && receipt.kind === kind &&
+  receipt.verified === true && digestId(receipt.digest)
+
+function comparePin(records, observed) {
+  const { approval, admission, review } = records
+  if (!verified(approval, 'approval')) return refuse('approval')
+  if (!record(observed, ['manifest', 'candidate', 'admission', 'outcome'])) return refuse('invalid')
+  const { manifest, candidate, outcome } = observed
+  const digest = contractDigest(manifest)
+  if (digest !== approval.digest) return refuse('contract')
+  if (!verified(admission, 'admission', 'id') || admission.digest !== digest ||
+      !identifier(admission.id) || admission.id !== observed.admission) return refuse('admission')
+  if (!verified(review, 'review', 'admission', 'candidate', 'outcome') || review.digest !== digest ||
+      review.admission !== admission.id || !commitId(candidate) || review.candidate !== candidate ||
+      !isText(outcome) || review.outcome !== outcome) return refuse('review')
+  const projected = JSON.parse(outcome)
+  if (!validateOutcome(projected).ok || projected.schema !== 'outcome.v1' ||
+      projected.taskId !== manifest.story || !commitId(projected.commit)) return refuse('review')
+  return { ok: true, reason: 'match' }
+}
+
+/**
+ * Coordinator only. The trusted resolver authenticates current positive records.
+ * Its observer reads the same immutable candidate used by the separate land gate.
+ * No proposed reference, receipt or candidate identity is accepted from a caller.
+ */
+export function createContractGuard(context) {
+  const { resolve, observe } = context ?? {}
+  return () => {
+    let records
+    try {
+      records = resolve()
+      if (!record(records, ['approval', 'admission', 'review'])) return refuse('authority')
+    } catch { return refuse('authority') }
+    try { return comparePin(records, observe()) }
+    catch { return refuse('invalid') }
   }
 }
