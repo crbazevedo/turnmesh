@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T20:07:30.629Z",
+  "updatedAt": "2026-12-27T22:32:33.885Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -8450,6 +8450,62 @@
           "executable acceptance tests",
           "live admission and conflict check"
         ]
+      }
+    },
+    {
+      "id": "TMR-238",
+      "title": "Define a shared work protocol for interchangeable harnesses and SDLC profiles",
+      "workstreamId": "ws-intake-sdlc",
+      "milestoneId": "ms-tm-remote-planning",
+      "kind": "sdlc",
+      "priority": "P1",
+      "effort": "S",
+      "status": "backlog",
+      "dependsOn": [],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/238",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Define one discoverable target in the existing architecture, with three profile examples, authority boundaries, shared capacity and portable checkpoints."
+          },
+          {
+            "id": "C2",
+            "text": "Add a bounded planning spec and executable baseline tests distinguishing adjustable plans, contract admission and technical evidence from formal approval."
+          },
+          {
+            "id": "C3",
+            "text": "Map existing initiatives without duplication, preserve the prior roadmap, disclose impact, verify the exact backlog projection and make no runtime or live changes."
+          }
+        ],
+        "writeScope": [
+          "AGENTS.md",
+          "docs/architecture.md",
+          "docs/specs/TMR-238.md",
+          "test/work-protocol.test.mjs"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 240
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "#238",
+        "plannedSpec": "docs/specs/TMR-238.md",
+        "plannedTests": [
+          "test/work-protocol.test.mjs"
+        ],
+        "missing": [
+          "independent review of the planning candidate",
+          "live conflict check and authorized reconciliation before landing"
+        ],
+        "spec": "docs/specs/TMR-238.md",
+        "tests": [
+          "test/work-protocol.test.mjs"
+        ],
+        "baseline": "9e2deed295381bc9b4e2a8ebec3f8433e7917d16",
+        "liveAdmission": "unknown; remote planning draft only"
       }
     }
   ],

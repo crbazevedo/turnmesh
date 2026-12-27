@@ -14,6 +14,8 @@ node src/cli.mjs                 # every command and its arguments
 
 Then read, in this order: `README.md`, `skills/turnmesh/SKILL.md` (the working protocol), `roadmap.json` (the stories and their contracts; `BACKLOG.md` is generated from it).
 
+For changes affecting how work moves between harnesses, consult the [managed work protocol](docs/architecture.md#managed-work-protocol-v1). It describes the design target. Current project rules and granted permissions remain in force.
+
 ## Core principles
 1. **CLI first:** prefer `skills + CLI > workflow.yaml > MCP > CUA` (computer use).
 2. **Never fabricate telemetry:** usage nobody measured stays `measured: false`.
