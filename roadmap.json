@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T00:34:28.782Z",
+  "updatedAt": "2026-12-27T19:12:08.301Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -7867,7 +7867,7 @@
       "kind": "investigation",
       "effort": "M",
       "priority": "P0",
-      "status": "backlog",
+      "status": "concluida",
       "dependsOn": [
         "TMR-212",
         "TMR-185",
@@ -7905,17 +7905,58 @@
         }
       },
       "refinement": {
-        "pending": true,
+        "pending": false,
         "source": "TMR-212",
         "plannedSpec": "docs/specs/TMR-205.md",
         "plannedTests": [
           "test/contract-pinning.test.mjs"
         ],
         "missing": [
-          "accepted versioned specification",
-          "executable acceptance tests",
           "live admission and conflict check"
-        ]
+        ],
+        "spec": "docs/specs/TMR-205.md",
+        "tests": [
+          "test/contract-pinning.test.mjs"
+        ],
+        "liveAdmission": "unknown; remote reconciliation only",
+        "baseline": "ccbc15bc6e32e1d2539dceb26707c67f23a93046"
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-205.md",
+          "test/contract-pinning.test.mjs"
+        ],
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-27T00:20:30Z",
+          "taskId": "TMR-205",
+          "reviewer": "Claude Opus 5.6 (Anthropic; session 4496d4a9-321d-51fc-80c6-db742e6ac4ff)",
+          "independent": true,
+          "commit": "7e0d421f0e494cdfe346f97bed33587f665c110d",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/230",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/230#pullrequestreview-6518169073",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52018725136"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "unknown",
+          "leaseChanged": false,
+          "authorization": "Owner authorized remote reconciliation and squash merge of PR #230 on 2026-12-27, conditional on green CI and land-gate. Local reconciliation pending under this one-PR exception.",
+          "integrationBase": "4ee1494fec37641daf15fb0deef7dee4688299bf"
+        },
+        "limitations": "Operational contract protection remains pending. The production gate still accepts weakened contracts. It must require the standalone guard alongside landGate on the same candidate, with an isolated registry and a strict independent observer."
       }
     },
     {
