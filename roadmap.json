@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T19:12:08.301Z",
+  "updatedAt": "2026-12-27T20:07:30.629Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -7047,7 +7047,7 @@
       "kind": "investigation",
       "effort": "M",
       "priority": "P0",
-      "status": "backlog",
+      "status": "concluida",
       "dependsOn": [
         "TMR-185",
         "TMR-186"
@@ -7077,6 +7077,55 @@
           "files": 3,
           "lines": 400
         }
+      },
+      "execution": {
+        "contextArtifacts": [
+          "docs/specs/TMR-190.md",
+          "test/handoff-version.test.mjs"
+        ],
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-27T19:35:51Z",
+          "taskId": "TMR-190",
+          "reviewer": "Claude Opus 5.6 (Anthropic)",
+          "independent": true,
+          "commit": "e68750d88f70041c8b4cad3c93d429510797445e",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/233",
+        "outputArtifacts": [
+          "docs/research/handoff-version.md",
+          "https://github.com/crbazevedo/turnmesh/pull/233#pullrequestreview-6523337392",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52159009671"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "unknown",
+          "leaseChanged": false,
+          "authorization": "Owner authorized remote reconciliation and squash merge of PR #233 on 2026-12-27, conditional on green CI and land-gate. Local reconciliation pending under this one-PR exception."
+        },
+        "limitations": "Investigation only. No runtime changes or live rehearsal. Follow-ups E1–E4 are tracked separately in #234, #235, #236 and #237."
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-190.md",
+        "tests": [
+          "test/handoff-version.test.mjs"
+        ],
+        "baseline": "784d0a85224e86881a377968ad516c26a2998b91",
+        "liveAdmission": "unknown; remote reconciliation only",
+        "missing": [
+          "live admission and conflict check"
+        ]
       }
     },
     {
