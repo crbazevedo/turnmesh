@@ -81,3 +81,43 @@ Preserve intent before an effect. Reconcile an uncertain effect before retrying.
 An authorized review should be routed automatically to an eligible fresh session without a person forwarding each request. Check all authors, the effective provider when required, the authorized publishing actor, current candidate and applicable repository rules separately. A technical review and a formal GitHub approval are separate evidence. A comment cannot satisfy an approval requirement. Check merge authority separately.
 
 Measure active human time and routine interventions per accepted delivery, including setup. Track recovery, cost and quality alongside throughput. Routine routing and evidence collection should require no human relay within the approved scope.
+
+## Accountable cases v1
+
+**Design target for managed work.** The [case lifecycle](specs/TMR-241.md) extends the [managed work protocol](#managed-work-protocol-v1). Current task status, standalone use, CLI, grants and SDLC gates stay unchanged. No case service or timer runs today.
+
+A case tracks one promised outcome across tools, attempts and interruptions. A person should be able to delegate once and return to a verified result or a specific decision. A successful process, a merged PR or a completed task can supply evidence. Only verification against the current intent and authorized closure can discharge the promise.
+
+### From a proposal to a commitment
+
+Any eligible tool may surface an idea with its source and expected benefit. Match it against existing decisions, issues and stories before admitting new work. Reuse a matching commitment. Record a reason and revisit condition for a deferral. Reference material stays advisory. An accepted decision governs only its stated scope and revision. Link each implementation obligation to a roadmap story or show it as unresolved.
+
+The roadmap records planned work. A case links that work to the original request, versioned acceptance criteria, policy and evidence for each criterion. Tasks describe how to deliver it. Attempts identify individual executions. Derive the view from records already captured by the tools. Avoid a second tracker or a form for each handoff.
+
+On first entry, show the goal, applicable decisions, current plan, open cases, reservations and next permitted actions. On return, compare the project's last confirmed event cursor and repository revision with current evidence, including new issues and PRs. If a cursor is missing or stale, rebuild the view. A ready story with a merged PR needs reconciliation before redispatch. Missing live evidence leaves availability and authority unknown.
+
+### Who owes the next check
+
+| Role | Duty |
+| --- | --- |
+| Originator | Record the intended result, constraints and source. |
+| Accountable owner | Stay answerable for the whole case, check delegated work and resolve missed commitments. |
+| Executor | Accept bounded terms, show progress, return evidence or flag an impediment. |
+| Verifier | Check the result against the current criteria and candidate under the required independence rules. |
+| Coordinator | Enforce grants, priority, admission, conflict limits and recovery policy. |
+
+Each open case has one accountable owner. Delegating execution leaves that owner responsible. An executor may offer a smaller subcase under the same rules. The child has its own owner and checkpoint. The parent retains the obligation to follow up. Reject cycles, scope expansion and double counting of shared capacity. Transfer ownership only with recorded successor acceptance and a single atomic change of holder.
+
+For example, A asks B to build a test oracle. B delegates fixtures to C. B checks C's delivery and A checks B's result. If C falls silent, B owes the next action. If B disappears too, the supervisor surfaces both obligations to A and arranges authorized succession. A successful fixture run alone cannot close the case.
+
+Record the case ID, parent, cycle, accountable holder, executor, verifier, plan revision and attempt alongside evidence references. Keep the next check, deadline and fallback even when there is no executor. A new session can reconstruct these obligations without chat or optional memory. Never store a lease secret with a case.
+
+### Initiative and recovery
+
+Tools may request eligible work without a human relay. A deterministic policy can admit routine requests within a current grant. Protect P0 work and its prerequisites first. A task claim, an assignment and a coordinator lease have different scopes. Reserve one attempt atomically against the latest case revision, overlapping work and shared resource limits. Keep review, follow-up and recovery capacity in reserve. If M cannot fit, counteroffer a valid S slice or wait. A percentage alone cannot establish fit. Unknown authority restricts the affected action to inspection. Irreversible effects require a current human decision covering that effect.
+
+Persist the expected evidence, next action, deadline and fallback with every open obligation, including external waits. An unanswered offer expires without releasing its owner. A heartbeat alone cannot move the progress deadline. On a missed check, inspect artifacts and pending effects before reassignment. Fence stale attempts, preserve their evidence and hold resources until uncertain effects or stops are reconciled.
+
+A supervisor independent of the participating sessions checks overdue obligations and owner loss. If the whole delegation chain disappears, the supervisor must surface the orphan and seek an eligible successor. Until transfer commits, retain the last owner of record and suspend disputed effects. An external watchdog checks that the supervisor itself runs. With all providers unavailable, retain obligations and verify a wake-up. If no observer can run, surface assisted recovery at the next reachable entry. Bound retries and escalate unresolved waits. Never infer progress from a timer.
+
+A verifier can return work for repair. Preserve the original requirement and record authorized revisions with their reasons. Never weaken a criterion to match the output. Recheck the whole outcome and child obligations before closure. Changed intent, policy, candidate or child evidence invalidates affected acceptance. Preserve earlier cycles and reopen under current authority. Record cancellation, rejection at intake and replacement separately from success.

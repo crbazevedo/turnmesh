@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T23:40:16.293Z",
+  "updatedAt": "2026-12-28T18:27:56.511Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -8542,6 +8542,101 @@
           "integrationBase": "9e2deed295381bc9b4e2a8ebec3f8433e7917d16"
         },
         "limitations": "Planning and documentation only. Claude reviewed in a separate session and provider. GitHub recorded COMMENTED under the author account. No live admission, operational verification or Mac pilot."
+      }
+    },
+    {
+      "id": "TMR-241",
+      "title": "Define accountable cases, delegated work and durable follow-up",
+      "workstreamId": "ws-intake-sdlc",
+      "milestoneId": "ms-tm-remote-planning",
+      "kind": "sdlc",
+      "priority": "P1",
+      "effort": "S",
+      "status": "concluida",
+      "dependsOn": [
+        "TMR-238"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/241",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Define an accountable case from intent through verified closure, with bounded proactive delegation, ownership transfer, follow-up on waits, recovery and current authority. Expose the design from the agent entry."
+          },
+          {
+            "id": "C2",
+            "text": "Specify and test the proposed lifecycle with hand-written traces and negative controls for missing acceptance, stale evidence, orphaned obligations, nested work, transfer, failure and reopening. Separate task completion from case acceptance."
+          },
+          {
+            "id": "C3",
+            "text": "Link the planning issue once after TMR-238, preserve the prior roadmap and P0 precedence, report impact, verify the exact backlog and identify the next refinement. Make no runtime or live changes."
+          }
+        ],
+        "writeScope": [
+          "AGENTS.md",
+          "docs/architecture.md",
+          "docs/specs/TMR-241.md",
+          "test/case-lifecycle.test.mjs"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 240
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#241",
+        "plannedSpec": "docs/specs/TMR-241.md",
+        "plannedTests": [
+          "test/case-lifecycle.test.mjs"
+        ],
+        "missing": [
+          "local reconciliation and live conflict check"
+        ],
+        "spec": "docs/specs/TMR-241.md",
+        "tests": [
+          "test/case-lifecycle.test.mjs"
+        ],
+        "baseline": "c3daf3f2080b2ef6bd19de5f1c5d1d49a87f21f8",
+        "liveAdmission": "unknown; remote reconciliation only"
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-28T17:38:48Z",
+          "taskId": "TMR-241",
+          "reviewer": "claude",
+          "independent": true,
+          "commit": "db30fa74f1a108bd61c1240e589e9a88105a6f9c",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/242",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/242#pullrequestreview-6532831175",
+          "https://github.com/crbazevedo/turnmesh/pull/242#pullrequestreview-6534115030",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52331180405/job/161850382524"
+        ],
+        "limitations": "Planning and executable specification only. Claude re-reviewed both fixes in a separate session and provider. GitHub recorded COMMENTED under the author account. No live admission or operational verification. Implementation candidates still need refinement against existing work, starting with #213 and #231.",
+        "contextArtifacts": [
+          "docs/specs/TMR-241.md",
+          "test/case-lifecycle.test.mjs"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "unknown",
+          "leaseChanged": false,
+          "authorization": "The owner authorized remote reconciliation and conditional squash merge for PR #242 only on 2026-12-28. The planning decision accepts the modeled impact of +0.5 day each for TM-205, TM-209, TM-211 and TMR-199 at one hypothetical unit per day. P0 precedence is unchanged. Local reconciliation remains pending.",
+          "integrationBase": "c3daf3f2080b2ef6bd19de5f1c5d1d49a87f21f8"
+        }
       }
     }
   ],
