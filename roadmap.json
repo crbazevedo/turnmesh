@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T12:02:20.841Z",
+  "updatedAt": "2026-12-28T17:38:48Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -8591,7 +8591,6 @@
           "test/case-lifecycle.test.mjs"
         ],
         "missing": [
-          "independent review of the planning candidate",
           "priority decision on the modeled P2 impact before scheduling",
           "live conflict check and authorized reconciliation before landing"
         ],
@@ -8601,6 +8600,32 @@
         ],
         "baseline": "c3daf3f2080b2ef6bd19de5f1c5d1d49a87f21f8",
         "liveAdmission": "unknown; remote planning draft only"
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-28T17:38:48Z",
+          "taskId": "TMR-241",
+          "reviewer": "claude",
+          "independent": true,
+          "commit": "db30fa74f1a108bd61c1240e589e9a88105a6f9c",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/242",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/242#pullrequestreview-6532831175",
+          "https://github.com/crbazevedo/turnmesh/pull/242#pullrequestreview-6534115030",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52331180405/job/161850382524"
+        ],
+        "limitations": "Planning only. Claude re-reviewed both fixes in a session separate from the author. GitHub recorded COMMENTED under the author account. Live reconciliation and merge authorization remain pending."
       }
     }
   ],
