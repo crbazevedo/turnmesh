@@ -8151,17 +8151,21 @@
         }
       },
       "refinement": {
-        "pending": true,
+        "pending": false,
         "source": "TMR-212",
         "plannedSpec": "docs/specs/TMR-207.md",
         "plannedTests": [
           "test/task-epoch.test.mjs"
         ],
         "missing": [
-          "accepted versioned specification",
-          "executable acceptance tests",
           "live admission and conflict check"
-        ]
+        ],
+        "spec": "docs/specs/TMR-207.md",
+        "tests": [
+          "test/task-epoch.test.mjs"
+        ],
+        "liveAdmission": "unknown; remote draft only",
+        "baseline": "34a3b34af47a34402888c7b5c942fcf2a89c89da"
       },
       "execution": {
         "outcome": {
