@@ -262,6 +262,149 @@ function isStartReplay(tagged, operationId, ids, harness) {
   return true
 }
 
+// Only coordinator writers enroll tasks. Seal the history and its accepted
+// pointer fields together, including changes that do not affect task status.
+function attemptSeal(records, doc) {
+  if (!records.length) return undefined
+  const ids = new Set(records.map(e => e.taskId))
+  const projection = doc.items.filter(t => ids.has(t.id)).map(t =>
+    [t.id, t.status, t.harness, t.evidence, t.commit])
+  return createHash('sha256').update(JSON.stringify([records, projection])).digest('hex')
+}
+
+function managedHistory(history, doc) {
+  const rows = history.filter(e => Object.hasOwn(e, 'attemptV1'))
+  if (doc.attemptDigestV1 !== attemptSeal(rows, doc)) {
+    throw new Error('attempt commit unknown: log and pointers disagree')
+  }
+  if (rows.length) {
+    const enrolled = new Set()
+    for (const e of history) {
+      if (Object.hasOwn(e, 'attemptV1')) enrolled.add(e.taskId)
+      else if (taskTransitions.has(e.type) && (enrolled.has(e.taskId) || enrolled.has(e.task?.id) ||
+        enrolled.has(e.parentId) || e.chunks?.some(c => enrolled.has(c.id))))
+        throw new Error('untracked transition on a managed task')
+    }
+  }
+  return rows
+}
+
+// Return a fresh, bounded copy. Result metadata never supplies identity.
+function assignment(source) {
+  const { taskId, operationId, epoch, harness, slot, artifact, digest, base, target } = source ?? {}
+  for (const value of [taskId, operationId, harness, slot, artifact, target])
+    need(value, 'incomplete attempt binding')
+  if (!Number.isSafeInteger(epoch) || epoch < 1 || typeof digest !== 'string' ||
+      !/^[0-9a-f]{64}$/.test(digest) || !commitId(base)) throw new Error('invalid attempt binding')
+  return { taskId, operationId, epoch, harness, slot, artifact, digest, base, target }
+}
+
+const commitId = id => typeof id === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(id) && !/^0+$/.test(id)
+
+/**
+ * Opt-in privileged API. Install the synchronous readers and publisher on
+ * the coordinator, never in the worker. resolve() verifies the action and
+ * identifies the delivery channel independently of the submitted payload.
+ */
+export function manageAttempt(dir, { token, resolve, compareAndSwap }) {
+  return withStateLock(dir, () => {
+    const checkLease = () => {
+      const state = readAvailability(dir, { requireLease: true })
+      if (token !== state.coordinator.token) throw new LeaseError('managed attempt needs the current lease')
+      return state
+    }
+    checkLease()
+    const { log, pointers } = statePaths(dir)
+    const history = readTaskHistory(log)
+    const doc = readTaskList(dir)
+    const logged = assertTaskState(dir, history, doc)
+    const tagged = history.filter(e => Object.hasOwn(e, 'startIntentV1'))
+    if (doc.startDigestV1 !== startDigest(tagged)) throw new Error('start commit unknown')
+    const rows = managedHistory(history, doc)
+    const request = resolve()
+    if (request?.verified !== true || typeof request.then === 'function') throw new Error('authority unverified')
+    const { action, commit, evidence, disposition, proof } = request
+    const binding = assignment(request.binding)
+    const { taskId, operationId, epoch, harness, slot, artifact, digest, base, target } = binding
+    const available = checkLease()
+    const task = doc.items.find(t => t.id === taskId)
+    const replay = logged.get(taskId)
+    if (!task || !replay) throw new Error('managed task must be logged')
+    const own = rows.filter(e => e.taskId === taskId)
+    const starts = own.filter(e => e.type === 'task_dispatched')
+    const latest = starts.at(-1)?.attemptV1
+    const events = own.filter(e => e.attemptV1.epoch === epoch)
+    const has = type => events.some(e => e.type === type)
+    const current = latest?.epoch === epoch
+    const accepted = events.find(e => e.type === 'task_completed')
+    const active = current && task.status === 'em_curso' && !accepted && !has('task_status')
+    const at = new Date().toISOString()
+    const last = history.findLast(e => e.seq !== undefined)?.seq ?? 0
+    if (!Number.isSafeInteger(last + 1)) throw new Error('coordinator log sequence exhausted')
+
+    const save = (status, type, fields) => {
+      const seq = history.at(-1)?.seq === undefined ? Math.max(history.length, last) + 1 : undefined
+      const [entry] = recordEvents(dir, [{ type, taskId, attemptV1: binding, at, ...fields,
+        ...(seq === undefined ? {} : { seq }) }])
+      doc.attemptDigestV1 = attemptSeal([...rows, entry], doc)
+      doc.updated_at = at
+      writeJsonAtomic(pointers, doc)
+      return { status, binding }
+    }
+
+    if (action === 'dispatch') {
+      if (events.length && isDeepStrictEqual(events[0].attemptV1, binding)) return { status: 'replayed', binding }
+      const fresh = replay.status === 'pronta' && !replay.attempts && !replay.evidence &&
+        task.commit == null && task.evidence == null && !history.some(e => e.taskId === taskId && e.type === 'task_completed')
+      const finished = own.some(e => e.type === 'task_completed')
+      if (epoch !== (latest?.epoch ?? 0) + 1 || finished || (!latest && !fresh))
+        throw new Error('expected next epoch on an unfinished task')
+      if (latest && (target !== latest.target || (operationId === latest.operationId
+        ? digest !== latest.digest || base !== latest.base
+        : starts.some(e => e.attemptV1.operationId === operationId)))) throw new Error('conflicting intent')
+      const tool = available.harnesses?.[harness]
+      const until = readResetTime(tool?.until)
+      if (tool?.enabled === false || (tool?.available === false && (until === null || until > Date.parse(at))))
+        throw new Error('managed harness unavailable')
+      const held = new Set()
+      for (const row of rows) {
+        const prior = row.attemptV1
+        if (prior.artifact === artifact) throw new Error('attempt artifact reused')
+        if (row.type === 'task_dispatched') held.add(prior.slot)
+        if (row.type === 'attempt_released') held.delete(prior.slot)
+      }
+      if (held.has(slot)) throw new Error('slot still reserved')
+      Object.assign(task, { status: 'em_curso', harness, startedAt: at, started_at: at })
+      delete task.block
+      return save('dispatched', 'task_dispatched', { harness, quarantinedEpoch: latest?.epoch ?? null })
+    }
+
+    if (!events.length || !isDeepStrictEqual(events[0].attemptV1, binding)) throw new Error('unknown attempt')
+    if (action === 'cancel' && active) {
+      Object.assign(task, { status: 'bloqueada', block: 'attempt quarantined' })
+      return save('quarantined', 'task_status', { status: task.status, reason: task.block })
+    }
+    if (action === 'release' && !active && !has('attempt_released')) {
+      if (!['stopped', 'isolated'].includes(disposition)) throw new Error('unconfirmed cessation')
+      return save('released', 'attempt_released', { disposition, proof: need(proof, 'missing release proof') })
+    }
+    if (action === 'accept') {
+      if (!commitId(commit) || commit.length !== base.length) throw new Error('invalid candidate')
+      if (!active) return save('quarantined', 'attempt_quarantined', { commit,
+        reason: !current ? 'superseded' : accepted ? 'duplicate' : 'cancelled' })
+      need(evidence, 'missing accepted evidence')
+      Object.assign(task, { status: 'concluida', finishedAt: at, evidence, commit })
+      return save('accepted', 'task_completed', { commit, evidence })
+    }
+    if (action === 'publish' && current && accepted && !has('attempt_published') &&
+        accepted.commit === commit && accepted.evidence === evidence) {
+      if (compareAndSwap({ ...binding }, commit) !== true) throw new Error('publication unconfirmed')
+      return save('published', 'attempt_published', { commit })
+    }
+    throw new Error('attempt transition refused')
+  })
+}
+
 /** Legacy calls return tasks. Identified starts acknowledge a commit with current tasks. */
 export function changeTasks(dir, change, { token = null, now = () => new Date().toISOString() } = {}) {
   const { action, item = null, harness = null, note = null, link = null, operationId } = change
@@ -280,6 +423,9 @@ export function changeTasks(dir, change, { token = null, now = () => new Date().
     if (doc.startDigestV1 !== startDigest(tagged)) {
       throw new Error('start commit unknown: log and pointers disagree on identified starts')
     }
+    const enrolled = new Set(managedHistory(history, doc).map(e => e.taskId))
+    if (enrolled.size && (action === 'add' ? enrolled.has(item?.id) : [...ids].some(id => enrolled.has(id))))
+      throw new Error('use managed attempt transitions for enrolled tasks')
     const replayed = identified && isStartReplay(tagged, operationId, ids, harness)
     if (action === 'add') {
       need(item?.id, 'add needs an item with an id')
