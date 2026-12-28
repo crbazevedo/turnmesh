@@ -79,7 +79,7 @@ test('unconfirmed stop holds capacity even after a late result, across tasks', t
 test('old success with forged labels cannot complete or publish, current Git CAS can', t => {
   const { dir, run, task, events } = fixture(t)
   const git = (...args) => execFileSync('git', ['-c', 'user.name=fixture', '-c', 'user.email=test@local',
-    '-c', 'commit.gpgsign=false', ...args], { cwd: dir, encoding: 'utf8' }).trim()
+    '-c', 'commit.gpgsign=false', ...args], { cwd: dir, encoding: 'utf8', stdio: 'pipe', env: { ...process.env, LC_ALL: 'C' } }).trim()
   git('init', '-qb', 'main')
   git('commit', '--allow-empty', '-qm', 'base')
   const base = git('rev-parse', 'HEAD')
@@ -107,9 +107,17 @@ test('old success with forged labels cannot complete or publish, current Git CAS
   assert.throws(() => run('publish', b, { ...good, verified: false }, publisher))
   assert.deepEqual(calls, [])
   assert.equal(git('rev-parse', A.target), base)
+  git('commit', '--allow-empty', '-qm', 'other writer')
+  const drift = git('rev-parse', 'HEAD')
+  git('update-ref', b.target, drift, base)
+  assert.throws(() => run('publish', b, good, publisher), /cannot lock ref|expected/)
+  assert.equal(git('rev-parse', b.target), drift)
+  assert.equal(events().some(e => e.type === 'attempt_published'), false)
+  // Restore the fixture only, after independently observing the failed CAS.
+  git('update-ref', b.target, base, drift)
   assert.equal(run('publish', b, good, publisher).status, 'published')
   assert.throws(() => run('publish', b, good, publisher))
-  assert.deepEqual(calls, [b])
+  assert.deepEqual(calls, [b, b])
   assert.equal(git('rev-parse', A.target), good.commit)
   assert.equal(task().evidence, good.evidence)
   assert.equal(events().filter(e => e.type === 'task_completed').length, 1)
@@ -169,4 +177,34 @@ test('a missing pointer commit cannot free a held resource or permit legacy writ
   assert.throws(() => run('dispatch', B))
   assert.throws(() => legacy({ action: 'ready', ids: ['U'] }))
   assert.deepEqual(bytes(), damaged)
+})
+
+test('untracked redispatch, old lease and a changed coordinator during resolution refuse', t => {
+  const { dir, p, run, token, bytes } = fixture(t)
+  run('dispatch', A)
+  const rotate = () => writeFileSync(p.availability, JSON.stringify({ coordinator: { current: 'next', token: 'fresh' } }))
+  assert.throws(() => run('accept', A, {}, { resolve: () => {
+    rotate()
+    return { verified: true, binding: A, action: 'accept', ...result }
+  } }), api.LeaseError)
+  assert.throws(() => run('accept', A, result, { token }), api.LeaseError)
+  const options = { token: 'fresh' }
+  run('dispatch', B, {}, options)
+  assert.equal(run('accept', A, result, options).status, 'quarantined')
+  api.withStateLock(dir, () => api.recordEvents(dir, [{ type: 'task_dispatched', taskId: 'T', harness: B.harness }]))
+  const before = bytes()
+  assert.throws(() => run('accept', B, result, options))
+  assert.deepEqual(bytes(), before)
+})
+
+test('fresh enrollment rejects recycled legacy evidence and preserves unrelated identified calls', t => {
+  const { legacy, run } = fixture(t)
+  legacy({ action: 'close', ids: ['T'], note: 'prior' })
+  legacy({ action: 'ready', ids: ['T'] })
+  assert.throws(() => run('dispatch', A))
+  const start = { action: 'start', ids: ['T'], harness: 'fixture', operationId: 'old' }
+  legacy(start)
+  run('dispatch', { ...A, taskId: 'U' })
+  assert.equal(legacy(start).replayed, true)
+  assert.throws(() => legacy({ action: 'close', ids: ['T', 'U'], note: 'no' }))
 })
