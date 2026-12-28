@@ -67,7 +67,7 @@ test('a delegated case can recover, change owner, return for repair and close', 
     ['overdue', 'alarm watch', 'recovering'],
     ['escalate', 'alarm watch', 'recovering'],
     ['transfer', 'authority successor ack eligible watch', 'recovering'],
-    ['resume', 'plan authority owner settled reconciled watch', 'owned'],
+    ['resume', 'plan authority owner ack eligible settled reconciled watch', 'owned'],
     ['start', 'eligible reservation watch', 'working'],
     ['submit', 'current evidence watch', 'verifying'],
     ['reject', 'current independent reason settled watch', 'owned'],
@@ -125,7 +125,10 @@ test('decline, cancellation and replacement are distinct from delivery', () => {
   const proof = 'authority reason disposed settled'
   assert.equal(step('waiting', 'cancel', proof), 'cancelled')
   assert.equal(step('waiting', 'cancel', 'authority reason settled'), null)
-  assert.equal(step('working', 'replace', proof), null)
-  assert.equal(step('working', 'replace', proof + ' successor'), 'superseded')
+  for (const state of ['proposed', 'admitted', 'owned', 'offered', 'working', 'waiting', 'verifying', 'accepted', 'recovering']) {
+    assert.equal(step(state, 'replace', proof + ' ack'), null)
+    assert.equal(step(state, 'replace', proof + ' successor'), null)
+    assert.equal(step(state, 'replace', proof + ' successor ack'), 'superseded')
+  }
   for (const state of ['declined', 'cancelled', 'superseded']) assert.equal(step(state, 'close', close), null)
 })
