@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T18:27:56.511Z",
+  "updatedAt": "2026-12-28T21:41:14.371Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -8112,7 +8112,7 @@
       "kind": "code",
       "effort": "M",
       "priority": "P0",
-      "status": "backlog",
+      "status": "concluida",
       "dependsOn": [
         "TMR-212",
         "TMR-190",
@@ -8164,7 +8164,7 @@
         "tests": [
           "test/task-epoch.test.mjs"
         ],
-        "liveAdmission": "unknown; remote draft only",
+        "liveAdmission": "unknown; remote reconciliation only",
         "baseline": "34a3b34af47a34402888c7b5c942fcf2a89c89da"
       },
       "execution": {
@@ -8184,6 +8184,25 @@
             "openFindings": 0,
             "reReviewed": false
           }
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/244",
+        "contextArtifacts": [
+          "docs/specs/TMR-207.md",
+          "test/task-epoch.test.mjs"
+        ],
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/244#pullrequestreview-6535940117",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52364856936/job/161965802275",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52389270037"
+        ],
+        "limitations": "Opt-in coordinator boundary tested with synthetic authority, concurrent processes and disposable Git. Requires a trusted resolver, publisher and allocator. Automatic handoff still depends on #234 and #237. No live deployment or standalone enrollment. Claude reviewed the code independently. GitHub recorded COMMENTED under the author account. Follow-up #249 remains separate.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "unknown",
+          "leaseChanged": false,
+          "authorization": "On 2026-12-28 the owner authorized remote reconciliation and squash merge for PR #244 only, without live access, conditional on unchanged reviewed content, no conflicts and green CI and land-gate. Local reconciliation remains pending. Check local assignments, reservations and conflicts before relying on the remote result.",
+          "integrationBase": "34a3b34af47a34402888c7b5c942fcf2a89c89da"
         }
       }
     },
