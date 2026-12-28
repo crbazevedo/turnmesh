@@ -145,7 +145,7 @@
 - **TMR-210** `backlog` `P1` `investigation` `M` [deps: TMR-212, TMR-190, TMR-191, TMR-201, TMR-202, TMR-207, TM-194] — Rehearse task resumption from a durable handoff bundle _(https://github.com/crbazevedo/turnmesh/issues/210)_
 - **TMR-211** `backlog` `P1` `eval` `M` [deps: TMR-212, TMR-188, TMR-189, TMR-193] — Capture routing decision provenance for reproducible policy evaluation _(https://github.com/crbazevedo/turnmesh/issues/211)_
 
-## Intake, Capabilities & SDLC (98% · 45/46)
+## Intake, Capabilities & SDLC (96% · 45/47)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
@@ -191,10 +191,11 @@
 - **TM-144** `concluida` `P2` `default` `S` [deps: TM-128] — List open retro actions that have no story
 - **TM-145** `concluida` `P1` `default` `S` [deps: TM-143] — Run the merge check on work in another repository
 
-### Evidence-grounded planning and optional backlog discipline — 67% (2/3)
+### Evidence-grounded planning and optional backlog discipline — 50% (2/4)
 - **TMR-212** `concluida` `P0` `sdlc` `M` [deps: TMR-185, TMR-186, TMR-187] — Canonical reliability replan: integrate evidence-grounded intake _(https://github.com/crbazevedo/turnmesh/issues/212)_
 - **TMR-213** `backlog` `P1` `sdlc` `S` [deps: TMR-212, TMR-185, TM-019, TM-044, TM-074] — Opt-in backlog discipline: evidence-grounded intake, refinement and dependency planning _(https://github.com/crbazevedo/turnmesh/issues/213)_
 - **TMR-238** `concluida` `P1` `sdlc` `S` — Define a shared work protocol for interchangeable harnesses and SDLC profiles _(https://github.com/crbazevedo/turnmesh/issues/238)_
+- **TMR-241** `backlog` `P1` `sdlc` `S` [deps: TMR-238] — Define accountable cases, delegated work and durable follow-up _(https://github.com/crbazevedo/turnmesh/issues/241)_
 
 ## Docs, Live UI & Observability (85% · 33/39)
 ### Live UI & GitHub Pages — 100% (30/30) · target 2026-12-24
