@@ -121,3 +121,23 @@ Persist the expected evidence, next action, deadline and fallback with every ope
 A supervisor independent of the participating sessions checks overdue obligations and owner loss. If the whole delegation chain disappears, the supervisor must surface the orphan and seek an eligible successor. Until transfer commits, retain the last owner of record and suspend disputed effects. An external watchdog checks that the supervisor itself runs. With all providers unavailable, retain obligations and verify a wake-up. If no observer can run, surface assisted recovery at the next reachable entry. Bound retries and escalate unresolved waits. Never infer progress from a timer.
 
 A verifier can return work for repair. Preserve the original requirement and record authorized revisions with their reasons. Never weaken a criterion to match the output. Recheck the whole outcome and child obligations before closure. Changed intent, policy, candidate or child evidence invalidates affected acceptance. Preserve earlier cycles and reopen under current authority. Record cancellation, rejection at intake and replacement separately from success.
+
+## Program decisions v1
+
+This design extends [managed work](#managed-work-protocol-v1) and [accountable cases](#accountable-cases-v1). The [workflow](../workflows/program.yaml) orders a pass. The [program skill](../skills/turnmesh-program/SKILL.md) gives every participant a comparison method. The [spec](specs/TMR-252.md) tracks the remaining runtime obligations. The cascade planner validates structure only.
+
+### One planning object
+
+Use the approved target roadmap at one revision. Resolve the project by repository and ID. Its program owns goals, proof conditions and links. Every story belongs to a milestone in a workstream. Follow the existing story dependencies, criteria, issue evidence and refinement paths. A goal's milestones include their member stories. Direct story links express additional contributions. Neither membership nor contribution certifies success. The goal graph can share a child. Require all children for all, one for any, and current evidence for the parent's own proof.
+
+Intake numbers resolve in that project's repository and identify proposals only. Review new or unmatched inputs through intake, including P0 alerts, before committing work. Never promote an issue or infer a dependency from a mention. Preserve IDs and links through edits. Backlog, issue summaries, worker briefs and memory are derived or explanatory. None may rewrite intent.
+
+A participant needs one revision-bound view. Join planning references to observed case, grant generation, operation, attempt, candidate, checks and resource evidence by identity. Keep the operational facts with their existing authorities. Never commit the live view. A missing source stays unknown. A conflict suspends the affected action. Rebuild stale views without copying ownership or losing due obligations.
+
+### Deciding and delivering
+
+Bootstrap binds the target. Goals define success. Changes reconcile the evidence. Next filters permitted actions. Plan compares feasible routes. Verify checks the recommendation before any existing admission decision. Repeat on return to check the actual outcome. An independent verifier checks the current proof where required. Neither plan verification nor a favorable review authorizes merge.
+
+The deterministic boundary protects P0, prerequisites, eligibility, reservations and current grants. A harness can propose a different feasible path and explain the trade-off. Bind the chosen goal, alternative, trigger to reconsider, owner and follow-up to the case plan. A worker gets a short brief and an expandable link to the same graph. Preserve the accepted plan until an authorized change. Recheck the relevant evidence before effects.
+
+TMR-251 covers bootstrap decisions. TMR-253 owes the shared projection, TMR-254 the broader comparison and TMR-255 the managed receipt checks. A workflow file alone cannot ensure a host invokes it. Standalone run remains separate.

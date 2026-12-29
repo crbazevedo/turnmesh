@@ -1,0 +1,24 @@
+version: 1
+kind: program
+# Topology for a single pass. The participant checks receipts in the skill.
+nodes:
+  - id: bootstrap
+    kind: deterministic
+    needs: []
+  - id: goals
+    kind: agentic
+    needs: [bootstrap]
+    skill: turnmesh-program
+  - id: changes
+    kind: deterministic
+    needs: [goals]
+  - id: next
+    kind: deterministic
+    needs: [changes]
+  - id: plan
+    kind: agentic
+    needs: [next]
+    skill: turnmesh-program
+  - id: verify
+    kind: deterministic
+    needs: [plan]
