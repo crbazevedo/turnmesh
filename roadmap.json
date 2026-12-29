@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T14:51:12.932Z",
+  "updatedAt": "2026-12-29T17:22:14.772Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -8745,7 +8745,7 @@
       "kind": "sdlc",
       "priority": "P1",
       "effort": "M",
-      "status": "backlog",
+      "status": "concluida",
       "dependsOn": [
         "TMR-238",
         "TMR-241"
@@ -8797,6 +8797,44 @@
         "missing": [
           "scheduling decision and live conflict check"
         ]
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-29T17:15:44Z",
+          "taskId": "TMR-252",
+          "reviewer": "Claude Opus 5.6 (Anthropic; session bd8c74d9-dd49-5bd0-b409-9a1518742b53)",
+          "independent": true,
+          "commit": "23d823b08b505d404fe33470fcb78e85aec5032c",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/256",
+        "contextArtifacts": [
+          "docs/specs/TMR-252.md",
+          "test/program.test.mjs"
+        ],
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/256#pullrequestreview-6548554105",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52546207707/job/162576474634",
+          "https://github.com/crbazevedo/turnmesh/issues/257"
+        ],
+        "limitations": "Claude reviewed the exact candidate independently. GitHub recorded COMMENTED under the author account. The workflow defines an ordered pass and the scenario tool models a single slot. Real host behavior, receipt enforcement and live conflict checks remain unverified. See #257 for seven follow-ups, including QA-02 filing #45 without delivering it and the need to compare program content after review.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "unknown",
+          "leaseChanged": false,
+          "authorization": "On 2026-12-29 the owner authorized remote reconciliation and conditional squash merge for #256 only without live access. The owner accepted the modeled +7.5 days each for TM-205, TM-209, TM-211 and TMR-199 at one hypothetical capacity unit per day. No P0 displacement. TMR-251 and TMR-253 through TMR-255 remain in backlog. Reconcile local tasks, reservations, conflicts and the integration receipt with the live coordinator before operational use.",
+          "integrationBase": "0e0a8770b74c02f3238bf91b756d174839ea2ce4"
+        }
       }
     },
     {
