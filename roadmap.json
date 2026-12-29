@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T21:41:14.371Z",
+  "updatedAt": "2026-12-29T17:22:14.772Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -8680,6 +8680,326 @@
           "integrationBase": "c3daf3f2080b2ef6bd19de5f1c5d1d49a87f21f8"
         }
       }
+    },
+    {
+      "id": "TMR-251",
+      "title": "Bootstrap a fresh harness and verify the next permitted step",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "kind": "feature",
+      "priority": "P1",
+      "effort": "M",
+      "status": "backlog",
+      "dependsOn": [
+        "TM-221",
+        "TMR-207",
+        "TMR-241"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/251",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Reach the right entry. From a trusted project pointer and a goal alone, show the ordered cold-start and fast-resume paths. Resolve the project, approved Core revision, applicable SDLC, adapter capabilities and current sources. Include connector-only, missing tools, separate Core and target checkouts, and a changed environment. Require no transcript, memory folder, prior local install or repeated setup answers. Never invent an installation, capability or human decision."
+          },
+          {
+            "id": "C2",
+            "text": "Recover the right action. Given normalized evidence, return role, allowed next step, evidence references, outstanding owner, check and fallback, plus any missing prerequisite. Unknown facts stay unknown. Preserve P0 and prerequisites. Two equivalent inputs must produce the same permission boundary across adapters. Re-entry cannot create a grant, assignment, duplicate start, proposal, publication or scheduler. Include a positive path that resumes an existing eligible assignment. Always refusing fails."
+          },
+          {
+            "id": "C3",
+            "text": "Prove the continuity claim. Distinguish active work now from the ability to resume later. Require fresh, independently observed receipts for the current project and grant before reporting unattended continuity. Exercise the failure matrix below against a hand-written oracle, including late success and missing observers. Report only a decision the owner actually needs to make. Use a controlled clock and synthetic state. No provider, host setting, real lease or background service is changed."
+          }
+        ],
+        "writeScope": [
+          "AGENTS.md",
+          "skills/turnmesh/SKILL.md",
+          "docs/specs/TMR-251.md",
+          "src/bootstrap.mjs",
+          "test/bootstrap.test.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 450
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "#251",
+        "plannedSpec": "docs/specs/TMR-251.md",
+        "plannedTests": [
+          "test/bootstrap.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "scheduling decision and live conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-252",
+      "title": "Define one goal-driven program workflow and a shared planning skill",
+      "workstreamId": "ws-intake-sdlc",
+      "milestoneId": "ms-tm-remote-planning",
+      "kind": "sdlc",
+      "priority": "P1",
+      "effort": "M",
+      "status": "concluida",
+      "dependsOn": [
+        "TMR-238",
+        "TMR-241"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/252",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Map project, milestones, goals, stories, issue intake and proof obligations by reference in roadmap.json. Preserve existing stories, P0 prerequisites, ready IDs and exact generated backlog. Expose unresolved work without granting readiness."
+          },
+          {
+            "id": "C2",
+            "text": "Connect the two entry instructions, managed work and cases to one six-stage cascade and shared skill. Compare minimum, full and learning paths. Reproduce the four-story scheduling trade-off with an offline bounded command and an independent oracle. Keep verification separate from permission."
+          },
+          {
+            "id": "C3",
+            "text": "Trace the 18 bootstrap failures and the audit gaps to recovery, catalog entries, tests or explicit backlog obligations. Link bounded follow-ups for projection, comparison and enforcement. Preserve gates, standalone execution and live authority."
+          }
+        ],
+        "writeScope": [
+          "AGENTS.md",
+          "skills/turnmesh/SKILL.md",
+          "docs/architecture.md",
+          "workflows/program.yaml",
+          "skills/turnmesh-program/SKILL.md",
+          "skills/turnmesh-program/orders.mjs",
+          "kb/failure-modes.json",
+          "docs/specs/TMR-252.md",
+          "test/program.test.mjs"
+        ],
+        "size": {
+          "files": 9,
+          "lines": 500
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#252",
+        "plannedSpec": "docs/specs/TMR-252.md",
+        "plannedTests": [
+          "test/program.test.mjs"
+        ],
+        "spec": "docs/specs/TMR-252.md",
+        "tests": [
+          "test/program.test.mjs"
+        ],
+        "baseline": "0e0a8770b74c02f3238bf91b756d174839ea2ce4",
+        "missing": [
+          "scheduling decision and live conflict check"
+        ]
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-29T17:15:44Z",
+          "taskId": "TMR-252",
+          "reviewer": "Claude Opus 5.6 (Anthropic; session bd8c74d9-dd49-5bd0-b409-9a1518742b53)",
+          "independent": true,
+          "commit": "23d823b08b505d404fe33470fcb78e85aec5032c",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/256",
+        "contextArtifacts": [
+          "docs/specs/TMR-252.md",
+          "test/program.test.mjs"
+        ],
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/256#pullrequestreview-6548554105",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52546207707/job/162576474634",
+          "https://github.com/crbazevedo/turnmesh/issues/257"
+        ],
+        "limitations": "Claude reviewed the exact candidate independently. GitHub recorded COMMENTED under the author account. The workflow defines an ordered pass and the scenario tool models a single slot. Real host behavior, receipt enforcement and live conflict checks remain unverified. See #257 for seven follow-ups, including QA-02 filing #45 without delivering it and the need to compare program content after review.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "unknown",
+          "leaseChanged": false,
+          "authorization": "On 2026-12-29 the owner authorized remote reconciliation and conditional squash merge for #256 only without live access. The owner accepted the modeled +7.5 days each for TM-205, TM-209, TM-211 and TMR-199 at one hypothetical capacity unit per day. No P0 displacement. TMR-251 and TMR-253 through TMR-255 remain in backlog. Reconcile local tasks, reservations, conflicts and the integration receipt with the live coordinator before operational use.",
+          "integrationBase": "0e0a8770b74c02f3238bf91b756d174839ea2ce4"
+        }
+      }
+    },
+    {
+      "id": "TMR-253",
+      "title": "Project one revision-bound goal graph for every harness",
+      "workstreamId": "ws-intake-sdlc",
+      "milestoneId": "ms-tm-remote-planning",
+      "kind": "feature",
+      "priority": "P1",
+      "effort": "M",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-252"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/253",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Expose a read-only projection from an explicit target, with complete hierarchy, contribution vs prerequisite edges, alternative goal proofs, issue dispositions, case references, source revisions and unknowns. Round-trip supported writers without losing links. Reject duplicate, orphaned, cyclic and cross-project data. Legacy input stays readable with declared gaps."
+          },
+          {
+            "id": "C2",
+            "text": "Compare full rebuild with paged deltas from supplied receipts. Reordering, duplicates, edits, closure, missing pages, a foreign cursor, a merge still marked ready and partial delivery must neither admit work nor silently drop obligations. Flag unmatched P0 intake. No scraping, secrets or second store."
+          },
+          {
+            "id": "C3",
+            "text": "Two fresh fixture adapters agree on graph and permitted boundary for equivalent evidence. Prove separated Core and target, stale input and optional memory. A compact view expands by stable ID and explains what changed and why. Validate before and after a compatible edit."
+          }
+        ],
+        "writeScope": [
+          "src/roadmap.mjs",
+          "src/program.mjs",
+          "src/cli.mjs",
+          "test/program-view.test.mjs",
+          "docs/specs/TMR-253.md"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 450
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "#253",
+        "plannedSpec": "docs/specs/TMR-253.md",
+        "plannedTests": [
+          "test/program-view.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "scheduling decision and live conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-254",
+      "title": "Compare safe delivery paths against a goal and shared capacity",
+      "workstreamId": "ws-intake-sdlc",
+      "milestoneId": "ms-tm-remote-planning",
+      "kind": "feature",
+      "priority": "P1",
+      "effort": "M",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-253"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/254",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Compare a safe end-to-end subset, full delivery, experiment and justified wait on one snapshot. Report proof, time to first value, milestone displacement, cost, reserves, rollback, uncertainty, options lost and replan trigger. Protect P0 and transitive prerequisites independent of input order. No unsafe subset or silent contract edit."
+          },
+          {
+            "id": "C2",
+            "text": "Against an independent exhaustive oracle on small graphs, reproduce the 24-to-2 example, ties, prerequisite sharing, external P0, resource collisions and mandatory controls. Larger inputs must bound work, mark incomplete search and never claim an unproved optimum. Never infer capacity from a percentage alone."
+          },
+          {
+            "id": "C3",
+            "text": "Use paired cases. Holding stories fixed, change an outcome to flip preference. With fixed goal, shuffle input to preserve feasibility. Remove capacity, restore it, then supply a verified delivery to remove redundant work. Compare against first-ready and topological baselines. Return reasons, no effects."
+          }
+        ],
+        "writeScope": [
+          "src/program-plan.mjs",
+          "src/cli.mjs",
+          "test/program-plan.test.mjs",
+          "docs/specs/TMR-254.md",
+          "skills/turnmesh-program/SKILL.md"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 450
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "#254",
+        "plannedSpec": "docs/specs/TMR-254.md",
+        "plannedTests": [
+          "test/program-plan.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "scheduling decision and live conflict check"
+        ]
+      }
+    },
+    {
+      "id": "TMR-255",
+      "title": "Require the same program decision through entry, execution and verification",
+      "workstreamId": "ws-intake-sdlc",
+      "milestoneId": "ms-tm-remote-planning",
+      "kind": "feature",
+      "priority": "P1",
+      "effort": "M",
+      "status": "backlog",
+      "dependsOn": [
+        "TMR-251",
+        "TMR-254",
+        "TMR-210"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/255",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "One opt-in managed entry must validate ordered receipts through bootstrap, goals, changes, next, plan and verify. Reject skipped, reordered, expired, duplicated or mixed evidence before effects. Recover after compaction without prior chat. Return the smallest safe restart and preserve due checks."
+          },
+          {
+            "id": "C2",
+            "text": "In a disposable adapter feed the same target, goal, revision and case to eligibility, loop policy, routing, worker brief and verification. Exercise missing versus empty queues, priority inversion, over-limit scope and missing contracts. No assignment from standalone run or a routing suggestion. Preserve the existing admission boundary."
+          },
+          {
+            "id": "C3",
+            "text": "Use a separate oracle and two fresh processes to interrupt, resume and verify an eligible return once. Fail closed on changed grant or criteria, lost owner, false timer success, DONE without proof or incomplete child. Preserve follow-up and require an independent receipt before claiming wake. Distinguish assisted from autonomous support."
+          }
+        ],
+        "writeScope": [
+          "src/program-cycle.mjs",
+          "src/cli.mjs",
+          "test/program-cycle.test.mjs",
+          "docs/specs/TMR-255.md",
+          "skills/turnmesh/SKILL.md"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 450
+        }
+      },
+      "refinement": {
+        "pending": true,
+        "source": "#255",
+        "plannedSpec": "docs/specs/TMR-255.md",
+        "plannedTests": [
+          "test/program-cycle.test.mjs"
+        ],
+        "missing": [
+          "accepted versioned specification",
+          "executable acceptance tests",
+          "scheduling decision and live conflict check"
+        ]
+      }
     }
   ],
   "projects": [
@@ -8690,7 +9010,187 @@
       "criticality": "critical",
       "weight": 2,
       "color": "#57b89c",
-      "repo": "crbazevedo/turnmesh"
+      "repo": "crbazevedo/turnmesh",
+      "program": {
+        "version": 1,
+        "root": "continue",
+        "goals": [
+          {
+            "id": "continue",
+            "proof": "Fresh participants deliver the requested result across interruption with no lost obligation, duplicate effect or routine human relay after setup.",
+            "all": [
+              "first-use",
+              "guided",
+              "unattended"
+            ],
+            "stories": [
+              "TMR-238",
+              "TMR-241"
+            ],
+            "intake": [
+              240,
+              243
+            ]
+          },
+          {
+            "id": "first-use",
+            "proof": "A newcomer runs the demo and their own task from the README within ten minutes.",
+            "milestones": [
+              "ms-tm-first-run",
+              "ms-tm-own-work",
+              "ms-tm-us-english"
+            ],
+            "stories": [
+              "TM-219",
+              "TM-220"
+            ]
+          },
+          {
+            "id": "guided",
+            "proof": "A replacement finds and returns eligible work from current evidence without a transcript.",
+            "all": [
+              "entry",
+              "context",
+              "choice",
+              "delivery"
+            ],
+            "stories": [
+              "TMR-255"
+            ]
+          },
+          {
+            "id": "entry",
+            "proof": "Any supported entry resolves the approved project, revision, policy and capabilities.",
+            "any": [
+              "native",
+              "launcher"
+            ],
+            "stories": [
+              "TMR-251"
+            ]
+          },
+          {
+            "id": "native",
+            "proof": "A fresh session loads the trusted project instruction automatically on the tested host."
+          },
+          {
+            "id": "launcher",
+            "proof": "A trusted launcher supplies the same binding when native discovery is unavailable."
+          },
+          {
+            "id": "context",
+            "proof": "Two independent reads recover the same outstanding obligations and permission boundary from equivalent inputs.",
+            "milestones": [
+              "ms-ui-v050",
+              "ms-tm-remote-planning"
+            ],
+            "stories": [
+              "TMR-210",
+              "TMR-213",
+              "TMR-253",
+              "TM-194"
+            ],
+            "intake": [
+              216,
+              231,
+              245
+            ]
+          },
+          {
+            "id": "choice",
+            "proof": "A replay preserves P0 and changes the preferred route when the verified benefit changes.",
+            "milestones": [
+              "ms-tm-decisions"
+            ],
+            "stories": [
+              "TMR-252",
+              "TMR-254",
+              "TMR-209",
+              "TMR-211",
+              "TM-210"
+            ],
+            "intake": [
+              215,
+              232,
+              246,
+              250
+            ]
+          },
+          {
+            "id": "delivery",
+            "proof": "An admitted attempt returns once and independent evidence verifies the result on the combined candidate.",
+            "milestones": [
+              "ms-tm-sdlc",
+              "ms-qa-v070"
+            ],
+            "stories": [
+              "TMR-205",
+              "TMR-206",
+              "TMR-207",
+              "TMR-208",
+              "TMR-241"
+            ],
+            "intake": [
+              45,
+              217,
+              247,
+              249
+            ]
+          },
+          {
+            "id": "unattended",
+            "proof": "Two authorized hosts exchange roles, survive interruption and recover overdue work after capacity returns.",
+            "all": [
+              "guided",
+              "authority",
+              "wake"
+            ],
+            "stories": [
+              "TMR-193"
+            ]
+          },
+          {
+            "id": "authority",
+            "proof": "Only the current authorized holder can commit and old or uncertain effects are reconciled.",
+            "milestones": [
+              "ms-tm-foundation",
+              "ms-tm-remote-reliability"
+            ],
+            "stories": [
+              "TM-223",
+              "TMR-201",
+              "TMR-202",
+              "TMR-207"
+            ],
+            "intake": [
+              220,
+              226,
+              227,
+              228,
+              234,
+              235,
+              236,
+              237
+            ]
+          },
+          {
+            "id": "wake",
+            "proof": "An independent observer detects missed checks and a verified wake resumes one useful cycle.",
+            "milestones": [
+              "ms-tm-loops",
+              "ms-tm-v060"
+            ],
+            "stories": [
+              "TM-147",
+              "TM-221",
+              "TMR-192"
+            ],
+            "intake": [
+              248
+            ]
+          }
+        ]
+      }
     }
   ]
 }

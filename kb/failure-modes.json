@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T10:53:10.851Z",
+  "updatedAt": "2026-12-29T14:51:12.942Z",
   "modes": [
     {
       "id": "FM-CLI-127",
@@ -155,6 +155,84 @@
       "remediation": "Run guardReturn from outside the exhausted session; if it says return, compare-and-swap the lease to the previous holder with a fresh token and restart its tick.",
       "autoRecover": false,
       "hits": 1
+    },
+    {
+      "id": "FM-PROGRAM-ORDER",
+      "archetype": "control-plane",
+      "pattern": "program[ -]order\\b",
+      "title": "Workflow receipt skipped or out of order",
+      "rootCause": "A stale or missing predecessor was accepted.",
+      "checks": [
+        "Compare the ordered prefix and case revision."
+      ],
+      "remediation": "Restart at the first unsupported step and recheck before effects.",
+      "autoRecover": false,
+      "hits": 0
+    },
+    {
+      "id": "FM-PROGRAM-SOURCE",
+      "archetype": "control-plane",
+      "pattern": "program[ -]source\\b",
+      "title": "Program view has a missing or conflicting source",
+      "rootCause": "A default path, incomplete page or stale cursor hid work.",
+      "checks": [
+        "Compare target, revision, evidence and page completeness."
+      ],
+      "remediation": "Rebuild from the explicit target. Keep disputed obligations open.",
+      "autoRecover": false,
+      "hits": 0
+    },
+    {
+      "id": "FM-PROGRAM-PRIORITY",
+      "archetype": "control-plane",
+      "pattern": "program[ -]priority\\b",
+      "title": "Queue order displaced protected work",
+      "rootCause": "Input order concealed a P0 or a prerequisite.",
+      "checks": [
+        "Shuffle eligible items and inspect shared reservations."
+      ],
+      "remediation": "Recompute the protected set before comparing routes.",
+      "autoRecover": false,
+      "hits": 0
+    },
+    {
+      "id": "FM-PROGRAM-FIT",
+      "archetype": "control-plane",
+      "pattern": "program[ -]fit\\b",
+      "title": "Routing suggestion conflicts with admission",
+      "rootCause": "A default estimate bypassed a missing or oversized contract.",
+      "checks": [
+        "Compare project, dependencies, size, scope, capacity and grant."
+      ],
+      "remediation": "Hold the affected start. Refine or split through intake.",
+      "autoRecover": false,
+      "hits": 0
+    },
+    {
+      "id": "FM-PROGRAM-VALUE",
+      "archetype": "control-plane",
+      "pattern": "program[ -]value\\b",
+      "title": "Plan ignores the goal or a mandatory control",
+      "rootCause": "A heuristic or incomplete search was treated as proof.",
+      "checks": [
+        "Change the goal and compare alternative proofs and search limits."
+      ],
+      "remediation": "Restore required controls and compare feasible outcomes again.",
+      "autoRecover": false,
+      "hits": 0
+    },
+    {
+      "id": "FM-PROGRAM-PROOF",
+      "archetype": "control-plane",
+      "pattern": "program[ -]proof\\b",
+      "title": "Goal closed without current evidence",
+      "rootCause": "A timer, completion message or partial result substituted for proof.",
+      "checks": [
+        "Check the goal, candidate, child receipts and verifier."
+      ],
+      "remediation": "Keep the case open and restore its owner and next check.",
+      "autoRecover": false,
+      "hits": 0
     }
   ]
 }

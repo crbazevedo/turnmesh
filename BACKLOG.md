@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (83% · 109/132)
+## Control Plane & Outer Loops (82% · 109/133)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix an example SDK’s package version and test script _(migrated from BACKLOG.md)_
@@ -119,7 +119,7 @@
 - **TM-203** `pronta` `P1` `code` `M` [deps: TM-200, TM-201, TM-202, TMR-209] — Proven decisions become rules _(Asked by the owner on 2026-12-24)_
 - **TM-205** `pronta` `P2` `code` `S` [deps: TM-200, TM-201] — Trial: which story to start next, by comparing whole runs _(Asked by the owner on 2026-12-24)_
 
-### Remote reliability and verifiable coordination — 54% (13/24)
+### Remote reliability and verifiable coordination — 52% (13/25)
 - **TMR-185** `concluida` `P0` `sdlc` `S` — Remote SDLC: spec-first delivery, evidence, and safe reconciliation _(https://github.com/crbazevedo/turnmesh/issues/185)_
 - **TMR-186** `concluida` `P0` `code` `S` [deps: TMR-185] — Event log integrity: expose corruption and sequence anomalies _(https://github.com/crbazevedo/turnmesh/issues/186)_
 - **TMR-187** `concluida` `P0` `qa_usability` `M` [deps: TMR-185, TMR-186] — Crash consistency: reproduce coordinator log, snapshot and pointer divergence _(https://github.com/crbazevedo/turnmesh/issues/187)_
@@ -144,8 +144,9 @@
 - **TMR-209** `backlog` `P1` `code` `M` [deps: TMR-212, TMR-205, TMR-206, TM-199] — Bind decision graduation to versioned execution and evaluation evidence _(https://github.com/crbazevedo/turnmesh/issues/209)_
 - **TMR-210** `backlog` `P1` `investigation` `M` [deps: TMR-212, TMR-190, TMR-191, TMR-201, TMR-202, TMR-207, TM-194] — Rehearse task resumption from a durable handoff bundle _(https://github.com/crbazevedo/turnmesh/issues/210)_
 - **TMR-211** `backlog` `P1` `eval` `M` [deps: TMR-212, TMR-188, TMR-189, TMR-193] — Capture routing decision provenance for reproducible policy evaluation _(https://github.com/crbazevedo/turnmesh/issues/211)_
+- **TMR-251** `backlog` `P1` `feature` `M` [deps: TM-221, TMR-207, TMR-241] — Bootstrap a fresh harness and verify the next permitted step _(https://github.com/crbazevedo/turnmesh/issues/251)_
 
-## Intake, Capabilities & SDLC (98% · 46/47)
+## Intake, Capabilities & SDLC (92% · 47/51)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
@@ -191,11 +192,15 @@
 - **TM-144** `concluida` `P2` `default` `S` [deps: TM-128] — List open retro actions that have no story
 - **TM-145** `concluida` `P1` `default` `S` [deps: TM-143] — Run the merge check on work in another repository
 
-### Evidence-grounded planning and optional backlog discipline — 75% (3/4)
+### Evidence-grounded planning and optional backlog discipline — 50% (4/8)
 - **TMR-212** `concluida` `P0` `sdlc` `M` [deps: TMR-185, TMR-186, TMR-187] — Canonical reliability replan: integrate evidence-grounded intake _(https://github.com/crbazevedo/turnmesh/issues/212)_
 - **TMR-213** `backlog` `P1` `sdlc` `S` [deps: TMR-212, TMR-185, TM-019, TM-044, TM-074] — Opt-in backlog discipline: evidence-grounded intake, refinement and dependency planning _(https://github.com/crbazevedo/turnmesh/issues/213)_
 - **TMR-238** `concluida` `P1` `sdlc` `S` — Define a shared work protocol for interchangeable harnesses and SDLC profiles _(https://github.com/crbazevedo/turnmesh/issues/238)_
 - **TMR-241** `concluida` `P1` `sdlc` `S` [deps: TMR-238] — Define accountable cases, delegated work and durable follow-up _(https://github.com/crbazevedo/turnmesh/issues/241)_
+- **TMR-252** `concluida` `P1` `sdlc` `M` [deps: TMR-238, TMR-241] — Define one goal-driven program workflow and a shared planning skill _(https://github.com/crbazevedo/turnmesh/issues/252)_
+- **TMR-253** `backlog` `P1` `feature` `M` [deps: TMR-252] — Project one revision-bound goal graph for every harness _(https://github.com/crbazevedo/turnmesh/issues/253)_
+- **TMR-254** `backlog` `P1` `feature` `M` [deps: TMR-253] — Compare safe delivery paths against a goal and shared capacity _(https://github.com/crbazevedo/turnmesh/issues/254)_
+- **TMR-255** `backlog` `P1` `feature` `M` [deps: TMR-251, TMR-254, TMR-210] — Require the same program decision through entry, execution and verification _(https://github.com/crbazevedo/turnmesh/issues/255)_
 
 ## Docs, Live UI & Observability (85% · 33/39)
 ### Live UI & GitHub Pages — 100% (30/30) · target 2026-12-24

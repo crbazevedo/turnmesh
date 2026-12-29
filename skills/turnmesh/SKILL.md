@@ -7,6 +7,8 @@ description: Master TurnMesh dogfooding protocol. Enforce that every development
 
 Every session that develops or operates TurnMesh-managed projects **must eat its own dogfood**. No invisible work.
 
+On managed entry, resume, planning ticks and material changes, follow the [program procedure](../turnmesh-program/SKILL.md) within the turn loop. Keep the existing authority and review gates.
+
 ## Mandatory Turn Loop
 1. **Preflight (before acting):** run `turnmesh doctor`, inspect live triage, and check quota headroom honestly (`measured: true` vs. `measured: false`).
 2. **Track every unit of work live:** before editing **any file** (code, docs, specs, skills, or roadmaps), mark it started with `turnmesh coordinate <state-dir> start <id> <tool>` (`add` it first if it is new), so it orbits the active harness in the live Mesh UI. Do not edit `pointers.json` by hand. The coordinator runs `add`, `start` and `close`; a dispatched worker does not (and is never given the lease token): it checks that its task is already active and reports evidence back. Only `close` it, with verifiable evidence, after tests pass. Never kill the always-on tick when empty — keep it running and trigger `turnmesh-proactive` instead.

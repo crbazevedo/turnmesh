@@ -18,6 +18,8 @@ For changes affecting how work moves between harnesses, consult the [managed wor
 
 For responsibility across sessions and delegated work, see [accountable cases v1](docs/architecture.md#accountable-cases-v1). This is a design target. Keep using the current task, review and authority rules.
 
+For managed entry, resume and planning, use the [program procedure](skills/turnmesh-program/SKILL.md). The workflow orders the checks. It grants no authority.
+
 ## Core principles
 1. **CLI first:** prefer `skills + CLI > workflow.yaml > MCP > CUA` (computer use).
 2. **Never fabricate telemetry:** usage nobody measured stays `measured: false`.
