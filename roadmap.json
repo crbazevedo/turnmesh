@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T17:22:14.772Z",
+  "updatedAt": "2026-12-30T08:00:27.533Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -8999,6 +8999,99 @@
           "executable acceptance tests",
           "scheduling decision and live conflict check"
         ]
+      }
+    },
+    {
+      "id": "TMR-258",
+      "title": "Preserve unfinished obligations in the watcher handoff",
+      "workstreamId": "ws-intake-sdlc",
+      "milestoneId": "ms-tm-remote-planning",
+      "kind": "sdlc",
+      "priority": "P1",
+      "effort": "M",
+      "status": "concluida",
+      "dependsOn": [
+        "TMR-201",
+        "TMR-202",
+        "TMR-252"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/258",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Keep active tasks, accepted work awaiting publication and retained slots visible across epochs in handoff-watch. Each receipt clears only its own obligation. Preserve legacy status."
+          },
+          {
+            "id": "C2",
+            "text": "Require distinct literal task IDs for acknowledgement. Keep the legacy automated adapter out of operational instructions and separate acknowledgement from authority."
+          },
+          {
+            "id": "C3",
+            "text": "Reject inconsistent log and pointer observations before any watcher write. Keep sequence across unnumbered observations and permit withdrawal before the first task."
+          }
+        ],
+        "writeScope": [
+          "AGENTS.md",
+          "docs/specs/watcher-obligations.md",
+          "skills/turnmesh-handoff/SKILL.md",
+          "src/cli.mjs",
+          "src/coordinator.mjs",
+          "src/handoff.mjs",
+          "test/handoff-obligations.test.mjs"
+        ],
+        "size": {
+          "files": 7,
+          "lines": 270
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#258",
+        "spec": "docs/specs/watcher-obligations.md",
+        "tests": [
+          "test/handoff-obligations.test.mjs"
+        ],
+        "baseline": "45107dcb53e4ec72f4b04c7c9c6316a4ec993512",
+        "testFirst": "f446452f7d94f08a5b5faec10a30e77b15da7c11",
+        "baselineResult": "13 failed, 1 passed in test/handoff-obligations.test.mjs against the base. The separate entry experiment moved to #260."
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T00:54:17Z",
+          "reviewer": "Codex (OpenAI, separate non-author session ipe_pr259)",
+          "independent": false,
+          "commit": "e4edf72670efba306192b8e73dbee171f448d1d4",
+          "raw": {
+            "testsPassed": false,
+            "confirmedFindings": 3
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TMR-258"
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/259",
+        "contextArtifacts": [
+          "docs/specs/watcher-obligations.md",
+          "test/handoff-obligations.test.mjs"
+        ],
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/259#pullrequestreview-6553664087",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52649679594/job/162931611957"
+        ],
+        "limitations": "The non-author Codex session used synthetic fixtures and the same vendor as the author. GitHub recorded COMMENTED. No live handoff or automatic lease transfer was tested. #260 tracks the separate entry change.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "unknown",
+          "leaseChanged": false,
+          "integrationBase": "45107dcb53e4ec72f4b04c7c9c6316a4ec993512",
+          "authorization": "On 2026-12-30 the owner confirmed that no live coordinator was operating and authorized remote integration of stage A with green checks. No operational store was inspected. Reconcile outstanding tasks and reservations before operational use. This receipt cannot authorize a future merge."
+        }
       }
     }
   ],

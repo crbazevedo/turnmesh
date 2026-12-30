@@ -138,7 +138,9 @@ export function verifyAck(ack, expected) {
     if (ack?.[key] !== expected[key]) problems.push(`${key}: expected ${JSON.stringify(expected[key])}, got ${JSON.stringify(ack?.[key])}`)
   }
   const want = [...expected.openTasks].sort()
-  const got = Array.isArray(ack?.openTasks) ? [...ack.openTasks].map(String).sort() : null
+  const ids = ack?.openTasks
+  const got = Array.isArray(ids) && new Set(ids).size === ids.length && ids.every(id => typeof id === 'string' && id.trim())
+    ? [...ids].sort() : null
   if (JSON.stringify(got) !== JSON.stringify(want)) problems.push(`openTasks: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`)
   return { ok: problems.length === 0, problems }
 }
@@ -362,6 +364,7 @@ export function buildBrief({ id, from, to, expected }) {
     `You are taking over as TurnMesh coordinator from ${from} (handoff ${id}). You are ${to}.`,
     '1. Reply with the current state as one JSON object: {"handoffId","lastSeq","nextAction","openTasks"}, copied from this brief.',
     `State: ${JSON.stringify({ handoffId: id, lastSeq: expected.lastSeq, nextAction: expected.nextAction, openTasks: expected.openTasks })}`,
+    'Open tasks can include accepted work awaiting publication or release. Verify each attempt, destination receipt and reservation before acting. Never repeat an effect on a timeout alone.',
     '2. Create your own recurring tick. Until the coordinator role is yours it prints STANDBY; once it is yours it runs one coordination cycle.',
     '3. Do not act as coordinator until the role moves to you.',
     '4. Once the role is yours, turn the outer loops back on and check that each one runs (turnmesh loop-health).',

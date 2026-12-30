@@ -13,12 +13,14 @@ Use this skill whenever the current coordinator session hits a quota limit, goes
 3. `workflow.yaml` — harness registry, enabled flags (e.g. `codex.enabled: false` to conserve credits), capacities, and guardrails.
 4. `kb/failure-modes.json` — known failure modes and remediations.
 
-## Automated Handoff (preferred, before the outage)
+**Authority boundary.** The legacy automatic adapter uses a visible ticket as its lease credential (#234). Treat those records as sensitive. Use the automatic sequence below for isolated drills only until the host delivers a fresh credential to the intended holder through a protected private channel and implements serialized transfer and return (#237). Never copy a credential into a brief, message, log or model context. If a move loses its reply, check actual ownership and the recorded revision before any retry, rollback or claim.
+
+## Automated Handoff (isolated drills)
 `src/handoff.mjs` holds the vendor-neutral logic; the host supplies quota probes and session launchers.
 1. **Forecast:** `forecastOutage` works on measured quota samples only. Missing or stale readings are `measured: false` and never trigger a handoff.
 2. **Pick:** `rankSuccessors` prefers the most measured headroom and excludes disabled, unavailable or nearly spent harnesses. If nobody qualifies, tell the user early.
 3. **Move:** `runHandoff` runs prepare, start, verify, switch, drain. The successor must repeat the current facts (`verifyAck`) before the switch; any earlier failure leaves the old coordinator in charge.
-4. **Fence:** after the switch, `assertLease` refuses state changes from a session without the handoff id. Old watchers and ticks stop.
+4. **Fence:** after a verified switch, `assertLease` rejects a stale credential. Stop old watchers and ticks, then verify that they stopped. The acknowledgement does not grant authority.
 5. **Tell the user:** give the successor's session id and how to open it. `turnmesh handoff-status events.jsonl` shows progress.
 
 ## Self-driving Handoff (TM-187)
@@ -32,6 +34,8 @@ Use this skill whenever the current coordinator session hits a quota limit, goes
 `turnmesh handoff-assess '<json>'` runs the checks by hand.
 ## Takeover Checklist (TM-221)
 Do this every time you start, resume or take over coordination, once the role is yours.
+
+**Reconcile the handoff cut.** An ACK identifies the received state. Verify the current lease independently. The watcher’s `openTasks` includes running work, any held attempt slot (including earlier epochs) and any accepted attempt without a publication receipt. The `active` list covers running work only. Inspect the attempt history by task and epoch, then recheck the destination and its receipts before deciding what is still owed. A timeout leaves the effect unknown. Preserve the original operation ID. Do not send again without definitive evidence of absence and no pending effect. Release a reservation only with trusted proof of cessation or isolation. Exit code 3 ends all coordinator effects immediately.
 
 **If nobody holds the role** (`coordinate <state-dir> status` shows `coordinator: null`, `fenced: false`): without a lease, `coordinate add`, `start`, `close` and the other changes work with no token, from any session, so ask the user to confirm that you are the only one coordinating and wait for the answer. Until then stay read-only: no claim, tick, `add`, `start`, `close` or dispatch. Once confirmed, run `turnmesh coordinate <state-dir> claim <tool>`. It prints `{"coordinator":"<tool>","token":"..."}` once: pass that token as `TM_LEASE` on later commands, and never write it into a file you commit. A refused claim (exit code 3) means the role is held: stop. No command releases the role or shows the token again. Do not invent a token or edit `last-availability.json` by hand.
 
