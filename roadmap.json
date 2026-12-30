@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T08:31:03.859Z",
+  "updatedAt": "2026-12-30T08:34:31.045Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9240,6 +9240,43 @@
         "baseline": "f72f8e8c4f4cfb2e6ff5ce76e1687e74b53b1e9e",
         "testFirst": "a3f6d3d5b8dc8375ab5c302f3842748df0a29be9",
         "baselineResult": "One passing ambiguity control. Seven failures for the missing helper and one for the missing protocol link."
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T08:34:28Z",
+          "reviewer": "Codex/OpenAI non-author session review262",
+          "independent": false,
+          "commit": "e71222b62d952d99cdebf2a4506f6de69efcea09",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-262"
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/263",
+        "contextArtifacts": [
+          "docs/specs/remote-reconciliation.md",
+          "test/remote-reconciliation.test.mjs"
+        ],
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/263#pullrequestreview-6557494081",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52712477597/job/163137877948"
+        ],
+        "limitations": "Same-vendor session, GitHub COMMENTED. Authorized host or integration session must verify the observation. No operational admission. Historical ID support tracked in #264.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "unknown",
+          "leaseChanged": false,
+          "integrationBase": "f72f8e8c4f4cfb2e6ff5ce76e1687e74b53b1e9e",
+          "authorization": "The owner requested the procedural change. The exception recorded for stage A is not a standing grant. Verify authority and operational reconciliation under the approved base before landing this separate change."
+        }
       }
     }
   ],
