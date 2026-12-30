@@ -44,9 +44,8 @@ function fixture(t) {
   }
   function redacted() {
     const text = JSON.stringify([publicData, coordinatorStatus(dir), readFileSync(paths.log, 'utf8')])
-    for (const value of [initial, ...staged.map(s => s.value), ...returned, lease().token]) {
-      assert.ok(!text.includes(value), 'private credential in public data')
-    }
+    const secrets = [initial, ...staged.map(s => s.value), ...returned, lease().token]
+    assert.ok(secrets.every(value => !text.includes(value)), 'private credential in public data')
   }
   return { deps, steps, opened, run, initial, staged, returned, moves, stops, change, lease, redacted }
 }
@@ -59,12 +58,19 @@ test('C1 explicit drill with both private ports and no fallback', t => {
   }
 })
 
+test('C2 redact private setup errors before creating steps', t => {
+  for (const key of ['authority', 'legacyUnverified', 'stageToken', 'readLease', 'moveLease', 'adoptToken']) {
+    const w = fixture(t)
+    Object.defineProperty(w.deps, key, { get() { throw Error('private detail') } })
+    assert.throws(w.steps, /private delivery ports required/)
+  }
+})
+
 test('C1 C3 repeated ticket after return gives only the current holder write access', async t => {
   const w = fixture(t)
   assert.equal((await w.run(false)).status, 'failed')
   assert.deepEqual(w.moves, ['new', 'old'])
-  assert.equal(w.staged.length, 1)
-  assert.equal(w.returned.length, 1)
+  assert.deepEqual([w.staged.length, w.returned.length], [1, 1])
   w.change(w.returned[0], 'returned')
   const deny = token => assert.throws(() => w.change(token, 'late'), LeaseError)
   for (const old of ['ticket', w.initial, w.staged[0].value]) deny(old)
@@ -93,17 +99,13 @@ for (const kind of ['invalid session', 'refused', 'ambiguous', 'missing reply', 
     const stage = w.deps.stageToken
     w.deps.stageToken = (id, secret) => {
       stage(id, secret)
-      if (kind === 'blocked timer') {
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)
-        return true
-      }
+      if (kind === 'blocked timer') Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)
       if (kind === 'exception') throw Error(secret)
       if (kind === 'timeout') return new Promise(resolve => { finish = resolve })
-      return { refused: false, ambiguous: 'true', 'invalid session': true }[kind]
+      return { refused: false, ambiguous: 'true', 'invalid session': true, 'blocked timer': true }[kind]
     }
-    const r = await w.run()
+    assert.equal((await w.run()).status, 'failed')
     if (finish) { finish(true); await new Promise(resolve => setImmediate(resolve)) }
-    assert.equal(r.status, 'failed')
     assert.equal(w.staged.length, kind === 'invalid session' ? 0 : 1)
     assert.deepEqual([w.moves, w.returned, w.stops], [[], [], []])
     w.change(w.initial, 'retained')
@@ -161,17 +163,17 @@ test('C2 C3 staging does not grant writes, and a new try stages a fresh value', 
   w.redacted()
 })
 
-test('C3 a reused lease response cannot authorize return over a third holder', async t => {
+for (const reuse of ['response', 'expected']) test('C3 preserve a third holder with reused ' + reuse, async t => {
   const w = fixture(t)
   const { readLease, moveLease } = w.deps
   const response = {}
-  w.deps.readLease = () => Object.assign(response, readLease())
+  if (reuse === 'response') w.deps.readLease = () => Object.assign(response, readLease())
   w.deps.moveLease = (next, expected) => {
     moveLease(next, expected)
     if (next.current === 'new') moveLease({ current: 'third', token: 'separate' }, readLease())
+    if (reuse === 'expected') Object.assign(expected, readLease())
   }
   assert.equal((await w.run(false)).status, 'failed')
-  assert.deepEqual(w.moves, ['new', 'third'])
-  assert.deepEqual(w.returned, [])
+  assert.deepEqual([w.moves, w.returned], [['new', 'third'], []])
   w.change('separate', 'preserved')
 })
