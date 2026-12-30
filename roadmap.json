@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T23:39:16.221Z",
+  "updatedAt": "2026-12-30T23:50:03.446Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10290,7 +10290,7 @@
       "effort": "M",
       "priority": "P0",
       "criticality": "normal",
-      "status": "pronta",
+      "status": "concluida",
       "dependsOn": [
         "TMR-280",
         "TMR-267"
@@ -10337,7 +10337,9 @@
         "baseline": "af66e61e3a109f0a65cebead80acd2b8caa71bc5",
         "testFirst": "76fdc7dd40eb3f11f18be7054af8e2bc6aaf0ba7",
         "baselineResult": "6 failed on unchanged runtime. Vacancy HTTP 500, missing projection and typed outcomes, pending delivery wrongly highlighted on map.",
-        "liveAdmission": "unavailable, isolated fixtures only"
+        "liveAdmission": "unavailable, isolated fixtures only",
+        "regressionTests": "2ed42e6b2464b9a47b1330e6cb2c69566ea81e8d",
+        "regressionResult": "Two failures on the reviewed runtime. Corrupt UTF-8 disabled masking and stream failure retained a handoff instruction and copy action. Both pass after correction."
       },
       "parentId": "cockpit-continuity",
       "execution": {
@@ -10346,7 +10348,44 @@
           "docs/specs/TMR-282.md",
           "test/panel-authority.test.mjs"
         ],
-        "limitations": "Trusted single-host snapshots. No real provider or live data. UI logic uses a minimal DOM. No browser layout, live enrollment or cross-file transaction."
+        "limitations": "Trusted single-host snapshots. No real provider or live data. UI logic uses a minimal DOM. No browser layout, live enrollment or cross-file transaction.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T23:49:26.963Z",
+          "taskId": "TMR-282",
+          "reviewer": "d1_recheck (Codex/OpenAI)",
+          "independent": false,
+          "commit": "c4e7e3751250662d29f8acd4b9b0114339a9521f",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "af66e61e3a109f0a65cebead80acd2b8caa71bc5",
+          "confirmedHead": "c4e7e3751250662d29f8acd4b9b0114339a9521f",
+          "liveState": "confirmed absent for this integration",
+          "reason": "confirmed_absent",
+          "authorization": "The owner confirmed absence for serial integration on 2026-12-30. Recheck final refs before squash. Reconcile local effects and reservations before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52863684189/job/163651357173",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52864015204/job/163652486898",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52864595230/job/163654446102",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52864670660/job/163654704196",
+          "https://github.com/crbazevedo/turnmesh/pull/288#issuecomment-8238325505",
+          "https://github.com/crbazevedo/turnmesh/pull/288#pullrequestreview-6567942383",
+          "https://github.com/crbazevedo/turnmesh/pull/288#issuecomment-8238435364",
+          "https://github.com/crbazevedo/turnmesh/pull/288#pullrequestreview-6567977250"
+        ]
       }
     },
     {
