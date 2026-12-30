@@ -147,7 +147,7 @@
 - **TMR-251** `backlog` `P1` `feature` `M` [deps: TM-221, TMR-207, TMR-241] — Bootstrap a fresh harness and verify the next permitted step _(https://github.com/crbazevedo/turnmesh/issues/251)_
 - **TMR-269** `concluida` `P0` `code` `S` [deps: TMR-190] — Isolate overlapping automatic handoff runs before private delivery _(https://github.com/crbazevedo/turnmesh/issues/269)_
 - **TMR-234** `concluida` `P0` `code` `M` [deps: TMR-190, TMR-207, TMR-269] — Separate handoff tickets from private lease credentials _(https://github.com/crbazevedo/turnmesh/issues/234)_
-- **TMR-237** `em_curso` `P1` `code` `M` [deps: TMR-234, TMR-201, TMR-258] — Serialize session grant replacement with task writers _(https://github.com/crbazevedo/turnmesh/issues/237)_
+- **TMR-237** `revisao` `P1` `code` `M` [deps: TMR-234, TMR-201, TMR-258] — Serialize session grant replacement with task writers _(https://github.com/crbazevedo/turnmesh/issues/237)_
 
 ## Intake, Capabilities & SDLC (93% · 50/54)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24

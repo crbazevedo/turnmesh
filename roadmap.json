@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T15:43:44.465Z",
+  "updatedAt": "2026-12-30T15:46:19.884Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9491,7 +9491,7 @@
       "kind": "code",
       "priority": "P1",
       "effort": "M",
-      "status": "em_curso",
+      "status": "revisao",
       "dependsOn": [
         "TMR-234",
         "TMR-201",
@@ -9537,7 +9537,17 @@
         ],
         "baseline": "a44bbfb700a1785fee3c77ebf76e582929f81d38",
         "baselineResult": "Unlocked control reproduced the late write. 24 failing tests on the unmodified base before implementation, including missing adapter cases.",
-        "liveAdmission": "unknown, isolated remote fixtures only"
+        "liveAdmission": "unknown, isolated remote fixtures only",
+        "testFirst": "fc64677f4f5bb3c71bbdfc91539f787497166b72"
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/271",
+        "contextArtifacts": [
+          "docs/specs/local-authority.md",
+          "test/grant-commit.test.mjs",
+          "test/local-authority.test.mjs"
+        ],
+        "limitations": "Explicit host enrollment only. No automatic activation, trusted host or live state tested. Operational reconciliation pending."
       }
     }
   ],

@@ -362,7 +362,7 @@ export function manageAttempt(dir, { token, resolve, compareAndSwap }) {
   return withStateLock(dir, () => {
     const checkLease = () => {
       const state = readAvailability(dir, { requireLease: true })
-      if (token !== state.coordinator.token) throw new LeaseError('managed attempt needs the current lease')
+      if (state.coordinator.deliveryPending || token !== state.coordinator.token) throw new LeaseError('managed attempt needs the current lease')
       return state
     }
     checkLease()
@@ -562,20 +562,43 @@ export function changeTasks(dir, change, { token = null, now = () => new Date().
   })
 }
 
+export function sessionEligible(doc, tool, session) {
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return false
+  const tools = doc.harnesses
+  if (tools === undefined) return true
+  if (!tools || typeof tools !== 'object' || Array.isArray(tools)) return false
+  if (!Object.hasOwn(tools, tool)) return true
+  const entry = tools[tool]
+  return entry && typeof entry === 'object' && !Array.isArray(entry) &&
+    ['enabled', 'available'].every(k => entry[k] === undefined || entry[k] === true) &&
+    (session === undefined || entry.sessionId === undefined || entry.sessionId === session)
+}
+
 /**
  * Gives `tool` the coordinator role, only if nobody holds it. The token returned
  * here is its one delivery: no refusal or status repeats it.
  */
-export function claimCoordinator(dir, tool) {
+export function claimCoordinator(dir, tool, { sessionId } = {}) {
   need(tool, 'claim needs a tool')
   return withStateLock(dir, () => {
-    const available = readAvailability(dir)
+    const path = statePaths(dir).availability
+    let available
+    try { available = sessionId !== undefined && existsSync(path) ? readStrictJson(path) : readAvailability(dir) }
+    catch { throw new Error('cannot tell who holds the lease: availability is unreadable') }
+    if (!available) throw new LeaseError('session enrollment refused')
     const held = available.coordinator
     // Anything but an empty entry counts as held: unknown must not read as free.
     if (held && (typeof held !== 'object' || held.current || held.token)) throw new LeaseError(`the coordinator role is already held${held.current ? ` by ${held.current}` : ''}; nothing changed`)
     if (available.harnesses?.[tool]?.enabled === false) throw new Error(`${tool} is disabled`)
     const token = randomUUID()
-    writeJsonAtomic(statePaths(dir).availability, { ...available, coordinator: { current: tool, token } })
+    const grant = { current: tool, token }
+    if (sessionId !== undefined) {
+      need(sessionId, 'claim needs a registered session')
+      if (held != null || !sessionEligible(available, tool, sessionId))
+        throw new LeaseError('session enrollment refused')
+      Object.assign(grant, { grantVersion: 2, deliveryPending: false, grantId: randomUUID(), sessionId })
+    }
+    writeJsonAtomic(path, { ...available, coordinator: grant })
     return { coordinator: tool, token }
   })
 }
@@ -587,6 +610,7 @@ export function coordinatorStatus(dir) {
   const events = readEvents(log)
   return {
     coordinator: lease.current ?? null,
+    ...(lease.deliveryPending ? { deliveryPending: true } : {}),
     fenced: Boolean(lease.token), // the token itself is a credential for changing state, so it is never printed
     sessionId: lease.sessionId ?? null,
     lastSeq: events.at(-1)?.seq ?? 0,

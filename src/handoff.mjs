@@ -133,7 +133,9 @@ export function guardReturn({ lease, outage = null, previous = null, now, ...opt
 /** The successor must repeat facts from the brief; any mismatch blocks the switch. */
 export function verifyAck(ack, expected) {
   const problems = []
-  for (const key of ['handoffId', 'lastSeq', 'nextAction']) {
+  const keys = ['handoffId', 'lastSeq', 'nextAction']
+  if (expected.revision !== undefined) keys.push('revision')
+  for (const key of keys) {
     if (expected[key] === undefined) throw new Error(`expected.${key} is required`)
     if (ack?.[key] !== expected[key]) problems.push(`${key}: expected ${JSON.stringify(expected[key])}, got ${JSON.stringify(ack?.[key])}`)
   }
@@ -147,6 +149,7 @@ export function verifyAck(ack, expected) {
 
 /** Fences off a coordinator that lost the lease but is still running. */
 export function assertLease(lease, token) {
+  if (lease?.deliveryPending) throw new Error('private delivery pending')
   if (lease?.token && lease.token !== token) throw new Error(`lease held by ${lease.current}; this session may no longer change state`)
 }
 

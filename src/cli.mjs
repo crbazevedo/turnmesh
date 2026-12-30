@@ -134,6 +134,7 @@ function watchCoordinator(dir, limitMs) {
   const { log, availability, pointers } = statePaths(dir)
   return withStateLock(dir, () => {
     const lease = currentLease(dir)
+    if (lease.deliveryPending) return { coordinator: lease.current, status: 'delivery_pending', since: null, withdrawn: null, to: null }
     const events = readEvents(log)
     const items = existsSync(pointers) ? readJson(pointers).items ?? [] : []
     const now = Date.now()

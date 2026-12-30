@@ -178,3 +178,31 @@ for (const schedule of ['unlocked control', 'locked forward', 'locked return']) 
     assert(JSON.parse(w.files()[3]).items.some(i => i.id === 'interleaved'))
   })
 }
+
+test('C1 private setup and read faults leave no writable offer', async t => {
+  const w = world(t)
+  const { localAuthority } = await import('../src/local-authority.mjs')
+  assert.throws(() => localAuthority(w.dir, { get token() { throw Error('private') } }), /^Error: private host required$/)
+  const a = await w.prepare()
+  writeFileSync(statePaths(w.dir).availability, '{')
+  assert.equal(a.moveLease(a.offer, 'b1'), 'refused')
+  assert.equal(w.files()[0], '{')
+  await assert.rejects(w.prepare(), /^Error: preparation refused$/)
+})
+
+test('C2 recheck eligibility after private delivery and before retry', async t => {
+  const w = world(t)
+  const a = await w.prepare({ deliver: () => { w.policy(w.lease(), { B: { enabled: false } }); return true } })
+  assert.equal(a.moveLease(a.offer, 'b1'), 'committed')
+  assert.equal(await a.deliver(), 'delivery_pending')
+  const { resumeDelivery } = await import('../src/local-authority.mjs')
+  assert.equal(await resumeDelivery(w.dir, w.deliver), 'refused')
+  assert.equal(w.grants.length, 0)
+  assert.throws(() => w.add(w.lease().token), LeaseError)
+})
+
+test('C1 malformed policy is not an enrollment', t => {
+  const w = world(t)
+  w.policy(null, { A: { enabled: null } })
+  assert.throws(() => claimCoordinator(w.dir, 'A', { sessionId: 'a1' }))
+})
