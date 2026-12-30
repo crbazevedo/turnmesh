@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T08:00:27.533Z",
+  "updatedAt": "2026-12-30T08:24:07.067Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9092,6 +9092,62 @@
           "integrationBase": "45107dcb53e4ec72f4b04c7c9c6316a4ec993512",
           "authorization": "On 2026-12-30 the owner confirmed that no live coordinator was operating and authorized remote integration of stage A with green checks. No operational store was inspected. Reconcile outstanding tasks and reservations before operational use. This receipt cannot authorize a future merge."
         }
+      }
+    },
+    {
+      "id": "TMR-260",
+      "title": "Make read-only program entry and restart decisions explicit",
+      "workstreamId": "ws-intake-sdlc",
+      "milestoneId": "ms-tm-remote-planning",
+      "kind": "sdlc",
+      "priority": "P1",
+      "effort": "M",
+      "status": "revisao",
+      "dependsOn": [
+        "TMR-258"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/260",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Put the read-only boundary before setup at both entry points and give fresh and returning readers a common source order."
+          },
+          {
+            "id": "C2",
+            "text": "Keep six stages with questions and minimum outputs. Restart at the earliest affected stage, including changes on grant or reservation drift and bootstrap on role change."
+          },
+          {
+            "id": "C3",
+            "text": "Separate allowedNow from proposedNext, account for disputes, missing evidence, external holds and uncertain effects, and distinguish local refill from external work."
+          }
+        ],
+        "writeScope": [
+          "AGENTS.md",
+          "README.md",
+          "docs/specs/program-inspection.md",
+          "skills/turnmesh-program/SKILL.md",
+          "skills/turnmesh/SKILL.md",
+          "src/refill.mjs",
+          "src/workflow-loader.mjs",
+          "test/program-inspection.test.mjs",
+          "workflows/program.yaml"
+        ],
+        "size": {
+          "files": 9,
+          "lines": 230
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#260",
+        "spec": "docs/specs/program-inspection.md",
+        "tests": [
+          "test/program-inspection.test.mjs"
+        ],
+        "baseline": "3d15a301017395ffcf7605c66222ff81c9a6b6f2",
+        "testFirst": "8e48b6a99cd5acc56838741cc602a851ebf07389",
+        "baselineResult": "Six failures and one passing topology control on the integrated #259 base."
       }
     }
   ],
