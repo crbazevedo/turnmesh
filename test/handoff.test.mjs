@@ -172,6 +172,7 @@ function autoRig({ replies, cycleAfter = 0, openFail = false } = {}) {
   const lease = { current: 'claude' }
   const adopted = []
   const deps = {
+    legacyUnverified: true, stageToken: async () => true,
     now: () => t, sleep: async (ms) => { t += ms },
     readState: async () => st,
     openSession: async (a) => { if (openFail) throw new Error('no harness'); log.push(['open', a.harness]); return { sessionId: 'S9', resume: 'open S9' } },
