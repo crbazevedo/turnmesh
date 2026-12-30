@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T00:54:32.290Z",
+  "updatedAt": "2026-12-30T08:00:27.533Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9009,7 +9009,7 @@
       "kind": "sdlc",
       "priority": "P1",
       "effort": "M",
-      "status": "revisao",
+      "status": "concluida",
       "dependsOn": [
         "TMR-201",
         "TMR-202",
@@ -9089,7 +9089,8 @@
           "scope": "local operational state",
           "liveState": "unknown",
           "leaseChanged": false,
-          "integrationBase": "45107dcb53e4ec72f4b04c7c9c6316a4ec993512"
+          "integrationBase": "45107dcb53e4ec72f4b04c7c9c6316a4ec993512",
+          "authorization": "On 2026-12-30 the owner confirmed that no live coordinator was operating and authorized remote integration of stage A with green checks. No operational store was inspected. Reconcile outstanding tasks and reservations before operational use. This receipt cannot authorize a future merge."
         }
       }
     }
