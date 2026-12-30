@@ -128,3 +128,31 @@ for (const port of ['readLease', 'moveLease', 'adoptToken']) {
     w.redacted()
   })
 }
+
+test('C2 never stage against a vacant holder or an observable ticket grant', async t => {
+  for (const old of [null, {}, { current: 'old', token: 'ticket' }]) {
+    const w = fixture(t)
+    w.deps.readLease = () => old
+    assert.equal((await w.run()).status, 'failed')
+    assert.deepEqual([w.staged, w.moves, w.returned, w.stops], [[], [], [], []])
+    w.change(w.initial, 'retained')
+  }
+})
+
+test('C2 C3 staging does not grant writes, and a new try stages a fresh value', async t => {
+  const w = fixture(t)
+  const stage = w.deps.stageToken
+  let denied = 0
+  w.deps.stageToken = (session, secret) => {
+    stage(session, secret)
+    assert.throws(() => w.change(secret, 'early'), LeaseError)
+    return ++denied === 2
+  }
+  assert.equal((await w.run()).status, 'failed')
+  assert.equal((await w.run()).status, 'concluded')
+  assert.equal(denied, 2)
+  assert.ok(w.staged[0].value !== w.staged[1].value)
+  assert.throws(() => w.change(w.staged[0].value, 'discarded'), LeaseError)
+  w.change(w.staged[1].value, 'accepted')
+  w.redacted()
+})

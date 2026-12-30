@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T08:55:30.483Z",
+  "updatedAt": "2026-12-30T14:00:34.125Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9278,6 +9278,73 @@
           "authorization": "On 2026-12-30 the owner authorized remote squash of #263 with green gates, having reported no operating coordinator. Review and checks use the approved base. Local tasks, effects, reservations and conflicts remain pending before operational use. This decision covers #263 only."
         }
       }
+    },
+    {
+      "id": "TMR-234",
+      "title": "Separate handoff tickets from private lease credentials",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "kind": "code",
+      "priority": "P0",
+      "effort": "M",
+      "status": "revisao",
+      "dependsOn": [
+        "TMR-190",
+        "TMR-207"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/234",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Require explicit isolated drills and a protected recipient port. Use a fresh secret for every forward grant and every return, independent of repeated public IDs."
+          },
+          {
+            "id": "C2",
+            "text": "Stage only for the intended session. Refuse missing, rejected, timed-out or ambiguous staging before CAS. Redact private port failures and document retirement of historical credentials."
+          },
+          {
+            "id": "C3",
+            "text": "Prove current-holder writes, rejection of public and retired values, rollback recovery and no secrets in routine output using disposable state. Preserve the unverified race characterization."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/private-credentials.md",
+          "AGENTS.md",
+          "skills/turnmesh-handoff/SKILL.md",
+          "src/handoff.mjs",
+          "test/handoff.test.mjs",
+          "test/handoff-version.test.mjs",
+          "test/private-credentials.test.mjs"
+        ],
+        "size": {
+          "files": 7,
+          "lines": 260
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#234",
+        "spec": "docs/specs/private-credentials.md",
+        "tests": [
+          "test/handoff.test.mjs",
+          "test/handoff-version.test.mjs",
+          "test/private-credentials.test.mjs"
+        ],
+        "baseline": "2d639a336370b1762f8a1a6cf0450a354c126eb0",
+        "testFirst": "967306e20a083a81c2b7022506a935a8cdaf1ffc",
+        "baselineResult": "73 passed, 14 failed on the base runtime with the test-first change. Both contested winners still permitted a protected change with the public ticket. Two additional staging controls accompany the fix.",
+        "liveAdmission": "unknown; remote work only"
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/268",
+        "contextArtifacts": [
+          "docs/specs/private-credentials.md",
+          "test/handoff.test.mjs",
+          "test/handoff-version.test.mjs",
+          "test/private-credentials.test.mjs"
+        ]
+      }
     }
   ],
   "projects": [
@@ -9438,14 +9505,14 @@
               "TM-223",
               "TMR-201",
               "TMR-202",
-              "TMR-207"
+              "TMR-207",
+              "TMR-234"
             ],
             "intake": [
               220,
               226,
               227,
               228,
-              234,
               235,
               236,
               237

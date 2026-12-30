@@ -444,7 +444,11 @@ const bounded = (ms, what, work) => new Promise((resolve, reject) => {
 })
 
 /**
- * Builds the runHandoff steps. deps (all injected, none real here):
+ * Isolated drills only. Require legacyUnverified: true. The trusted host
+ * authenticates the recipient and protects all private ports.
+ *   stageToken(sessionId, secret) -> true only after private staging.
+ *     A staged value grants nothing until installed. Discard unused values.
+ *     Never let a late staging reply overwrite a current credential.
  *   readState() -> { lastSeq, nextAction, openTasks }
  *   openSession({ harness, handoffId, prompt }) -> { sessionId, resume }
  *   sendMessage(sessionId, text)   readReply(sessionId) -> reply|null
@@ -461,12 +465,19 @@ const bounded = (ms, what, work) => new Promise((resolve, reject) => {
  */
 export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
   const o = { ...AUTO_DEFAULTS, ...opts }
+  if (deps.authority !== undefined || deps.legacyUnverified !== true ||
+      !['stageToken', 'adoptToken', 'readLease', 'moveLease'].every(k => typeof deps[k] === 'function')) {
+    throw new Error('explicit unverified drill and private delivery ports required')
+  }
   let expected, session
   const call = (what, work) => bounded(o.readMs, what, work)
   // A reply that cannot be read is no reply yet; the step's own limits decide.
   const readReply = () => call('readReply', () => deps.readReply(session.sessionId)).catch(() => null)
-  const readLease = async () => (await call('readLease', () => deps.readLease())) || {}
+  // These callbacks see private credentials. Never propagate their errors.
+  const readLease = () => call('readLease', () => deps.readLease())
+    .catch(() => { throw new Error('private lease read failed') })
   const moveLease = (next, held) => call('moveLease', () => deps.moveLease(next, held))
+    .catch(() => { throw new Error('lost CAS or uncertain write') })
   const heartbeat = (beat) => {
     let last = deps.now()
     return (detail, force = false) => {
@@ -482,20 +493,21 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
    * Undoes the move under a fresh token, so neither the successor nor a late write of the move can act.
    * Returning the lease has no limit. Waiting for the session does: `adoptToken` keeps delivering after that.
    */
-  async function giveBack(before, alive) {
+  async function giveBack(before, alive, forward) {
     const token = randomUUID()
     let returnedAt = null
     for (;;) {
       try {
         const lease = await readLease()
         if (lease.token !== token) {
-          const moved = lease.current === to && lease.token === id
+          const moved = lease.current === to && lease.token === forward
           const untouched = lease.current === before.current && lease.token === before.token
           if (!moved && !untouched) return `the role is with ${lease.current}, left as is`
           await moveLease({ current: from, token }, lease)
         }
         returnedAt ??= deps.now()
         await call('adoptToken', () => deps.adoptToken(token))
+          .catch(() => { throw new Error('private return delivery failed') })
         return `${from} is back in charge`
       } catch (err) {
         // Once the lease is back, a session that never adopts it must not hold the next handoff up.
@@ -513,10 +525,12 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
       return { detail: `state at seq ${expected.lastSeq}` }
     },
     async start() {
-      const s = await deps.openSession({ harness: to, handoffId: id, prompt: buildBrief({ id, from, to, expected }) })
-      if (!s?.sessionId) throw new Error('session opened without an id')
-      session = s
-      return { sessionId: s.sessionId, resume: s.resume, detail: `opened in ${to}` }
+      session = undefined
+      const opened = await deps.openSession({ harness: to, handoffId: id, prompt: buildBrief({ id, from, to, expected }) })
+      const sessionId = opened?.sessionId
+      if (typeof sessionId !== 'string' || !sessionId.trim()) throw new Error('session opened without an id')
+      session = { sessionId, resume: opened.resume }
+      return { ...session, detail: `opened in ${to}` }
     },
     async verify(_, beat = () => {}) {
       const alive = heartbeat(beat)
@@ -536,16 +550,20 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
     },
     async switch(_, beat = () => {}) {
       const alive = heartbeat(beat)
+      const recipient = session
       const before = await readLease()
-      if (before.current && before.current !== from) throw new Error(`the role is with ${before.current}, not ${from}; nothing moved`)
+      if (!recipient || session !== recipient || before?.current !== from || before.token === id) throw new Error('handoff refused')
+      const forward = randomUUID()
+      const staged = await call('stageToken', () => deps.stageToken(recipient.sessionId, forward)).catch(() => false)
+      if (staged !== true || session !== recipient) throw new Error('private delivery failed')
       try {
-        await moveLease({ current: to, token: id }, before)
+        await moveLease({ current: to, token: forward }, before)
         const movedAt = deps.now() // after the write, so an earlier cycle cannot count
         for (;;) {
           let c = assessCycle({ reply: await readReply(), movedAt, now: deps.now(), trialMs: o.trialMs })
           if (c.status === 'done') {
             const lease = await readLease().catch(() => null)
-            if (lease?.current === to && lease.token === id) return { detail: c.detail }
+            if (lease?.current === to && lease.token === forward) return { detail: c.detail }
             if (lease) throw new Error('the role was taken away during the trial')
             c = assessCycle({ reply: null, movedAt, now: deps.now(), trialMs: o.trialMs })
           }
@@ -554,7 +572,7 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
           await deps.sleep(o.pollMs)
         }
       } catch (err) {
-        throw new Error(`${err.message}; ${await giveBack(before, alive)}`)
+        throw new Error(`${err.message}; ${await giveBack(before, alive, forward)}`)
       }
     },
     async drain() {

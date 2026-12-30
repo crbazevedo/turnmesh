@@ -13,7 +13,7 @@ Use this skill whenever the current coordinator session hits a quota limit, goes
 3. `workflow.yaml` — harness registry, enabled flags (e.g. `codex.enabled: false` to conserve credits), capacities, and guardrails.
 4. `kb/failure-modes.json` — known failure modes and remediations.
 
-**Authority boundary.** The legacy automatic adapter uses a visible ticket as its lease credential (#234). Treat those records as sensitive. Use the automatic sequence below for isolated drills only until the host delivers a fresh credential to the intended holder through a protected private channel and implements serialized transfer and return (#237). Never copy a credential into a brief, message, log or model context. If a move loses its reply, check actual ownership and the recorded revision before any retry, rollback or claim.
+**Authority boundary.** Older adapters reused a visible ticket as a lease credential (#234). Treat historical records as sensitive and retire old grants offline. Use the automatic sequence below for isolated drills only until the host delivers a fresh credential to the intended holder through a protected private channel and implements serialized transfer and return (#237). Never copy a credential into a brief, message, log or model context. If a move loses its reply, check actual ownership and the recorded revision before any retry, rollback or claim.
 
 ## Automated Handoff (isolated drills)
 `src/handoff.mjs` holds the vendor-neutral logic; the host supplies quota probes and session launchers.
@@ -23,7 +23,10 @@ Use this skill whenever the current coordinator session hits a quota limit, goes
 4. **Fence:** after a verified switch, `assertLease` rejects a stale credential. Stop old watchers and ticks, then verify that they stopped. The acknowledgement does not grant authority.
 5. **Tell the user:** give the successor's session id and how to open it. `turnmesh handoff-status events.jsonl` shows progress.
 
-## Self-driving Handoff (TM-187)
+## Unverified compatibility drill (TM-187)
+
+The [private delivery contract](../../docs/specs/private-credentials.md) requires `legacyUnverified: true`. The host authenticates the opened session. Its protected `stageToken(sessionId, secret)` port must confirm staging with literal true before the swap. Reject other results, including timeouts. Each forward or return grant uses a fresh credential. Staging alone grants no authority.
+
 `autoHandoffSteps` plugs into `runHandoff`; every side effect (open session, send message, read reply, read and move lease, adopt token, stop old ticks, clock) is injected, so tests use fakes.
 1. **Open:** the current coordinator opens the session with `buildBrief` and records its id; the panel shows each step.
 2. **Check:** `assessSession` needs the state repeated correctly, the new session's own tick registered, and that tick fired by itself.
