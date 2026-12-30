@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T22:52:28.638Z",
+  "updatedAt": "2026-12-30T22:56:14.776Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10246,7 +10246,43 @@
           "test/coordinator.test.mjs",
           "test/local-authority.test.mjs"
         ],
-        "limitations": "Isolated fixtures, cooperative writers, trusted single-valued JSON. A complete legacy replacement cannot be distinguished. No real provider, lease, pilot, enrollment or standalone run changes."
+        "limitations": "Isolated fixtures, cooperative writers, trusted single-valued JSON. A complete legacy replacement cannot be distinguished. No real provider, lease, pilot, enrollment or standalone run changes.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T22:55:33Z",
+          "taskId": "TMR-280",
+          "reviewer": "Codex / OpenAI / ordinary_review (PR 281)",
+          "independent": false,
+          "commit": "0655fe2706dd504b0ef91b5734c95dc43bb44dd1",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "b59955955cb44b7775a83b49c54d217afbd156c1",
+          "checkedHead": "0655fe2706dd504b0ef91b5734c95dc43bb44dd1",
+          "liveState": "unknown",
+          "reason": "unknown_presence",
+          "next": "Confirm current presence with host or owner for this integration, then recheck the final revisions before squash."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52856379970/job/163626588483",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52856684879/job/163627631134",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52856857080/job/163628224968",
+          "https://github.com/crbazevedo/turnmesh/pull/281#issuecomment-8237153636",
+          "https://github.com/crbazevedo/turnmesh/pull/281#issuecomment-8237221164",
+          "https://github.com/crbazevedo/turnmesh/pull/281#issuecomment-8237242345",
+          "https://github.com/crbazevedo/turnmesh/pull/281#pullrequestreview-6567564090"
+        ]
       }
     }
   ],
