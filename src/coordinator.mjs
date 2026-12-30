@@ -306,6 +306,20 @@ export function handoffOpenTasks(dir) {
 /** Validate legacy starts as well as managed attempts before offering any handoff. Caller holds the writer lock. */
 export function handoffCut(dir) {
   const history = readTaskHistory(statePaths(dir).log)
+  // Replay ignores orphan transitions and the attempt seal covers tagged rows
+  // only. Neither omission is evidence that there is no work left to hand off.
+  const known = new Set()
+  for (const e of history) {
+    if (['attempt_published', 'attempt_released', 'attempt_quarantined'].includes(e.type) && !e.attemptV1) {
+      throw new Error('missing attempt binding in handoff history')
+    }
+    if (e.type === 'task_added') known.add(e.task.id)
+    else if (taskTransitions.has(e.type)) {
+      const id = e.type === 'task_split' ? e.parentId : e.taskId
+      if (!known.has(id)) throw new Error('unknown task in handoff history')
+      if (e.type === 'task_split') for (const child of e.chunks) known.add(child.id)
+    }
+  }
   const doc = readTaskList(dir, { create: beforeFirstTask(history) })
   const rows = managedHistory(history, doc)
   assertTaskState(dir, history, doc)
