@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T14:32:17.324Z",
+  "updatedAt": "2026-12-30T14:43:35.854Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9380,7 +9380,7 @@
       "kind": "code",
       "priority": "P0",
       "effort": "M",
-      "status": "revisao",
+      "status": "concluida",
       "dependsOn": [
         "TMR-190",
         "TMR-207",
@@ -9447,9 +9447,40 @@
           "https://github.com/crbazevedo/turnmesh/actions/runs/52766199943/job/163319088051",
           "https://github.com/crbazevedo/turnmesh/issues/269",
           "https://github.com/crbazevedo/turnmesh/pull/270",
-          "https://github.com/crbazevedo/turnmesh/issues/234#issuecomment-8224119115"
+          "https://github.com/crbazevedo/turnmesh/issues/234#issuecomment-8224119115",
+          "https://github.com/crbazevedo/turnmesh/pull/268#issuecomment-8224215885",
+          "https://github.com/crbazevedo/turnmesh/pull/268#pullrequestreview-6561763778",
+          "https://github.com/crbazevedo/turnmesh/commit/e1f7e30fc304bc6a7ec0dbf82853dc5249d189c3",
+          "https://github.com/crbazevedo/turnmesh/pull/268#issuecomment-8224333583",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52771873929/job/163338437436",
+          "https://github.com/crbazevedo/turnmesh/pull/268#pullrequestreview-6561847763"
         ],
-        "limitations": "Review identified F1–F3 and re-review identified F4. The combined candidate now includes #269. Require all four controls and fresh review on this base before landing. Isolated drills only."
+        "limitations": "F1–F3 were the three initial findings. F4 required #269. The combined review then identified F5 and F6, resolved by protecting setup errors and copying the expected grant. Replayed all six controls, 107 focused tests and 798 full tests. Separate non-author sessions used the same vendor and submitted COMMENTED. Evidence covers isolated drills only. The host must protect private delivery and retire historical grants offline. Shared writer exclusion (#237) and revision checks (#235) remain separate. The integration session and CI each passed 798/798. Two reviewer runs reached 797/798, with distinct Git identity and long-line scan failures. Both checks passed separately and in CI.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T14:42:58Z",
+          "taskId": "TMR-234",
+          "reviewer": "Codex (OpenAI, separate non-author session final_review_268)",
+          "independent": false,
+          "commit": "5f72ef556312a762e726846a4d038d5c98f34109",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 3
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "confirmed absent for this integration",
+          "leaseChanged": false,
+          "integrationBase": "a2571356a84c526637da6ff790ab263a69e6533d",
+          "authorization": "On 2026-12-30 the owner explicitly confirmed no operating coordinator for serial integration of #269 followed by #234, with squash only after green gates. The integration session checks the exact final refs again before landing. Reconcile local work, reservations and operational authority before any use."
+        }
       }
     }
   ],
