@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { runHandoff as reloaded } from '../src/handoff.mjs?reload'
 import { assertLease, autoHandoffSteps, runHandoff } from '../src/handoff.mjs'
 
 function barrier() {
@@ -45,7 +46,7 @@ function fixture(cut) {
     stopOld: () => { calls.push('stop') }
   }
   const steps = autoHandoffSteps({ ...args, deps, maxNudges: 0, readMs: 2000 })
-  const run = options => runHandoff({ ...args, steps, emit: () => {}, ...options })
+  const run = (options, runner = runHandoff) => runner({ ...args, steps, emit: () => {}, ...options })
   function check() {
     assert.deepEqual(calls, ['open A', 'verify A', 'move', 'trial A', 'stop'])
     if (lease.token !== args.id) {
@@ -54,17 +55,17 @@ function fixture(cut) {
       assert.throws(() => assertLease(lease, ports.get('B')))
     }
   }
-  return { run, steps, entered, resume, check, deps, calls }
+  return { args, run, steps, entered, resume, check, deps, calls }
 }
 
-for (const cut of ['open', 'verify', 'trial']) for (const copy of [false, true]) {
+for (const cut of ['open', 'verify', 'trial']) for (const copy of [false, true, 'reload']) {
   test('C1 C2 concurrent retry during ' + cut + ', copy ' + copy, async () => {
     const w = fixture(cut), effects = []
     const first = w.run()
     await w.entered.wait
-    const other = copy ? { ...w.steps } : w.steps
+    const other = copy === true ? { ...w.steps } : w.steps
     const second = await w.run({ steps: other, emit: () => effects.push('event'),
-      record: async () => { effects.push('camera'); return { stop: async () => 'clip' } } })
+      record: async () => { effects.push('camera'); return { stop: async () => 'clip' } } }, copy === 'reload' ? reloaded : runHandoff)
     w.resume.release()
     const result = await first
     w.check()
@@ -90,7 +91,8 @@ test('C3 release after a throwing observer and resume the verified opening', asy
   await assert.rejects(w.run({ emit: e => {
     if (e.phase === 'verify' && e.status === 'done') throw Error('observer')
   } }), /observer/)
-  const result = await w.run({ resumeAt: 'switch' })
+  const options = Object.create({ get resumeAt() { return 'switch' } })
+  const result = await runHandoff(Object.assign(options, w.args, { steps: w.steps, emit: () => {} }))
   assert.deepEqual([result.status, result.sessionId], ['concluded', 'A'])
   w.check()
 })
