@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T20:08:25.880Z",
+  "updatedAt": "2026-12-30T20:18:04.870Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9791,7 +9791,7 @@
       "kind": "code",
       "priority": "P1",
       "effort": "M",
-      "status": "revisao",
+      "status": "concluida",
       "dependsOn": [
         "TMR-236",
         "TMR-207",
@@ -9845,7 +9845,43 @@
           "docs/specs/publication-confirmation.md",
           "test/cold-batch.test.mjs"
         ],
-        "limitations": "Isolated local host, synthetic receipts. Caller authenticates original ids and checkpoint plus fresh independent proof. No remote publisher, custody transfer or live rollout."
+        "limitations": "Isolated local host and synthetic destination. Host authenticates the original checkpoint, marker and final state. Full local and CI 957/957. F1 and F2 resolved in one correction and re-reviewed in a fresh same-vendor session (COMMENTED). Existing generic damaged-grant handling tracked in #249. No live pilot.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T20:17:34.787Z",
+          "taskId": "TMR-265",
+          "reviewer": "Codex/OpenAI separate non-author session c1_recheck",
+          "independent": false,
+          "commit": "778dc6951a1d29f9cf279d309e98fc168363fb45",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "0dff80a93d038e97323f1ed7dc27ed2075777ac9",
+          "confirmedHead": "778dc6951a1d29f9cf279d309e98fc168363fb45",
+          "liveState": "confirmed absent for this integration",
+          "authorization": "Owner directly confirmed no live coordinator for the requested C1 and C2 sequence on 2026-12-30. Recheck exact refs before squash. Reconcile local state before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52829680232",
+          "https://github.com/crbazevedo/turnmesh/pull/275#issuecomment-8233253386",
+          "https://github.com/crbazevedo/turnmesh/pull/275#pullrequestreview-6565795057",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52831325569",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52831384233/job/163541718383",
+          "https://github.com/crbazevedo/turnmesh/pull/275#issuecomment-8233389421",
+          "https://github.com/crbazevedo/turnmesh/issues/249#issuecomment-8233399771",
+          "https://github.com/crbazevedo/turnmesh/pull/275#pullrequestreview-6565843105"
+        ]
       }
     }
   ],
