@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T22:01:51.291Z",
+  "updatedAt": "2026-12-30T22:49:12.397Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10178,6 +10178,59 @@
           "https://github.com/crbazevedo/turnmesh/issues/280"
         ]
       }
+    },
+    {
+      "id": "TMR-280",
+      "title": "Validate session activation for task writes, heartbeat and discovery",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "kind": "code",
+      "priority": "P0",
+      "effort": "M",
+      "status": "em_curso",
+      "dependsOn": [
+        "TMR-278"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/280",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Refuse incomplete, pending, mixed or ineligible session authority on ordinary task changes including identified starts, heartbeat and discovery under the writer lock. Leave state untouched and return CLI exit 3 on lost authority."
+          },
+          {
+            "id": "C2",
+            "text": "Share grant validation. Preserve supported unfenced and legacy operation, managed grants and strict custody rules. Document the indistinguishable full replacement limit."
+          },
+          {
+            "id": "C3",
+            "text": "Verify controlled transfer, restart, activation, prior holder refusal and credential redaction with isolated fixtures and real CLI processes."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-280.md",
+          "src/coordinator.mjs",
+          "src/handoff.mjs",
+          "src/cli.mjs",
+          "src/discovery.mjs",
+          "test/ordinary-activation.test.mjs"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 300
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#280",
+        "spec": "docs/specs/TMR-280.md",
+        "tests": [
+          "test/ordinary-activation.test.mjs"
+        ],
+        "baseline": "b59955955cb44b7775a83b49c54d217afbd156c1",
+        "baselineResult": "10 failed and 2 passed. All four CLI variants exited 0 with missing and null delivery flags. Matrix and replay also failed. Legacy and restart controls passed.",
+        "liveAdmission": "unavailable, isolated fixtures only"
+      }
     }
   ],
   "projects": [
@@ -10347,7 +10400,8 @@
               "TMR-265",
               "TMR-266",
               "TMR-267",
-              "TMR-278"
+              "TMR-278",
+              "TMR-280"
             ],
             "intake": [
               220,
