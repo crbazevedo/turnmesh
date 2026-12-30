@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T19:04:43.930Z",
+  "updatedAt": "2026-12-30T19:10:04.512Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9687,6 +9687,57 @@
           "authorization": "Owner directly confirmed no live coordinator for the requested B3 and B4 sequence on 2026-12-30. Verify exact refs and current evidence again before squash. Reconcile local state before operational use."
         }
       }
+    },
+    {
+      "id": "TMR-236",
+      "title": "Exercise handoff revocation, replay and restart schedules",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "kind": "qa_usability",
+      "priority": "P1",
+      "effort": "M",
+      "status": "em_curso",
+      "dependsOn": [
+        "TMR-235"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/236",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Revoke the original grant or change work before acknowledgement, including metadata at constant sequence. Require refusal, preserved state and a stable positive control."
+          },
+          {
+            "id": "C2",
+            "text": "Reuse an ID after return, overlap openings and delay replies. Reject earlier ACKs and grants. Verify one valid successor and a single drain."
+          },
+          {
+            "id": "C3",
+            "text": "Remove capabilities one by one and mutate the retired pair and clock. Compare durable records, grants, reserved work and stop calls with the unverified baseline. No runtime change."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/handoff-schedules.md",
+          "test/handoff-restart.test.mjs",
+          "test/local-authority.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 460
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#236",
+        "spec": "docs/specs/handoff-schedules.md",
+        "tests": [
+          "test/handoff-restart.test.mjs",
+          "test/local-authority.test.mjs"
+        ],
+        "baseline": "3d650c45fb288e8115f77d6692828812d9ffca75",
+        "baselineResult": "QA baseline. 86 new schedule checks. Eight deliberately faulty disposable variants turned RED with 1, 2, 3, 3, 2, 1, 2 and 1 failures. Removing the grant comparison alone remained protected by the fingerprint. All 133 cases passed against the intact base.",
+        "liveAdmission": "unknown, isolated remote fixtures only"
+      }
     }
   ],
   "projects": [
@@ -9851,14 +9902,14 @@
               "TMR-269",
               "TMR-234",
               "TMR-237",
-              "TMR-235"
+              "TMR-235",
+              "TMR-236"
             ],
             "intake": [
               220,
               226,
               227,
-              228,
-              236
+              228
             ]
           },
           {
