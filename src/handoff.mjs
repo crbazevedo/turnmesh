@@ -743,8 +743,11 @@ function verifiedSteps(q, authority, deps, o) {
     throw new TransferFailure('returned')
   }
   async function stop() {
-    try { await call(() => { current(); return deps.stopOld(id, installed.retired) }) }
-    finally { current() }
+    try {
+      const stopped = await call(() => { current(); return deps.stopOld(id, installed.retired) })
+      if (stopped !== true && !(stopped && Object.keys(stopped).length === 2 &&
+          ['ticks', 'watchers'].every(k => Object.hasOwn(stopped, k) && Number.isSafeInteger(stopped[k]) && stopped[k] >= 0))) uncertain()
+    } finally { current() }
     return { detail: 'retired session stopped' }
   }
   const phases = {
@@ -787,6 +790,7 @@ function verifiedSteps(q, authority, deps, o) {
         if (run !== generation || !Number.isFinite(now) || now < since) refuse()
         const a = assessSession({ ...o, reply, expected: offer, since, now, startedAt })
         if (a.status === 'passed') {
+          if (reply.tick.registered !== true || reply.tick.firedAt > now) refuse()
           accepted = reply.ack ?? parseAck(reply.text)
           return { detail: 'acknowledgement and tick checked' }
         }
