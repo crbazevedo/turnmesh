@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T21:26:44.816Z",
+  "updatedAt": "2026-12-30T21:31:55.844Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9994,7 +9994,7 @@
       "kind": "qa_usability",
       "priority": "P1",
       "effort": "M",
-      "status": "revisao",
+      "status": "concluida",
       "dependsOn": [
         "TMR-266"
       ],
@@ -10048,7 +10048,41 @@
           "test/authority-integration.test.mjs",
           "test/custody-restart.test.mjs"
         ],
-        "limitations": "POSIX child exits, synthetic destination and trusted host. Requires a dedicated publisher directory. No real providers, live enrollment or changes to production code."
+        "limitations": "QA only. Local and CI 983/983, 30/30 repeated integration cases. Two fresh same-vendor sessions, formal COMMENTED with no findings. Trusted host and exclusive publisher directory. Synthetic destination and POSIX child exits only. Generic damaged-grant handling tracked in #249. No operational rollout.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T21:31:22.505Z",
+          "taskId": "TMR-267",
+          "reviewer": "Codex/OpenAI separate non-author session c3_review",
+          "independent": false,
+          "commit": "a23fab4ba086867f0a4d5ca1edfeb4b4f151488a",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "9ce901873ca7975b4328e024dd0269436d95f51b",
+          "confirmedHead": "a23fab4ba086867f0a4d5ca1edfeb4b4f151488a",
+          "liveState": "confirmed absent for this integration",
+          "authorization": "Owner directly confirmed no live coordinator for the requested C3 integration on 2026-12-30. Recheck exact refs before squash. Reconcile local state before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52843157046/job/163581651984",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52843396675/job/163582475299",
+          "https://github.com/crbazevedo/turnmesh/pull/277#issuecomment-8235226839",
+          "https://github.com/crbazevedo/turnmesh/pull/277#issuecomment-8235270858",
+          "https://github.com/crbazevedo/turnmesh/pull/277#pullrequestreview-6566718302",
+          "https://github.com/crbazevedo/turnmesh/issues/249#issuecomment-8233399771"
+        ]
       }
     }
   ],
