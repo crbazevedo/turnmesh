@@ -6,7 +6,8 @@ import { basename, join, resolve as absolute } from 'node:path'
 import { createJsonExclusive, ensureParent, writeJsonAtomic } from './atomic.mjs'
 import { readResetTime } from './budget.mjs'
 import { appendEvent, inspectEventLog, projectState, readEvents } from './events.mjs'
-import { assertLease, CUSTODY_PREFIX, rankSuccessors, recoveryPending } from './handoff.mjs'
+import { assertLease, recoveryPending, sessionEligible } from './handoff.mjs'
+export { sessionEligible, validSessionGrant } from './handoff.mjs'
 
 /**
  * Live coordination state shared by every harness (TM-135).
@@ -111,22 +112,28 @@ export function withStateLock(dir, fn, { timeoutMs = 5000 } = {}) {
   }
 }
 
-const readAvailability = (dir, { requireLease = false } = {}) => {
+const readAvailability = dir => {
   const { availability } = statePaths(dir)
-  if (requireLease) {
-    let available
-    try { available = readStrictJson(availability) } catch {
-      throw new LeaseError('identified start requires a readable coordinator lease')
-    }
-    const lease = available?.coordinator
-    if (typeof lease?.token !== 'string' || !lease.token.trim() ||
-        typeof lease.current !== 'string' || !lease.current.trim()) {
-      throw new LeaseError('identified start requires an active coordinator lease')
-    }
-    return available
-  }
   if (!existsSync(availability)) return {}
   try { return JSON.parse(readFileSync(availability, 'utf8')) || {} } catch { throw new Error(`cannot tell who holds the lease: ${availability} is unreadable`) }
+}
+
+// Call inside withStateLock. Read holder and eligibility from one strict snapshot.
+export function writerAvailability(dir, token, { requireLease = false } = {}) {
+  let doc
+  try {
+    doc = readStrictJson(statePaths(dir).availability)
+  } catch (err) {
+    if (!requireLease && err.code === 'ENOENT') return {}
+    throw new LeaseError('cannot tell who holds the lease: availability is unreadable')
+  }
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new LeaseError('invalid availability')
+  const lease = doc.coordinator
+  if (requireLease && (typeof lease?.token !== 'string' || !lease.token.trim() ||
+      typeof lease.current !== 'string' || !lease.current.trim()))
+    throw new LeaseError('operation requires an active coordinator lease')
+  try { assertLease(lease, token, doc) } catch (err) { throw new LeaseError(err.message) }
+  return doc
 }
 
 /** Throws when the lease file is damaged: unknown must not read as "nobody holds it". */
@@ -468,14 +475,8 @@ export function confirmPublication(dir, { token, resolve, ids, checkpoint, readR
 function transitionAttempt(dir, { token, resolve, compareAndSwap }, confirmation = null) {
   return withStateLock(dir, () => {
     const checkLease = expected => {
-      const state = readAvailability(dir, { requireLease: true })
+      const state = writerAvailability(dir, token, { requireLease: true })
       const g = state.coordinator
-      if (token !== g.token || recoveryPending(g)) throw new LeaseError('managed attempt needs the current lease')
-      // The strict reader already requires current and token. Only those two fields are legacy.
-      const fields = Object.keys(g).length
-      const custody = fields === 4 && g.recoveryOrigin && g.custodySeal && g.token.startsWith(CUSTODY_PREFIX)
-      if (fields !== 2 && !custody && (!validSessionGrant(g) || g.deliveryPending ||
-          !sessionEligible(state, g.current, g.sessionId))) throw new LeaseError('invalid session grant')
       if (expected && !isDeepStrictEqual(g, expected)) throw new LeaseError('holder changed')
       return state
     }
@@ -594,8 +595,7 @@ export function changeTasks(dir, change, { token = null, now = () => new Date().
   const identified = 'operationId' in change
   const { log, pointers } = statePaths(dir)
   return withStateLock(dir, () => {
-    const available = readAvailability(dir, { requireLease: identified })
-    try { assertLease(available.coordinator, token) } catch (err) { throw new LeaseError(err.message) }
+    const available = writerAvailability(dir, token, { requireLease: identified })
     if (identified && action !== 'start') throw new Error('operationId is only supported for start')
     const history = readTaskHistory(log)
     // Once task history exists, missing pointers must stop the writer.
@@ -690,25 +690,6 @@ export function changeTasks(dir, change, { token = null, now = () => new Date().
     writeJsonAtomic(pointers, doc)
     return identified ? { operationId, replayed, tasks } : tasks
   })
-}
-
-const uuid = v => typeof v === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v)
-
-export function validSessionGrant(g) {
-  return g?.grantVersion === 2 && Object.keys(g).length === 6 && typeof g.deliveryPending === 'boolean' &&
-    typeof g.current === 'string' && !!g.current.trim() && typeof g.sessionId === 'string' && !!g.sessionId.trim() &&
-    uuid(g.token) && uuid(g.grantId) && g.token !== g.grantId
-}
-
-export function sessionEligible(doc, tool, session) {
-  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return false
-  const { harnesses: tools = {} } = doc
-  if (!tools || typeof tools !== 'object' || Array.isArray(tools)) return false
-  if (!Object.hasOwn(tools, tool)) return true
-  const entry = tools[tool]
-  return entry && typeof entry === 'object' && !Array.isArray(entry) &&
-    (session === undefined || entry.sessionId === undefined || entry.sessionId === session) &&
-    rankSuccessors([{ enabled: true, available: true, start: 'manual', ...entry, harness: tool }]).ranked.length === 1
 }
 
 /**

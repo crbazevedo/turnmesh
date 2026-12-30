@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T22:01:51.291Z",
+  "updatedAt": "2026-12-30T23:08:26.213Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10178,6 +10178,112 @@
           "https://github.com/crbazevedo/turnmesh/issues/280"
         ]
       }
+    },
+    {
+      "id": "TMR-280",
+      "title": "Validate session activation for task writes, heartbeat and discovery",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "kind": "code",
+      "priority": "P0",
+      "effort": "M",
+      "status": "concluida",
+      "dependsOn": [
+        "TMR-278"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/280",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Refuse incomplete, pending, mixed or ineligible session authority on ordinary task changes including identified starts, heartbeat and discovery under the writer lock. Leave state untouched and return CLI exit 3 on lost authority."
+          },
+          {
+            "id": "C2",
+            "text": "Share grant validation. Preserve supported unfenced and legacy operation, managed grants and strict custody rules. Document the indistinguishable full replacement limit."
+          },
+          {
+            "id": "C3",
+            "text": "Verify controlled transfer, restart, activation, prior holder refusal and credential redaction with isolated fixtures and real CLI processes."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-280.md",
+          "src/coordinator.mjs",
+          "src/handoff.mjs",
+          "src/cli.mjs",
+          "src/discovery.mjs",
+          "test/ordinary-activation.test.mjs",
+          "test/coordinator.test.mjs",
+          "test/local-authority.test.mjs"
+        ],
+        "size": {
+          "files": 8,
+          "lines": 300
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#280",
+        "spec": "docs/specs/TMR-280.md",
+        "tests": [
+          "test/ordinary-activation.test.mjs",
+          "test/coordinator.test.mjs",
+          "test/local-authority.test.mjs"
+        ],
+        "baseline": "b59955955cb44b7775a83b49c54d217afbd156c1",
+        "baselineResult": "10 failed and 2 passed. All four CLI variants exited 0 with missing and null delivery flags. Matrix and replay also failed. Legacy and restart controls passed.",
+        "liveAdmission": "unavailable, isolated fixtures only",
+        "scopeChange": "Two existing positive fixtures represented invalid session grants. Retain success with valid authority and check both malformed grants refuse. Two additional focused failures on unchanged runtime. Same criteria and line budget.",
+        "testFirst": "e30e99f87187f3f65614248a11eb974785bdda69",
+        "fixtureRevision": "d4573c125ce03927a698176852f2b6927da2a63d"
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/281",
+        "contextArtifacts": [
+          "docs/specs/TMR-280.md",
+          "test/ordinary-activation.test.mjs",
+          "test/coordinator.test.mjs",
+          "test/local-authority.test.mjs"
+        ],
+        "limitations": "Isolated fixtures, cooperative writers, trusted single-valued JSON. A complete legacy replacement cannot be distinguished. No real provider, lease, pilot, enrollment or standalone run changes.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T22:55:33Z",
+          "taskId": "TMR-280",
+          "reviewer": "Codex / OpenAI / ordinary_review (PR 281)",
+          "independent": false,
+          "commit": "0655fe2706dd504b0ef91b5734c95dc43bb44dd1",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "b59955955cb44b7775a83b49c54d217afbd156c1",
+          "confirmedHead": "a581273f136a59fe2500ee71d7f6a17e3ed0bcef",
+          "liveState": "confirmed absent for this integration",
+          "reason": "confirmed_absent",
+          "authorization": "Owner directly confirmed no live coordinator for the TMR-280 integration on 2026-12-30. Recheck exact final refs before squash. Reconcile local obligations and reservations before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52856379970/job/163626588483",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52856684879/job/163627631134",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52856857080/job/163628224968",
+          "https://github.com/crbazevedo/turnmesh/pull/281#issuecomment-8237153636",
+          "https://github.com/crbazevedo/turnmesh/pull/281#issuecomment-8237221164",
+          "https://github.com/crbazevedo/turnmesh/pull/281#issuecomment-8237242345",
+          "https://github.com/crbazevedo/turnmesh/pull/281#pullrequestreview-6567564090"
+        ]
+      }
     }
   ],
   "projects": [
@@ -10347,7 +10453,8 @@
               "TMR-265",
               "TMR-266",
               "TMR-267",
-              "TMR-278"
+              "TMR-278",
+              "TMR-280"
             ],
             "intake": [
               220,

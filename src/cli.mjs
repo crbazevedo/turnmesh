@@ -31,8 +31,8 @@ import { runQaScenario, summarizeQaResults, validateQaScenario } from './qa.mjs'
 import { externalReviewCommand, loadReviewConfig, readKey, reviewersNow } from './external-review.mjs'
 import { checkStateDir, createPanel, writeSample } from './panel.mjs'
 import { computeWaveDigest } from './retro.mjs'
-import { LeaseError, changeTasks, claimCoordinator, coordinatorStatus, currentLease, handoffCut, recordEvents, statePaths, withStateLock } from './coordinator.mjs'
-import { SILENCE_DEFAULTS, assertLease, recoveryPending, assessCycle, assessSession, assessSilence, buildBrief, projectHandoff, silenceStep } from './handoff.mjs'
+import { LeaseError, changeTasks, claimCoordinator, coordinatorStatus, currentLease, handoffCut, recordEvents, statePaths, withStateLock, writerAvailability } from './coordinator.mjs'
+import { SILENCE_DEFAULTS, recoveryPending, assessCycle, assessSession, assessSilence, buildBrief, projectHandoff, silenceStep } from './handoff.mjs'
 import { admitTask, checkLanding, outOfScope, scopesOverlap } from './contract.mjs'
 import { branchChanges, changedSince, landGate, titleStories } from './land-gate.mjs'
 import { owedReviews, recordOutcome, summarizeOutcomes, validateOutcome } from './outcome.mjs'
@@ -119,9 +119,8 @@ const readBeat = (dir, lease) => {
 /** The coordinator says it is alive, and optionally how long it will be busy. */
 function heartbeat(dir, { busyMin = null, token = process.env.TM_LEASE || null } = {}) {
   return withStateLock(dir, () => {
-    const lease = currentLease(dir)
-    if (!lease.current) throw new Error('nobody holds the coordinator role')
-    try { assertLease(lease, token) } catch (err) { throw new LeaseError(err.message) }
+    const lease = writerAvailability(dir, token).coordinator
+    if (!lease?.current) throw new Error('nobody holds the coordinator role')
     const now = Date.now()
     const busyUntil = busyMin ? now + Math.min(busyMin * 60000, SILENCE_DEFAULTS.longMs) : readBeat(dir, lease)?.busyUntil ?? null
     writeJsonAtomic(beatFile(dir), { mark: leaseMark(lease), at: now, busyUntil })

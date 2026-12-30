@@ -1,3 +1,4 @@
+import { writeJsonAtomic } from '../src/atomic.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
@@ -37,6 +38,10 @@ test('a session without the lease changes nothing', (t) => {
   const refused = cli({ TM_LEASE: '' })
   assert.equal(refused.status, 3)
   assert.equal((refused.stderr + refused.stdout).includes('HO-secret'), false)
+  assert.equal(cli({ TM_LEASE: 'HO-secret' }).status, 3)
+  assert.equal(existsSync(p.log), false)
+  withStateLock(dir, () => writeJsonAtomic(p.availability, { coordinator: { current: 'grok', token: 'HO-secret' } }))
+  assert.equal(cli({ TM_LEASE: 'HO-old' }).status, 3)
   assert.equal(cli({ TM_LEASE: 'HO-secret' }).status, 0)
   assert.equal(JSON.stringify(coordinatorStatus(dir)).includes('HO-secret'), false)
 })
