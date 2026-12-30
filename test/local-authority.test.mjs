@@ -9,7 +9,7 @@ import { localAuthority, resumeDelivery } from '../src/local-authority.mjs'
 import { claimCoordinator, coordinatorStatus, currentLease, statePaths, changeTasks,
   withStateLock, manageAttempt, LeaseError } from '../src/coordinator.mjs'
 import { writeJsonAtomic } from '../src/atomic.mjs'
-import { assertLease, verifyAck } from '../src/handoff.mjs'
+import { assertLease, verifyAck, autoHandoffSteps, runHandoff } from '../src/handoff.mjs'
 
 function world(t, enrolled = true) {
   const dir = mkdtempSync(join(tmpdir(), 'tm-local-'))
@@ -206,3 +206,109 @@ for (const policy of [{ enabled: null }, { start: 'none' }, { headroomPct: 1 }, 
     assert.throws(() => claimCoordinator(w.dir, 'A', { sessionId: 'a1' }))
   })
 }
+
+function handoff(t, options = {}) {
+  const w = world(t), offers = [], stops = [], log = []
+  const args = { id: 'repeat', from: 'A', to: 'B' }
+  const host = localAuthority(w.dir, { token: w.token, sessionId: 'a1', deliver: w.deliver })
+  let now = 10
+  const deps = {
+    authority: { prepare(q) {
+      const a = host.prepare(q)
+      return options.wrap ? options.wrap(a) : a
+    } },
+    now: () => now, sleep: async ms => { now += ms },
+    openSession({ prompt }) {
+      log.push(prompt)
+      offers.push(JSON.parse(prompt.split('\n').find(line => line.startsWith('State: ')).slice(7)))
+      return options.open?.(offers.length) ?? { sessionId: 'b' + offers.length }
+    },
+    readReply() {
+      const g = w.lease()
+      if (g.current === 'A') return { ack: options.ack ?? offers.at(-1), tick: { registered: true, own: true, firedAt: now } }
+      options.during?.(g, w)
+      return { cycle: { at: now, grantId: options.other ?? g.grantId, ok: !options.fail } }
+    },
+    stopOld(_, pair) { stops.push(pair); options.stop?.(w) }
+  }
+  const steps = autoHandoffSteps({ ...args, deps, maxNudges: 0, stallMs: 0, trialMs: 5, pollMs: 2, readMs: 500 })
+  const run = () => runHandoff({ ...args, steps, emit(e) {
+    log.push(e)
+    if (e.phase === 'verify' && e.status === 'done') options.before?.(w)
+  } })
+  return { ...w, offers, stops, log, steps, run, deps }
+}
+
+for (const drift of ['priority', 'append']) test('C1 definite refusal preserves ' + drift, async t => {
+  let snapshot
+  const w = handoff(t, { before(w) {
+    w.add(w.token, drift === 'append' ? 'new' : 'L', 'P0')
+    snapshot = w.files()
+  } })
+  assert.equal((await w.run()).outcome, 'refused')
+  await assert.rejects(w.steps.switch())
+  assert.deepEqual(w.files(), snapshot)
+  assert.equal(w.grants.length + w.stops.length, 0)
+})
+
+test('C1 lost opening requires a fresh ACK, C3 one pinned drain', async t => {
+  const options = { open(n) { if (n === 1) throw Error('lost') } }
+  const { steps: s, offers, lease, stops } = handoff(t, options)
+  const prior = lease()
+  await s.prepare()
+  await assert.rejects(s.start())
+  await s.start()
+  assert.notEqual(offers[0].revision, offers[1].revision)
+  options.ack = offers[0]
+  await assert.rejects(s.verify())
+  await assert.rejects(s.switch())
+  assert.deepEqual(lease(), prior)
+  delete options.ack
+  await s.verify()
+  await s.switch()
+  await Promise.all([s.drain(), s.drain()])
+  assert.equal(lease().sessionId, 'b2')
+  assert.deepEqual(stops, [{ sessionId: 'a1', grantId: prior.grantId }])
+})
+
+for (const cut of ['opening', 'swap']) test('C1 changed capabilities before ' + cut, async t => {
+  let a
+  const w = handoff(t, { wrap: x => a = { ...x, retired: { ...x.retired } } })
+  const before = w.files(), s = w.steps
+  await s.prepare()
+  if (cut === 'opening') {
+    a.retired.grantId = 'different'
+    await assert.rejects(s.start())
+    assert.equal(w.offers.length, 0)
+  } else {
+    await s.start()
+    await s.verify()
+    delete a.deliver
+    await assert.rejects(s.switch(), { outcome: 'refused' })
+  }
+  assert.deepEqual(w.files(), before)
+})
+
+for (const fail of [false, true]) test('C2 C3 preserve work on ' + (fail ? 'failure' : 'wrong grant timeout'), async t => {
+  const w = handoff(t, { fail, other: fail ? undefined : 'stale', during(g, w) {
+    w.add(g.token, 'during')
+  } })
+  assert.equal((await w.run()).outcome, 'returned')
+  assert.deepEqual(w.grants.map(g => g.sessionId), ['b1', 'a1'])
+  assert.equal(new Set([w.token, ...w.grants.map(g => g.key)]).size, 3)
+  assert.ok(JSON.parse(w.files()[3]).items.some(item => item.id === 'during'))
+  assert.equal(w.stops.length, 0)
+  for (const g of w.grants) assert.ok(!JSON.stringify(w.log).includes(g.key))
+})
+
+for (const cut of ['during', 'stop']) test('C2 newer grant survives ' + cut, async t => {
+  let newer
+  const w = handoff(t, { fail: cut === 'during', [cut](...args) {
+    const w = args.at(-1)
+    newer = { ...w.lease(), sessionId: 'other' }
+    w.policy(newer, {})
+  } })
+  assert.equal((await w.run()).outcome, 'superseded')
+  assert.deepEqual(w.lease(), newer)
+  assert.equal(w.stops.length, Number(cut === 'stop'))
+})

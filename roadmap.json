@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T16:29:32.704Z",
+  "updatedAt": "2026-12-30T16:48:02.145Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9585,6 +9585,60 @@
           "confirmedHead": "5a3e86eae1ba0269547acc9ac97ffe1cb2a15a39"
         }
       }
+    },
+    {
+      "id": "TMR-235",
+      "title": "Distinguish refusal, uncertain transfer and failed trial",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "kind": "code",
+      "priority": "P1",
+      "effort": "M",
+      "status": "em_curso",
+      "dependsOn": [
+        "TMR-237"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/235",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Bind an ACK to one opening. Validate complete capabilities and retired identity before opening and switching. An explicit refusal preserves the original grant and requires a new offer."
+          },
+          {
+            "id": "C2",
+            "text": "Stop on uncertain swap, delivery confirmation, return or return confirmation. Require authoritative readback before recovery and preserve all intervening work and newer grants."
+          },
+          {
+            "id": "C3",
+            "text": "Require an exact installed-grant cycle before stopping only the pinned retired session. Test cold recovery, trial failure, timeout and delayed confirmation. Leave legacy drills explicitly unverified."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/verified-switch.md",
+          "AGENTS.md",
+          "skills/turnmesh-handoff/SKILL.md",
+          "src/handoff.mjs",
+          "test/local-authority.test.mjs",
+          "test/handoff-restart.test.mjs"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 495
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#235",
+        "spec": "docs/specs/verified-switch.md",
+        "tests": [
+          "test/local-authority.test.mjs",
+          "test/handoff-restart.test.mjs"
+        ],
+        "baseline": "5eac3bede637d31bd7cdc2465f6b67e8756c9fd1",
+        "baselineResult": "23 new failures at verified adapter setup on the unmodified base, 20 existing tests passing in the two acceptance files.",
+        "liveAdmission": "unknown, isolated remote fixtures only"
+      }
     }
   ],
   "projects": [
@@ -9748,14 +9802,14 @@
               "TMR-207",
               "TMR-269",
               "TMR-234",
-              "TMR-237"
+              "TMR-237",
+              "TMR-235"
             ],
             "intake": [
               220,
               226,
               227,
               228,
-              235,
               236
             ]
           },
