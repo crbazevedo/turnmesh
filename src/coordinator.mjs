@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { basename, join, resolve as absolute } from 'node:path'
 import { createJsonExclusive, ensureParent, writeJsonAtomic } from './atomic.mjs'
 import { readResetTime } from './budget.mjs'
 import { appendEvent, inspectEventLog, projectState, readEvents } from './events.mjs'
@@ -28,6 +28,7 @@ export function statePaths(dir) {
   }
 }
 
+const activeLocks = new Set()
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 
 /**
@@ -76,7 +77,7 @@ const isFree = (file, confirmed) => {
  * still blocks changes until that process ends or the file is deleted.
  */
 export function withStateLock(dir, fn, { timeoutMs = 5000 } = {}) {
-  const { lock } = statePaths(dir)
+  const lock = absolute(statePaths(dir).lock)
   ensureParent(lock)
   const prefix = `${basename(lock)}.`
   const numbers = () => readdirSync(dir).filter((f) => f.startsWith(prefix) && /^\d+$/.test(f.slice(prefix.length))).map((f) => Number(f.slice(prefix.length)))
@@ -100,10 +101,12 @@ export function withStateLock(dir, fn, { timeoutMs = 5000 } = {}) {
   }
   try {
     for (const n of numbers()) if (n < mine) rmSync(`${lock}.${n}`, { force: true })
+    activeLocks.add(lock)
     const out = fn()
     if (typeof out?.then === 'function') throw new Error('withStateLock needs a synchronous function')
     return out
   } finally {
+    activeLocks.delete(lock)
     writeJsonAtomic(`${lock}.${mine}`, 0)
   }
 }
@@ -304,7 +307,7 @@ export function handoffOpenTasks(dir) {
 }
 
 /** Validate legacy starts as well as managed attempts before offering any handoff. Caller holds the writer lock. */
-export function handoffCut(dir) {
+function checkedHistory(dir) {
   const history = readTaskHistory(statePaths(dir).log)
   // Replay ignores orphan transitions and the attempt seal covers tagged rows
   // only. Neither omission is evidence that there is no work left to hand off.
@@ -327,6 +330,11 @@ export function handoffCut(dir) {
     throw new Error('start commit unknown: log and pointers disagree on identified starts')
   }
 
+  return { history, doc, rows }
+}
+
+export function handoffCut(dir) {
+  const { history, doc, rows } = checkedHistory(dir)
   const held = new Map()
   const unpublished = new Map()
   for (const { type, taskId, attemptV1: { epoch } } of rows) {
@@ -339,6 +347,96 @@ export function handoffCut(dir) {
   const pending = new Set([...held.values(), ...unpublished.values()])
   const openTasks = doc.items.filter(i => i.status === 'em_curso' || pending.has(i.id)).map(i => i.id)
   return { lastSeq: history.findLast(e => e.seq !== undefined)?.seq ?? 0, openTasks }
+}
+
+// A private publisher owns the entire directory. A partial batch cannot prove
+// that the remaining work or its reservations are safe to forget.
+function readBatch(dir, ids, strict) {
+  if (!activeLocks.has(absolute(statePaths(dir).lock))) throw new Error('batch needs the writer lock')
+  const { history, doc } = checkedHistory(dir)
+  const order = Array.isArray(ids) ? [...ids] : []
+  const byId = new Map(order.map(id => [id, null]))
+  if (!order.length || order.length !== byId.size || order.length !== doc.items.length ||
+      !doc.items.every(t => byId.has(t.id))) throw new Error('batch identity mismatch')
+
+  const prefix = history.findLastIndex(e => e.type === 'task_completed') + 1
+  const proofs = new Map()
+  const enrolled = new Set()
+  for (const [index, e] of history.entries()) {
+    if (e.seq !== index + 1 || Object.hasOwn(e, 'startIntentV1')) throw new Error('invalid batch prefix')
+    if (e.type === 'task_added' && !Object.hasOwn(e, 'attemptV1') && byId.has(e.task.id) && !enrolled.has(e.task.id)) {
+      enrolled.add(e.task.id)
+      continue
+    }
+    const { taskId: id, attemptV1: binding, type, commit, evidence } = e
+    const a = byId.get(id)
+    if (!enrolled.has(id) || binding?.taskId !== id || binding.epoch !== 1)
+      throw new Error('foreign batch receipt or epoch')
+    if (type === 'task_dispatched' && !a && isDeepStrictEqual(binding, assignment(binding)) &&
+        binding.harness === e.harness && e.quarantinedEpoch === null) {
+      byId.set(id, { binding, published: false, released: false })
+      continue
+    }
+    if (!a || !isDeepStrictEqual(a.binding, binding)) throw new Error('batch binding mismatch')
+    if (type === 'task_completed' && !a.commit && commitId(commit) && commit.length === binding.base.length) {
+      a.commit = commit
+      a.evidence = need(evidence, 'missing batch evidence')
+      continue
+    }
+    if (!a.commit || (strict && index < prefix)) throw new Error('invalid receipt order')
+    const row = { seq: e.seq, at: need(e.at, 'missing receipt time'), type, taskId: id, attemptV1: binding }
+    if (type === 'attempt_published' && isDeepStrictEqual(e, { ...row, commit }) && !a.published && commit === a.commit) {
+      a.published = true
+    } else if (type === 'attempt_released' && !a.released &&
+        isDeepStrictEqual(e, { ...row, disposition: e.disposition, proof: e.proof }) &&
+        (strict ? a.published && e.disposition === 'stopped' : ['stopped', 'isolated'].includes(e.disposition))) {
+      proofs.set(id, need(e.proof, 'missing receipt proof'))
+      a.released = true
+    } else throw new Error('invalid or repeated receipt')
+  }
+  for (const t of doc.items) {
+    const a = byId.get(t.id)
+    if (!a?.commit || t.status !== 'concluida' || t.commit !== a.commit ||
+        t.evidence !== a.evidence || t.harness !== a.binding.harness)
+      throw new Error('batch needs one complete acceptance per task')
+  }
+  const attempts = [...byId.values()]
+  const openTasks = order.filter(id => !byId.get(id).published || !byId.get(id).released)
+  const cut = { lastSeq: history.length, openTasks, attempts }
+  if (!strict) return cut
+  const digest = createHash('sha256').update(JSON.stringify([order, history.slice(0, prefix)])).digest('hex')
+  return { ...cut, checkpoint: { lastSeq: prefix, digest },
+    unpublished: order.filter(id => !byId.get(id).published),
+    held: order.filter(id => !byId.get(id).released), receiptProofs: Object.fromEntries(proofs) }
+}
+
+export function acceptedBatchCut(dir, ids) {
+  return readBatch(dir, ids, false)
+}
+
+export function beginPublisherBatch(dir, ids) {
+  const progress = readBatch(dir, ids, true)
+  if (progress.lastSeq !== progress.checkpoint.lastSeq) throw new Error('checkpoint already has receipts')
+  return progress
+}
+
+// Require synchronous data, including nested bindings. Equality by itself can
+// invoke getters and overlook non-enumerable fields on a thenable.
+function exactRecord(value, expected) {
+  if (value instanceof Promise) { value.catch(() => {}); return false }
+  if (!value || Object.getPrototypeOf(value) !== Object.prototype ||
+      Reflect.ownKeys(value).length !== Object.keys(expected).length) return false
+  return Object.entries(expected).every(([key, want]) => {
+    const field = Object.getOwnPropertyDescriptor(value, key)
+    return field?.enumerable && Object.hasOwn(field, 'value') &&
+      (typeof want === 'object' ? exactRecord(field.value, want) : field.value === want)
+  })
+}
+
+export function publisherProgress(dir, ids, checkpoint) {
+  const progress = readBatch(dir, ids, true)
+  if (!exactRecord(checkpoint, progress.checkpoint)) throw new Error('publisher checkpoint mismatch')
+  return progress
 }
 
 // Return a fresh, bounded copy. Result metadata never supplies identity.
@@ -359,13 +457,29 @@ const commitId = id => typeof id === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})
  * identifies the delivery channel independently of the submitted payload.
  */
 export function manageAttempt(dir, { token, resolve, compareAndSwap }) {
+  return transitionAttempt(dir, { token, resolve, compareAndSwap })
+}
+
+// A distinct, read-only port. A missing or inconclusive read cannot enter the publisher.
+export function confirmPublication(dir, { token, resolve, ids, checkpoint, readReceipt }) {
+  return transitionAttempt(dir, { token, resolve }, { ids, checkpoint, readReceipt })
+}
+
+function transitionAttempt(dir, { token, resolve, compareAndSwap }, confirmation = null) {
   return withStateLock(dir, () => {
     const checkLease = () => {
       const state = readAvailability(dir, { requireLease: true })
-      if (state.coordinator.deliveryPending || token !== state.coordinator.token) throw new LeaseError('managed attempt needs the current lease')
+      const g = state.coordinator
+      if (g.deliveryPending || Object.hasOwn(g, 'pendingRecovery') || token !== g.token) throw new LeaseError('managed attempt needs the current lease')
+      const session = ['grantVersion', 'grantId', 'sessionId', 'deliveryPending'].some(k => Object.hasOwn(g, k))
+      const uuid = v => typeof v === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v)
+      if (confirmation && session && (g.grantVersion !== 2 || g.deliveryPending !== false ||
+          !uuid(g.grantId) || !uuid(g.token) || g.token === g.grantId || typeof g.sessionId !== 'string' ||
+          !g.sessionId.trim() || !sessionEligible(state, g.current, g.sessionId))) throw new LeaseError('invalid session grant')
       return state
     }
-    checkLease()
+    const initial = checkLease().coordinator
+    if (confirmation) publisherProgress(dir, confirmation.ids, confirmation.checkpoint)
     const { log, pointers } = statePaths(dir)
     const history = readTaskHistory(log)
     const doc = readTaskList(dir)
@@ -374,9 +488,12 @@ export function manageAttempt(dir, { token, resolve, compareAndSwap }) {
     if (doc.startDigestV1 !== startDigest(tagged)) throw new Error('start commit unknown')
     const rows = managedHistory(history, doc)
     const request = resolve()
+    if (confirmation && request instanceof Promise) request.catch(() => {})
     if (request?.verified !== true || typeof request.then === 'function') throw new Error('authority unverified')
     const { action, commit, evidence, disposition, proof } = request
+    if ((action === 'confirmPublication') !== Boolean(confirmation)) throw new Error('wrong attempt entry')
     const binding = assignment(request.binding)
+    if (confirmation && !exactRecord(request.binding, binding)) throw new Error('invalid confirmation binding')
     const { taskId, operationId, epoch, harness, slot, artifact, digest, base, target } = binding
     const available = checkLease()
     const task = doc.items.find(t => t.id === taskId)
@@ -395,9 +512,9 @@ export function manageAttempt(dir, { token, resolve, compareAndSwap }) {
     if (!Number.isSafeInteger(last + 1)) throw new Error('coordinator log sequence exhausted')
 
     const save = (status, type, fields) => {
-      const seq = history.at(-1)?.seq === undefined ? Math.max(history.length, last) + 1 : undefined
-      const [entry] = recordEvents(dir, [{ type, taskId, attemptV1: binding, at, ...fields,
-        ...(seq === undefined ? {} : { seq }) }])
+      // Blank physical lines do not advance a managed event sequence.
+      const seq = Math.max(history.length, last) + 1
+      const [entry] = recordEvents(dir, [{ seq, type, taskId, attemptV1: binding, at, ...fields }])
       doc.attemptDigestV1 = attemptSeal([...rows, entry], doc)
       doc.updated_at = at
       writeJsonAtomic(pointers, doc)
@@ -448,9 +565,16 @@ export function manageAttempt(dir, { token, resolve, compareAndSwap }) {
       Object.assign(task, { status: 'concluida', finishedAt: at, evidence, commit })
       return save('accepted', 'task_completed', { commit, evidence })
     }
-    if (action === 'publish' && current && accepted && !has('attempt_published') &&
+    if ((confirmation || action === 'publish') && current && accepted && !has('attempt_published') &&
         accepted.commit === commit && accepted.evidence === evidence) {
-      if (compareAndSwap({ ...binding }, commit) !== true) throw new Error('publication unconfirmed')
+      if (confirmation) {
+        if (!isDeepStrictEqual(available.coordinator, initial)) throw new LeaseError('holder changed')
+        const receipt = confirmation.readReceipt?.({ ...binding }, commit)
+        const expected = { binding, commit, head: commit, marker: commit,
+          final: 'APPLIED_FINAL', inTransit: false, refused: false }
+        if (!exactRecord(receipt, expected)) throw new Error('publication unconfirmed')
+        if (!isDeepStrictEqual(checkLease().coordinator, initial)) throw new LeaseError('holder changed')
+      } else if (compareAndSwap({ ...binding }, commit) !== true) throw new Error('publication unconfirmed')
       return save('published', 'attempt_published', { commit })
     }
     throw new Error('attempt transition refused')

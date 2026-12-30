@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T19:15:26.590Z",
+  "updatedAt": "2026-12-30T20:18:04.870Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9782,6 +9782,107 @@
           "https://github.com/crbazevedo/turnmesh/pull/273#issuecomment-8231857936"
         ]
       }
+    },
+    {
+      "id": "TMR-265",
+      "title": "Reconcile an accepted publication batch without repeating effects",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "kind": "code",
+      "priority": "P1",
+      "effort": "M",
+      "status": "concluida",
+      "dependsOn": [
+        "TMR-236",
+        "TMR-207",
+        "TMR-258"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/265",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Checkpoint the exact ordered one-epoch accepted batch under the writer lock. Reject foreign commitments, seal drift, invalid prefixes and contradictory receipts."
+          },
+          {
+            "id": "C2",
+            "text": "Distinguish publication debt from slot debt. The strict publisher requires publication before release. Preserve generic release semantics."
+          },
+          {
+            "id": "C3",
+            "text": "Record one missing publication receipt only for the current holder and independently verified final destination and marker. No destination write, repeated effect or release by inference."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/publisher-progress.md",
+          "docs/specs/accepted-batch.md",
+          "docs/specs/publication-confirmation.md",
+          "src/coordinator.mjs",
+          "test/cold-batch.test.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 400
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#265",
+        "spec": "docs/specs/publisher-progress.md",
+        "tests": [
+          "test/cold-batch.test.mjs"
+        ],
+        "baseline": "0dff80a93d038e97323f1ed7dc27ed2075777ac9",
+        "baselineResult": "13 RED cases on the intact base with missing APIs. In a separate checkout of offline pilot 5800413 the same tests passed 7 and failed 6.",
+        "liveAdmission": "unknown, disposable fixtures only",
+        "testFirst": "1356b4421e873fb2c4fc9712ceded5c7d22d49e8"
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/275",
+        "contextArtifacts": [
+          "docs/specs/publisher-progress.md",
+          "docs/specs/accepted-batch.md",
+          "docs/specs/publication-confirmation.md",
+          "test/cold-batch.test.mjs"
+        ],
+        "limitations": "Isolated local host and synthetic destination. Host authenticates the original checkpoint, marker and final state. Full local and CI 957/957. F1 and F2 resolved in one correction and re-reviewed in a fresh same-vendor session (COMMENTED). Existing generic damaged-grant handling tracked in #249. No live pilot.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T20:17:34.787Z",
+          "taskId": "TMR-265",
+          "reviewer": "Codex/OpenAI separate non-author session c1_recheck",
+          "independent": false,
+          "commit": "778dc6951a1d29f9cf279d309e98fc168363fb45",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "0dff80a93d038e97323f1ed7dc27ed2075777ac9",
+          "confirmedHead": "778dc6951a1d29f9cf279d309e98fc168363fb45",
+          "liveState": "confirmed absent for this integration",
+          "authorization": "Owner directly confirmed no live coordinator for the requested C1 and C2 sequence on 2026-12-30. Recheck exact refs before squash. Reconcile local state before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52829680232",
+          "https://github.com/crbazevedo/turnmesh/pull/275#issuecomment-8233253386",
+          "https://github.com/crbazevedo/turnmesh/pull/275#pullrequestreview-6565795057",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52831325569",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52831384233/job/163541718383",
+          "https://github.com/crbazevedo/turnmesh/pull/275#issuecomment-8233389421",
+          "https://github.com/crbazevedo/turnmesh/issues/249#issuecomment-8233399771",
+          "https://github.com/crbazevedo/turnmesh/pull/275#pullrequestreview-6565843105"
+        ]
+      }
     }
   ],
   "projects": [
@@ -9947,7 +10048,8 @@
               "TMR-234",
               "TMR-237",
               "TMR-235",
-              "TMR-236"
+              "TMR-236",
+              "TMR-265"
             ],
             "intake": [
               220,
