@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from 'node:fs'
@@ -106,13 +107,15 @@ test('C2 delayed confirmation and rollback cannot overwrite a newer owner', asyn
   assert.equal(a.moveLease(a.offer, 'b1'), 'committed')
   const late = a.deliver()
   assert.equal(await resumeDelivery(w.dir, w.deliver), 'delivered')
-  const newer = { ...w.lease(), current: 'C', sessionId: 'c1', token: 'other' }
+  const newer = { ...w.lease(), current: 'C', sessionId: 'c1', token: randomUUID(), grantId: randomUUID() }
   w.policy(newer)
   release(true)
   assert.equal(await late, 'superseded')
   assert.equal(a.giveBack(), 'superseded')
   assert.deepEqual(w.lease(), newer)
   w.add(newer.token, 'current')
+  w.policy({ ...newer, token: 'other' })
+  assert.throws(() => w.add('other', 'damaged'), LeaseError)
 })
 
 test('C2 recover after process death between swap and delivery', { skip: process.platform === 'win32' }, async t => {

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T22:49:12.397Z",
+  "updatedAt": "2026-12-30T22:51:35.634Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10213,10 +10213,12 @@
           "src/handoff.mjs",
           "src/cli.mjs",
           "src/discovery.mjs",
-          "test/ordinary-activation.test.mjs"
+          "test/ordinary-activation.test.mjs",
+          "test/coordinator.test.mjs",
+          "test/local-authority.test.mjs"
         ],
         "size": {
-          "files": 6,
+          "files": 8,
           "lines": 300
         }
       },
@@ -10225,11 +10227,14 @@
         "source": "#280",
         "spec": "docs/specs/TMR-280.md",
         "tests": [
-          "test/ordinary-activation.test.mjs"
+          "test/ordinary-activation.test.mjs",
+          "test/coordinator.test.mjs",
+          "test/local-authority.test.mjs"
         ],
         "baseline": "b59955955cb44b7775a83b49c54d217afbd156c1",
         "baselineResult": "10 failed and 2 passed. All four CLI variants exited 0 with missing and null delivery flags. Matrix and replay also failed. Legacy and restart controls passed.",
-        "liveAdmission": "unavailable, isolated fixtures only"
+        "liveAdmission": "unavailable, isolated fixtures only",
+        "scopeChange": "Two existing positive fixtures represented invalid session grants. Retain success with valid authority and check both malformed grants refuse. Two additional focused failures on unchanged runtime. Same criteria and line budget."
       }
     }
   ],
