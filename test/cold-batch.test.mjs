@@ -106,7 +106,8 @@ test('C2 a generic early release is visible but invalid for a strict publisher',
 })
 
 test('C2 only explicit receipts reduce their respective debts', t => {
-  const { run, start, read, checkpoint } = ready(t)
+  const { run, start, read, checkpoint, p } = ready(t)
+  appendFileSync(p.log, ' \t\n')
   run('A', 'publish')
   const x = read(checkpoint)
   assert.deepEqual(x.unpublished, ['B'])
@@ -173,6 +174,7 @@ test('C3 cold confirmation reads two external records after a lost response, no 
     } }), /lost response/)
   const external = () => [head, marker].map(f => readFileSync(f, 'utf8'))
   const before = external()
+  appendFileSync(w.p.log, '\r\n')
   const child = spawnSync(process.execPath, ['--input-type=module', '-e', `
     import { confirmPublication, currentLease } from '${new URL('../src/coordinator.mjs', import.meta.url)}'
     import { readFileSync } from 'node:fs'
@@ -195,4 +197,15 @@ test('C3 cold confirmation reads two external records after a lost response, no 
   assert.deepEqual(x.held, ids)
   assert.deepEqual(external(), before)
   assert.equal(effects, 1)
+})
+
+test('C3 a session grant must prove completed delivery', t => {
+  const w = ready(t)
+  const grant = { ...core.currentLease(w.dir), grantVersion: 2, grantId: crypto.randomUUID(), sessionId: 's' }
+  for (const deliveryPending of [true, null, undefined]) {
+    writeJsonAtomic(w.p.availability, { coordinator: { ...grant, deliveryPending } })
+    assert.throws(() => w.confirm(), core.LeaseError)
+  }
+  writeJsonAtomic(w.p.availability, { coordinator: { ...grant, deliveryPending: false } })
+  assert.equal(w.confirm().status, 'published')
 })
