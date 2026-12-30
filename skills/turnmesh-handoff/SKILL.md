@@ -13,7 +13,7 @@ Use this skill whenever the current coordinator session hits a quota limit, goes
 3. `workflow.yaml` — harness registry, enabled flags (e.g. `codex.enabled: false` to conserve credits), capacities, and guardrails.
 4. `kb/failure-modes.json` — known failure modes and remediations.
 
-**Authority boundary.** Older adapters reused a visible ticket as a lease credential (#234). Treat historical records as sensitive and retire old grants offline. Keep both automatic paths on isolated fixtures. Never copy a credential into a brief, message, log or model context. If a move loses its reply, check actual ownership and the recorded revision before any retry, rollback or claim.
+**Authority boundary.** Older adapters reused a visible ticket as a lease credential (#234). Treat historical records as sensitive and retire old grants offline. Keep both automatic paths on isolated fixtures. Deliver every credential through a protected private channel to the authenticated holder. Never copy a credential into a brief, message, log or model context. If a move loses its reply, check actual ownership and the recorded revision before any retry, rollback or claim.
 
 ## Automated Handoff (isolated drills)
 `src/handoff.mjs` holds the vendor-neutral logic; the host supplies quota probes and session launchers.
