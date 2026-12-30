@@ -1042,6 +1042,8 @@ function openDrawer(html) {
   $('drawer').classList.add('open')
 }
 function closeDrawer() {
+  if (HO_OPEN && $('hoKicker')) $('drawer').innerHTML = ''
+  HO_OPEN = false
   SELECTED_NODE = null
   SUBAGENTS_OPEN = false
   $('drawer').classList.remove('open')
@@ -1282,9 +1284,17 @@ function openHandoffDrawer() {
   `)
 }
 async function copyHandoff(btn) {
+  if (stale || !HO_OPEN || !STATE?.handoff?.resume || !['waiting', 'concluded'].includes(STATE.handoff.status)) return
   try { await navigator.clipboard.writeText(STATE.handoff.resume); btn.textContent = 'Copied' } catch { btn.textContent = 'Select and copy the text above' }
 }
+function clearHandoffRoute() {
+  HO_DOT = null
+  HO_CURVES = []
+  if (HO_HOVER) $('tip').style.opacity = '0'
+  HO_HOVER = false
+}
 function syncHandoff() {
+  clearHandoffRoute()
   const h = STATE?.handoff
   const key = h ? JSON.stringify([h.id, h.status, h.outcome]) : ''
   const el = $('hoToast')
@@ -1298,7 +1308,7 @@ function syncHandoff() {
   HO_SEEN = key
   if (HO_OPEN && $('drawer').classList.contains('open') && $('hoKicker')) {
     if (h && !stale) openHandoffDrawer()
-    else { HO_OPEN = false; closeDrawer() }
+    else closeDrawer()
   }
   else HO_OPEN = false
 }
@@ -1858,12 +1868,13 @@ canvas.addEventListener('mousemove', (e) => {
   }
   HOVERED_SUB = null
   const n = hitHandoffDot(e.clientX, e.clientY) ? null : hitNode(e.clientX, e.clientY)
-  HO_HOVER = !n && hitHandoff(e.clientX, e.clientY)
+  const hovered = !n && hitHandoff(e.clientX, e.clientY) && liveHandoff()
+  HO_HOVER = Boolean(hovered)
   if (HO_HOVER) {
     HOVERED_NODE = null
     canvas.style.cursor = 'pointer'
     const tip = $('tip')
-    tip.innerHTML = hoTip(liveHandoff())
+    tip.innerHTML = hoTip(hovered)
     tip.style.left = Math.min(Math.max(e.clientX, 190), W - 190) + 'px'
     tip.style.top = (e.clientY - 12) + 'px'
     tip.style.opacity = '1'
@@ -2474,6 +2485,7 @@ function connect() {
   function invalidate() {
     clearTimeout(timer)
     stale = true
+    clearHandoffRoute()
     COORDINATOR_ID = null
     $('sigDot').classList.add('off')
     $('sigText').textContent = 'Stale · reconnecting'

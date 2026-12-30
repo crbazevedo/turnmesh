@@ -72,14 +72,17 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
 
   /** The lease token lets its holder change state, so it never leaves this process. */
   function availability() {
-    let doc
+    let doc, bytes, mask
     try {
-      const bytes = readFileSync(statePaths(dir).availability)
+      bytes = readFileSync(statePaths(dir).availability)
       doc = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes))
-    } catch { /* Missing and damaged files cannot establish vacancy. */ }
+    } catch {
+      // Salvage an intact mask from the same bytes. Never use lossy text as grant evidence.
+      if (bytes) try { mask = JSON.parse(bytes.toString('utf8'))?.coordinator?.token } catch { /* unreadable */ }
+    }
     const { harnesses = {} } = doc ?? {}
     const valid = record(doc) && record(harnesses) && Object.values(harnesses).every(record)
-    const token = doc?.coordinator?.token
+    const token = doc?.coordinator?.token ?? mask
     return {
       token: typeof token === 'string' ? token : null,
       view: valid ? { coordinator: coordinatorView(doc), harnesses } : { coordinator: { state: 'unknown' }, harnesses: {} }
