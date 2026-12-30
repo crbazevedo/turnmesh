@@ -147,11 +147,15 @@ export function verifyAck(ack, expected) {
 }
 
 // A pending or damaged recovery grant never gives business authority.
+// A legacy port projects away metadata. Tag both private grants so that a
+// projection can only refuse a switch, never authorize one.
+export const CUSTODY_PREFIX = 'tm-custody-v1/'
 export const custodySeal = row => createHash('sha256').update(JSON.stringify(row)).digest('hex')
 export function recoveryPending(lease) {
   if (!lease) return false
-  if (lease.current === 'custodia' || Object.hasOwn(lease, 'pendingRecovery')) return true
-  if (!Object.hasOwn(lease, 'recoveryOrigin') && !Object.hasOwn(lease, 'custodySeal')) return false
+  if (Object.hasOwn(lease, 'pendingRecovery')) return true
+  if (!Object.hasOwn(lease, 'recoveryOrigin') && !Object.hasOwn(lease, 'custodySeal'))
+    return typeof lease.token === 'string' && lease.token.startsWith(CUSTODY_PREFIX)
   const { custodySeal: pin, ...row } = lease
   return !row.recoveryOrigin || pin !== custodySeal(row)
 }
@@ -607,7 +611,7 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
       const alive = heartbeat(beat)
       const recipient = session
       const before = await readLease()
-      if (recoveryPending(before) || before?.recoveryOrigin) throw new Error('recovery grant cannot switch')
+      if (recoveryPending(before)) throw new Error('recovery grant cannot switch')
       if (!recipient || session !== recipient || before?.current !== from || before.token === id) throw new Error('handoff refused')
       const forward = randomUUID()
       // A synchronous port can block the timer until after it returns.

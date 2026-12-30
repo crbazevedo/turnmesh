@@ -716,7 +716,7 @@ export function claimCoordinator(dir, tool, options = {}) {
     catch { throw new Error('cannot tell who holds the lease: availability is unreadable') }
     if (!available) throw new LeaseError('session enrollment refused')
     const held = available.coordinator
-    if (tool === 'custodia' || recoveryPending(held)) throw new LeaseError('reserved custody')
+    if (recoveryPending(held)) throw new LeaseError('reserved custody')
     // Anything but an empty entry counts as held: unknown must not read as free.
     if (held && (typeof held !== 'object' || held.current || held.token)) throw new LeaseError(`the coordinator role is already held${held.current ? ` by ${held.current}` : ''}; nothing changed`)
     if (available.harnesses?.[tool]?.enabled === false) throw new Error(`${tool} is disabled`)
