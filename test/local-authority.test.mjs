@@ -213,10 +213,7 @@ function handoff(t, options = {}) {
   const host = localAuthority(w.dir, { token: w.token, sessionId: 'a1', deliver: w.deliver })
   let now = 10
   const deps = {
-    authority: { prepare(q) {
-      const a = host.prepare(q)
-      return options.wrap ? options.wrap(a) : a
-    } },
+    authority: { prepare: q => options.wrap ? options.wrap(host.prepare(q)) : host.prepare(q) },
     now: () => now, sleep: async ms => { now += ms },
     openSession({ prompt }) {
       log.push(prompt)
@@ -225,11 +222,11 @@ function handoff(t, options = {}) {
     },
     readReply() {
       const g = w.lease()
-      if (g.current === 'A') return { ack: options.ack ?? offers.at(-1), tick: { registered: true, own: true, firedAt: now } }
+      if (g.current === 'A') return { ack: options.ack ?? offers.at(-1), tick: { registered: true, own: true, firedAt: now, ...options.tick } }
       options.during?.(g, w)
       return { cycle: { at: now, grantId: options.other ?? g.grantId, ok: !options.fail } }
     },
-    stopOld(_, pair) { stops.push(pair); options.stop?.(w) }
+    stopOld(_, pair) { stops.push(pair); return options.stop ? options.stop(w) : true }
   }
   const steps = autoHandoffSteps({ ...args, deps, maxNudges: 0, stallMs: 0, trialMs: 5, pollMs: 2, readMs: 500 })
   const run = () => runHandoff({ ...args, steps, emit(e) {
@@ -311,4 +308,12 @@ for (const cut of ['during', 'stop']) test('C2 newer grant survives ' + cut, asy
   assert.equal((await w.run()).outcome, 'superseded')
   assert.deepEqual(w.lease(), newer)
   assert.equal(w.stops.length, Number(cut === 'stop'))
+})
+
+const faults = { future: { tick: { firedAt: 11 } }, malformed: { tick: { registered: 'false' } },
+  negative: { stop: () => false }, absent: { stop: () => {} } }
+for (const [fault, options] of Object.entries(faults)) test('C1 C3 never conclude on ' + fault + ' evidence', async t => {
+  const w = handoff(t, options), r = await w.run()
+  assert.deepEqual([r.status, w.lease().current, w.stops.length], options.stop ? ['failed', 'B', 1] : ['failed', 'A', 0])
+  assert.ok(!w.log.some(e => e.type === 'handoff_concluded'))
 })

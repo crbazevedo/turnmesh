@@ -20,7 +20,7 @@ async function lab(t, fail, wrap = a => a, readMs = 500) {
   const deps = {
     authority: { prepare: q => wrap(auth.prepare(q)) },
     now: () => now, sleep: async ms => { now += ms },
-    stopOld: (_, old) => stops.push(old),
+    stopOld(_, old) { stops.push(old); return { ticks: 1, watchers: 0 } },
     openSession({ prompt }) {
       ack = JSON.parse(prompt.split('\n').find(l => l.startsWith('State: ')).slice(7))
       return { sessionId: 'b' }
