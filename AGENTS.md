@@ -48,6 +48,8 @@ The state is in one folder (the *state folder*, outside this repository): `event
 3. **Follow `skills/turnmesh-handoff/SKILL.md`,** including its Takeover Checklist: start the recurring tick and the watcher, check the loops, and report every loop that is offline or overdue.
 4. **Work:** `coordinate <state-dir> add '{"id":"T-1","project":"demo","title":"..."}'`, then `start T-1 <tool>`, then `close T-1 "<evidence>"`.
 
+For isolated automatic switches use the [verified local protocol](docs/specs/verified-switch.md). Discard refused offers. On uncertain writes inspect the authoritative grant before any recovery. Only a completed cycle on the installed grant permits stopping the pinned retired session.
+
 Exit code 3 means this session no longer coordinates: stop.
 
 ## Changing this repository

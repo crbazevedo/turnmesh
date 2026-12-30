@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T16:48:02.145Z",
+  "updatedAt": "2026-12-30T16:51:24.562Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9594,7 +9594,7 @@
       "kind": "code",
       "priority": "P1",
       "effort": "M",
-      "status": "em_curso",
+      "status": "revisao",
       "dependsOn": [
         "TMR-237"
       ],
@@ -9637,7 +9637,17 @@
         ],
         "baseline": "5eac3bede637d31bd7cdc2465f6b67e8756c9fd1",
         "baselineResult": "23 new failures at verified adapter setup on the unmodified base, 20 existing tests passing in the two acceptance files.",
-        "liveAdmission": "unknown, isolated remote fixtures only"
+        "liveAdmission": "unknown, isolated remote fixtures only",
+        "testFirst": "53f616428946dbcef28368ea7824e86e09b3f25f"
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/272",
+        "contextArtifacts": [
+          "docs/specs/verified-switch.md",
+          "test/local-authority.test.mjs",
+          "test/handoff-restart.test.mjs"
+        ],
+        "limitations": "Single trusted local host and synthetic sessions only. No live admission or rollout. Independent session review and remote reconciliation pending."
       }
     }
   ],
