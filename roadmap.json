@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T20:18:04.870Z",
+  "updatedAt": "2026-12-30T20:21:59.586Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9883,6 +9883,61 @@
           "https://github.com/crbazevedo/turnmesh/pull/275#pullrequestreview-6565843105"
         ]
       }
+    },
+    {
+      "id": "TMR-266",
+      "title": "Pin recovery custody across repeated publisher loss",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "kind": "code",
+      "priority": "P1",
+      "effort": "M",
+      "status": "em_curso",
+      "dependsOn": [
+        "TMR-265"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/266",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Fence a verified lost publisher using its exact grant, current state and trusted owner proof. Block business effects during custody and preserve session-bound grants."
+          },
+          {
+            "id": "C2",
+            "text": "Require a new instance and ACK. Pin the original manifest during pending reissue and after activation. Refuse stale or conflicting records before mutation."
+          },
+          {
+            "id": "C3",
+            "text": "With two child deaths, refuse a different valid manifest without changing records. Accept the original, preserve reservations and require final receipts and separate cessation evidence."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/recovery-custody.md",
+          "src/cli.mjs",
+          "src/coordinator.mjs",
+          "src/handoff.mjs",
+          "src/recovery-custody.mjs",
+          "test/recovery-custody.test.mjs",
+          "test/custody-manifest.test.mjs"
+        ],
+        "size": {
+          "files": 7,
+          "lines": 490
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#266",
+        "spec": "docs/specs/recovery-custody.md",
+        "tests": [
+          "test/recovery-custody.test.mjs",
+          "test/custody-manifest.test.mjs"
+        ],
+        "baseline": "7abf64a4e5630bfcdd59eb86b194bb4c6c59ab1a",
+        "baselineResult": "Both files RED on base with missing module. Offline pilot 5800413 passed 16 of 21, including the earlier origin pin controls. Five failures under the new regressions.",
+        "liveAdmission": "unavailable, disposable local fixtures only"
+      }
     }
   ],
   "projects": [
@@ -10049,7 +10104,8 @@
               "TMR-237",
               "TMR-235",
               "TMR-236",
-              "TMR-265"
+              "TMR-265",
+              "TMR-266"
             ],
             "intake": [
               220,
