@@ -86,7 +86,7 @@ test('C1 C2 pin the opening even if the host reuses the response object', async 
   assert.equal(w.staged[0]?.id, 'recipient')
 })
 
-for (const kind of ['invalid session', 'refused', 'ambiguous', 'missing reply', 'exception', 'timeout']) {
+for (const kind of ['invalid session', 'refused', 'ambiguous', 'missing reply', 'exception', 'timeout', 'blocked timer']) {
   test('C2 preserve owner before CAS on ' + kind, async t => {
     const w = fixture(t)
     let finish
@@ -94,6 +94,10 @@ for (const kind of ['invalid session', 'refused', 'ambiguous', 'missing reply', 
     const stage = w.deps.stageToken
     w.deps.stageToken = (id, secret) => {
       stage(id, secret)
+      if (kind === 'blocked timer') {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)
+        return true
+      }
       if (kind === 'exception') throw Error(secret)
       if (kind === 'timeout') return new Promise(resolve => { finish = resolve })
       return { refused: false, ambiguous: 'true', 'invalid session': true }[kind]
@@ -109,11 +113,12 @@ for (const kind of ['invalid session', 'refused', 'ambiguous', 'missing reply', 
   })
 }
 
-for (const port of ['readLease', 'moveLease', 'adoptToken']) {
+for (const port of ['readLease', 'readAccessor', 'moveLease', 'adoptToken']) {
   test('C2 C3 redact private errors and recover after a lost reply from ' + port, async t => {
     const w = fixture(t)
     const original = w.deps[port]
-    w.deps[port] = (...args) => {
+    if (port === 'readAccessor') w.deps.readLease = () => ({ current: 'old', get token() { throw Error(w.initial) } })
+    else w.deps[port] = (...args) => {
       const result = original(...args)
       if (port === 'adoptToken') throw Error(args[0])
       w.deps[port] = original
@@ -124,7 +129,7 @@ for (const port of ['readLease', 'moveLease', 'adoptToken']) {
     assert.deepEqual(w.stops, [])
     if (port === 'moveLease') assert.equal(w.staged.length, 1)
     if (port === 'adoptToken') assert.ok(w.returned.length > 1 && new Set(w.returned).size === 1)
-    w.change(port === 'readLease' ? w.initial : w.returned.at(-1), 'recovered')
+    w.change(port.startsWith('read') ? w.initial : w.returned.at(-1), 'recovered')
     w.redacted()
   })
 }
@@ -155,4 +160,19 @@ test('C2 C3 staging does not grant writes, and a new try stages a fresh value', 
   assert.throws(() => w.change(w.staged[0].value, 'discarded'), LeaseError)
   w.change(w.staged[1].value, 'accepted')
   w.redacted()
+})
+
+test('C3 a reused lease response cannot authorize return over a third holder', async t => {
+  const w = fixture(t)
+  const { readLease, moveLease } = w.deps
+  const response = {}
+  w.deps.readLease = () => Object.assign(response, readLease())
+  w.deps.moveLease = (next, expected) => {
+    moveLease(next, expected)
+    if (next.current === 'new') moveLease({ current: 'third', token: 'separate' }, readLease())
+  }
+  assert.equal((await w.run(false)).status, 'failed')
+  assert.deepEqual(w.moves, ['new', 'third'])
+  assert.deepEqual(w.returned, [])
+  w.change('separate', 'preserved')
 })
