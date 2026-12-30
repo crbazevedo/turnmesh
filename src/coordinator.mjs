@@ -469,7 +469,13 @@ function transitionAttempt(dir, { token, resolve, compareAndSwap }, confirmation
   return withStateLock(dir, () => {
     const checkLease = () => {
       const state = readAvailability(dir, { requireLease: true })
-      if (state.coordinator.deliveryPending || token !== state.coordinator.token) throw new LeaseError('managed attempt needs the current lease')
+      const g = state.coordinator
+      if (g.deliveryPending || Object.hasOwn(g, 'pendingRecovery') || token !== g.token) throw new LeaseError('managed attempt needs the current lease')
+      const session = ['grantVersion', 'grantId', 'sessionId', 'deliveryPending'].some(k => Object.hasOwn(g, k))
+      const uuid = v => typeof v === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v)
+      if (confirmation && session && (g.grantVersion !== 2 || g.deliveryPending !== false ||
+          !uuid(g.grantId) || !uuid(g.token) || g.token === g.grantId || typeof g.sessionId !== 'string' ||
+          !g.sessionId.trim() || !sessionEligible(state, g.current, g.sessionId))) throw new LeaseError('invalid session grant')
       return state
     }
     const initial = checkLease().coordinator
@@ -506,9 +512,9 @@ function transitionAttempt(dir, { token, resolve, compareAndSwap }, confirmation
     if (!Number.isSafeInteger(last + 1)) throw new Error('coordinator log sequence exhausted')
 
     const save = (status, type, fields) => {
-      const seq = history.at(-1)?.seq === undefined ? Math.max(history.length, last) + 1 : undefined
-      const [entry] = recordEvents(dir, [{ type, taskId, attemptV1: binding, at, ...fields,
-        ...(seq === undefined ? {} : { seq }) }])
+      // Blank physical lines do not advance a managed event sequence.
+      const seq = Math.max(history.length, last) + 1
+      const [entry] = recordEvents(dir, [{ seq, type, taskId, attemptV1: binding, at, ...fields }])
       doc.attemptDigestV1 = attemptSeal([...rows, entry], doc)
       doc.updated_at = at
       writeJsonAtomic(pointers, doc)
