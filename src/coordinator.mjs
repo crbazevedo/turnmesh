@@ -169,6 +169,10 @@ const stored = value => JSON.parse(JSON.stringify(value))
 const taskTransitions = new Set(['task_added', 'task_split', 'task_dispatched', 'task_completed',
   'task_failed', 'task_triaged', 'task_status'])
 
+// A heartbeat or handoff may precede the first task in a newly claimed folder.
+const beforeFirstTask = history => !history.some(e => taskTransitions.has(e.type) ||
+  Object.hasOwn(e, 'startIntentV1') || Object.hasOwn(e, 'attemptV1'))
+
 function readTaskHistory(log) {
   const integrity = inspectEventLog(log)
   if (!integrity.ok && integrity.status !== 'missing') {
@@ -287,6 +291,40 @@ function managedHistory(history, doc) {
     }
   }
   return rows
+}
+
+/**
+ * Task IDs a successor must account for. Read under the coordinator lock.
+ * Local acceptance can end execution while publication or release remains due.
+ * Roll receipts up by task only after matching their original attempt epoch.
+ * This view never grants dispatch or publication authority.
+ */
+export function handoffOpenTasks(dir) {
+  return handoffCut(dir).openTasks
+}
+
+/** Validate legacy starts as well as managed attempts before offering any handoff. Caller holds the writer lock. */
+export function handoffCut(dir) {
+  const history = readTaskHistory(statePaths(dir).log)
+  const doc = readTaskList(dir, { create: beforeFirstTask(history) })
+  const rows = managedHistory(history, doc)
+  assertTaskState(dir, history, doc)
+  if (doc.startDigestV1 !== startDigest(history.filter(e => Object.hasOwn(e, 'startIntentV1')))) {
+    throw new Error('start commit unknown: log and pointers disagree on identified starts')
+  }
+
+  const held = new Map()
+  const unpublished = new Map()
+  for (const { type, taskId, attemptV1: { epoch } } of rows) {
+    const key = JSON.stringify([taskId, epoch])
+    if (type === 'task_dispatched') held.set(key, taskId)
+    if (type === 'attempt_released') held.delete(key)
+    if (type === 'task_completed') unpublished.set(key, taskId)
+    if (type === 'attempt_published') unpublished.delete(key)
+  }
+  const pending = new Set([...held.values(), ...unpublished.values()])
+  const openTasks = doc.items.filter(i => i.status === 'em_curso' || pending.has(i.id)).map(i => i.id)
+  return { lastSeq: history.findLast(e => e.seq !== undefined)?.seq ?? 0, openTasks }
 }
 
 // Return a fresh, bounded copy. Result metadata never supplies identity.
@@ -416,8 +454,8 @@ export function changeTasks(dir, change, { token = null, now = () => new Date().
     try { assertLease(available.coordinator, token) } catch (err) { throw new LeaseError(err.message) }
     if (identified && action !== 'start') throw new Error('operationId is only supported for start')
     const history = readTaskHistory(log)
-    // A folder with history but no task list is damage, not a new folder.
-    const doc = readTaskList(dir, { create: action === 'add' && !history.length })
+    // Once task history exists, missing pointers must stop the writer.
+    const doc = readTaskList(dir, { create: action === 'add' && beforeFirstTask(history) })
     const logged = assertTaskState(dir, history, doc)
     const tagged = history.filter(e => Object.hasOwn(e, 'startIntentV1'))
     if (doc.startDigestV1 !== startDigest(tagged)) {

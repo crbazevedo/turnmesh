@@ -31,7 +31,7 @@ import { runQaScenario, summarizeQaResults, validateQaScenario } from './qa.mjs'
 import { externalReviewCommand, loadReviewConfig, readKey, reviewersNow } from './external-review.mjs'
 import { checkStateDir, createPanel, writeSample } from './panel.mjs'
 import { computeWaveDigest } from './retro.mjs'
-import { LeaseError, changeTasks, claimCoordinator,coordinatorStatus, currentLease, recordEvents, statePaths, withStateLock } from './coordinator.mjs'
+import { LeaseError, changeTasks, claimCoordinator, coordinatorStatus, currentLease, handoffCut, recordEvents, statePaths, withStateLock } from './coordinator.mjs'
 import { SILENCE_DEFAULTS, assertLease, assessCycle, assessSession, assessSilence, buildBrief, projectHandoff, silenceStep } from './handoff.mjs'
 import { admitTask, checkLanding, outOfScope, scopesOverlap } from './contract.mjs'
 import { branchChanges, changedSince, landGate, titleStories } from './land-gate.mjs'
@@ -151,19 +151,25 @@ function watchCoordinator(dir, limitMs) {
     const since = silence.since === null ? null : new Date(silence.since).toISOString()
     const out = { coordinator: lease.current ?? null, status: silence.status, since, withdrawn: step.withdraw, to: step.to ?? null }
     const emit = []
+    const cut = step.withdraw || step.to !== undefined ? handoffCut(dir) : null
     if (step.withdraw) emit.push({ type: 'handoff_failed', id: handoff.id, phase: 'start', error: `Withdrawn: ${step.withdraw}` }) // the panel reads this prefix
     if (step.to !== undefined) {
       const id = `HO-${randomUUID()}`
       emit.push({ type: 'handoff_started', id, from: lease.current, to: step.to, reason: 'coordinator_silent', silent: { harness: lease.current, since } })
       if (step.to === null) emit.push({ type: 'handoff_failed', id, phase: 'prepare', error: 'no successor available' })
       else {
-        const expected = { lastSeq: events.at(-1)?.seq ?? 0, nextAction: 'resume_coordination', openTasks: items.filter((i) => i.status === 'em_curso').map((i) => i.id) }
+        const expected = { ...cut, nextAction: 'resume_coordination' }
         out.brief = buildBrief({ id, from: lease.current, to: step.to, expected })
         emit.push({ type: 'handoff_step', id, phase: 'prepare', status: 'done', detail: `state at seq ${expected.lastSeq}` })
         emit.push({ type: 'handoff_step', id, phase: 'start', status: 'waiting', detail: `open a session in ${step.to} and give it the brief` })
       }
     }
-    if (emit.length) recordEvents(dir, emit)
+    if (emit.length) {
+      const high = Math.max(events.length, cut.lastSeq)
+      if (!Number.isSafeInteger(high + emit.length)) throw new Error('handoff log sequence exhausted')
+      if (events.at(-1)?.seq === undefined) emit[0].seq = high + 1
+      recordEvents(dir, emit)
+    }
     return out
   })
 }
