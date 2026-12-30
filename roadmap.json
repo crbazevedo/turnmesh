@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T22:56:14.776Z",
+  "updatedAt": "2026-12-30T23:08:26.213Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10187,7 +10187,7 @@
       "kind": "code",
       "priority": "P0",
       "effort": "M",
-      "status": "revisao",
+      "status": "concluida",
       "dependsOn": [
         "TMR-278"
       ],
@@ -10269,10 +10269,10 @@
           "scope": "local operational state",
           "leaseChanged": false,
           "integrationBase": "b59955955cb44b7775a83b49c54d217afbd156c1",
-          "checkedHead": "0655fe2706dd504b0ef91b5734c95dc43bb44dd1",
-          "liveState": "unknown",
-          "reason": "unknown_presence",
-          "next": "Confirm current presence with host or owner for this integration, then recheck the final revisions before squash."
+          "confirmedHead": "a581273f136a59fe2500ee71d7f6a17e3ed0bcef",
+          "liveState": "confirmed absent for this integration",
+          "reason": "confirmed_absent",
+          "authorization": "Owner directly confirmed no live coordinator for the TMR-280 integration on 2026-12-30. Recheck exact final refs before squash. Reconcile local obligations and reservations before operational use."
         },
         "outputArtifacts": [
           "https://github.com/crbazevedo/turnmesh/actions/runs/52856379970/job/163626588483",
