@@ -2,13 +2,10 @@ import { randomUUID, createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual as same } from 'node:util'
 import { writeJsonAtomic } from './atomic.mjs'
-import { handoffCut, sessionEligible, statePaths, withStateLock } from './coordinator.mjs'
+import { handoffCut, sessionEligible, statePaths, validSessionGrant, withStateLock } from './coordinator.mjs'
 import { verifyAck } from './handoff.mjs'
 
 const text = v => typeof v === 'string' && !!v.trim()
-const uuid = v => text(v) && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v)
-const valid = g => g?.grantVersion === 2 && !g.pendingRecovery && typeof g.deliveryPending === 'boolean' &&
-  text(g.current) && text(g.sessionId) && uuid(g.token) && uuid(g.grantId) && g.token !== g.grantId
 const parse = data => JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(data))
 const read = p => parse(readFileSync(p.availability))
 
@@ -61,7 +58,7 @@ async function activate(dir, deliver, matches) {
     const p = statePaths(dir)
     const doc = withStateLock(dir, () => read(p))
     const g = doc.coordinator
-    if (!valid(g) || !sessionEligible(doc, g.current, g.sessionId)) return 'refused'
+    if (!validSessionGrant(g) || !sessionEligible(doc, g.current, g.sessionId)) return 'refused'
     if (!matches(g)) return 'superseded'
     if (!g.deliveryPending) return 'delivered'
     const route = Object.freeze({ holder: g.current, sessionId: g.sessionId, grantId: g.grantId })
@@ -95,7 +92,7 @@ export function localAuthority(dir, options) {
       locked(() => {
         const doc = read(p)
         prior = doc.coordinator
-        if (!valid(prior) || prior.deliveryPending || prior.current !== from || prior.sessionId !== sessionId ||
+        if (!validSessionGrant(prior) || prior.deliveryPending || prior.current !== from || prior.sessionId !== sessionId ||
             prior.token !== token || ![id, from, to].every(text) || from === to || !sessionEligible(doc, to))
           throw new Error('invalid offer')
         state = handoffCut(dir)
@@ -146,7 +143,7 @@ export function localAuthority(dir, options) {
       if (!trial || installed !== trial) return 'superseded'
       try {
         const now = locked(() => read(p).coordinator)
-        if (!valid(now)) return 'uncertain'
+        if (!validSessionGrant(now)) return 'uncertain'
         return same(now, { ...trial, deliveryPending: false }) ? 'current' : 'superseded'
       } catch { return 'uncertain' }
     }

@@ -6,7 +6,7 @@ import { basename, join, resolve as absolute } from 'node:path'
 import { createJsonExclusive, ensureParent, writeJsonAtomic } from './atomic.mjs'
 import { readResetTime } from './budget.mjs'
 import { appendEvent, inspectEventLog, projectState, readEvents } from './events.mjs'
-import { assertLease, rankSuccessors, recoveryPending } from './handoff.mjs'
+import { assertLease, CUSTODY_PREFIX, rankSuccessors, recoveryPending } from './handoff.mjs'
 
 /**
  * Live coordination state shared by every harness (TM-135).
@@ -467,15 +467,16 @@ export function confirmPublication(dir, { token, resolve, ids, checkpoint, readR
 
 function transitionAttempt(dir, { token, resolve, compareAndSwap }, confirmation = null) {
   return withStateLock(dir, () => {
-    const checkLease = () => {
+    const checkLease = expected => {
       const state = readAvailability(dir, { requireLease: true })
       const g = state.coordinator
-      if (g.deliveryPending || recoveryPending(g) || token !== g.token) throw new LeaseError('managed attempt needs the current lease')
-      const session = ['grantVersion', 'grantId', 'sessionId', 'deliveryPending'].some(k => Object.hasOwn(g, k))
-      const uuid = v => typeof v === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v)
-      if (confirmation && session && (g.grantVersion !== 2 || g.deliveryPending !== false ||
-          !uuid(g.grantId) || !uuid(g.token) || g.token === g.grantId || typeof g.sessionId !== 'string' ||
-          !g.sessionId.trim() || !sessionEligible(state, g.current, g.sessionId))) throw new LeaseError('invalid session grant')
+      if (token !== g.token || recoveryPending(g)) throw new LeaseError('managed attempt needs the current lease')
+      // The strict reader already requires current and token. Only those two fields are legacy.
+      const fields = Object.keys(g).length
+      const custody = fields === 4 && g.recoveryOrigin && g.custodySeal && g.token.startsWith(CUSTODY_PREFIX)
+      if (fields !== 2 && !custody && (!validSessionGrant(g) || g.deliveryPending ||
+          !sessionEligible(state, g.current, g.sessionId))) throw new LeaseError('invalid session grant')
+      if (expected && !isDeepStrictEqual(g, expected)) throw new LeaseError('holder changed')
       return state
     }
     const initial = checkLease().coordinator
@@ -499,7 +500,7 @@ function transitionAttempt(dir, { token, resolve, compareAndSwap }, confirmation
     const binding = assignment(request.binding)
     if (confirmation && !exactRecord(request.binding, binding)) throw new Error('invalid confirmation binding')
     const { taskId, operationId, epoch, harness, slot, artifact, digest, base, target } = binding
-    const available = checkLease()
+    const available = checkLease(initial)
     const task = doc.items.find(t => t.id === taskId)
     const replay = logged.get(taskId)
     if (!task || !replay) throw new Error('managed task must be logged')
@@ -516,6 +517,8 @@ function transitionAttempt(dir, { token, resolve, compareAndSwap }, confirmation
     if (!Number.isSafeInteger(last + 1)) throw new Error('coordinator log sequence exhausted')
 
     const save = (status, type, fields) => {
+      // A destination may already have applied the effect. Never infer a receipt on drift.
+      checkLease(initial)
       // Blank physical lines do not advance a managed event sequence.
       const seq = Math.max(history.length, last) + 1
       const [entry] = recordEvents(dir, [{ seq, type, taskId, attemptV1: binding, at, ...fields }])
@@ -573,12 +576,10 @@ function transitionAttempt(dir, { token, resolve, compareAndSwap }, confirmation
     if ((confirmation || action === 'publish') && current && accepted && !has('attempt_published') &&
         accepted.commit === commit && accepted.evidence === evidence) {
       if (confirmation) {
-        if (!isDeepStrictEqual(available.coordinator, initial)) throw new LeaseError('holder changed')
         const receipt = confirmation.readReceipt?.({ ...binding }, commit)
         const expected = { binding, commit, head: commit, marker: commit,
           final: 'APPLIED_FINAL', inTransit: false, refused: false }
         if (!exactRecord(receipt, expected)) throw new Error('publication unconfirmed')
-        if (!isDeepStrictEqual(checkLease().coordinator, initial)) throw new LeaseError('holder changed')
       } else if (compareAndSwap({ ...binding }, commit) !== true) throw new Error('publication unconfirmed')
       return save('published', 'attempt_published', { commit })
     }
@@ -689,6 +690,14 @@ export function changeTasks(dir, change, { token = null, now = () => new Date().
     writeJsonAtomic(pointers, doc)
     return identified ? { operationId, replayed, tasks } : tasks
   })
+}
+
+const uuid = v => typeof v === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v)
+
+export function validSessionGrant(g) {
+  return g?.grantVersion === 2 && Object.keys(g).length === 6 && typeof g.deliveryPending === 'boolean' &&
+    typeof g.current === 'string' && !!g.current.trim() && typeof g.sessionId === 'string' && !!g.sessionId.trim() &&
+    uuid(g.token) && uuid(g.grantId) && g.token !== g.grantId
 }
 
 export function sessionEligible(doc, tool, session) {
