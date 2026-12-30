@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T14:20:33.131Z",
+  "updatedAt": "2026-12-30T14:28:59.292Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9287,7 +9287,7 @@
       "kind": "code",
       "priority": "P0",
       "effort": "S",
-      "status": "revisao",
+      "status": "concluida",
       "dependsOn": [
         "TMR-190"
       ],
@@ -9337,7 +9337,39 @@
           "test/handoff-run-isolation.test.mjs",
           "test/handoff.test.mjs",
           "test/handoff-version.test.mjs"
-        ]
+        ],
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T14:27:52Z",
+          "taskId": "TMR-269",
+          "reviewer": "Codex (OpenAI, separate non-author session recheck_269)",
+          "independent": false,
+          "commit": "06fd6ffb1b7cf9ab62f5e9bebe8f382fc8d1e415",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/270#pullrequestreview-6561599668",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52769656210/job/163330880837",
+          "https://github.com/crbazevedo/turnmesh/commit/5d890bf131beaf9b688d3e8429a98820c55b2bac",
+          "https://github.com/crbazevedo/turnmesh/pull/270#pullrequestreview-6561642385"
+        ],
+        "limitations": "F1 across module instances and F2 with inherited resume options reproduced, fixed and re-reviewed. 88 focused and 779 full tests passed on the reviewed candidate. Both separate non-author sessions used the same vendor and submitted COMMENTED. Use original phases or shallow copies in isolated drills. The host owns private delivery and writer exclusion. Hold #268 until combined review and green gates.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "confirmed absent for this integration",
+          "leaseChanged": false,
+          "integrationBase": "2d639a336370b1762f8a1a6cf0450a354c126eb0",
+          "authorization": "On 2026-12-30 the owner explicitly confirmed no operating coordinator for serial integration of #269 followed by #234, with squash only after green gates. The integration session checks the exact final refs again before landing. Reconcile local work, reservations and operational authority before any use."
+        }
       }
     }
   ],
