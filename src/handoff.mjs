@@ -150,8 +150,8 @@ export function assertLease(lease, token) {
   if (lease?.token && lease.token !== token) throw new Error(`lease held by ${lease.current}; this session may no longer change state`)
 }
 
-// Copies of a steps object still close over the same automatic session.
-const automatic = new WeakMap()
+// Share the key across module loads. Each adapter owns its own run state.
+const automatic = Symbol.for('turnmesh.handoff.automatic.v1')
 
 /**
  * Runs the phases in order, emitting one event per transition. `steps[phase]`
@@ -161,10 +161,10 @@ const automatic = new WeakMap()
  * { stop() -> path }. One clip per call, so a wait for the user ends one and resuming starts
  * another. No video never stops the handoff; a `handoff_video` event says why there is none.
  */
-export async function runHandoff(options) {
-  const { steps, resumeAt = null } = options
+export async function runHandoff({ id, from, to, reason, rehearsal, resumeAt = null, emit, steps, record, recordTimeoutMs }) {
+  const options = { id, from, to, reason, rehearsal, resumeAt, emit, steps, record, recordTimeoutMs }
   const methods = HANDOFF_PHASES.map(phase => steps[phase])
-  const owner = methods.map(method => automatic.get(method)).find(Boolean)
+  const owner = methods.map(method => method?.[automatic]).find(Boolean)
   if (!owner) return runSteps(options)
   const phase = resumeAt ?? 'prepare'
   if (owner.busy || methods.some((method, i) => method !== owner.methods[i]) ||
@@ -605,6 +605,6 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
     }
   }
   const owner = { id, from, to, busy: false, methods: HANDOFF_PHASES.map(phase => steps[phase]) }
-  for (const phase of HANDOFF_PHASES) automatic.set(steps[phase], owner)
+  for (const phase of HANDOFF_PHASES) Object.defineProperty(steps[phase], automatic, { value: owner })
   return steps
 }
