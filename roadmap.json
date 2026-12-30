@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T20:18:04.870Z",
+  "updatedAt": "2026-12-30T20:31:53.769Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9883,6 +9883,108 @@
           "https://github.com/crbazevedo/turnmesh/pull/275#pullrequestreview-6565843105"
         ]
       }
+    },
+    {
+      "id": "TMR-266",
+      "title": "Pin recovery custody across repeated publisher loss",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "kind": "code",
+      "priority": "P1",
+      "effort": "M",
+      "status": "concluida",
+      "dependsOn": [
+        "TMR-265"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/266",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Fence a verified lost publisher using its exact grant, current state and trusted owner proof. Block business effects during custody and preserve session-bound grants."
+          },
+          {
+            "id": "C2",
+            "text": "Require a new instance and ACK. Pin the original manifest during pending reissue and after activation. Refuse stale or conflicting records before mutation."
+          },
+          {
+            "id": "C3",
+            "text": "With two child deaths, refuse a different valid manifest without changing records. Accept the original, preserve reservations and require final receipts and separate cessation evidence."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/recovery-custody.md",
+          "src/cli.mjs",
+          "src/coordinator.mjs",
+          "src/handoff.mjs",
+          "src/recovery-custody.mjs",
+          "test/recovery-custody.test.mjs",
+          "test/custody-manifest.test.mjs"
+        ],
+        "size": {
+          "files": 7,
+          "lines": 490
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#266",
+        "spec": "docs/specs/recovery-custody.md",
+        "tests": [
+          "test/recovery-custody.test.mjs",
+          "test/custody-manifest.test.mjs"
+        ],
+        "baseline": "7abf64a4e5630bfcdd59eb86b194bb4c6c59ab1a",
+        "baselineResult": "Both files RED on base with missing module. Offline pilot 5800413 passed 16 of 21, including the earlier origin pin controls. Five failures under the new regressions.",
+        "liveAdmission": "unavailable, disposable local fixtures only",
+        "testFirst": "f4ffe4ece9c7b0e258dde7322decf8dd6c7e84f9"
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/276",
+        "contextArtifacts": [
+          "docs/specs/recovery-custody.md",
+          "test/recovery-custody.test.mjs",
+          "test/custody-manifest.test.mjs"
+        ],
+        "limitations": "Two confirmed findings corrected once and re-reviewed in a fresh same-vendor session (COMMENTED). Local and CI suites passed 980/980. Synthetic destinations only. Host establishes containment and original manifest. Dedicated batch directory excluding generic watcher events, see #267. No rollout.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T20:31:25.071Z",
+          "taskId": "TMR-266",
+          "reviewer": "Codex/OpenAI separate non-author session c2_recheck",
+          "independent": false,
+          "commit": "5ad315c2203b4ea54c62d36a6816240343df0755",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "7abf64a4e5630bfcdd59eb86b194bb4c6c59ab1a",
+          "confirmedHead": "5ad315c2203b4ea54c62d36a6816240343df0755",
+          "liveState": "confirmed absent for this integration",
+          "authorization": "Owner directly confirmed no live coordinator for the requested C1 and C2 sequence on 2026-12-30. Recheck exact refs before squash. Reconcile local state before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52832733418",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52833136817",
+          "https://github.com/crbazevedo/turnmesh/pull/276#issuecomment-8233690830",
+          "https://github.com/crbazevedo/turnmesh/pull/276#issuecomment-8233714973",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52833728244",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52833855096/job/163550141454",
+          "https://github.com/crbazevedo/turnmesh/pull/276#issuecomment-8233771552",
+          "https://github.com/crbazevedo/turnmesh/issues/267#issuecomment-8233749187",
+          "https://github.com/crbazevedo/turnmesh/pull/276#pullrequestreview-6565984498"
+        ]
+      }
     }
   ],
   "projects": [
@@ -10049,7 +10151,8 @@
               "TMR-237",
               "TMR-235",
               "TMR-236",
-              "TMR-265"
+              "TMR-265",
+              "TMR-266"
             ],
             "intake": [
               220,

@@ -6,7 +6,7 @@ import { basename, join, resolve as absolute } from 'node:path'
 import { createJsonExclusive, ensureParent, writeJsonAtomic } from './atomic.mjs'
 import { readResetTime } from './budget.mjs'
 import { appendEvent, inspectEventLog, projectState, readEvents } from './events.mjs'
-import { assertLease, rankSuccessors } from './handoff.mjs'
+import { assertLease, rankSuccessors, recoveryPending } from './handoff.mjs'
 
 /**
  * Live coordination state shared by every harness (TM-135).
@@ -470,7 +470,7 @@ function transitionAttempt(dir, { token, resolve, compareAndSwap }, confirmation
     const checkLease = () => {
       const state = readAvailability(dir, { requireLease: true })
       const g = state.coordinator
-      if (g.deliveryPending || Object.hasOwn(g, 'pendingRecovery') || token !== g.token) throw new LeaseError('managed attempt needs the current lease')
+      if (g.deliveryPending || recoveryPending(g) || token !== g.token) throw new LeaseError('managed attempt needs the current lease')
       const session = ['grantVersion', 'grantId', 'sessionId', 'deliveryPending'].some(k => Object.hasOwn(g, k))
       const uuid = v => typeof v === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v)
       if (confirmation && session && (g.grantVersion !== 2 || g.deliveryPending !== false ||
@@ -479,7 +479,11 @@ function transitionAttempt(dir, { token, resolve, compareAndSwap }, confirmation
       return state
     }
     const initial = checkLease().coordinator
-    if (confirmation) publisherProgress(dir, confirmation.ids, confirmation.checkpoint)
+    if (confirmation) {
+      const { checkpoint } = publisherProgress(dir, confirmation.ids, confirmation.checkpoint)
+      const manifest = createHash('sha256').update(JSON.stringify(checkpoint)).digest('hex')
+      if (initial.recoveryOrigin && initial.recoveryOrigin.manifest !== manifest) throw new LeaseError('wrong recovery manifest')
+    }
     const { log, pointers } = statePaths(dir)
     const history = readTaskHistory(log)
     const doc = readTaskList(dir)
@@ -554,6 +558,7 @@ function transitionAttempt(dir, { token, resolve, compareAndSwap }, confirmation
       return save('quarantined', 'task_status', { status: task.status, reason: task.block })
     }
     if (action === 'release' && !active && !has('attempt_released')) {
+      if (initial.recoveryOrigin && (!has('attempt_published') || disposition !== 'stopped')) throw new LeaseError('unverified recovery release')
       if (!['stopped', 'isolated'].includes(disposition)) throw new Error('unconfirmed cessation')
       return save('released', 'attempt_released', { disposition, proof: need(proof, 'missing release proof') })
     }
@@ -711,6 +716,7 @@ export function claimCoordinator(dir, tool, options = {}) {
     catch { throw new Error('cannot tell who holds the lease: availability is unreadable') }
     if (!available) throw new LeaseError('session enrollment refused')
     const held = available.coordinator
+    if (recoveryPending(held)) throw new LeaseError('reserved custody')
     // Anything but an empty entry counts as held: unknown must not read as free.
     if (held && (typeof held !== 'object' || held.current || held.token)) throw new LeaseError(`the coordinator role is already held${held.current ? ` by ${held.current}` : ''}; nothing changed`)
     if (available.harnesses?.[tool]?.enabled === false) throw new Error(`${tool} is disabled`)
@@ -732,6 +738,7 @@ export function coordinatorStatus(dir) {
   const events = readEvents(log)
   return {
     coordinator: lease.current ?? null,
+    ...(recoveryPending(lease) ? { recoveryPending: true } : {}),
     ...(lease.deliveryPending ? { deliveryPending: true } : {}),
     fenced: Boolean(lease.token), // the token itself is a credential for changing state, so it is never printed
     sessionId: lease.sessionId ?? null,

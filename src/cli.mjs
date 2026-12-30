@@ -32,7 +32,7 @@ import { externalReviewCommand, loadReviewConfig, readKey, reviewersNow } from '
 import { checkStateDir, createPanel, writeSample } from './panel.mjs'
 import { computeWaveDigest } from './retro.mjs'
 import { LeaseError, changeTasks, claimCoordinator, coordinatorStatus, currentLease, handoffCut, recordEvents, statePaths, withStateLock } from './coordinator.mjs'
-import { SILENCE_DEFAULTS, assertLease, assessCycle, assessSession, assessSilence, buildBrief, projectHandoff, silenceStep } from './handoff.mjs'
+import { SILENCE_DEFAULTS, assertLease, recoveryPending, assessCycle, assessSession, assessSilence, buildBrief, projectHandoff, silenceStep } from './handoff.mjs'
 import { admitTask, checkLanding, outOfScope, scopesOverlap } from './contract.mjs'
 import { branchChanges, changedSince, landGate, titleStories } from './land-gate.mjs'
 import { owedReviews, recordOutcome, summarizeOutcomes, validateOutcome } from './outcome.mjs'
@@ -134,6 +134,7 @@ function watchCoordinator(dir, limitMs) {
   const { log, availability, pointers } = statePaths(dir)
   return withStateLock(dir, () => {
     const lease = currentLease(dir)
+    if (recoveryPending(lease)) return { coordinator: lease.current, status: 'recovery_pending', since: null, withdrawn: null, to: null }
     if (lease.deliveryPending) return { coordinator: lease.current, status: 'delivery_pending', since: null, withdrawn: null, to: null }
     const events = readEvents(log)
     const items = existsSync(pointers) ? readJson(pointers).items ?? [] : []
