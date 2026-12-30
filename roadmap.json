@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T19:04:43.930Z",
+  "updatedAt": "2026-12-30T19:15:26.590Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9687,6 +9687,101 @@
           "authorization": "Owner directly confirmed no live coordinator for the requested B3 and B4 sequence on 2026-12-30. Verify exact refs and current evidence again before squash. Reconcile local state before operational use."
         }
       }
+    },
+    {
+      "id": "TMR-236",
+      "title": "Exercise handoff revocation, replay and restart schedules",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "kind": "qa_usability",
+      "priority": "P1",
+      "effort": "M",
+      "status": "concluida",
+      "dependsOn": [
+        "TMR-235"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/236",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Revoke the original grant or change work before acknowledgement, including metadata at constant sequence. Require refusal, preserved state and a stable positive control."
+          },
+          {
+            "id": "C2",
+            "text": "Reuse an ID after return, overlap openings and delay replies. Reject earlier ACKs and grants. Verify one valid successor and a single drain."
+          },
+          {
+            "id": "C3",
+            "text": "Remove capabilities one by one and mutate the retired pair and clock. Compare durable records, grants, reserved work and stop calls with the unverified baseline. No runtime change."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/handoff-schedules.md",
+          "test/handoff-restart.test.mjs",
+          "test/local-authority.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 460
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#236",
+        "spec": "docs/specs/handoff-schedules.md",
+        "tests": [
+          "test/handoff-restart.test.mjs",
+          "test/local-authority.test.mjs"
+        ],
+        "baseline": "3d650c45fb288e8115f77d6692828812d9ffca75",
+        "baselineResult": "QA baseline. 86 new schedule checks. Eight deliberately faulty disposable variants turned RED with 1, 2, 3, 3, 2, 1, 2 and 1 failures. Removing the grant comparison alone remained protected by the fingerprint. All 133 cases passed against the intact base.",
+        "liveAdmission": "unknown, isolated remote fixtures only",
+        "testFirst": "11a01dde6bc69dca6a29b8c94632ae8323e5f767"
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/273",
+        "contextArtifacts": [
+          "docs/specs/handoff-schedules.md",
+          "test/handoff-restart.test.mjs",
+          "test/local-authority.test.mjs"
+        ],
+        "limitations": "QA only, synthetic sessions on a single host. Local and CI suites passed 943/943. Separate same-vendor reviewer submitted COMMENTED. A second session independently reproduced all eight negative controls. Clock fixture hardening tracked in #274. No live pilot or rollout.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T19:14:41Z",
+          "taskId": "TMR-236",
+          "reviewer": "Codex/OpenAI B4 non-author session",
+          "independent": false,
+          "commit": "59a73ecd49273a04019fea6b7f1d096a9a8f1ed4",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "3d650c45fb288e8115f77d6692828812d9ffca75",
+          "confirmedHead": "59a73ecd49273a04019fea6b7f1d096a9a8f1ed4",
+          "liveState": "confirmed absent for this integration",
+          "authorization": "Owner directly confirmed no live coordinator for the requested B3 and B4 sequence on 2026-12-30. Verify exact refs and current evidence again before squash. Reconcile local state before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52820490388",
+          "https://github.com/crbazevedo/turnmesh/pull/273#issuecomment-8231765193",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52820595253/job/163505052241",
+          "https://github.com/crbazevedo/turnmesh/pull/273#pullrequestreview-6565182341",
+          "https://github.com/crbazevedo/turnmesh/issues/274",
+          "https://github.com/crbazevedo/turnmesh/pull/273#issuecomment-8231857936"
+        ]
+      }
     }
   ],
   "projects": [
@@ -9851,14 +9946,14 @@
               "TMR-269",
               "TMR-234",
               "TMR-237",
-              "TMR-235"
+              "TMR-235",
+              "TMR-236"
             ],
             "intake": [
               220,
               226,
               227,
-              228,
-              236
+              228
             ]
           },
           {

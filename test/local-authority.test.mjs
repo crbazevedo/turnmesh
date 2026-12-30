@@ -7,7 +7,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { localAuthority, resumeDelivery } from '../src/local-authority.mjs'
 import { claimCoordinator, coordinatorStatus, currentLease, statePaths, changeTasks,
-  withStateLock, manageAttempt, LeaseError } from '../src/coordinator.mjs'
+  withStateLock, manageAttempt, handoffCut, LeaseError } from '../src/coordinator.mjs'
 import { writeJsonAtomic } from '../src/atomic.mjs'
 import { assertLease, verifyAck, autoHandoffSteps, runHandoff } from '../src/handoff.mjs'
 
@@ -317,3 +317,186 @@ for (const [fault, options] of Object.entries(faults)) test('C1 C3 never conclud
   assert.deepEqual([r.status, w.lease().current, w.stops.length], options.stop ? ['failed', 'B', 1] : ['failed', 'A', 0])
   assert.ok(!w.log.some(e => e.type === 'handoff_concluded'))
 })
+
+// B4. Publish the result but deliberately retain its slot. A completed task
+// alone cannot explain its presence in the cut.
+function scheduled(t, legacy = false) {
+  const w = world(t, !legacy)
+  const { dir, token, lease, add, files, policy } = w
+  const binding = taskId => ({ taskId, operationId: taskId, epoch: 1, harness: 'fixture',
+    slot: 'reserved', artifact: taskId, digest: 'd'.repeat(64), base: 'a'.repeat(40), target: 'refs/heads/' + taskId })
+  const attempt = (key, taskId, action) => manageAttempt(dir, {
+    token: key, compareAndSwap: () => true,
+    resolve: () => ({ verified: true, action, commit: 'c'.repeat(40), evidence: 'fixture', binding: binding(taskId) })
+  })
+  add(token, 'held')
+  for (const action of ['dispatch', 'accept', 'publish']) attempt(token, 'held', action)
+  const cut = () => handoffCut(dir)
+  const snapshot = () => files().slice(1)
+  const offers = [], stops = [], events = [], staged = [], adopted = []
+  const q = { id: 'same-ticket', from: 'A', to: 'B' }
+  let now = 100
+  function checkHeld() {
+    assert.ok(cut().openTasks.includes('held'))
+    const before = files()
+    if (lease()?.current) assert.throws(() => attempt(lease().token, 'L', 'dispatch'), /slot still reserved/)
+    assert.deepEqual(files(), before)
+  }
+  function denied(key) {
+    const before = files()
+    assert.throws(() => add(key, 'late'), LeaseError)
+    assert.deepEqual(files(), before)
+  }
+  function runner(opts = {}) {
+    let offer
+    const deps = {
+      now: () => now, sleep: async ms => { now += ms },
+      openSession({ prompt }) {
+        offer = JSON.parse(prompt.split('\n').find(line => line.startsWith('State: ')).slice(7))
+        offers.push(offer)
+        opts.open?.()
+        return { sessionId: 'b1' }
+      },
+      readReply() {
+        if (lease()?.current === 'B') return { cycle: {
+          at: now, grantId: opts.oldCycle ?? lease().grantId, ok: !opts.fail
+        } }
+        return { ack: opts.replay ?? offer, tick: { registered: true, own: true, firedAt: now + (opts.offset ?? 0) } }
+      },
+      stopOld(id, old) {
+        stops.push({ id, old })
+        return Object.hasOwn(opts, 'receipt') ? opts.receipt : true
+      }
+    }
+    if (legacy) Object.assign(deps, {
+      legacyUnverified: true,
+      readState: () => ({ ...cut(), nextAction: 'resume_coordination' }),
+      readLease: lease,
+      stageToken: (_, key) => { staged.push(key); return true },
+      adoptToken: key => { adopted.push(key) },
+      moveLease(next, expected) {
+        withStateLock(dir, () => {
+          const actual = lease()
+          if (actual?.current !== expected.current || actual.token !== expected.token) throw Error('changed')
+          writeJsonAtomic(statePaths(dir).availability, { coordinator: next })
+        })
+      }
+    })
+    else deps.authority = localAuthority(dir, { token: lease().token, sessionId: 'a1', deliver: w.deliver })
+    const steps = autoHandoffSteps({ ...q, deps, maxNudges: 0, stallMs: 0, trialMs: 3, pollMs: 1 })
+    return () => runHandoff({ ...q, steps, emit(e) {
+      events.push(e)
+      if (e.phase === 'verify' && e.status === 'done') opts.beforeSwap?.()
+    } })
+  }
+  checkHeld()
+  return { ...w, runner, cut, snapshot, checkHeld, denied, offers, stops, events, staged, adopted,
+    revoke: () => policy(null, {}), conclusions: () => events.filter(e => e.type === 'handoff_concluded').length }
+}
+
+for (const legacy of [false, true]) {
+  const path = legacy ? 'unverified' : 'verified'
+  for (const cut of ['stable', 'revoke before ACK', 'revoke before read', 'append', 'priority']) {
+    test('B4 C1 ' + path + ' cut ' + cut, async t => {
+      const w = scheduled(t, legacy), initial = w.lease(), before = w.cut()
+      let atCut
+      function change() {
+        if (cut.startsWith('revoke')) w.revoke()
+        if (cut === 'append') w.add(w.token, 'new')
+        if (cut === 'priority') w.add(w.token, 'L', 'P0')
+        atCut = w.files()
+      }
+      const result = await w.runner(cut === 'revoke before read' ? { beforeSwap: change } : { open: change })()
+      assert.equal(w.offers[0].lastSeq, before.lastSeq)
+      assert.deepEqual(w.offers[0].openTasks, ['held'])
+      assert.equal(w.cut().lastSeq, before.lastSeq + Number(cut === 'append'))
+      if (cut === 'priority') assert.equal(JSON.parse(atCut[3]).items.find(x => x.id === 'L').priority, 'P0')
+      const moved = cut === 'stable' || (legacy && ['append', 'priority'].includes(cut))
+      assert.deepEqual(w.snapshot(), atCut.slice(1))
+      assert.equal(w.stops.length, Number(moved))
+      assert.equal(w.conclusions(), Number(moved))
+      assert.equal(w.grants.length + w.staged.length, Number(moved))
+      assert.equal(w.adopted.length, 0)
+      if (moved) {
+        assert.equal(result.status, 'concluded')
+        assert.equal(w.lease().current, 'B')
+        assert.notEqual(w.lease().token, initial.token)
+        w.denied(initial.token)
+      } else {
+        assert.equal(result.phase, 'switch')
+        assert.equal(result.status, 'failed')
+        if (!legacy) assert.equal(result.outcome, 'refused')
+        assert.deepEqual(w.files(), atCut)
+        if (!cut.startsWith('revoke')) {
+          assert.equal((await w.runner()()).status, 'concluded')
+          assert.notEqual(w.offers[0].revision, w.offers[1].revision)
+          assert.equal(w.stops.length, 1)
+        }
+      }
+      w.checkHeld()
+    })
+  }
+
+  for (const replay of ['fresh', 'ack', 'tick', 'cycle', 'negative stop', 'absent stop']) {
+    test('B4 C2 C3 ' + path + ' retry ' + replay, async t => {
+      const w = scheduled(t, legacy), work = w.snapshot()
+      const first = await w.runner({ fail: true })()
+      assert.equal(first.status, 'failed')
+      if (!legacy) assert.equal(first.outcome, 'returned')
+      const returned = w.lease()
+      assert.equal(returned.current, 'A')
+      const stale = legacy ? w.staged[0] : w.grants[0].key
+      assert.equal(new Set([w.token, stale, returned.token]).size, 3)
+      assert.equal(legacy ? w.adopted[0] : w.grants[1].key, returned.token)
+      assert.equal(w.stops.length, 0)
+      assert.deepEqual(w.snapshot(), work)
+      w.denied(w.token)
+      w.denied(stale)
+      w.checkHeld()
+      const options = {
+        fresh: {}, ack: { replay: w.offers[0] }, tick: { offset: 1 },
+        cycle: { oldCycle: legacy ? 'previous' : w.grants[0].grantId },
+        'negative stop': { receipt: false }, 'absent stop': { receipt: undefined }
+      }
+      const result = await w.runner(options[replay])()
+      assert.equal(w.offers[0].handoffId, w.offers[1].handoffId)
+      assert.equal(w.offers[0].lastSeq, w.offers[1].lastSeq)
+      if (!legacy) assert.notEqual(w.offers[0].revision, w.offers[1].revision)
+      const refused = !legacy && ['ack', 'tick'].includes(replay)
+      const rollback = !legacy && replay === 'cycle'
+      const uncertain = !legacy && replay.endsWith('stop')
+      if (refused || rollback) {
+        assert.equal(result.outcome, refused ? 'refused' : 'returned')
+        if (refused) assert.deepEqual(w.lease(), returned)
+        else {
+          assert.equal(w.lease().current, 'A')
+          w.denied(returned.token)
+          w.denied(w.grants[2].key)
+        }
+        assert.equal(w.stops.length + w.conclusions(), 0)
+        assert.deepEqual(w.snapshot(), work)
+        assert.equal((await w.runner()()).status, 'concluded')
+      } else if (uncertain) {
+        assert.equal(result.outcome, 'uncertain')
+        assert.equal(result.phase, 'drain')
+      } else assert.equal(result.status, 'concluded')
+      assert.equal(w.lease().current, 'B')
+      assert.equal(w.stops.length, 1)
+      assert.equal(w.conclusions(), Number(!uncertain))
+      if (!legacy) {
+        const retired = rollback ? w.grants[3] : returned
+        assert.deepEqual(w.stops[0], { id: 'same-ticket', old: { sessionId: 'a1', grantId: retired.grantId } })
+        assert.equal(w.grants.at(-1).grantId, w.lease().grantId)
+        for (const g of w.grants.slice(0, -1)) w.denied(g.key)
+      }
+      w.denied(w.token)
+      w.denied(stale)
+      w.denied(returned.token)
+      assert.deepEqual(w.snapshot(), work)
+      w.checkHeld()
+      w.add(w.lease().token, 'successor')
+      assert.ok(JSON.parse(w.files()[3]).items.some(item => item.id === 'successor'))
+      w.checkHeld()
+    })
+  }
+}
