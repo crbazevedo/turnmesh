@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { manageAttempt, confirmPublication, claimCoordinator, currentLease, changeTasks, statePaths, coordinatorStatus, LeaseError } from '../src/coordinator.mjs'
 import { writeJsonAtomic } from '../src/atomic.mjs'
+import { autoHandoffSteps } from '../src/handoff.mjs'
 import { stageCustody, activateCustody } from '../src/recovery-custody.mjs'
 
 function fixture(t) {
@@ -151,4 +152,25 @@ for (const phase of ['authorize', 'validate']) test('C2 refuse drift during ' + 
   const mutate = () => { writeJsonAtomic(statePaths(dir).availability, changed); return true }
   assert.throws(() => handle ? commit(handle, { validate: mutate }) : stage({ authorize: mutate }), LeaseError)
   assert.deepEqual(JSON.parse(raw()), changed)
+})
+
+test('C1 custody is a grant state, never a reserved session name', t => {
+  const { dir } = fixture(t)
+  const path = join(dir, 'fresh')
+  const { token } = claimCoordinator(path, 'custodia', { sessionId: 's' })
+  changeTasks(path, { action: 'add', item: { id: 'T' } }, { token })
+})
+
+test('C2 even a current/token-only drill must not switch away a recovery origin', async t => {
+  const { stage, commit } = fixture(t)
+  const { current, token } = commit(stage())
+  let staged = false
+  const steps = autoHandoffSteps({ id: 'x', from: current, to: 'other', deps: {
+    legacyUnverified: true, readLease: () => ({ current, token }), now: Date.now,
+    readState: () => ({}), openSession: () => ({ sessionId: 's' }),
+    stageToken() { staged = true; return false }, moveLease() {}, adoptToken() {} } })
+  await steps.prepare()
+  await steps.start()
+  await assert.rejects(steps.switch())
+  assert.equal(staged, false)
 })
