@@ -474,8 +474,11 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
   // A reply that cannot be read is no reply yet; the step's own limits decide.
   const readReply = () => call('readReply', () => deps.readReply(session.sessionId)).catch(() => null)
   // These callbacks see private credentials. Never propagate their errors.
-  const readLease = () => call('readLease', () => deps.readLease())
-    .catch(() => { throw new Error('private lease read failed') })
+  const readLease = () => call('readLease', async () => {
+    // Copy both fields here. The host may reuse its response object.
+    const { current, token } = await deps.readLease() ?? {}
+    return { current, token }
+  }).catch(() => { throw new Error('private lease read failed') })
   const moveLease = (next, held) => call('moveLease', () => deps.moveLease(next, held))
     .catch(() => { throw new Error('lost CAS or uncertain write') })
   const heartbeat = (beat) => {
@@ -554,8 +557,10 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
       const before = await readLease()
       if (!recipient || session !== recipient || before?.current !== from || before.token === id) throw new Error('handoff refused')
       const forward = randomUUID()
+      // A synchronous port can block the timer until after it returns.
+      const deadline = performance.now() + o.readMs
       const staged = await call('stageToken', () => deps.stageToken(recipient.sessionId, forward)).catch(() => false)
-      if (staged !== true || session !== recipient) throw new Error('private delivery failed')
+      if (staged !== true || session !== recipient || !Number.isFinite(deadline) || performance.now() >= deadline) throw new Error('private delivery failed')
       try {
         await moveLease({ current: to, token: forward }, before)
         const movedAt = deps.now() // after the write, so an earlier cycle cannot count

@@ -14,7 +14,6 @@ function fixture(t) {
   const initial = claimCoordinator(dir, 'old').token
   const args = { id: 'ticket', from: 'old', to: 'new' }
   const publicData = [], staged = [], returned = [], moves = [], stops = []
-  const read = path => readFileSync(path, 'utf8')
   const lease = () => currentLease(dir)
   const change = (token, id) => changeTasks(dir, { action: 'add', item: { id } }, { token })
   const opened = { sessionId: 'recipient' }
@@ -31,7 +30,7 @@ function fixture(t) {
     moveLease: (next, expected) => withStateLock(dir, () => {
       if (lease().token !== expected.token) throw Error('lost CAS')
       moves.push(next.current)
-      writeJsonAtomic(paths.availability, { ...JSON.parse(read(paths.availability)), coordinator: next })
+      writeJsonAtomic(paths.availability, { ...JSON.parse(readFileSync(paths.availability, 'utf8')), coordinator: next })
     }),
     adoptToken: value => { returned.push(value) },
     stopOld: id => { stops.push(id) }
@@ -44,7 +43,7 @@ function fixture(t) {
     return result
   }
   function redacted() {
-    const text = JSON.stringify([publicData, coordinatorStatus(dir), read(paths.log)])
+    const text = JSON.stringify([publicData, coordinatorStatus(dir), readFileSync(paths.log, 'utf8')])
     for (const value of [initial, ...staged.map(s => s.value), ...returned, lease().token]) {
       assert.ok(!text.includes(value), 'private credential in public data')
     }
