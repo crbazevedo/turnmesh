@@ -474,11 +474,8 @@ const bounded = (ms, what, work) => new Promise((resolve, reject) => {
 })
 
 /**
- * Isolated drills only. Require legacyUnverified: true. The trusted host
- * authenticates the recipient and protects all private ports.
+ * Isolated drills only. The host authenticates recipients and protects private ports.
  *   stageToken(sessionId, secret) -> true only after private staging.
- *     A staged value grants nothing until installed. Discard unused values.
- *     Never let a late staging reply overwrite a current credential.
  *   readState() -> { lastSeq, nextAction, openTasks }
  *   openSession({ harness, handoffId, prompt }) -> { sessionId, resume }
  *   sendMessage(sessionId, text)   readReply(sessionId) -> reply|null
@@ -495,21 +492,22 @@ const bounded = (ms, what, work) => new Promise((resolve, reject) => {
  */
 export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
   const o = { ...AUTO_DEFAULTS, ...opts }
-  if (deps.authority !== undefined || deps.legacyUnverified !== true ||
-      !['stageToken', 'adoptToken', 'readLease', 'moveLease'].every(k => typeof deps[k] === 'function')) {
-    throw new Error('explicit unverified drill and private delivery ports required')
-  }
+  let valid = false
+  try {
+    valid = deps.authority === undefined && deps.legacyUnverified === true &&
+      ['stageToken', 'adoptToken', 'readLease', 'moveLease'].every(k => typeof deps[k] === 'function')
+  } catch { /* Private port lookups can themselves throw. */ }
+  if (!valid) throw new Error('explicit unverified drill and private delivery ports required')
   let expected, session
   const call = (what, work) => bounded(o.readMs, what, work)
   // A reply that cannot be read is no reply yet; the step's own limits decide.
   const readReply = () => call('readReply', () => deps.readReply(session.sessionId)).catch(() => null)
-  // These callbacks see private credentials. Never propagate their errors.
   const readLease = () => call('readLease', async () => {
-    // Copy both fields here. The host may reuse its response object.
+    // Copy in both directions. Private ports may reuse objects or throw sensitive errors.
     const { current, token } = await deps.readLease() ?? {}
     return { current, token }
   }).catch(() => { throw new Error('private lease read failed') })
-  const moveLease = (next, held) => call('moveLease', () => deps.moveLease(next, held))
+  const moveLease = (next, held) => call('moveLease', () => deps.moveLease(next, { ...held }))
     .catch(() => { throw new Error('lost CAS or uncertain write') })
   const heartbeat = (beat) => {
     let last = deps.now()
