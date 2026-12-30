@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T15:46:19.884Z",
+  "updatedAt": "2026-12-30T15:56:28.700Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9547,7 +9547,40 @@
           "test/grant-commit.test.mjs",
           "test/local-authority.test.mjs"
         ],
-        "limitations": "Explicit host enrollment only. No automatic activation, trusted host or live state tested. Operational reconciliation pending."
+        "limitations": "F1 and F2 reproduced and corrected. The non-author sessions used the same vendor and submitted COMMENTED. 830/830 passed in CI. Local parallel runs hit the existing wall-time check in triage-words. The eligibility comparison passed all 50 schedules after correction. Single trusted host and isolated state only. Automatic switching remains #235.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T15:55:58Z",
+          "taskId": "TMR-237",
+          "reviewer": "Codex (OpenAI, separate non-author session b2_recheck)",
+          "independent": false,
+          "commit": "35d0f41890b477a392d713bac5622a915eab9f6c",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52783776405",
+          "https://github.com/crbazevedo/turnmesh/pull/271#pullrequestreview-6562797787",
+          "https://github.com/crbazevedo/turnmesh/commit/54d30277782a4b09ace1d512cfb0f93fd536ab8a",
+          "https://github.com/crbazevedo/turnmesh/pull/271#issuecomment-8226422415",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52785301449/job/163384363450",
+          "https://github.com/crbazevedo/turnmesh/pull/271#pullrequestreview-6562851571"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "remote landing and local operational state",
+          "leaseChanged": false,
+          "integrationBase": "a44bbfb700a1785fee3c77ebf76e582929f81d38",
+          "liveState": "unknown",
+          "authorization": "Owner requested serial delivery with green gates. Prior absence confirmation covered #269 and #234. Hold landing until current presence is established for #237. Reconcile again on final refs. No live authority inferred."
+        }
       }
     }
   ],
