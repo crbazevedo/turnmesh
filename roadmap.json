@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T21:55:28.323Z",
+  "updatedAt": "2026-12-30T21:57:23.245Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10093,7 +10093,7 @@
       "kind": "code",
       "priority": "P0",
       "effort": "M",
-      "status": "em_curso",
+      "status": "revisao",
       "dependsOn": [
         "TMR-267"
       ],
@@ -10133,7 +10133,16 @@
         ],
         "baseline": "6b926c9231bdf721662e5fb53de9e53c46bad07b",
         "baselineResult": "6 failed, 1 passed. Generic send accepted missing or null activation, mixed delivery succeeded and grant drift escaped detection. Legacy and release control passed.",
-        "liveAdmission": "unavailable, disposable local fixtures only"
+        "liveAdmission": "unavailable, disposable local fixtures only",
+        "testFirst": "5eb060578c4459151794f43e9d29aa3b7110c1ce"
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/279",
+        "contextArtifacts": [
+          "docs/specs/TMR-278.md",
+          "test/managed-activation.test.mjs"
+        ],
+        "limitations": "Disposable local state and trusted synchronous ports. Complete replacement with a legacy record is indistinguishable. No live admission, real provider, pilot or changes to standalone writers."
       }
     }
   ],
