@@ -1,4 +1,5 @@
 // The panel: a local page over the state folder. Read-only, except for the usage mode.
+import { assertLease, recoveryPending, validSessionGrant } from './handoff.mjs'
 import { externalReviewSummary } from './external-review.mjs'
 import { createServer } from 'node:http'
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -35,6 +36,25 @@ const scrub = (state, token) => JSON.parse(JSON.stringify(state, (key, value) =>
   return token && typeof value === 'string' ? value.replaceAll(token, '[lease]') : value
 }))
 
+const record = v => v && typeof v === 'object' && !Array.isArray(v)
+
+// Observe a grant, never a live process. Only the host can authenticate the session.
+function coordinatorView(doc) {
+  const g = doc.coordinator
+  if (g === null && Object.keys(doc).every(k => ['coordinator', 'harnesses'].includes(k))) return { state: 'vacant' }
+  if (record(g)) {
+    if (recoveryPending(g)) return { state: 'recovery_pending' }
+    if (validSessionGrant(g) && g.deliveryPending)
+      return { state: 'delivery_pending', current: g.current, deliveryPending: true }
+    try {
+      assertLease(g, g.token, doc)
+      if (validSessionGrant(g)) return { state: 'active', current: g.current, deliveryPending: false }
+      if (g.current) return { state: g.recoveryOrigin ? 'recovered' : 'legacy', current: g.current }
+    } catch { /* Invalid or ineligible. Never infer an active grant. */ }
+  }
+  return { state: 'unknown' }
+}
+
 /** Reads one state folder. Every number the folder cannot support is null, never a guess. */
 export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now = Date.now }) {
   const at = (name) => join(dir, name)
@@ -52,9 +72,21 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
 
   /** The lease token lets its holder change state, so it never leaves this process. */
   function availability() {
-    const { coordinator = {}, harnesses = {} } = readJsonSafe(statePaths(dir).availability, {})
-    const { token, ...rest } = coordinator
-    return { coordinator: rest, harnesses }
+    let doc, bytes, mask
+    try {
+      bytes = readFileSync(statePaths(dir).availability)
+      doc = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes))
+    } catch {
+      // Salvage an intact mask from the same bytes. Never use lossy text as grant evidence.
+      if (bytes) try { mask = JSON.parse(bytes.toString('utf8'))?.coordinator?.token } catch { /* unreadable */ }
+    }
+    const { harnesses = {} } = doc ?? {}
+    const valid = record(doc) && record(harnesses) && Object.values(harnesses).every(record)
+    const token = doc?.coordinator?.token ?? mask
+    return {
+      token: typeof token === 'string' ? token : null,
+      view: valid ? { coordinator: coordinatorView(doc), harnesses } : { coordinator: { state: 'unknown' }, harnesses: {} }
+    }
   }
 
   function outer() {
@@ -98,8 +130,8 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
     })
   }
 
-  function alwaysOn() {
-    const log = events(), harnesses = availability().harnesses, running = {}
+  function alwaysOn(harnesses) {
+    const log = events(), running = {}
     for (const t of tasks()) if (t.status === 'em_curso') running[t.harness] = (running[t.harness] || 0) + 1
     const known = Object.entries(harnesses).filter(([, h]) => h.enabled !== false)
     const capacity = Object.fromEntries(known.filter(([, h]) => Number.isFinite(h.capacity)).map(([id, h]) => [id, h.capacity]))
@@ -118,19 +150,24 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
       return settings()
     },
     rituals: () => { const r = rituals(); return { ...r, rituals: [...r.rituals].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) } },
-    state: () => scrub({
-      at: new Date(now()).toISOString(), sample, roadmap: roadmap(), pointers: tasks(), events: events().slice(-40).reverse(),
-      availability: availability(), decisions: decisions(), externalReviews: externalReviewSummary(events(), now()), outer: outer(), handoff: readJsonSafe(at('last-handoff.json'), null)
-    }, readJsonSafe(statePaths(dir).availability, {}).coordinator?.token),
+    state() {
+      const { token, view } = availability()
+      return scrub({
+        at: new Date(now()).toISOString(), sample, roadmap: roadmap(), pointers: tasks(), events: events().slice(-40).reverse(),
+        availability: view, decisions: decisions(), externalReviews: externalReviewSummary(events(), now()),
+        outer: outer(), handoff: readJsonSafe(at('last-handoff.json'), null)
+      }, token)
+    },
     stats() {
       const history = readJsonSafe(at('gh-history.json'), null)
-      return {
-        usageMode: settings().usageMode, quota: quota(), alwaysOn: alwaysOn(),
+      const { token, view } = availability()
+      return scrub({
+        usageMode: settings().usageMode, quota: quota(), alwaysOn: alwaysOn(view.harnesses),
         analytics: {
           ...computeAnalytics({ roadmap: roadmap() ?? {}, pointers: { items: tasks() }, prs: history?.prs ?? [], runs: history?.runs ?? [], rituals: rituals().rituals }),
           source: { github: { measured: Boolean(history), fetchedAt: history?.fetchedAt ?? null, error: null } }
         }
-      }
+      }, token)
     }
   }
 }
@@ -138,16 +175,22 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
 /** Serves the page on this computer only. `Host` is checked so that another site cannot reach it through DNS. */
 export function createPanel(options) {
   const reader = createReader(options)
-  const clients = new Set()
+  const clients = new Map()
   const json = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)) }
-  let last = ''
+  const keyOf = state => JSON.stringify({ ...state, at: null })
   const timer = setInterval(() => {
     if (!clients.size) return
     try {
-      const state = reader.state(), key = JSON.stringify({ ...state, at: null })
-      if (key !== last) for (const res of clients) res.write(`data: ${JSON.stringify(state)}\n\n`)
-      last = key
-    } catch { /* a file being replaced: the next turn reads it whole */ }
+      const state = reader.state(), key = keyOf(state)
+      for (const [res, last] of clients) {
+        res.write(last === key ? 'event: checked\ndata: ok\n\n' : `data: ${JSON.stringify(state)}\n\n`)
+        clients.set(res, key)
+      }
+    } catch {
+      // EventSource will reconnect and receive a full snapshot after recovery.
+      for (const res of clients.keys()) res.end()
+      clients.clear()
+    }
   }, 2000)
   timer.unref()
 
@@ -175,10 +218,10 @@ export function createPanel(options) {
       if (path === '/api/stats') return json(res, 200, reader.stats())
       if (path === '/api/rituals') return json(res, 200, reader.rituals())
       if (path === '/events') {
-        const first = JSON.stringify(reader.state())
+        const first = reader.state()
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' })
-        res.write(`data: ${first}\n\n`)
-        clients.add(res)
+        res.write(`data: ${JSON.stringify(first)}\n\n`)
+        clients.set(res, keyOf(first))
         return req.on('close', () => clients.delete(res))
       }
       if (path !== '/' && path !== '/index.html') return json(res, 404, { error: 'not found' })
