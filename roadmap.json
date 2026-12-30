@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T19:10:04.512Z",
+  "updatedAt": "2026-12-30T19:10:47.895Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9696,7 +9696,7 @@
       "kind": "qa_usability",
       "priority": "P1",
       "effort": "M",
-      "status": "em_curso",
+      "status": "revisao",
       "dependsOn": [
         "TMR-235"
       ],
@@ -9736,7 +9736,17 @@
         ],
         "baseline": "3d650c45fb288e8115f77d6692828812d9ffca75",
         "baselineResult": "QA baseline. 86 new schedule checks. Eight deliberately faulty disposable variants turned RED with 1, 2, 3, 3, 2, 1, 2 and 1 failures. Removing the grant comparison alone remained protected by the fingerprint. All 133 cases passed against the intact base.",
-        "liveAdmission": "unknown, isolated remote fixtures only"
+        "liveAdmission": "unknown, isolated remote fixtures only",
+        "testFirst": "11a01dde6bc69dca6a29b8c94632ae8323e5f767"
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/273",
+        "contextArtifacts": [
+          "docs/specs/handoff-schedules.md",
+          "test/handoff-restart.test.mjs",
+          "test/local-authority.test.mjs"
+        ],
+        "limitations": "QA on a single disposable host. No provider, live state or production change. Non-author review and reconciliation pending."
       }
     }
   ],
