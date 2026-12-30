@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T14:00:34.125Z",
+  "updatedAt": "2026-12-30T14:10:44.183Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9287,7 +9287,7 @@
       "kind": "code",
       "priority": "P0",
       "effort": "M",
-      "status": "revisao",
+      "status": "bloqueada",
       "dependsOn": [
         "TMR-190",
         "TMR-207"
@@ -9343,7 +9343,40 @@
           "test/handoff.test.mjs",
           "test/handoff-version.test.mjs",
           "test/private-credentials.test.mjs"
-        ]
+        ],
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T14:09:58Z",
+          "taskId": "TMR-234",
+          "reviewer": "Codex (OpenAI, separate non-author session recheck_b1)",
+          "independent": false,
+          "commit": "1be6e6539300e4ad7756ddf0ad2158290c9a63f3",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 3
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 1,
+            "reReviewed": true
+          }
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/268#pullrequestreview-6561338836",
+          "https://github.com/crbazevedo/turnmesh/pull/268#issuecomment-8223437565",
+          "https://github.com/crbazevedo/turnmesh/pull/268#pullrequestreview-6561396687",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52766199943/job/163319088051",
+          "https://github.com/crbazevedo/turnmesh/issues/269"
+        ],
+        "limitations": "F1–F3 were confirmed and corrected. The re-review found a new C2 blocker, F4. In overlapping runs A can be announced while failed session B receives the credential. The separate F4 control failed despite 783 passing suite tests. Hold this draft for #269, a fresh combined review and all gates. Both non-author sessions used the same vendor and posted COMMENTED. Isolated drills only.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "remote landing and local operational state",
+          "liveState": "unknown",
+          "leaseChanged": false,
+          "integrationBase": "2d639a336370b1762f8a1a6cf0450a354c126eb0",
+          "authorization": "Owner authorized serial squash with green gates. Current coordinator presence is unknown for #268. The previous absence confirmation covered #263 only. Recheck the current integration, competing work and reservations before landing."
+        }
       }
     }
   ],

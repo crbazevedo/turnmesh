@@ -145,7 +145,7 @@
 - **TMR-210** `backlog` `P1` `investigation` `M` [deps: TMR-212, TMR-190, TMR-191, TMR-201, TMR-202, TMR-207, TM-194] — Rehearse task resumption from a durable handoff bundle _(https://github.com/crbazevedo/turnmesh/issues/210)_
 - **TMR-211** `backlog` `P1` `eval` `M` [deps: TMR-212, TMR-188, TMR-189, TMR-193] — Capture routing decision provenance for reproducible policy evaluation _(https://github.com/crbazevedo/turnmesh/issues/211)_
 - **TMR-251** `backlog` `P1` `feature` `M` [deps: TM-221, TMR-207, TMR-241] — Bootstrap a fresh harness and verify the next permitted step _(https://github.com/crbazevedo/turnmesh/issues/251)_
-- **TMR-234** `revisao` `P0` `code` `M` [deps: TMR-190, TMR-207] — Separate handoff tickets from private lease credentials _(https://github.com/crbazevedo/turnmesh/issues/234)_
+- **TMR-234** `bloqueada` `P0` `code` `M` [deps: TMR-190, TMR-207] — Separate handoff tickets from private lease credentials _(https://github.com/crbazevedo/turnmesh/issues/234)_
 
 ## Intake, Capabilities & SDLC (93% · 50/54)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24
