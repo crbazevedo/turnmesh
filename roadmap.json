@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T19:10:47.895Z",
+  "updatedAt": "2026-12-30T19:15:26.590Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9696,7 +9696,7 @@
       "kind": "qa_usability",
       "priority": "P1",
       "effort": "M",
-      "status": "revisao",
+      "status": "concluida",
       "dependsOn": [
         "TMR-235"
       ],
@@ -9746,7 +9746,41 @@
           "test/handoff-restart.test.mjs",
           "test/local-authority.test.mjs"
         ],
-        "limitations": "QA on a single disposable host. No provider, live state or production change. Non-author review and reconciliation pending."
+        "limitations": "QA only, synthetic sessions on a single host. Local and CI suites passed 943/943. Separate same-vendor reviewer submitted COMMENTED. A second session independently reproduced all eight negative controls. Clock fixture hardening tracked in #274. No live pilot or rollout.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T19:14:41Z",
+          "taskId": "TMR-236",
+          "reviewer": "Codex/OpenAI B4 non-author session",
+          "independent": false,
+          "commit": "59a73ecd49273a04019fea6b7f1d096a9a8f1ed4",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "3d650c45fb288e8115f77d6692828812d9ffca75",
+          "confirmedHead": "59a73ecd49273a04019fea6b7f1d096a9a8f1ed4",
+          "liveState": "confirmed absent for this integration",
+          "authorization": "Owner directly confirmed no live coordinator for the requested B3 and B4 sequence on 2026-12-30. Verify exact refs and current evidence again before squash. Reconcile local state before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52820490388",
+          "https://github.com/crbazevedo/turnmesh/pull/273#issuecomment-8231765193",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52820595253/job/163505052241",
+          "https://github.com/crbazevedo/turnmesh/pull/273#pullrequestreview-6565182341",
+          "https://github.com/crbazevedo/turnmesh/issues/274",
+          "https://github.com/crbazevedo/turnmesh/pull/273#issuecomment-8231857936"
+        ]
       }
     }
   ],
