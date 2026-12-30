@@ -538,6 +538,7 @@
   <div class="hud-eyebrow">Roadmap delivered</div>
   <div class="hud-metric" id="hudPct">0<span>%</span></div>
   <div class="hud-sub" id="hudSub"></div>
+  <div class="hud-sub" id="grantLabel" aria-live="polite"></div>
   <div class="hud-bar"><i id="hudBar" style="width:0%"></i></div>
 </div>
 <div class="zoom-hint" id="zoomHint">Click a node to zoom in · Esc goes back</div>
@@ -1205,12 +1206,14 @@ const hoLabel = (id) => getNodeById(id)?.label || id
 // Finished handoffs stay on the map for 30 minutes.
 function liveHandoff() {
   const h = STATE?.handoff
-  if (!h) return null
+  if (!h || stale) return null
   return h.endedAt && Date.now() - Date.parse(h.endedAt) > 30 * 60000 ? null : h
 }
 function hoHeadline(h) {
   const kind = h.rehearsal ? 'Handoff rehearsal' : 'Handoff'
   if (h.status === 'concluded') return `${kind} done`
+  if (h.status === 'failed' && ['refused', 'returned', 'delivery_pending', 'return_pending', 'uncertain', 'superseded'].includes(h.outcome))
+    return `${kind} · ${h.outcome.replaceAll('_', ' ')}`
   if (h.status === 'failed') return `${kind} ${String(h.error || '').match(/^(Withdrawn|Retirado)/) ? 'withdrawn' : 'failed'}`
   if (h.status === 'waiting') return `${kind} is waiting for you`
   return `${kind} · ${h.pct}%`
@@ -1257,24 +1260,25 @@ function hitHandoff(mx, my) {
   return HO_CURVES.some(([p, k, q2]) => { for (let i = 1; i < 24; i++) { const s = quadPoint(p, k, q2, i / 24); if (Math.hypot(mx - s.x, my - s.y) < 9) return true } return false })
 }
 function hoTip(h) {
-  const now = h.steps.find((s) => s.status === 'running' || s.status === 'waiting' || s.status === 'failed')
+  const now = (h.steps || []).find((s) => s.status === 'running' || s.status === 'waiting' || s.status === 'failed')
   const line = now ? `${HO_PHASE[now.phase]}` : h.status === 'concluded' ? 'All steps done' : 'Preparing'
   return `<strong>${esc(hoHeadline(h))}</strong><span>${esc(hoLabel(h.from))} → ${esc(hoLabel(h.to))} · ${esc(line)} · click for details</span>`
 }
 let HO_OPEN = false
 function openHandoffDrawer() {
   const h = STATE?.handoff
-  if (!h) return
+  if (!h || stale) return
   HO_OPEN = true
   openDrawer(`
     <button class="d-close" onclick="closeDrawer()" aria-label="Close">×</button>
     <div class="d-kicker" id="hoKicker">${h.rehearsal ? 'Rehearsal · coordination does not change' : 'Change of coordinator'}</div>
     <h2 class="d-title">${esc(hoLabel(h.from))} → ${esc(hoLabel(h.to))}</h2>
     <div class="d-sec"><div class="d-label">${esc(hoHeadline(h))}</div><div class="d-val">${esc(h.reason || '')}</div><div class="d-bar"><i style="width:${Number(h.pct) || 0}%;background:${HO_COLOR[h.status]}"></i></div></div>
-    ${h.steps.map((s) => `<div class="d-sec"><div class="d-label">${HO_MARK[s.status] || '·'} ${esc(HO_PHASE[s.phase] || s.phase)}${s.at ? ` · ${esc(new Date(s.at).toLocaleTimeString('en-US'))}` : ''}</div>${s.detail ? `<div class="d-val">${esc(s.detail)}</div>` : ''}</div>`).join('')}
+    ${(h.steps || []).map((s) => `<div class="d-sec"><div class="d-label">${HO_MARK[s.status] || '·'} ${esc(HO_PHASE[s.phase] || s.phase)}${s.at ? ` · ${esc(new Date(s.at).toLocaleTimeString('en-US'))}` : ''}</div>${s.detail ? `<div class="d-val">${esc(s.detail)}</div>` : ''}</div>`).join('')}
     ${h.warnings?.length ? `<div class="d-sec"><div class="d-label">Attention</div><div class="d-val">${esc(h.warnings.join('\n'))}</div></div>` : ''}
-    ${h.sessionId ? `<div class="d-sec"><div class="d-label">${h.rehearsal ? 'Session used in the rehearsal' : `Session to open in ${esc(hoLabel(h.to))}`}</div><div class="d-val mono">${esc(h.sessionId)}</div></div>` : ''}
-    ${h.resume ? `<div class="d-sec"><div class="d-label">Terminal command</div><div class="d-val mono" id="hoResume">${esc(h.resume)}</div><button class="ho-btn" onclick="copyHandoff(this)">Copy command</button></div>` : ''}
+    <div class="d-sec"><div class="d-label">Current record</div><div class="d-val">${esc(grantLabel())}</div></div>
+    ${h.sessionId ? `<div class="d-sec"><div class="d-label">${h.rehearsal ? 'Session used in the rehearsal' : `Recorded session in ${esc(hoLabel(h.to))}`}</div><div class="d-val mono">${esc(h.sessionId)}</div></div>` : ''}
+    ${h.resume && ['waiting', 'concluded'].includes(h.status) ? `<div class="d-sec"><div class="d-label">Recorded terminal command</div><div class="d-val mono" id="hoResume">${esc(h.resume)}</div><button class="ho-btn" onclick="copyHandoff(this)">Copy command</button></div>` : ''}
   `)
 }
 async function copyHandoff(btn) {
@@ -1282,16 +1286,20 @@ async function copyHandoff(btn) {
 }
 function syncHandoff() {
   const h = STATE?.handoff
-  const key = h ? `${h.id}:${h.status}` : ''
-  if (HO_SEEN !== undefined && key !== HO_SEEN && h && h.status !== 'running') {
-    const el = $('hoToast')
-    const next = h.status === 'concluded' ? (h.rehearsal ? `${hoLabel(h.from)} is still the coordinator.` : `Continue the conversation in ${hoLabel(h.to)}. Session ${h.sessionId || '—'}`) : h.status === 'failed' ? `${hoLabel(h.from)} is still the coordinator.` : `Open ${hoLabel(h.to)} to finish.`
+  const key = h ? JSON.stringify([h.id, h.status, h.outcome]) : ''
+  const el = $('hoToast')
+  if (!h || stale || h.status === 'running') el.classList.remove('on')
+  else if ((HO_SEEN !== undefined && key !== HO_SEEN) || el.classList.contains('on')) {
+    const next = `Last transfer · ${hoLabel(h.from)} → ${hoLabel(h.to)}. ${grantLabel()}`
     el.innerHTML = `<strong>${esc(hoHeadline(h))}</strong><span>${esc(next)}</span>`
     el.style.borderLeftColor = HO_COLOR[h.status]
     el.classList.add('on')
   }
   HO_SEEN = key
-  if (HO_OPEN && $('drawer').classList.contains('open') && $('hoKicker')) openHandoffDrawer()
+  if (HO_OPEN && $('drawer').classList.contains('open') && $('hoKicker')) {
+    if (h && !stale) openHandoffDrawer()
+    else { HO_OPEN = false; closeDrawer() }
+  }
   else HO_OPEN = false
 }
 
@@ -2008,6 +2016,21 @@ window.openTask = function(id) {
 
 // --- Render real data into HUD + Overlay views ---
 let COORDINATOR_ID = null
+let stale = false
+function grantLabel() {
+  if (stale) return 'Coordinator · stale data'
+  const g = STATE?.availability?.coordinator
+  const name = hoLabel(g?.current)
+  switch (g?.state) {
+    case 'active': return `Coordinator · ${name} · active grant`
+    case 'recovered': return `Coordinator · ${name} · recovered grant`
+    case 'legacy': return `Coordinator · ${name} · legacy record`
+    case 'delivery_pending': return `Registered · ${name} · delivery pending · writes paused`
+    case 'recovery_pending': return 'Recovery pending · writes paused'
+    case 'vacant': return 'Coordinator · vacant'
+    default: return 'Coordinator · unknown'
+  }
+}
 let CMD_PROJECT = null
 let CMD_PROJECT_TOUCHED = false // until the user picks a tab, follow the live work
 let CMD_PROJECTS = [] // from the roadmap
@@ -2119,8 +2142,7 @@ function matchesCmdRitual(d) {
 }
 
 function renderComando({ resetFeed = false } = {}) {
-  const coordName = getNodeById(COORDINATOR_ID)?.label || COORDINATOR_ID || 'not recorded'
-  $('cmdCoordLabel').textContent = `Coordinator · ${coordName} · Live state`
+  $('cmdCoordLabel').textContent = grantLabel()
 
   $('cmdProjectTabs').innerHTML = CMD_PROJECTS.map((p) => `
     <button class="cmd-proj-btn ${CMD_PROJECT === p.id ? 'active' : ''}" onclick="selectCmdProject(${arg(p.id)})">${esc(p.label)}</button>
@@ -2133,7 +2155,7 @@ function renderComando({ resetFeed = false } = {}) {
     `).join('')
   }
 
-  const activeProj = CMD_PROJECTS.find((p) => p.id === CMD_PROJECT) || CMD_PROJECTS[0]
+  const activeProj = CMD_PROJECTS.find((p) => p.id === CMD_PROJECT) || CMD_PROJECTS[0] || { label: 'No project recorded' }
   const scoped = realDecisionsFor(CMD_PROJECT).filter(matchesCmdRitual)
   const curPhase = (STATE?.pointers || []).some((p) => projectOfPointer(p) === CMD_PROJECT && (p.status === 'em_curso' || p.status === 'despachada'))
       ? phaseOfPointer((STATE?.pointers || []).find((p) => projectOfPointer(p) === CMD_PROJECT && (p.status === 'em_curso' || p.status === 'despachada')))
@@ -2338,7 +2360,9 @@ function renderAll(s) {
   if (!CMD_PROJECTS.some((p) => p.id === CMD_PROJECT)) CMD_PROJECT = CMD_PROJECTS[0]?.id ?? null
   $('sampleTag').hidden = !s.sample
   if (document.querySelector('#view-loops.active')) renderLoops()
-  COORDINATOR_ID = s.availability?.coordinator?.current || null
+  const grant = s.availability?.coordinator
+  COORDINATOR_ID = !stale && ['active', 'recovered'].includes(grant?.state) ? grant.current : null
+  $('grantLabel').textContent = grantLabel()
   if (!CMD_PROJECT_TOUCHED) {
     const live = (s.pointers || []).findLast((p) => p.status === 'em_curso')
     if (live) CMD_PROJECT = projectOfPointer(live)
@@ -2446,11 +2470,34 @@ window.setFilter = function(f) { FILTER = f; if (STATE) renderAll(STATE) }
 
 function connect() {
   const es = new EventSource('/events')
-  es.onopen = () => { $('sigDot').classList.remove('off'); $('sigText').textContent = 'Live' }
-  es.onmessage = (ev) => { try { renderAll(JSON.parse(ev.data)) } catch {} }
-  es.onerror = () => { $('sigDot').classList.add('off'); $('sigText').textContent = 'Reconnecting' }
+  let timer
+  function invalidate() {
+    clearTimeout(timer)
+    stale = true
+    COORDINATOR_ID = null
+    $('sigDot').classList.add('off')
+    $('sigText').textContent = 'Stale · reconnecting'
+    $('cmdCoordLabel').textContent = $('grantLabel').textContent = grantLabel()
+    $('hoToast').classList.remove('on')
+    if (HO_OPEN && $('hoKicker')) closeDrawer()
+  }
+  function watch() {
+    clearTimeout(timer)
+    timer = setTimeout(() => { es.close(); invalidate(); connect() }, 8000)
+  }
+  es.addEventListener('checked', () => { if (!stale) watch() })
+  es.onmessage = ev => {
+    try {
+      stale = false
+      renderAll(JSON.parse(ev.data))
+      $('sigDot').classList.remove('off')
+      $('sigText').textContent = 'Live'
+      watch()
+    } catch { invalidate(); watch() }
+  }
+  es.onerror = () => { invalidate(); watch() }
+  watch()
 }
-fetch('/api/state').then((r) => r.json()).then(renderAll).catch(() => {})
 connect()
 </script>
 </body>

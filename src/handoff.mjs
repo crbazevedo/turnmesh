@@ -317,6 +317,7 @@ export function projectHandoff(events) {
   return {
     id: start.id, from: start.from, to: start.to, reason: start.reason, rehearsal: start.rehearsal === true,
     silent: start.silent ?? null, // { harness, since }: who stopped showing signs of life
+    ...(end?.type === 'handoff_failed' && end.outcome ? { outcome: end.outcome } : {}),
     status, steps, pct: Math.round((100 * steps.filter((s) => s.status === 'done').length) / steps.length),
     startedAt: start.at, endedAt: end?.at ?? null, error: end?.error ?? null, warnings: end?.warnings ?? [],
     sessionId: withSession?.sessionId ?? null, resume: withSession?.resume ?? null,

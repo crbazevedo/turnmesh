@@ -155,7 +155,7 @@
 - **TMR-267** `concluida` `P1` `qa_usability` `M` [deps: TMR-266] — Verify integrated handoff and publisher recovery after process loss _(https://github.com/crbazevedo/turnmesh/issues/267)_
 - **TMR-278** `concluida` `P0` `code` `M` [deps: TMR-267] — Require valid session activation for managed attempts _(https://github.com/crbazevedo/turnmesh/issues/278)_
 - **TMR-280** `concluida` `P0` `code` `M` [deps: TMR-278] — Validate session activation for task writes, heartbeat and discovery _(https://github.com/crbazevedo/turnmesh/issues/280)_
-- **TMR-282** `backlog` `P0` `code` `M` [deps: TMR-280, TMR-267] — D1 · Show coordinator activation, vacancy and uncertain handoffs in the panel _(https://github.com/crbazevedo/turnmesh/issues/282)_
+- **TMR-282** `pronta` `P0` `code` `M` [parallel] [deps: TMR-280, TMR-267] — D1 · Show coordinator activation, vacancy and uncertain handoffs in the panel _(https://github.com/crbazevedo/turnmesh/issues/282)_
 - **TMR-283** `backlog` `P0` `code` `M` [deps: TMR-267, TMR-278] — D2 · Show open publication and reservation obligations after acceptance _(https://github.com/crbazevedo/turnmesh/issues/283)_
 - **TMR-284** `backlog` `P0` `code` `M` [deps: TMR-282, TMR-283] — D3 · Keep host telemetry outside the protected publication log _(https://github.com/crbazevedo/turnmesh/issues/284)_
 - **TMR-285** `backlog` `P1` `code` `M` — D4 · Align panel readiness, task lanes, cards and harness filters _(https://github.com/crbazevedo/turnmesh/issues/285)_

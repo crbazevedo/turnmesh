@@ -10,7 +10,7 @@ import { writeJsonAtomic } from '../src/atomic.mjs'
 import { changeTasks, claimCoordinator, currentLease, statePaths } from '../src/coordinator.mjs'
 import { projectHandoff } from '../src/handoff.mjs'
 import { localAuthority, resumeDelivery } from '../src/local-authority.mjs'
-import { stageCustody } from '../src/recovery-custody.mjs'
+import { activateCustody, stageCustody } from '../src/recovery-custody.mjs'
 import { createPanel, createReader, writeSample } from '../src/panel.mjs'
 
 function fixture(t) {
@@ -84,12 +84,14 @@ test('C1 pending custody and redaction', t => {
   const f = fixture(t)
   const { token } = claimCoordinator(f.dir, 'codex')
   changeTasks(f.dir, { action: 'add', item: { id: 'T' } }, { token })
-  stageCustody(f.dir, { expected: currentLease(f.dir), to: 'claude', owner: { pid: process.pid, instance: 'one' },
+  const handle = stageCustody(f.dir, { expected: currentLease(f.dir), to: 'claude', owner: { pid: process.pid, instance: 'one' },
     manifest: 'a'.repeat(64), authorize: () => true })
   const before = readFileSync(f.file)
   assert.equal(f.read().state, 'recovery_pending')
   assert.doesNotMatch(JSON.stringify(f.state()), /pendingRecovery|custodySeal|tm-custody-v1/)
   assert.deepEqual(readFileSync(f.file), before)
+  activateCustody(f.dir, { handle, ack: handle.offer, validate: () => true })
+  assert.deepEqual(f.read(), { state: 'recovered', current: 'claude' })
 })
 
 const failure = outcome => projectHandoff([{ type: 'handoff_started', id: 'h', from: 'codex', to: 'claude' },
@@ -171,6 +173,7 @@ test('C2 view transitions and C3 stream failure and recovery', t => {
   f.put(g)
   show(failure('uncertain'))
   assert.match(label(), /Claude.*active/i)
+  assert.equal(ui.get('grantLabel').textContent, label())
   assert.match(ui.get('drawer').innerHTML, /uncertain/i)
   assert.match(toast.innerHTML, /uncertain/i)
   ui.fail()
@@ -181,6 +184,13 @@ test('C2 view transitions and C3 stream failure and recovery', t => {
   show(null)
   assert.equal(marker(), 'claude')
   assert.ok(!toast.classList.contains('on'))
+  f.put(null)
+  show({ ...failure(undefined), status: 'concluded', rehearsal: true })
+  assert.equal(marker(), null)
+  assert.match(label(), /vacant/i)
+  assert.doesNotMatch(toast.innerHTML, /still the coordinator|Continue the conversation/)
+  f.put(g)
+  show(null)
   const watchdog = ui.timers.findLast(t => t.ms >= 4000 && t.ms <= 10000)
   assert.ok(watchdog)
   watchdog.fn()

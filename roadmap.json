@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T23:36:56.512Z",
+  "updatedAt": "2026-12-30T23:39:16.221Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10290,7 +10290,7 @@
       "effort": "M",
       "priority": "P0",
       "criticality": "normal",
-      "status": "backlog",
+      "status": "pronta",
       "dependsOn": [
         "TMR-280",
         "TMR-267"
@@ -10328,19 +10328,26 @@
         }
       },
       "refinement": {
-        "pending": true,
+        "pending": false,
         "source": "#282",
-        "plannedSpec": "docs/specs/TMR-282.md",
-        "plannedTests": [
+        "spec": "docs/specs/TMR-282.md",
+        "tests": [
           "test/panel-authority.test.mjs"
         ],
-        "missing": [
-          "versioned specification",
-          "executable acceptance tests on current base",
-          "operational admission"
-        ]
+        "baseline": "af66e61e3a109f0a65cebead80acd2b8caa71bc5",
+        "testFirst": "76fdc7dd40eb3f11f18be7054af8e2bc6aaf0ba7",
+        "baselineResult": "6 failed on unchanged runtime. Vacancy HTTP 500, missing projection and typed outcomes, pending delivery wrongly highlighted on map.",
+        "liveAdmission": "unavailable, isolated fixtures only"
       },
-      "parentId": "cockpit-continuity"
+      "parentId": "cockpit-continuity",
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/288",
+        "contextArtifacts": [
+          "docs/specs/TMR-282.md",
+          "test/panel-authority.test.mjs"
+        ],
+        "limitations": "Trusted single-host snapshots. No real provider or live data. UI logic uses a minimal DOM. No browser layout, live enrollment or cross-file transaction."
+      }
     },
     {
       "kind": "code",
