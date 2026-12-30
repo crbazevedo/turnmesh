@@ -105,3 +105,12 @@ test('C2 C3 interrupted retry invalidates the previous opening', async () => {
   assert.equal((await w.run({ resumeAt: 'switch' })).status, 'failed')
   assert.deepEqual(w.calls, ['open A', 'verify A'])
 })
+
+test('C3 a fresh run can reuse steps after failed verification', async () => {
+  const w = fixture()
+  const open = w.deps.openSession
+  w.deps.openSession = () => ({ sessionId: 'B' })
+  assert.equal((await w.run()).phase, 'verify')
+  w.deps.openSession = open
+  assert.equal((await w.run()).sessionId, 'A')
+})

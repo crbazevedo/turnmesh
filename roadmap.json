@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T08:55:30.483Z",
+  "updatedAt": "2026-12-30T14:20:33.131Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9278,6 +9278,67 @@
           "authorization": "On 2026-12-30 the owner authorized remote squash of #263 with green gates, having reported no operating coordinator. Review and checks use the approved base. Local tasks, effects, reservations and conflicts remain pending before operational use. This decision covers #263 only."
         }
       }
+    },
+    {
+      "id": "TMR-269",
+      "title": "Isolate overlapping automatic handoff runs before private delivery",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "kind": "code",
+      "priority": "P0",
+      "effort": "S",
+      "status": "revisao",
+      "dependsOn": [
+        "TMR-190"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/269",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Establish the run boundary before an asynchronous opening can change another run's state. Either refuse overlap without side effects or isolate per-run state. Require the session that passed verification to be the session used for the trial and announced on success. Never send a message or grant to a different opening on a stale result."
+          },
+          {
+            "id": "C2",
+            "text": "Use deterministic barriers around open and verification, including the schedule above, an invalid B reply and an interrupted retry. No stage for a failed session. At most one successful move and drain. On the current base observe the session of the trial read. On the #268 candidate also check the delivery recipient and holder rights with the same probes. Keep secrets out of evidence."
+          },
+          {
+            "id": "C3",
+            "text": "Preserve valid sequential reuse, resumption where supported and separate concurrent objects. Check cleanup on error. Keep TMR-190 controls and normal automatic drills. Verify the combined B1 candidate with the prior review reproducers before release of the hold."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/handoff-run-isolation.md",
+          "src/handoff.mjs",
+          "test/handoff-run-isolation.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 180
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#269",
+        "spec": "docs/specs/handoff-run-isolation.md",
+        "tests": [
+          "test/handoff-run-isolation.test.mjs",
+          "test/handoff.test.mjs",
+          "test/handoff-version.test.mjs"
+        ],
+        "baseline": "2d639a336370b1762f8a1a6cf0450a354c126eb0",
+        "testFirst": "b8d491e8b3a767a1e277297beeb96a4ebd7d2f6f",
+        "baselineResult": "Nine failures on the base runtime in test/handoff-run-isolation.test.mjs. The contested verification can read the trial from B and announce A."
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/270",
+        "contextArtifacts": [
+          "docs/specs/handoff-run-isolation.md",
+          "test/handoff-run-isolation.test.mjs",
+          "test/handoff.test.mjs",
+          "test/handoff-version.test.mjs"
+        ]
+      }
     }
   ],
   "projects": [
@@ -9438,7 +9499,8 @@
               "TM-223",
               "TMR-201",
               "TMR-202",
-              "TMR-207"
+              "TMR-207",
+              "TMR-269"
             ],
             "intake": [
               220,
