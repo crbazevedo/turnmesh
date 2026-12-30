@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T08:27:04.083Z",
+  "updatedAt": "2026-12-30T08:55:30.483Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9184,6 +9184,98 @@
           "leaseChanged": false,
           "integrationBase": "3d15a301017395ffcf7605c66222ff81c9a6b6f2",
           "authorization": "On 2026-12-30 the owner confirmed no live coordinator was operating and authorized the remote integration of stage A with green gates. A2 completes this scope. Reconcile live work, reservations and conflicts before operational use. This record grants no future authority."
+        }
+      }
+    },
+    {
+      "id": "TMR-262",
+      "title": "Distinguish confirmed coordinator absence from unknown live state before landing",
+      "workstreamId": "ws-intake-sdlc",
+      "milestoneId": "ms-tm-remote-planning",
+      "kind": "sdlc",
+      "priority": "P1",
+      "effort": "M",
+      "status": "concluida",
+      "dependsOn": [
+        "TMR-185",
+        "TMR-258",
+        "TMR-260"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/262",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Resolve the existing step on current host or owner confirmation of absence. Require normal live reconciliation for a holder. Missing or ambiguous status alone cannot establish absence."
+          },
+          {
+            "id": "C2",
+            "text": "Bind each observation to the current repository, story, PR, base and head. Refuse replay, drift, contradictions, conflicts and unresolved competing work or reservations."
+          },
+          {
+            "id": "C3",
+            "text": "Keep CI, review, land and human approval separate. Use a read-only protocol check with no lease, secret output, state change or merge authority."
+          }
+        ],
+        "writeScope": [
+          "AGENTS.md",
+          "docs/specs/remote-reconciliation.md",
+          "skills/turnmesh-remote-sdlc/SKILL.md",
+          "skills/turnmesh-remote-sdlc/reconcile.mjs",
+          "test/remote-reconciliation.test.mjs",
+          "workflows/remote-sdlc.yaml"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 390
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#262",
+        "spec": "docs/specs/remote-reconciliation.md",
+        "tests": [
+          "test/remote-reconciliation.test.mjs"
+        ],
+        "baseline": "f72f8e8c4f4cfb2e6ff5ce76e1687e74b53b1e9e",
+        "testFirst": "a3f6d3d5b8dc8375ab5c302f3842748df0a29be9",
+        "baselineResult": "One passing ambiguity control. Seven failures for the missing helper and one for the missing protocol link."
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T08:34:28Z",
+          "reviewer": "Codex/OpenAI non-author session review262",
+          "independent": false,
+          "commit": "e71222b62d952d99cdebf2a4506f6de69efcea09",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-262"
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/263",
+        "contextArtifacts": [
+          "docs/specs/remote-reconciliation.md",
+          "test/remote-reconciliation.test.mjs"
+        ],
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/263#pullrequestreview-6557494081",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52712477597/job/163137877948"
+        ],
+        "limitations": "Same-vendor session, GitHub COMMENTED. Authorized host or integration session must verify the observation. No operational admission. Historical ID support tracked in #264.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "unknown",
+          "leaseChanged": false,
+          "integrationBase": "f72f8e8c4f4cfb2e6ff5ce76e1687e74b53b1e9e",
+          "authorization": "On 2026-12-30 the owner authorized remote squash of #263 with green gates, having reported no operating coordinator. Review and checks use the approved base. Local tasks, effects, reservations and conflicts remain pending before operational use. This decision covers #263 only."
         }
       }
     }
