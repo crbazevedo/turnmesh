@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T16:51:24.562Z",
+  "updatedAt": "2026-12-30T17:04:24.320Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9647,7 +9647,45 @@
           "test/local-authority.test.mjs",
           "test/handoff-restart.test.mjs"
         ],
-        "limitations": "Single trusted local host and synthetic sessions only. No live admission or rollout. Independent session review and remote reconciliation pending."
+        "limitations": "F1 and F2 reproduced and corrected. Two separate non-author sessions from the same vendor submitted COMMENTED. Corrected code passed 857/857 locally and in CI. The re-review passed 47 acceptance cases, 138 regressions and 54 additional controls. Synthetic sessions and isolated single-host state only. No operational rollout.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T17:03:29Z",
+          "taskId": "TMR-235",
+          "reviewer": "Codex/OpenAI separate non-author session b3_recheck",
+          "independent": false,
+          "commit": "8bb7abdbe794a6f7555cee102a9ab6cd821116d1",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52795428286/job/163419183435",
+          "https://github.com/crbazevedo/turnmesh/pull/272#issuecomment-8228067703",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52796270684/job/163422064681",
+          "https://github.com/crbazevedo/turnmesh/pull/272#pullrequestreview-6563579059",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52797251195/job/163425440542",
+          "https://github.com/crbazevedo/turnmesh/pull/272#issuecomment-8228241386",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52797383552/job/163425893372",
+          "https://github.com/crbazevedo/turnmesh/pull/272#pullrequestreview-6563645702",
+          "https://github.com/crbazevedo/turnmesh/issues/236#issuecomment-8228274207"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "5eac3bede637d31bd7cdc2465f6b67e8756c9fd1",
+          "liveState": "unknown",
+          "checkedHead": "8bb7abdbe794a6f7555cee102a9ab6cd821116d1",
+          "reason": "unknown_presence",
+          "next": "Keep draft until current presence is established for #235. Reconcile against exact refs immediately before authorized landing."
+        }
       }
     }
   ],
