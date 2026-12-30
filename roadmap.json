@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T22:51:35.634Z",
+  "updatedAt": "2026-12-30T22:52:28.638Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10187,7 +10187,7 @@
       "kind": "code",
       "priority": "P0",
       "effort": "M",
-      "status": "em_curso",
+      "status": "revisao",
       "dependsOn": [
         "TMR-278"
       ],
@@ -10234,7 +10234,19 @@
         "baseline": "b59955955cb44b7775a83b49c54d217afbd156c1",
         "baselineResult": "10 failed and 2 passed. All four CLI variants exited 0 with missing and null delivery flags. Matrix and replay also failed. Legacy and restart controls passed.",
         "liveAdmission": "unavailable, isolated fixtures only",
-        "scopeChange": "Two existing positive fixtures represented invalid session grants. Retain success with valid authority and check both malformed grants refuse. Two additional focused failures on unchanged runtime. Same criteria and line budget."
+        "scopeChange": "Two existing positive fixtures represented invalid session grants. Retain success with valid authority and check both malformed grants refuse. Two additional focused failures on unchanged runtime. Same criteria and line budget.",
+        "testFirst": "e30e99f87187f3f65614248a11eb974785bdda69",
+        "fixtureRevision": "d4573c125ce03927a698176852f2b6927da2a63d"
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/281",
+        "contextArtifacts": [
+          "docs/specs/TMR-280.md",
+          "test/ordinary-activation.test.mjs",
+          "test/coordinator.test.mjs",
+          "test/local-authority.test.mjs"
+        ],
+        "limitations": "Isolated fixtures, cooperative writers, trusted single-valued JSON. A complete legacy replacement cannot be distinguished. No real provider, lease, pilot, enrollment or standalone run changes."
       }
     }
   ],

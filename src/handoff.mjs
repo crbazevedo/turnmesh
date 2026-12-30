@@ -160,11 +160,42 @@ export function recoveryPending(lease) {
   return !row.recoveryOrigin || pin !== custodySeal(row)
 }
 
-/** Fences off a coordinator that lost the lease but is still running. */
-export function assertLease(lease, token) {
+const uuid = v => typeof v === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v)
+
+export function validSessionGrant(g) {
+  return g?.grantVersion === 2 && Object.keys(g).length === 6 && typeof g.deliveryPending === 'boolean' &&
+    typeof g.current === 'string' && !!g.current.trim() && typeof g.sessionId === 'string' && !!g.sessionId.trim() &&
+    uuid(g.token) && uuid(g.grantId) && g.token !== g.grantId
+}
+
+export function sessionEligible(doc, tool, session) {
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return false
+  const { harnesses: tools = {} } = doc
+  if (!tools || typeof tools !== 'object' || Array.isArray(tools)) return false
+  if (!Object.hasOwn(tools, tool)) return true
+  const entry = tools[tool]
+  return entry && typeof entry === 'object' && !Array.isArray(entry) &&
+    (session === undefined || entry.sessionId === undefined || entry.sessionId === session) &&
+    rankSuccessors([{ enabled: true, available: true, start: 'manual', ...entry, harness: tool }]).ranked.length === 1
+}
+
+/** Session grants also require the availability snapshot read under the same lock. */
+export function assertLease(lease, token, availability) {
+  if (lease == null) return
+  if (typeof lease !== 'object' || Array.isArray(lease)) throw new Error('invalid coordinator grant')
   if (recoveryPending(lease)) throw new Error('coordinator recovery in progress')
-  if (lease?.deliveryPending) throw new Error('private delivery pending')
-  if (lease?.token && lease.token !== token) throw new Error(`lease held by ${lease.current}; this session may no longer change state`)
+  const fields = Object.keys(lease)
+  const plain = fields.every(k => k === 'current' || k === 'token')
+  if (plain && fields.length && (!text(lease.current) || (Object.hasOwn(lease, 'token') && !text(lease.token))))
+    throw new Error('invalid coordinator grant')
+  const custody = fields.length === 4 && lease.recoveryOrigin && lease.custodySeal &&
+    typeof lease.token === 'string' && lease.token.startsWith(CUSTODY_PREFIX) && text(lease.current)
+  if (!plain && !custody) {
+    if (!validSessionGrant(lease) || lease.deliveryPending || lease.token !== token ||
+        !sessionEligible(availability, lease.current, lease.sessionId)) throw new Error('invalid session grant')
+    return
+  }
+  if (lease.token && lease.token !== token) throw new Error(`lease held by ${lease.current}; this session may no longer change state`)
 }
 
 // Share the key across module loads. Each adapter owns its own run state.

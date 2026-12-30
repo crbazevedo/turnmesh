@@ -154,7 +154,7 @@
 - **TMR-266** `concluida` `P1` `code` `M` [deps: TMR-265] — Pin recovery custody across repeated publisher loss _(https://github.com/crbazevedo/turnmesh/issues/266)_
 - **TMR-267** `concluida` `P1` `qa_usability` `M` [deps: TMR-266] — Verify integrated handoff and publisher recovery after process loss _(https://github.com/crbazevedo/turnmesh/issues/267)_
 - **TMR-278** `concluida` `P0` `code` `M` [deps: TMR-267] — Require valid session activation for managed attempts _(https://github.com/crbazevedo/turnmesh/issues/278)_
-- **TMR-280** `em_curso` `P0` `code` `M` [deps: TMR-278] — Validate session activation for task writes, heartbeat and discovery _(https://github.com/crbazevedo/turnmesh/issues/280)_
+- **TMR-280** `revisao` `P0` `code` `M` [deps: TMR-278] — Validate session activation for task writes, heartbeat and discovery _(https://github.com/crbazevedo/turnmesh/issues/280)_
 
 ## Intake, Capabilities & SDLC (93% · 50/54)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24

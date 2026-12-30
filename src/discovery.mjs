@@ -6,9 +6,8 @@
  * reason it found none.
  */
 import { admitTask } from './contract.mjs'
-import { currentLease, LeaseError, recordEvents, statePaths, withStateLock } from './coordinator.mjs'
+import { recordEvents, statePaths, withStateLock, writerAvailability } from './coordinator.mjs'
 import { readEvents } from './events.mjs'
-import { assertLease } from './handoff.mjs'
 import { resolveOuterLoops } from './outer-loops.mjs'
 import { loadRoutines, nextRoutine } from './routines.mjs'
 
@@ -91,7 +90,7 @@ export function validateDiscoveryRun(run, stories, earlier = [], routines) {
 /** Records a finished run, as the coordinator. */
 export function recordDiscovery(dir, run, { stories, token = null, now = () => new Date().toISOString() }) {
   return withStateLock(dir, () => {
-    try { assertLease(currentLease(dir), token) } catch (err) { throw new LeaseError(err.message) }
+    writerAvailability(dir, token)
     const errors = validateDiscoveryRun(run, stories, readEvents(statePaths(dir).log).filter((e) => e.type === 'discovery_run'))
     if (errors.length) throw new Error(`invalid discovery run: ${errors.join('; ')}`)
     const { loop, project, routine = null, looked, filed, nothingBecause = null } = run
