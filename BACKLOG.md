@@ -146,7 +146,7 @@
 - **TMR-211** `backlog` `P1` `eval` `M` [deps: TMR-212, TMR-188, TMR-189, TMR-193] — Capture routing decision provenance for reproducible policy evaluation _(https://github.com/crbazevedo/turnmesh/issues/211)_
 - **TMR-251** `backlog` `P1` `feature` `M` [deps: TM-221, TMR-207, TMR-241] — Bootstrap a fresh harness and verify the next permitted step _(https://github.com/crbazevedo/turnmesh/issues/251)_
 
-## Intake, Capabilities & SDLC (92% · 48/52)
+## Intake, Capabilities & SDLC (92% · 49/53)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
@@ -192,7 +192,7 @@
 - **TM-144** `concluida` `P2` `default` `S` [deps: TM-128] — List open retro actions that have no story
 - **TM-145** `concluida` `P1` `default` `S` [deps: TM-143] — Run the merge check on work in another repository
 
-### Evidence-grounded planning and optional backlog discipline — 56% (5/9)
+### Evidence-grounded planning and optional backlog discipline — 60% (6/10)
 - **TMR-212** `concluida` `P0` `sdlc` `M` [deps: TMR-185, TMR-186, TMR-187] — Canonical reliability replan: integrate evidence-grounded intake _(https://github.com/crbazevedo/turnmesh/issues/212)_
 - **TMR-213** `backlog` `P1` `sdlc` `S` [deps: TMR-212, TMR-185, TM-019, TM-044, TM-074] — Opt-in backlog discipline: evidence-grounded intake, refinement and dependency planning _(https://github.com/crbazevedo/turnmesh/issues/213)_
 - **TMR-238** `concluida` `P1` `sdlc` `S` — Define a shared work protocol for interchangeable harnesses and SDLC profiles _(https://github.com/crbazevedo/turnmesh/issues/238)_
@@ -202,6 +202,7 @@
 - **TMR-254** `backlog` `P1` `feature` `M` [deps: TMR-253] — Compare safe delivery paths against a goal and shared capacity _(https://github.com/crbazevedo/turnmesh/issues/254)_
 - **TMR-255** `backlog` `P1` `feature` `M` [deps: TMR-251, TMR-254, TMR-210] — Require the same program decision through entry, execution and verification _(https://github.com/crbazevedo/turnmesh/issues/255)_
 - **TMR-258** `concluida` `P1` `sdlc` `M` [deps: TMR-201, TMR-202, TMR-252] — Preserve unfinished obligations in the watcher handoff _(https://github.com/crbazevedo/turnmesh/issues/258)_
+- **TMR-260** `concluida` `P1` `sdlc` `M` [deps: TMR-258] — Make read-only program entry and restart decisions explicit _(https://github.com/crbazevedo/turnmesh/issues/260)_
 
 ## Docs, Live UI & Observability (85% · 33/39)
 ### Live UI & GitHub Pages — 100% (30/30) · target 2026-12-24
