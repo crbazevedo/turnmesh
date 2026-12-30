@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T21:31:55.844Z",
+  "updatedAt": "2026-12-30T21:55:28.323Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10084,6 +10084,57 @@
           "https://github.com/crbazevedo/turnmesh/issues/249#issuecomment-8233399771"
         ]
       }
+    },
+    {
+      "id": "TMR-278",
+      "title": "Require valid session activation for managed attempts",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "kind": "code",
+      "priority": "P0",
+      "effort": "M",
+      "status": "em_curso",
+      "dependsOn": [
+        "TMR-267"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/278",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Refuse incomplete, mixed, pending or ineligible session grants at entry to every managed operation before resolution, destination access or local mutation."
+          },
+          {
+            "id": "C2",
+            "text": "Revalidate identical current authority after synchronous resolution and before recording an effect. On drift do not infer or repeat an external effect."
+          },
+          {
+            "id": "C3",
+            "text": "Preserve valid session delivery and restart, prior holder exclusion, plain legacy grants, early release and strict recovery behavior. Document limits."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-278.md",
+          "src/coordinator.mjs",
+          "src/local-authority.mjs",
+          "test/managed-activation.test.mjs"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 260
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#278",
+        "spec": "docs/specs/TMR-278.md",
+        "tests": [
+          "test/managed-activation.test.mjs"
+        ],
+        "baseline": "6b926c9231bdf721662e5fb53de9e53c46bad07b",
+        "baselineResult": "6 failed, 1 passed. Generic send accepted missing or null activation, mixed delivery succeeded and grant drift escaped detection. Legacy and release control passed.",
+        "liveAdmission": "unavailable, disposable local fixtures only"
+      }
     }
   ],
   "projects": [
@@ -10252,7 +10303,8 @@
               "TMR-236",
               "TMR-265",
               "TMR-266",
-              "TMR-267"
+              "TMR-267",
+              "TMR-278"
             ],
             "intake": [
               220,

@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (83% · 117/141)
+## Control Plane & Outer Loops (82% · 117/142)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix an example SDK’s package version and test script _(migrated from BACKLOG.md)_
@@ -119,7 +119,7 @@
 - **TM-203** `pronta` `P1` `code` `M` [deps: TM-200, TM-201, TM-202, TMR-209] — Proven decisions become rules _(Asked by the owner on 2026-12-24)_
 - **TM-205** `pronta` `P2` `code` `S` [deps: TM-200, TM-201] — Trial: which story to start next, by comparing whole runs _(Asked by the owner on 2026-12-24)_
 
-### Remote reliability and verifiable coordination — 64% (21/33)
+### Remote reliability and verifiable coordination — 62% (21/34)
 - **TMR-185** `concluida` `P0` `sdlc` `S` — Remote SDLC: spec-first delivery, evidence, and safe reconciliation _(https://github.com/crbazevedo/turnmesh/issues/185)_
 - **TMR-186** `concluida` `P0` `code` `S` [deps: TMR-185] — Event log integrity: expose corruption and sequence anomalies _(https://github.com/crbazevedo/turnmesh/issues/186)_
 - **TMR-187** `concluida` `P0` `qa_usability` `M` [deps: TMR-185, TMR-186] — Crash consistency: reproduce coordinator log, snapshot and pointer divergence _(https://github.com/crbazevedo/turnmesh/issues/187)_
@@ -153,6 +153,7 @@
 - **TMR-265** `concluida` `P1` `code` `M` [deps: TMR-236, TMR-207, TMR-258] — Reconcile an accepted publication batch without repeating effects _(https://github.com/crbazevedo/turnmesh/issues/265)_
 - **TMR-266** `concluida` `P1` `code` `M` [deps: TMR-265] — Pin recovery custody across repeated publisher loss _(https://github.com/crbazevedo/turnmesh/issues/266)_
 - **TMR-267** `concluida` `P1` `qa_usability` `M` [deps: TMR-266] — Verify integrated handoff and publisher recovery after process loss _(https://github.com/crbazevedo/turnmesh/issues/267)_
+- **TMR-278** `em_curso` `P0` `code` `M` [deps: TMR-267] — Require valid session activation for managed attempts _(https://github.com/crbazevedo/turnmesh/issues/278)_
 
 ## Intake, Capabilities & SDLC (93% · 50/54)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24
