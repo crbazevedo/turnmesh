@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T20:24:32.012Z",
+  "updatedAt": "2026-12-30T20:31:53.769Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9892,7 +9892,7 @@
       "kind": "code",
       "priority": "P1",
       "effort": "M",
-      "status": "revisao",
+      "status": "concluida",
       "dependsOn": [
         "TMR-265"
       ],
@@ -9946,7 +9946,44 @@
           "test/recovery-custody.test.mjs",
           "test/custody-manifest.test.mjs"
         ],
-        "limitations": "Private trusted host and disposable processes. The host establishes loss, owner identity and the original manifest. No production enrollment or remote publisher."
+        "limitations": "Two confirmed findings corrected once and re-reviewed in a fresh same-vendor session (COMMENTED). Local and CI suites passed 980/980. Synthetic destinations only. Host establishes containment and original manifest. Dedicated batch directory excluding generic watcher events, see #267. No rollout.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T20:31:25.071Z",
+          "taskId": "TMR-266",
+          "reviewer": "Codex/OpenAI separate non-author session c2_recheck",
+          "independent": false,
+          "commit": "5ad315c2203b4ea54c62d36a6816240343df0755",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "7abf64a4e5630bfcdd59eb86b194bb4c6c59ab1a",
+          "confirmedHead": "5ad315c2203b4ea54c62d36a6816240343df0755",
+          "liveState": "confirmed absent for this integration",
+          "authorization": "Owner directly confirmed no live coordinator for the requested C1 and C2 sequence on 2026-12-30. Recheck exact refs before squash. Reconcile local state before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52832733418",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52833136817",
+          "https://github.com/crbazevedo/turnmesh/pull/276#issuecomment-8233690830",
+          "https://github.com/crbazevedo/turnmesh/pull/276#issuecomment-8233714973",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52833728244",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52833855096/job/163550141454",
+          "https://github.com/crbazevedo/turnmesh/pull/276#issuecomment-8233771552",
+          "https://github.com/crbazevedo/turnmesh/issues/267#issuecomment-8233749187",
+          "https://github.com/crbazevedo/turnmesh/pull/276#pullrequestreview-6565984498"
+        ]
       }
     }
   ],
