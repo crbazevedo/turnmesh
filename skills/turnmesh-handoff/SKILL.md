@@ -13,7 +13,7 @@ Use this skill whenever the current coordinator session hits a quota limit, goes
 3. `workflow.yaml` — harness registry, enabled flags (e.g. `codex.enabled: false` to conserve credits), capacities, and guardrails.
 4. `kb/failure-modes.json` — known failure modes and remediations.
 
-**Authority boundary.** Older adapters reused a visible ticket as a lease credential (#234). Treat historical records as sensitive and retire old grants offline. Use the automatic sequence below for isolated drills only until the host delivers a fresh credential to the intended holder through a protected private channel and implements serialized transfer and return (#237). Never copy a credential into a brief, message, log or model context. If a move loses its reply, check actual ownership and the recorded revision before any retry, rollback or claim.
+**Authority boundary.** Older adapters reused a visible ticket as a lease credential (#234). Treat historical records as sensitive and retire old grants offline. Keep both automatic paths on isolated fixtures. Deliver every credential through a protected private channel to the authenticated holder. Never copy a credential into a brief, message, log or model context. If a move loses its reply, check actual ownership and the recorded revision before any retry, rollback or claim.
 
 ## Automated Handoff (isolated drills)
 `src/handoff.mjs` holds the vendor-neutral logic; the host supplies quota probes and session launchers.
@@ -22,6 +22,12 @@ Use this skill whenever the current coordinator session hits a quota limit, goes
 3. **Move:** `runHandoff` runs prepare, start, verify, switch, drain. The successor must repeat the current facts (`verifyAck`) before the switch; any earlier failure leaves the old coordinator in charge.
 4. **Fence:** after a verified switch, `assertLease` rejects a stale credential. Stop old watchers and ticks, then verify that they stopped. The acknowledgement does not grant authority.
 5. **Tell the user:** give the successor's session id and how to open it. `turnmesh handoff-status events.jsonl` shows progress.
+
+## Verified local switch (TMR-235)
+
+Use the [verified protocol](../../docs/specs/verified-switch.md) with the serialized private host (#237). Supply `deps.authority` without the legacy flag. Authenticate the session and bind its ACK to one fresh opening. The host delivers both forward and return credentials privately.
+- On refusal, prepare a fresh offer. On uncertainty or pending delivery, stop and inspect the current grant before recovery. Never compensate based on a missing response.
+- Return only a confirmed failed or timed-out trial under fresh authority. Preserve newer grants and work. A successful cycle must identify the installed grant. Stop only the retired session and grant pair. Check the result before reporting completion.
 
 ## Unverified compatibility drill (TM-187)
 

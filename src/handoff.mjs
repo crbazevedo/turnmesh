@@ -3,8 +3,7 @@
  *
  * Forecast an outage from measured quota, pick the successor with the most
  * headroom, and move the lease only after the successor proves it holds the
- * current state. Until the switch step succeeds the old coordinator stays in
- * charge, so a failed handoff never leaves the mesh without one.
+ * current state. On an uncertain switch inspect the committed grant before recovery.
  */
 import { randomUUID } from 'node:crypto'
 
@@ -178,7 +177,7 @@ export async function runHandoff({ id, from, to, reason, rehearsal, resumeAt = n
   // Reserve before any callback, including the recorder and event sink.
   owner.busy = true
   try {
-    if (resumeAt === null) owner.session = owner.next = undefined
+    if (resumeAt === null) { owner.session = owner.next = undefined; owner.reset?.() }
     const pinned = Object.fromEntries(HANDOFF_PHASES.map((key, i) => [key, methods[i]]))
     return await runSteps({ ...options, steps: pinned }, owner)
   } finally {
@@ -229,7 +228,7 @@ async function runPhases({ id, from, to, rehearsal, startAt, emit, steps }, owne
     let out
     try {
       if (owner) owner.next = undefined
-      out = (await steps[phase](facts, beat)) || {}
+      out = (await steps[phase](facts, beat, owner)) || {}
       if (owner) {
         if (phase === 'start') owner.session = { sessionId: out.sessionId, resume: out.resume }
         owner.next = HANDOFF_PHASES[HANDOFF_PHASES.indexOf(phase) + 1]
@@ -237,13 +236,20 @@ async function runPhases({ id, from, to, rehearsal, startAt, emit, steps }, owne
     } catch (err) {
       const error = String(err?.message || err)
       emit({ type: 'handoff_step', id, phase, status: 'failed', detail: error })
-      if (phase === 'drain') { warnings.push(error); continue } // the lease already moved; undoing it would create two coordinators
-      emit({ type: 'handoff_failed', id, phase, error })
-      return { status: 'failed', phase, error }
+      if (phase === 'drain' && !owner?.finalCheck) { warnings.push(error); continue }
+      const verdict = owner?.finalCheck ? { outcome: err.outcome } : {}
+      emit({ type: 'handoff_failed', id, phase, error, ...verdict })
+      return { status: 'failed', phase, error, ...verdict }
     }
     for (const key of ['sessionId', 'resume']) if (out[key]) facts[key] = out[key]
     emit({ type: 'handoff_step', id, phase, status: out.waiting ? 'waiting' : 'done', detail: out.detail ?? null, ...facts })
     if (out.waiting) return { status: 'waiting', phase, ...facts }
+  }
+  try { owner?.finalCheck?.() } catch (err) {
+    const outcome = err instanceof TransferFailure && err.outcome === 'superseded' ? 'superseded' : 'uncertain'
+    const failure = { id, phase: 'drain', error: 'handoff ' + outcome, outcome }
+    emit({ type: 'handoff_failed', ...failure })
+    return { status: 'failed', ...failure }
   }
   emit({ type: 'handoff_concluded', id, from, to, rehearsal, warnings, ...facts })
   return { status: 'concluded', warnings, ...facts }
@@ -395,8 +401,9 @@ export const AUTO_DEFAULTS = Object.freeze({ stallMs: 5 * 60000, maxNudges: 3, t
 export function buildBrief({ id, from, to, expected }) {
   return [
     `You are taking over as TurnMesh coordinator from ${from} (handoff ${id}). You are ${to}.`,
+    expected.revision ? '1. Repeat every field of State, including revision, as one JSON object.' :
     '1. Reply with the current state as one JSON object: {"handoffId","lastSeq","nextAction","openTasks"}, copied from this brief.',
-    `State: ${JSON.stringify({ handoffId: id, lastSeq: expected.lastSeq, nextAction: expected.nextAction, openTasks: expected.openTasks })}`,
+    `State: ${JSON.stringify({ handoffId: id, revision: expected.revision, lastSeq: expected.lastSeq, nextAction: expected.nextAction, openTasks: expected.openTasks })}`,
     'Open tasks can include accepted work awaiting publication or release. Verify each attempt, destination receipt and reservation before acting. Never repeat an effect on a timeout alone.',
     '2. Create your own recurring tick. Until the coordinator role is yours it prints STANDBY; once it is yours it runs one coordination cycle.',
     '3. Do not act as coordinator until the role moves to you.',
@@ -497,10 +504,13 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
   const o = { ...AUTO_DEFAULTS, ...opts }
   let valid = false
   try {
-    valid = deps.authority === undefined && deps.legacyUnverified === true &&
+    const authority = deps.authority
+    if (typeof authority?.prepare === 'function' && deps.legacyUnverified !== true)
+      return verifiedSteps({ id, from, to }, authority, deps, o)
+    valid = authority === undefined && deps.legacyUnverified === true &&
       ['stageToken', 'adoptToken', 'readLease', 'moveLease'].every(k => typeof deps[k] === 'function')
   } catch { /* Private port lookups can themselves throw. */ }
-  if (!valid) throw new Error('explicit unverified drill and private delivery ports required')
+  if (!valid) throw new Error('verified authority or explicit unverified drill and private delivery ports required')
   let expected, session
   const call = (what, work) => bounded(o.readMs, what, work)
   // A reply that cannot be read is no reply yet; the step's own limits decide.
@@ -630,5 +640,208 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
   }
   const owner = { id, from, to, busy: false, methods: HANDOFF_PHASES.map(phase => steps[phase]) }
   for (const phase of HANDOFF_PHASES) Object.defineProperty(steps[phase], automatic, { value: owner })
+  return steps
+}
+
+// Keep private port exceptions, including getters, out of events and nudges.
+class TransferFailure extends Error {
+  constructor(outcome) {
+    super('handoff ' + outcome)
+    this.outcome = outcome
+  }
+}
+const refuse = () => { throw new TransferFailure('refused') }
+const uncertain = () => { throw new TransferFailure('uncertain') }
+const text = v => typeof v === 'string' && !!v.trim()
+
+function verifiedSteps(q, authority, deps, o) {
+  const { id, from, to } = q
+  const issued = new Set()
+  let prepared, opening, accepted, installed, drained
+  let generation = 0, ready = false, switching = false, passed = false
+  const owner = { ...q, busy: false }
+  function reset() {
+    generation++
+    prepared = opening = accepted = undefined
+    ready = false
+  }
+  owner.reset = reset
+  function check({ host, offer, retired }) {
+    const ports = ['openSession', 'readReply', 'stopOld', 'now', 'sleep']
+    if (o.maxNudges > 0) ports.push('sendMessage')
+    const methods = ['moveLease', 'deliver', 'giveBack', 'ownership', 'grantId']
+    if (deps.authority !== authority || typeof authority.prepare !== 'function' ||
+        !ports.every(k => typeof deps[k] === 'function') ||
+        !methods.every(k => typeof host[k] === 'function') ||
+        ![id, from, to, retired.sessionId, retired.grantId, offer.revision].every(text) ||
+        from === to || host.retired.sessionId !== retired.sessionId || host.retired.grantId !== retired.grantId ||
+        offer.handoffId !== id || offer.nextAction !== 'resume_coordination' ||
+        !Number.isSafeInteger(offer.lastSeq) || offer.lastSeq < 0 ||
+        !Array.isArray(offer.openTasks) || !verifyAck(offer, offer).ok || !verifyAck(host.offer, offer).ok ||
+        !Number.isFinite(o.readMs) || o.readMs <= 0 || !Number.isFinite(o.trialMs) || o.trialMs < 0) refuse()
+  }
+  function prepare() {
+    const host = authority.prepare({ ...q })
+    const { sessionId, grantId } = host.retired
+    const next = { host, offer: structuredClone(host.offer), retired: Object.freeze({ sessionId, grantId }) }
+    check(next)
+    return next
+  }
+  // A synchronous port can delay the scheduler past its timer.
+  async function call(work) {
+    const end = performance.now() + o.readMs
+    const result = await bounded(o.readMs, 'host', work)
+    if (performance.now() >= end) uncertain()
+    return result
+  }
+  const read = sid => call(async () => structuredClone(await deps.readReply(sid))).catch(() => null)
+  function sync(work) {
+    const end = performance.now() + o.readMs
+    const result = work()
+    if (result instanceof Promise) { result.catch(() => {}); uncertain() }
+    if (performance.now() >= end) uncertain()
+    return result
+  }
+  function current() {
+    const { host } = installed
+    const state = sync(() => host.ownership())
+    if (state === 'superseded') throw new TransferFailure(state)
+    if (state !== 'current' || host.grantId() !== installed.grantId) uncertain()
+  }
+  async function activate(host) {
+    const state = await call(() => host.deliver())
+    if (state === 'delivery_pending' || state === 'superseded') throw new TransferFailure(state)
+    if (state !== 'delivered') uncertain()
+  }
+  async function trial(beat) {
+    const { host, sessionId, grantId } = installed
+    await activate(host)
+    current()
+    const start = deps.now()
+    let last = start
+    for (;;) {
+      const reply = await read(sessionId)
+      const now = deps.now()
+      current()
+      if (!Number.isFinite(last) || !Number.isFinite(now) || now < last) uncertain()
+      const c = reply?.cycle
+      const exact = c?.grantId === grantId && Number.isFinite(c.at) && c.at >= start && c.at <= now
+      if (now - start <= o.trialMs && exact && c.ok === true) {
+        passed = true
+        return { detail: 'cycle completed' }
+      }
+      if (now - start >= o.trialMs || (exact && c.ok === false)) break
+      last = now
+      beat('waiting for the first cycle on this grant')
+      await deps.sleep(o.pollMs)
+    }
+    const back = sync(() => host.giveBack())
+    if (back === 'refused') throw new TransferFailure('return_pending')
+    if (back === 'superseded') throw new TransferFailure(back)
+    if (back !== 'committed') uncertain()
+    await activate(host)
+    throw new TransferFailure('returned')
+  }
+  async function stop() {
+    try {
+      const stopped = await call(() => { current(); return deps.stopOld(id, installed.retired) })
+      if (stopped !== true && !(stopped && Object.keys(stopped).length === 2 &&
+          ['ticks', 'watchers'].every(k => Object.hasOwn(stopped, k) && Number.isSafeInteger(stopped[k]) && stopped[k] >= 0))) uncertain()
+    } finally { current() }
+    return { detail: 'retired session stopped' }
+  }
+  const phases = {
+    prepare() {
+      if (switching) refuse()
+      reset()
+      prepared = prepare()
+      ready = true
+      return { detail: 'state at seq ' + prepared.offer.lastSeq }
+    },
+    async start() {
+      if (switching || !ready) refuse()
+      const next = prepared
+      reset()
+      const run = generation
+      const attempt = next ?? prepare()
+      check(attempt)
+      const { offer, retired } = attempt
+      if (issued.has(offer.revision)) refuse()
+      issued.add(offer.revision)
+      ready = true
+      const prompt = buildBrief({ id, from, to, expected: offer })
+      const { sessionId } = await call(() => deps.openSession({ harness: to, handoffId: id, prompt }))
+      if (!text(sessionId) || sessionId === retired.sessionId || generation !== run) refuse()
+      opening = { ...attempt, sessionId }
+      return { sessionId, detail: 'opened in ' + to }
+    },
+    async verify(_, beat = () => {}) {
+      accepted = undefined
+      if (switching || !opening) refuse()
+      const run = ++generation
+      const { sessionId, offer } = opening
+      const startedAt = deps.now()
+      if (!Number.isFinite(startedAt)) refuse()
+      let since = startedAt, nudges = 0
+      for (;;) {
+        if (run !== generation) refuse()
+        const reply = await read(sessionId)
+        const now = deps.now()
+        if (run !== generation || !Number.isFinite(now) || now < since) refuse()
+        const a = assessSession({ ...o, reply, expected: offer, since, now, startedAt })
+        if (a.status === 'passed') {
+          if (reply.tick.registered !== true || reply.tick.firedAt > now) refuse()
+          accepted = reply.ack ?? parseAck(reply.text)
+          return { detail: 'acknowledgement and tick checked' }
+        }
+        if (a.status === 'nudge') {
+          if (nudges++ >= o.maxNudges) refuse()
+          await call(() => deps.sendMessage(sessionId, 'Recheck the current offer and your own tick.'))
+          since = now
+        } else {
+          beat('waiting for the new session')
+          await deps.sleep(o.pollMs)
+        }
+      }
+    },
+    async switch(_, beat = () => {}) {
+      if (switching || !accepted) refuse()
+      const ack = accepted
+      const attempt = opening
+      reset()
+      const { host, sessionId, retired } = attempt
+      if (!Number.isFinite(deps.now())) refuse()
+      check(attempt)
+      switching = true
+      const moved = sync(() => host.moveLease(ack, sessionId))
+      if (moved === 'refused') { switching = false; refuse() }
+      if (moved !== 'committed') uncertain()
+      const grantId = host.grantId()
+      if (!text(grantId) || grantId === retired.grantId) uncertain()
+      installed = { host, sessionId, retired, grantId }
+      return trial(beat)
+    },
+    drain() {
+      if (!passed) refuse()
+      current()
+      return drained ??= stop()
+    }
+  }
+  owner.finalCheck = current
+  const steps = {}
+  for (const phase of HANDOFF_PHASES) {
+    steps[phase] = async (_, beat, runner) => {
+      if (owner.busy && runner !== owner) refuse()
+      if (!owner.busy) owner.next = undefined
+      try { return await phases[phase](_, beat) }
+      catch (e) {
+        if (e instanceof TransferFailure) throw e
+        if (switching) uncertain()
+        refuse()
+      }
+    }
+    Object.defineProperty(steps[phase], automatic, { value: owner })
+  }
+  owner.methods = HANDOFF_PHASES.map(phase => steps[phase])
   return steps
 }
