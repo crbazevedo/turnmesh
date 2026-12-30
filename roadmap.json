@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T14:28:59.292Z",
+  "updatedAt": "2026-12-30T14:43:35.854Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9371,6 +9371,117 @@
           "authorization": "On 2026-12-30 the owner explicitly confirmed no operating coordinator for serial integration of #269 followed by #234, with squash only after green gates. The integration session checks the exact final refs again before landing. Reconcile local work, reservations and operational authority before any use."
         }
       }
+    },
+    {
+      "id": "TMR-234",
+      "title": "Separate handoff tickets from private lease credentials",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "kind": "code",
+      "priority": "P0",
+      "effort": "M",
+      "status": "concluida",
+      "dependsOn": [
+        "TMR-190",
+        "TMR-207",
+        "TMR-269"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/234",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Require explicit isolated drills and a protected recipient port. Use a fresh secret for every forward grant and every return, independent of repeated public IDs."
+          },
+          {
+            "id": "C2",
+            "text": "Stage only for the intended session. Refuse missing, rejected, timed-out or ambiguous staging before CAS. Redact private port failures and document retirement of historical credentials."
+          },
+          {
+            "id": "C3",
+            "text": "Prove current-holder writes, rejection of public and retired values, rollback recovery and no secrets in routine output using disposable state. Preserve the unverified race characterization."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/private-credentials.md",
+          "AGENTS.md",
+          "skills/turnmesh-handoff/SKILL.md",
+          "src/handoff.mjs",
+          "test/handoff.test.mjs",
+          "test/handoff-version.test.mjs",
+          "test/private-credentials.test.mjs"
+        ],
+        "size": {
+          "files": 7,
+          "lines": 260
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#234",
+        "spec": "docs/specs/private-credentials.md",
+        "tests": [
+          "test/handoff.test.mjs",
+          "test/handoff-version.test.mjs",
+          "test/private-credentials.test.mjs"
+        ],
+        "baseline": "a2571356a84c526637da6ff790ab263a69e6533d",
+        "testFirst": "967306e20a083a81c2b7022506a935a8cdaf1ffc",
+        "baselineResult": "73 passed, 14 failed on the base runtime with the test-first change. Both contested winners still permitted a protected change with the public ticket. Two additional staging controls accompany the fix.",
+        "liveAdmission": "unknown; remote work only",
+        "initialBaseline": "2d639a336370b1762f8a1a6cf0450a354c126eb0",
+        "correctionTests": "7599105a2a50bf5c7874b6ff4cfd58f2e31bce0d"
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/268",
+        "contextArtifacts": [
+          "docs/specs/private-credentials.md",
+          "test/handoff.test.mjs",
+          "test/handoff-version.test.mjs",
+          "test/private-credentials.test.mjs"
+        ],
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/268#pullrequestreview-6561338836",
+          "https://github.com/crbazevedo/turnmesh/pull/268#issuecomment-8223437565",
+          "https://github.com/crbazevedo/turnmesh/pull/268#pullrequestreview-6561396687",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52766199943/job/163319088051",
+          "https://github.com/crbazevedo/turnmesh/issues/269",
+          "https://github.com/crbazevedo/turnmesh/pull/270",
+          "https://github.com/crbazevedo/turnmesh/issues/234#issuecomment-8224119115",
+          "https://github.com/crbazevedo/turnmesh/pull/268#issuecomment-8224215885",
+          "https://github.com/crbazevedo/turnmesh/pull/268#pullrequestreview-6561763778",
+          "https://github.com/crbazevedo/turnmesh/commit/e1f7e30fc304bc6a7ec0dbf82853dc5249d189c3",
+          "https://github.com/crbazevedo/turnmesh/pull/268#issuecomment-8224333583",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52771873929/job/163338437436",
+          "https://github.com/crbazevedo/turnmesh/pull/268#pullrequestreview-6561847763"
+        ],
+        "limitations": "F1–F3 were the three initial findings. F4 required #269. The combined review then identified F5 and F6, resolved by protecting setup errors and copying the expected grant. Replayed all six controls, 107 focused tests and 798 full tests. Separate non-author sessions used the same vendor and submitted COMMENTED. Evidence covers isolated drills only. The host must protect private delivery and retire historical grants offline. Shared writer exclusion (#237) and revision checks (#235) remain separate. The integration session and CI each passed 798/798. Two reviewer runs reached 797/798, with distinct Git identity and long-line scan failures. Both checks passed separately and in CI.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T14:42:58Z",
+          "taskId": "TMR-234",
+          "reviewer": "Codex (OpenAI, separate non-author session final_review_268)",
+          "independent": false,
+          "commit": "5f72ef556312a762e726846a4d038d5c98f34109",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 3
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "confirmed absent for this integration",
+          "leaseChanged": false,
+          "integrationBase": "a2571356a84c526637da6ff790ab263a69e6533d",
+          "authorization": "On 2026-12-30 the owner explicitly confirmed no operating coordinator for serial integration of #269 followed by #234, with squash only after green gates. The integration session checks the exact final refs again before landing. Reconcile local work, reservations and operational authority before any use."
+        }
+      }
     }
   ],
   "projects": [
@@ -9532,14 +9643,14 @@
               "TMR-201",
               "TMR-202",
               "TMR-207",
-              "TMR-269"
+              "TMR-269",
+              "TMR-234"
             ],
             "intake": [
               220,
               226,
               227,
               228,
-              234,
               235,
               236,
               237

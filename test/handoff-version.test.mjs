@@ -44,6 +44,7 @@ function world(t) {
     const id = 'handoff-' + to
     let prepared, ack, verified = false, trial = false, movedAt
     const deps = {
+      legacyUnverified: true, stageToken: async () => true,
       now: () => time,
       sleep: async ms => { time += ms },
       readState: async () => {
@@ -150,7 +151,9 @@ for (const [first, winner] of [['one', 'two'], ['two', 'one']]) {
     assert.equal(second.status, 'concluded')
     assert.deepEqual([r.status, r.phase], ['failed', 'switch'])
     assert.match(r.error, /lost CAS/)
-    assert.deepEqual(w.lease(), { current: winner, token: 'handoff-' + winner })
+    assert.equal(w.lease().current, winner)
+    assert.ok(w.lease().token)
+    w.denied('handoff-' + winner)
     assert.deepEqual(w.swaps.map(s => s.to), [winner])
     assert.deepEqual(w.stops, [winner])
     assert.deepEqual(w.adopted, [])
