@@ -150,6 +150,9 @@ export function assertLease(lease, token) {
   if (lease?.token && lease.token !== token) throw new Error(`lease held by ${lease.current}; this session may no longer change state`)
 }
 
+// Share the key across module loads. Each adapter owns its own run state.
+const automatic = Symbol.for('turnmesh.handoff.automatic.v1')
+
 /**
  * Runs the phases in order, emitting one event per transition. `steps[phase]`
  * may return { detail, sessionId, resume, waiting }. `waiting` pauses for the
@@ -158,7 +161,29 @@ export function assertLease(lease, token) {
  * { stop() -> path }. One clip per call, so a wait for the user ends one and resuming starts
  * another. No video never stops the handoff; a `handoff_video` event says why there is none.
  */
-export async function runHandoff({ id, from, to, reason, rehearsal = false, resumeAt = null, emit, steps, record = null, recordTimeoutMs = RECORD_DEFAULTS.timeoutMs }) {
+export async function runHandoff({ id, from, to, reason, rehearsal, resumeAt = null, emit, steps, record, recordTimeoutMs }) {
+  const options = { id, from, to, reason, rehearsal, resumeAt, emit, steps, record, recordTimeoutMs }
+  const methods = HANDOFF_PHASES.map(phase => steps[phase])
+  const owner = methods.map(method => method?.[automatic]).find(Boolean)
+  if (!owner) return runSteps(options)
+  const phase = resumeAt ?? 'prepare'
+  if (owner.busy || methods.some((method, i) => method !== owner.methods[i]) ||
+      ['id', 'from', 'to'].some(key => options[key] !== owner[key]) ||
+      (resumeAt !== null && owner.next !== resumeAt)) {
+    return { status: 'failed', phase, error: 'automatic handoff unavailable' }
+  }
+  // Reserve before any callback, including the recorder and event sink.
+  owner.busy = true
+  try {
+    if (resumeAt === null) owner.session = owner.next = undefined
+    const pinned = Object.fromEntries(HANDOFF_PHASES.map((key, i) => [key, methods[i]]))
+    return await runSteps({ ...options, steps: pinned }, owner)
+  } finally {
+    owner.busy = false
+  }
+}
+
+async function runSteps({ id, from, to, reason, rehearsal = false, resumeAt = null, emit, steps, record = null, recordTimeoutMs = RECORD_DEFAULTS.timeoutMs }, owner) {
   const startAt = resumeAt === null ? 0 : HANDOFF_PHASES.indexOf(resumeAt)
   if (startAt < 0 || (resumeAt !== null && startAt === 0)) throw new Error(`cannot resume at: ${resumeAt}`)
   for (const phase of HANDOFF_PHASES) if (typeof steps[phase] !== 'function') throw new Error(`missing step: ${phase}`)
@@ -183,7 +208,7 @@ export async function runHandoff({ id, from, to, reason, rehearsal = false, resu
     if (resumeAt === null) emit({ type: 'handoff_started', id, from, to, reason, rehearsal })
     else emit({ type: 'handoff_step', id, phase: HANDOFF_PHASES[startAt - 1], status: 'done', detail: 'accepted' })
     if (camera?.reason) say(null, camera.reason)
-    const result = await runPhases({ id, from, to, rehearsal, startAt, emit, steps })
+    const result = await runPhases({ id, from, to, rehearsal, startAt, emit, steps }, owner)
     await finish()
     return camera ? { ...result, video } : result
   } finally {
@@ -191,8 +216,8 @@ export async function runHandoff({ id, from, to, reason, rehearsal = false, resu
   }
 }
 
-async function runPhases({ id, from, to, rehearsal, startAt, emit, steps }) {
-  const facts = {}
+async function runPhases({ id, from, to, rehearsal, startAt, emit, steps }, owner) {
+  const facts = { ...owner?.session }
   const warnings = []
   for (const phase of HANDOFF_PHASES.slice(startAt)) {
     emit({ type: 'handoff_step', id, phase, status: 'running' })
@@ -200,7 +225,12 @@ async function runPhases({ id, from, to, rehearsal, startAt, emit, steps }) {
     const beat = (detail) => emit({ type: 'handoff_step', id, phase, status: 'running', detail })
     let out
     try {
+      if (owner) owner.next = undefined
       out = (await steps[phase](facts, beat)) || {}
+      if (owner) {
+        if (phase === 'start') owner.session = { sessionId: out.sessionId, resume: out.resume }
+        owner.next = HANDOFF_PHASES[HANDOFF_PHASES.indexOf(phase) + 1]
+      }
     } catch (err) {
       const error = String(err?.message || err)
       emit({ type: 'handoff_step', id, phase, status: 'failed', detail: error })
@@ -506,7 +536,7 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
     }
   }
 
-  return {
+  const steps = {
     async prepare() {
       const st = await deps.readState()
       expected = { handoffId: id, lastSeq: st.lastSeq, nextAction: st.nextAction, openTasks: st.openTasks ?? [] }
@@ -515,8 +545,8 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
     async start() {
       const s = await deps.openSession({ harness: to, handoffId: id, prompt: buildBrief({ id, from, to, expected }) })
       if (!s?.sessionId) throw new Error('session opened without an id')
-      session = s
-      return { sessionId: s.sessionId, resume: s.resume, detail: `opened in ${to}` }
+      session = { sessionId: s.sessionId, resume: s.resume }
+      return { ...session, detail: `opened in ${to}` }
     },
     async verify(_, beat = () => {}) {
       const alive = heartbeat(beat)
@@ -574,4 +604,7 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
       return { detail: notice }
     }
   }
+  const owner = { id, from, to, busy: false, methods: HANDOFF_PHASES.map(phase => steps[phase]) }
+  for (const phase of HANDOFF_PHASES) Object.defineProperty(steps[phase], automatic, { value: owner })
+  return steps
 }
