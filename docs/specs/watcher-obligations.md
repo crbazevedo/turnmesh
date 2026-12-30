@@ -7,3 +7,5 @@ Reject ambiguous managed records before producing a brief. Preserve legacy statu
 The successor must return an array of literal nonblank string task IDs. Reordering is harmless. Do not coerce numbers, null or nested arrays into task IDs.
 
 Validate the log, task projection, distinct pointer IDs and identified-start seal before any watcher append, including a withdrawal. A missing task list after a recorded start cannot mean no open work. An unnumbered legacy observation does not reset the last known sequence. Reject an exhausted sequence before appending.
+
+A task transition needs a prior task definition or split child. An attempt receipt needs its attempt binding. Reject either omission even when replay would skip the row and the remaining projection matches.

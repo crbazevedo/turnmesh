@@ -153,3 +153,14 @@ test('a new folder with only handoff observations can withdraw and start its fir
   changeTasks(dir, { action: 'add', item: { id: 'first-task' } }, { token })
   assert.equal(read(p.pointers).items[0].id, 'first-task')
 })
+
+for (const type of ['task_dispatched', 'task_completed', 'attempt_published', 'attempt_released', 'attempt_quarantined']) {
+  test('watcher rejects an unbound ' + type + ' before appending', t => {
+    const { p, watch } = scenario(t)
+    const taskId = type.startsWith('task_') ? 'orphan' : 'P'
+    appendFileSync(p.log, JSON.stringify({ seq: 90, type, taskId, harness: 'fixture' }) + '\n')
+    const before = readFileSync(p.log, 'utf8')
+    assert.throws(watch, /unknown task|missing attempt binding/)
+    assert.equal(readFileSync(p.log, 'utf8'), before)
+  })
+}
