@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T19:15:26.590Z",
+  "updatedAt": "2026-12-30T20:04:11.173Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9782,6 +9782,60 @@
           "https://github.com/crbazevedo/turnmesh/pull/273#issuecomment-8231857936"
         ]
       }
+    },
+    {
+      "id": "TMR-265",
+      "title": "Reconcile an accepted publication batch without repeating effects",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "kind": "code",
+      "priority": "P1",
+      "effort": "M",
+      "status": "em_curso",
+      "dependsOn": [
+        "TMR-236",
+        "TMR-207",
+        "TMR-258"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/265",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Checkpoint the exact ordered one-epoch accepted batch under the writer lock. Reject foreign commitments, seal drift, invalid prefixes and contradictory receipts."
+          },
+          {
+            "id": "C2",
+            "text": "Distinguish publication debt from slot debt. The strict publisher requires publication before release. Preserve generic release semantics."
+          },
+          {
+            "id": "C3",
+            "text": "Record one missing publication receipt only for the current holder and independently verified final destination and marker. No destination write, repeated effect or release by inference."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/publisher-progress.md",
+          "docs/specs/accepted-batch.md",
+          "docs/specs/publication-confirmation.md",
+          "src/coordinator.mjs",
+          "test/cold-batch.test.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 400
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#265",
+        "spec": "docs/specs/publisher-progress.md",
+        "tests": [
+          "test/cold-batch.test.mjs"
+        ],
+        "baseline": "0dff80a93d038e97323f1ed7dc27ed2075777ac9",
+        "baselineResult": "13 RED cases on the intact base with missing APIs. In a separate checkout of offline pilot 5800413 the same tests passed 7 and failed 6.",
+        "liveAdmission": "unknown, disposable fixtures only"
+      }
     }
   ],
   "projects": [
@@ -9947,7 +10001,8 @@
               "TMR-234",
               "TMR-237",
               "TMR-235",
-              "TMR-236"
+              "TMR-236",
+              "TMR-265"
             ],
             "intake": [
               220,
