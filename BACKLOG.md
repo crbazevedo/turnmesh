@@ -151,7 +151,7 @@
 - **TMR-235** `concluida` `P1` `code` `M` [deps: TMR-237] — Distinguish refusal, uncertain transfer and failed trial _(https://github.com/crbazevedo/turnmesh/issues/235)_
 - **TMR-236** `concluida` `P1` `qa_usability` `M` [deps: TMR-235] — Exercise handoff revocation, replay and restart schedules _(https://github.com/crbazevedo/turnmesh/issues/236)_
 - **TMR-265** `concluida` `P1` `code` `M` [deps: TMR-236, TMR-207, TMR-258] — Reconcile an accepted publication batch without repeating effects _(https://github.com/crbazevedo/turnmesh/issues/265)_
-- **TMR-266** `em_curso` `P1` `code` `M` [deps: TMR-265] — Pin recovery custody across repeated publisher loss _(https://github.com/crbazevedo/turnmesh/issues/266)_
+- **TMR-266** `revisao` `P1` `code` `M` [deps: TMR-265] — Pin recovery custody across repeated publisher loss _(https://github.com/crbazevedo/turnmesh/issues/266)_
 
 ## Intake, Capabilities & SDLC (93% · 50/54)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24

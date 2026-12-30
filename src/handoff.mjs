@@ -5,7 +5,7 @@
  * headroom, and move the lease only after the successor proves it holds the
  * current state. On an uncertain switch inspect the committed grant before recovery.
  */
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 export const HANDOFF_PHASES = Object.freeze(['prepare', 'start', 'verify', 'switch', 'drain'])
 export const HANDOFF_DEFAULTS = Object.freeze({ leadMinutes: 30, hardPct: 92, maxAgeMs: 15 * 60000, lookbackMs: 90 * 60000, minHeadroomPct: 15, shortOutageMin: 15, retryMs: 15 * 60000, passOverMs: 60 * 60000, recoveredPct: 30, stalledMs: 15 * 60000 })
@@ -146,8 +146,19 @@ export function verifyAck(ack, expected) {
   return { ok: problems.length === 0, problems }
 }
 
+// A pending or damaged recovery grant never gives business authority.
+export const custodySeal = row => createHash('sha256').update(JSON.stringify(row)).digest('hex')
+export function recoveryPending(lease) {
+  if (!lease) return false
+  if (lease.current === 'custodia' || Object.hasOwn(lease, 'pendingRecovery')) return true
+  if (!Object.hasOwn(lease, 'recoveryOrigin') && !Object.hasOwn(lease, 'custodySeal')) return false
+  const { custodySeal: pin, ...row } = lease
+  return !row.recoveryOrigin || pin !== custodySeal(row)
+}
+
 /** Fences off a coordinator that lost the lease but is still running. */
 export function assertLease(lease, token) {
+  if (recoveryPending(lease)) throw new Error('coordinator recovery in progress')
   if (lease?.deliveryPending) throw new Error('private delivery pending')
   if (lease?.token && lease.token !== token) throw new Error(`lease held by ${lease.current}; this session may no longer change state`)
 }
@@ -596,6 +607,7 @@ export function autoHandoffSteps({ id, from, to, deps, ...opts }) {
       const alive = heartbeat(beat)
       const recipient = session
       const before = await readLease()
+      if (recoveryPending(before) || before?.recoveryOrigin) throw new Error('recovery grant cannot switch')
       if (!recipient || session !== recipient || before?.current !== from || before.token === id) throw new Error('handoff refused')
       const forward = randomUUID()
       // A synchronous port can block the timer until after it returns.

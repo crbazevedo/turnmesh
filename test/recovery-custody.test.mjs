@@ -51,6 +51,9 @@ test('reissue preserves task facts and rejects an old ACK and delayed activation
   assert.throws(() => commit(next, { ack: old.offer }))
   assert.equal(raw(), before)
   const current = commit(next)
+  const after = raw()
+  assert.throws(() => stage({ expected: current }), LeaseError) // A → B → retired A
+  assert.equal(raw(), after)
   assert.throws(() => commit(old))
   write(current.token)
 })
