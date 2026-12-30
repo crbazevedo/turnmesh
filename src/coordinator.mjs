@@ -6,7 +6,7 @@ import { basename, join } from 'node:path'
 import { createJsonExclusive, ensureParent, writeJsonAtomic } from './atomic.mjs'
 import { readResetTime } from './budget.mjs'
 import { appendEvent, inspectEventLog, projectState, readEvents } from './events.mjs'
-import { assertLease } from './handoff.mjs'
+import { assertLease, rankSuccessors } from './handoff.mjs'
 
 /**
  * Live coordination state shared by every harness (TM-135).
@@ -564,22 +564,22 @@ export function changeTasks(dir, change, { token = null, now = () => new Date().
 
 export function sessionEligible(doc, tool, session) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return false
-  const tools = doc.harnesses
-  if (tools === undefined) return true
+  const { harnesses: tools = {} } = doc
   if (!tools || typeof tools !== 'object' || Array.isArray(tools)) return false
   if (!Object.hasOwn(tools, tool)) return true
   const entry = tools[tool]
   return entry && typeof entry === 'object' && !Array.isArray(entry) &&
-    ['enabled', 'available'].every(k => entry[k] === undefined || entry[k] === true) &&
-    (session === undefined || entry.sessionId === undefined || entry.sessionId === session)
+    (session === undefined || entry.sessionId === undefined || entry.sessionId === session) &&
+    rankSuccessors([{ enabled: true, available: true, start: 'manual', ...entry, harness: tool }]).ranked.length === 1
 }
 
 /**
  * Gives `tool` the coordinator role, only if nobody holds it. The token returned
  * here is its one delivery: no refusal or status repeats it.
  */
-export function claimCoordinator(dir, tool, { sessionId } = {}) {
+export function claimCoordinator(dir, tool, options = {}) {
   need(tool, 'claim needs a tool')
+  const sessionId = 'sessionId' in options ? need(Object.getOwnPropertyDescriptor(options, 'sessionId')?.value, 'invalid session') : undefined
   return withStateLock(dir, () => {
     const path = statePaths(dir).availability
     let available
@@ -593,9 +593,7 @@ export function claimCoordinator(dir, tool, { sessionId } = {}) {
     const token = randomUUID()
     const grant = { current: tool, token }
     if (sessionId !== undefined) {
-      need(sessionId, 'claim needs a registered session')
-      if (held != null || !sessionEligible(available, tool, sessionId))
-        throw new LeaseError('session enrollment refused')
+      if (held != null || !sessionEligible(available, tool, sessionId)) throw new LeaseError('session enrollment refused')
       Object.assign(grant, { grantVersion: 2, deliveryPending: false, grantId: randomUUID(), sessionId })
     }
     writeJsonAtomic(path, { ...available, coordinator: grant })
