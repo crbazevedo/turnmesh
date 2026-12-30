@@ -41,6 +41,13 @@ The [private delivery contract](../../docs/specs/private-credentials.md) require
 5. **Drain:** only then the old ticks and watchers stop, and the user is told which session to open (`userNotice`), even if stopping failed.
 6. **Return:** if the new coordinator runs out of quota, `guardReturn` says whether to give the role back to the previous holder. The host must run it outside the exhausted session.
 `turnmesh handoff-assess '<json>'` runs the checks by hand.
+
+## Dedicated publisher recovery (offline only)
+
+Follow the [cold restart procedure](../../docs/continuity-pilot.md) for a private publisher batch. Keep the normal tick and watcher below off that directory even after activation.
+Stop business writes on pending delivery or custody. Resume the recorded session privately. Only a verified lost publisher outside session authority qualifies for custody.
+Preserve the original ordered checkpoint across every loss. Require a fresh ACK on reissue, independent destination evidence before confirmation and separate stop evidence before release.
+
 ## Takeover Checklist (TM-221)
 Do this every time you start, resume or take over coordination, once the role is yours.
 
