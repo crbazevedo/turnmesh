@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T08:24:07.067Z",
+  "updatedAt": "2026-12-30T08:27:04.083Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9102,7 +9102,7 @@
       "kind": "sdlc",
       "priority": "P1",
       "effort": "M",
-      "status": "revisao",
+      "status": "concluida",
       "dependsOn": [
         "TMR-258"
       ],
@@ -9148,6 +9148,43 @@
         "baseline": "3d15a301017395ffcf7605c66222ff81c9a6b6f2",
         "testFirst": "8e48b6a99cd5acc56838741cc602a851ebf07389",
         "baselineResult": "Six failures and one passing topology control on the integrated #259 base."
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T08:26:53Z",
+          "reviewer": "Codex/OpenAI non-author session review260",
+          "independent": false,
+          "commit": "b407a3b5042503c06cdb51e5e90e2dc65a73588d",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-260"
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/261",
+        "contextArtifacts": [
+          "docs/specs/program-inspection.md",
+          "test/program-inspection.test.mjs"
+        ],
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/261#pullrequestreview-6557425499",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52711377285/job/163134196025"
+        ],
+        "limitations": "Same-vendor session. GitHub COMMENTED. Descriptive workflow and local fixtures only. Host enforcement and cross-harness operation remain unverified.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "liveState": "unknown",
+          "leaseChanged": false,
+          "integrationBase": "3d15a301017395ffcf7605c66222ff81c9a6b6f2",
+          "authorization": "On 2026-12-30 the owner confirmed no live coordinator was operating and authorized the remote integration of stage A with green gates. A2 completes this scope. Reconcile live work, reservations and conflicts before operational use. This record grants no future authority."
+        }
       }
     }
   ],
