@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T17:04:24.320Z",
+  "updatedAt": "2026-12-30T19:04:43.930Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9594,7 +9594,7 @@
       "kind": "code",
       "priority": "P1",
       "effort": "M",
-      "status": "revisao",
+      "status": "concluida",
       "dependsOn": [
         "TMR-237"
       ],
@@ -9674,17 +9674,17 @@
           "https://github.com/crbazevedo/turnmesh/pull/272#issuecomment-8228241386",
           "https://github.com/crbazevedo/turnmesh/actions/runs/52797383552/job/163425893372",
           "https://github.com/crbazevedo/turnmesh/pull/272#pullrequestreview-6563645702",
-          "https://github.com/crbazevedo/turnmesh/issues/236#issuecomment-8228274207"
+          "https://github.com/crbazevedo/turnmesh/issues/236#issuecomment-8228274207",
+          "https://github.com/crbazevedo/turnmesh/issues/235#issuecomment-8231583706"
         ],
         "reconciliation": {
           "status": "pending",
           "scope": "local operational state",
           "leaseChanged": false,
           "integrationBase": "5eac3bede637d31bd7cdc2465f6b67e8756c9fd1",
-          "liveState": "unknown",
-          "checkedHead": "8bb7abdbe794a6f7555cee102a9ab6cd821116d1",
-          "reason": "unknown_presence",
-          "next": "Keep draft until current presence is established for #235. Reconcile against exact refs immediately before authorized landing."
+          "confirmedHead": "8b1fbc74288d442693f5c68da73d6feabf29ad07",
+          "liveState": "confirmed absent for this integration",
+          "authorization": "Owner directly confirmed no live coordinator for the requested B3 and B4 sequence on 2026-12-30. Verify exact refs and current evidence again before squash. Reconcile local state before operational use."
         }
       }
     }
