@@ -201,7 +201,7 @@
 - **TMR-253** `backlog` `P1` `feature` `M` [deps: TMR-252] — Project one revision-bound goal graph for every harness _(https://github.com/crbazevedo/turnmesh/issues/253)_
 - **TMR-254** `backlog` `P1` `feature` `M` [deps: TMR-253] — Compare safe delivery paths against a goal and shared capacity _(https://github.com/crbazevedo/turnmesh/issues/254)_
 - **TMR-255** `backlog` `P1` `feature` `M` [deps: TMR-251, TMR-254, TMR-210] — Require the same program decision through entry, execution and verification _(https://github.com/crbazevedo/turnmesh/issues/255)_
-- **TMR-258** `revisao` `P1` `sdlc` `M` [deps: TMR-201, TMR-202, TMR-252] — Preserve open obligations from read-only entry through watcher handoff _(https://github.com/crbazevedo/turnmesh/issues/258)_
+- **TMR-258** `revisao` `P1` `sdlc` `M` [deps: TMR-201, TMR-202, TMR-252] — Preserve unfinished obligations in the watcher handoff _(https://github.com/crbazevedo/turnmesh/issues/258)_
 
 ## Docs, Live UI & Observability (85% · 33/39)
 ### Live UI & GitHub Pages — 100% (30/30) · target 2026-12-24

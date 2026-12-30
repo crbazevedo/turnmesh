@@ -7,9 +7,7 @@ description: Master TurnMesh dogfooding protocol. Enforce that every development
 
 Every session that develops or operates TurnMesh-managed projects **must eat its own dogfood**. No invisible work.
 
-**Check the role before the loop.** For a read-only inspection follow the [entry route](../../AGENTS.md#start-here). Read the target roadmap next and use the [program procedure](../turnmesh-program/SKILL.md). Return observations in the permitted channel. No live preflight, setup, tracking, takeover, worker dispatch or edits. Mark unavailable checks unknown. Stop here after the report.
-
-For operational work keep the mandatory loop, authority and review gates. Use the same procedure on managed entry, resume, planning ticks and material changes. Resuming a question does not transfer coordination.
+On managed entry, resume, planning ticks and material changes, follow the [program procedure](../turnmesh-program/SKILL.md) within the turn loop. Keep the existing authority and review gates.
 
 ## Mandatory Turn Loop
 1. **Preflight (before acting):** run `turnmesh doctor`, inspect live triage, and check quota headroom honestly (`measured: true` vs. `measured: false`).

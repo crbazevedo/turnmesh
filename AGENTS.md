@@ -3,17 +3,6 @@
 For any AI tool (Claude, Antigravity, Grok, Gemini, Codex) working in this repository or taking over coordination. TurnMesh coordinates several AI coding tools from the command line: one of them holds the coordinator role, and the others get tasks.
 
 ## Start here
-
-**Resuming or planning?** Check the request, project, approved Core revision and available access first. A read-only inspection ends with a report. Skip setup, demo, state access, tracking, dispatch and publication in that mode. If the project cannot be read, report the missing access and wait. Never use memory to fill that gap.
-
-Follow this route once. Continue at the next unread source if the current one sent you here.
-
-1. Read [README.md](README.md) for capabilities and limits.
-2. Read the [master protocol](skills/turnmesh/SKILL.md) for role and authority.
-3. Read the target's raw `roadmap.json` for goals, dependencies and contracts. Its generated `BACKLOG.md` can cross-check status. It cannot establish eligibility.
-4. Use the [program procedure](skills/turnmesh-program/SKILL.md) and [workflow](workflows/program.yaml) for the decision. Report the evidence and gaps. The workflow grants no authority.
-
-## Local setup when authorized
 Needs Node 20 or later and Git. There are no packages to install. `turnmesh` is not on the `PATH` of a clone, so type `node src/cli.mjs` where a document says `turnmesh`.
 
 ```bash
@@ -23,13 +12,13 @@ node src/cli.mjs onboard         # find your AI tools, say what you have, list w
 node src/cli.mjs                 # every command and its arguments
 ```
 
-After setup, follow the entry route above.
+Then read, in this order: `README.md`, `skills/turnmesh/SKILL.md` (the working protocol), `roadmap.json` (the stories and their contracts; `BACKLOG.md` is generated from it).
 
 For changes affecting how work moves between harnesses, consult the [managed work protocol](docs/architecture.md#managed-work-protocol-v1). It describes the design target. Current project rules and granted permissions remain in force.
 
 For responsibility across sessions and delegated work, see [accountable cases v1](docs/architecture.md#accountable-cases-v1). This is a design target. Keep using the current task, review and authority rules.
 
-For a managed planning tick or a material change, revalidate the entry route and resume at the first affected checkpoint.
+For managed entry, resume and planning, use the [program procedure](skills/turnmesh-program/SKILL.md). The workflow orders the checks. It grants no authority.
 
 ## Core principles
 1. **CLI first:** prefer `skills + CLI > workflow.yaml > MCP > CUA` (computer use).

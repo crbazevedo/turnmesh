@@ -7,7 +7,7 @@ You have three coding agents open. One runs out of quota in the middle of a task
 
 TurnMesh is a command-line tool that keeps that work in order: who is doing what, in which copy of the code, and what the log says really happened.
 
-For read-only planning or resume, follow [AGENTS.md](AGENTS.md) and skip the setup and demo commands.
+## Why
 
 - **Tasks do not overwrite each other.** `run` gives each task its own git worktree and can check it against the files you list. A failed task keeps its work.
 - **The record survives.** Task changes go to a plain log, `events.jsonl`. `replay` rebuilds the state from it after a crash or a lost context.

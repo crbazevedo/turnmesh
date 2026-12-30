@@ -6,8 +6,6 @@ import { openActions } from './rituals.mjs'
  *
  * Only repeats gaps somebody already recorded, each with its source. It writes
  * no story: deciding what is worth doing, and its contract, is planning work.
- * The inputs are local. An empty result says nothing about follow-ups in
- * external issues, review comments or the current operational queue.
  */
 export function refillCandidates({ stories, rituals = [] }) {
   if (!Array.isArray(stories)) throw new Error('stories must be an array')

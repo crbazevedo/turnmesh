@@ -1,55 +1,24 @@
 version: 1
 kind: program
-# Edges order completed decisions. Independent reads may share a batch.
-# The planner checks topology. Participants check evidence and permissions.
+# Topology for a single pass. The participant checks receipts in the skill.
 nodes:
   - id: bootstrap
     kind: deterministic
     needs: []
-    question: Which project, revision, role and capabilities are verified?
-    outputs: [binding, role, policy, capabilities]
-    invalidateOn: [binding, role, policy, capabilities]
   - id: goals
     kind: agentic
     needs: [bootstrap]
-    question: What outcome and dependent proofs are required?
-    outputs: [goal, proof, prerequisites]
-    invalidateOn: [intent, proofRule, contract]
+    skill: turnmesh-program
   - id: changes
     kind: deterministic
     needs: [goals]
-    question: Which deliveries, open obligations or possible effects changed?
-    outputs: [coverage, obligations, effects]
-    invalidateOn: [evidence, cursor, effect, grant, reservation]
   - id: next
     kind: deterministic
     needs: [changes]
-    question: Which options remain after dependencies, priority and holds?
-    outputs: [eligible, protected, holds]
-    invalidateOn: [eligibility, priority, quota]
   - id: plan
     kind: agentic
     needs: [next]
     skill: turnmesh-program
-    question: What can I do now and what should the owner do next?
-    outputs: [allowedNow, proposedNext, alternative, cost, owner, revisit, fallback]
-    invalidateOn: [alternative, cost]
   - id: verify
     kind: deterministic
     needs: [plan]
-    question: Do the same goal, evidence and constraints still support this choice?
-    outputs: [cut, verdict, restart]
-    invalidateOn: [verification]
-
-# Read-only proposals only. First matching row for the selected obligation.
-# noAccess includes an untrusted binding or no authorized access to the target.
-# externalHold allows inspection but only an outside event can unblock progress.
-# missingEvidence means a permitted read could still settle a material gap.
-inspection:
-  - {when: noAccess, allowedNow: wait, proposedNext: wait}
-  - {when: uncertainEffect, allowedNow: inspect, proposedNext: reconcile}
-  - {when: disputed, allowedNow: inspect, proposedNext: reconcile}
-  - {when: externalHold, allowedNow: inspect, proposedNext: wait}
-  - {when: missingEvidence, allowedNow: inspect, proposedNext: inspect}
-  - {when: scopeMissing, allowedNow: inspect, proposedNext: refine}
-  - {when: otherwise, allowedNow: inspect, proposedNext: inspect}

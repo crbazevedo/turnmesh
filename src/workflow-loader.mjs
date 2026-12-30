@@ -38,9 +38,6 @@ export function loadOuterLoopFsms(filePath) {
 /**
  * Pure, synchronous, zero-dependency dry-run DAG validator & wave planner for
  * `workflows/proactive-cascade.yaml` (`TM-101`, Grok `gpt-6.3-astra` spec).
- * For program.yaml only id, kind and needs enter the plan. The participant
- * checks outputs, invalidations and the inspection table. A wave proves
- * neither completion of its reads nor permission for an effect.
  */
 export function planProactiveCascade(yamlText) {
   let doc

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T00:48:56.365Z",
+  "updatedAt": "2026-12-30T00:51:12.340Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9003,7 +9003,7 @@
     },
     {
       "id": "TMR-258",
-      "title": "Preserve open obligations from read-only entry through watcher handoff",
+      "title": "Preserve unfinished obligations in the watcher handoff",
       "workstreamId": "ws-intake-sdlc",
       "milestoneId": "ms-tm-remote-planning",
       "kind": "sdlc",
@@ -9020,89 +9020,41 @@
         "doneCriteria": [
           {
             "id": "C1",
-            "text": "Make inspection discoverable before setup. Preserve the six stages, name each proof and restart point, and separate current permission from the proposed next step."
+            "text": "Keep active tasks, accepted work awaiting publication and retained slots visible across epochs in handoff-watch. Each receipt clears only its own obligation. Preserve legacy status."
           },
           {
             "id": "C2",
-            "text": "Keep active tasks, accepted publications still due and outstanding reservations visible across epochs in handoff-watch. Require distinct literal task IDs and preserve legacy status."
+            "text": "Require distinct literal task IDs for acknowledgement. Keep the legacy automated adapter out of operational instructions and separate acknowledgement from authority."
           },
           {
             "id": "C3",
-            "text": "Reject inconsistent log and pointer observations before a watcher write. Keep sequence across unnumbered observations and permit withdrawal before any task. A receipt conveys no lease."
+            "text": "Reject inconsistent log and pointer observations before any watcher write. Keep sequence across unnumbered observations and permit withdrawal before the first task."
           }
         ],
         "writeScope": [
           "AGENTS.md",
-          "README.md",
-          "docs/specs/program-inspection.md",
           "docs/specs/watcher-obligations.md",
           "skills/turnmesh-handoff/SKILL.md",
-          "skills/turnmesh-program/SKILL.md",
-          "skills/turnmesh/SKILL.md",
           "src/cli.mjs",
           "src/coordinator.mjs",
           "src/handoff.mjs",
-          "src/refill.mjs",
-          "src/workflow-loader.mjs",
-          "test/handoff-obligations.test.mjs",
-          "test/program-inspection.test.mjs",
-          "workflows/program.yaml"
+          "test/handoff-obligations.test.mjs"
         ],
         "size": {
-          "files": 15,
-          "lines": 500
+          "files": 7,
+          "lines": 270
         }
       },
       "refinement": {
         "pending": false,
         "source": "#258",
-        "spec": "docs/specs/program-inspection.md",
-        "specs": [
-          "docs/specs/program-inspection.md",
-          "docs/specs/watcher-obligations.md"
-        ],
+        "spec": "docs/specs/watcher-obligations.md",
         "tests": [
-          "test/handoff-obligations.test.mjs",
-          "test/program-inspection.test.mjs"
+          "test/handoff-obligations.test.mjs"
         ],
         "baseline": "45107dcb53e4ec72f4b04c7c9c6316a4ec993512",
-        "parts": [
-          {
-            "name": "entry",
-            "size": {
-              "files": 9,
-              "lines": 230
-            },
-            "writeScope": [
-              "AGENTS.md",
-              "README.md",
-              "docs/specs/program-inspection.md",
-              "skills/turnmesh-program/SKILL.md",
-              "skills/turnmesh/SKILL.md",
-              "src/refill.mjs",
-              "src/workflow-loader.mjs",
-              "test/program-inspection.test.mjs",
-              "workflows/program.yaml"
-            ]
-          },
-          {
-            "name": "watcher",
-            "size": {
-              "files": 6,
-              "lines": 270
-            },
-            "writeScope": [
-              "docs/specs/watcher-obligations.md",
-              "skills/turnmesh-handoff/SKILL.md",
-              "src/cli.mjs",
-              "src/coordinator.mjs",
-              "src/handoff.mjs",
-              "test/handoff-obligations.test.mjs"
-            ]
-          }
-        ],
         "testFirst": "f446452f7d94f08a5b5faec10a30e77b15da7c11",
-        "baselineResult": "19 failed, 2 passed in the two new test files against the base."
+        "baselineResult": "13 failed, 1 passed in test/handoff-obligations.test.mjs against the base. The separate entry experiment moved to #260."
       }
     }
   ],
