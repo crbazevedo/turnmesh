@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T21:57:23.245Z",
+  "updatedAt": "2026-12-30T22:01:51.291Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10093,7 +10093,7 @@
       "kind": "code",
       "priority": "P0",
       "effort": "M",
-      "status": "revisao",
+      "status": "concluida",
       "dependsOn": [
         "TMR-267"
       ],
@@ -10142,7 +10142,41 @@
           "docs/specs/TMR-278.md",
           "test/managed-activation.test.mjs"
         ],
-        "limitations": "Disposable local state and trusted synchronous ports. Complete replacement with a legacy record is indistinguishable. No live admission, real provider, pilot or changes to standalone writers."
+        "limitations": "Disposable local state and trusted synchronous ports. Complete replacement with a legacy record is indistinguishable. No live admission, real provider, pilot or changes to standalone writers. Ordinary task changes, heartbeat and discovery tracked in #280.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T22:00:37Z",
+          "taskId": "TMR-278",
+          "reviewer": "Codex/OpenAI separate non-author session activation_review",
+          "independent": false,
+          "commit": "bd03d49db6830873cc1443153be7e18bd8aeec66",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "6b926c9231bdf721662e5fb53de9e53c46bad07b",
+          "confirmedHead": "bd03d49db6830873cc1443153be7e18bd8aeec66",
+          "liveState": "confirmed absent for this integration",
+          "authorization": "The owner confirmed absence for this integration on 2026-12-30. Recheck the final refs before squash. Reconcile locally before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52848020423/job/163598274894",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52848253979/job/163599096971",
+          "https://github.com/crbazevedo/turnmesh/pull/279#issuecomment-8235949568",
+          "https://github.com/crbazevedo/turnmesh/pull/279#issuecomment-8235999348",
+          "https://github.com/crbazevedo/turnmesh/pull/279#pullrequestreview-6566991128",
+          "https://github.com/crbazevedo/turnmesh/issues/280"
+        ]
       }
     }
   ],
