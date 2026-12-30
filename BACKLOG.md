@@ -152,7 +152,7 @@
 - **TMR-236** `concluida` `P1` `qa_usability` `M` [deps: TMR-235] — Exercise handoff revocation, replay and restart schedules _(https://github.com/crbazevedo/turnmesh/issues/236)_
 - **TMR-265** `concluida` `P1` `code` `M` [deps: TMR-236, TMR-207, TMR-258] — Reconcile an accepted publication batch without repeating effects _(https://github.com/crbazevedo/turnmesh/issues/265)_
 - **TMR-266** `concluida` `P1` `code` `M` [deps: TMR-265] — Pin recovery custody across repeated publisher loss _(https://github.com/crbazevedo/turnmesh/issues/266)_
-- **TMR-267** `em_curso` `P1` `qa_usability` `M` [deps: TMR-266] — Verify integrated handoff and publisher recovery after process loss _(https://github.com/crbazevedo/turnmesh/issues/267)_
+- **TMR-267** `revisao` `P1` `qa_usability` `M` [deps: TMR-266] — Verify integrated handoff and publisher recovery after process loss _(https://github.com/crbazevedo/turnmesh/issues/267)_
 
 ## Intake, Capabilities & SDLC (93% · 50/54)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24

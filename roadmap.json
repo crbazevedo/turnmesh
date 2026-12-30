@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T21:25:02.469Z",
+  "updatedAt": "2026-12-30T21:26:44.816Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9994,7 +9994,7 @@
       "kind": "qa_usability",
       "priority": "P1",
       "effort": "M",
-      "status": "em_curso",
+      "status": "revisao",
       "dependsOn": [
         "TMR-266"
       ],
@@ -10036,7 +10036,19 @@
         ],
         "baseline": "9ce901873ca7975b4328e024dd0269436d95f51b",
         "baselineResult": "QA baseline on integrated runtime. Session transfer and two-loss cold recovery passed. Rehearsal entry RED on the missing continuity guide.",
-        "liveAdmission": "unavailable, disposable local fixtures only"
+        "liveAdmission": "unavailable, disposable local fixtures only",
+        "testFirst": "df69ac13b48aae54adaee7321a3fe090eed1e32c"
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/277",
+        "contextArtifacts": [
+          "docs/specs/continuity-integration.md",
+          "docs/continuity-pilot.md",
+          "skills/turnmesh-handoff/SKILL.md",
+          "test/authority-integration.test.mjs",
+          "test/custody-restart.test.mjs"
+        ],
+        "limitations": "POSIX child exits, synthetic destination and trusted host. Requires a dedicated publisher directory. No real providers, live enrollment or changes to production code."
       }
     }
   ],
