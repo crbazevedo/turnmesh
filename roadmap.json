@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T20:04:11.173Z",
+  "updatedAt": "2026-12-30T20:08:25.880Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9791,7 +9791,7 @@
       "kind": "code",
       "priority": "P1",
       "effort": "M",
-      "status": "em_curso",
+      "status": "revisao",
       "dependsOn": [
         "TMR-236",
         "TMR-207",
@@ -9834,7 +9834,18 @@
         ],
         "baseline": "0dff80a93d038e97323f1ed7dc27ed2075777ac9",
         "baselineResult": "13 RED cases on the intact base with missing APIs. In a separate checkout of offline pilot 5800413 the same tests passed 7 and failed 6.",
-        "liveAdmission": "unknown, disposable fixtures only"
+        "liveAdmission": "unknown, disposable fixtures only",
+        "testFirst": "1356b4421e873fb2c4fc9712ceded5c7d22d49e8"
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/275",
+        "contextArtifacts": [
+          "docs/specs/publisher-progress.md",
+          "docs/specs/accepted-batch.md",
+          "docs/specs/publication-confirmation.md",
+          "test/cold-batch.test.mjs"
+        ],
+        "limitations": "Isolated local host, synthetic receipts. Caller authenticates original ids and checkpoint plus fresh independent proof. No remote publisher, custody transfer or live rollout."
       }
     }
   ],

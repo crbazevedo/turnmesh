@@ -139,7 +139,9 @@ test('C3 reject unauthorized actions, stale manifests and ambiguous destination 
   assert.throws(() => w.confirm({ checkpoint: undefined }))
   assert.throws(() => w.confirm({ ids: ['B', 'A'] }))
   assert.equal(reads, 0)
-  for (const receipt of [true, null, Promise.resolve(right), ...[
+  for (const receipt of [true, null, Promise.resolve(right),
+    Object.defineProperty({ ...right }, 'then', { value() {} }),
+    { ...right, get refused() { return false } }, ...[
     { binding: { ...right.binding, target: 'other' } }, { binding: { ...right.binding, epoch: 2 } },
     { final: 'IN_TRANSIT' }, { marker: null }, { head: right.binding.base }, { refused: true },
     { commit: 'e'.repeat(40) }, { inTransit: true }, { inTransit: undefined }, { extra: true }
