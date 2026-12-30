@@ -129,7 +129,7 @@ function page() {
   const element = () => {
     const classes = new Set()
     return { style: {}, dataset: {}, children: [], classList: { add: k => classes.add(k), remove: k => classes.delete(k),
-      contains: k => classes.has(k), toggle: noop }, addEventListener: noop, getContext: () => ({ setTransform: noop }),
+      contains: k => classes.has(k), toggle: noop }, addEventListener(k, fn) { this[k] = fn }, getContext: () => ({ setTransform: noop }),
       querySelectorAll: () => [], querySelector: element, appendChild: noop, insertBefore: noop }
   }
   function get(id) {
@@ -196,4 +196,31 @@ test('C2 view transitions and C3 stream failure and recovery', t => {
   watchdog.fn()
   assert.equal(marker(), null)
   assert.match(label(), /stale/i)
+})
+
+test('C1 damaged UTF-8 still masks the grant without trusting the decoded record', t => {
+  const f = fixture(t)
+  const { token } = claimCoordinator(f.dir, 'codex', { sessionId: 'bad-session' })
+  writeJsonAtomic(join(f.dir, 'last-handoff.json'), { resume: 'use ' + token })
+  const bytes = readFileSync(f.file)
+  bytes[bytes.indexOf('bad-session')] = 255
+  writeFileSync(f.file, bytes)
+  const state = f.state()
+  assert.equal(state.availability.coordinator.state, 'unknown')
+  assert.ok(!JSON.stringify(state).includes(token))
+})
+
+test('C2 stale handoff hover cannot retain instructions or hit a retired route', t => {
+  const ui = page(), f = fixture(t)
+  ui.send({ ...f.state(), handoff: { ...failure(undefined), status: 'waiting', resume: 'example' } })
+  ui.run('HO_DOT = { x: 50, y: 60 }')
+  const hover = () => ui.get('meshCanvas').mousemove({ clientX: 50, clientY: 60 })
+  hover()
+  ui.run("openHandoffDrawer(); globalThis.copied = false; globalThis.navigator = { clipboard: { writeText() { copied = true } } }")
+  assert.equal(ui.get('tip').style.opacity, '1')
+  ui.fail()
+  ui.run('copyHandoff({})')
+  assert.equal(ui.run('copied'), false)
+  assert.equal(ui.get('tip').style.opacity, '0')
+  assert.equal(ui.run('hitHandoff(50, 60)'), false)
 })
