@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T14:43:35.854Z",
+  "updatedAt": "2026-12-30T16:29:32.704Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9482,6 +9482,109 @@
           "authorization": "On 2026-12-30 the owner explicitly confirmed no operating coordinator for serial integration of #269 followed by #234, with squash only after green gates. The integration session checks the exact final refs again before landing. Reconcile local work, reservations and operational authority before any use."
         }
       }
+    },
+    {
+      "id": "TMR-237",
+      "title": "Serialize session grant replacement with task writers",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "kind": "code",
+      "priority": "P1",
+      "effort": "M",
+      "status": "concluida",
+      "dependsOn": [
+        "TMR-234",
+        "TMR-201",
+        "TMR-258"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/237",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Enroll a session-bound grant explicitly. Validate the original grant, revision, accepted cut and recipient eligibility under the writer lock. Refuse historical grants and stale comparisons."
+          },
+          {
+            "id": "C2",
+            "text": "Use the same synchronous non-reentrant lock for return and forward replacement. Deliver outside it, block pending effects and resume only the persisted grant after loss."
+          },
+          {
+            "id": "C3",
+            "text": "Exercise real writer interleavings against an unlocked control, replacement failures, stale writers and successful current writes. No automatic host activation."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/local-authority.md",
+          "src/cli.mjs",
+          "src/coordinator.mjs",
+          "src/handoff.mjs",
+          "src/local-authority.mjs",
+          "test/grant-commit.test.mjs",
+          "test/local-authority.test.mjs"
+        ],
+        "size": {
+          "files": 7,
+          "lines": 480
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#237",
+        "spec": "docs/specs/local-authority.md",
+        "tests": [
+          "test/grant-commit.test.mjs",
+          "test/local-authority.test.mjs"
+        ],
+        "baseline": "a44bbfb700a1785fee3c77ebf76e582929f81d38",
+        "baselineResult": "Unlocked control reproduced the late write. 24 failing tests on the unmodified base before implementation, including missing adapter cases.",
+        "liveAdmission": "unknown, isolated remote fixtures only",
+        "testFirst": "fc64677f4f5bb3c71bbdfc91539f787497166b72"
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/271",
+        "contextArtifacts": [
+          "docs/specs/local-authority.md",
+          "test/grant-commit.test.mjs",
+          "test/local-authority.test.mjs"
+        ],
+        "limitations": "F1 and F2 reproduced and corrected. The non-author sessions used the same vendor and submitted COMMENTED. 830/830 passed in CI, the independent session and the local serial run. A local parallel run exceeded the triage-words time limit. The eligibility comparison passed all 50 schedules after correction. Single trusted host and isolated state only. Automatic switching remains #235.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-30T15:55:58Z",
+          "taskId": "TMR-237",
+          "reviewer": "Codex (OpenAI, separate non-author session b2_recheck)",
+          "independent": false,
+          "commit": "35d0f41890b477a392d713bac5622a915eab9f6c",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52783776405",
+          "https://github.com/crbazevedo/turnmesh/pull/271#pullrequestreview-6562797787",
+          "https://github.com/crbazevedo/turnmesh/commit/54d30277782a4b09ace1d512cfb0f93fd536ab8a",
+          "https://github.com/crbazevedo/turnmesh/pull/271#issuecomment-8226422415",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52785301449/job/163384363450",
+          "https://github.com/crbazevedo/turnmesh/pull/271#pullrequestreview-6562851571",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52786011466",
+          "https://github.com/crbazevedo/turnmesh/issues/237#issuecomment-8227396891"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "a44bbfb700a1785fee3c77ebf76e582929f81d38",
+          "liveState": "confirmed absent for this integration",
+          "authorization": "On 2026-12-30 the owner directly confirmed no operating coordinator for #237 and requested completion under the existing serial squash and green gate conditions. Recheck exact final refs immediately before landing. Reconcile local work, reservations and authority before operational use.",
+          "confirmedHead": "5a3e86eae1ba0269547acc9ac97ffe1cb2a15a39"
+        }
+      }
     }
   ],
   "projects": [
@@ -9644,7 +9747,8 @@
               "TMR-202",
               "TMR-207",
               "TMR-269",
-              "TMR-234"
+              "TMR-234",
+              "TMR-237"
             ],
             "intake": [
               220,
@@ -9652,8 +9756,7 @@
               227,
               228,
               235,
-              236,
-              237
+              236
             ]
           },
           {
