@@ -39,6 +39,7 @@ nodes:
     kind: deterministic
     needs: [review]
     gate: live_coordinator
+    check: skills/turnmesh-remote-sdlc/reconcile.mjs
   - id: land_gate
     kind: deterministic
     needs: [review, reconcile_live]

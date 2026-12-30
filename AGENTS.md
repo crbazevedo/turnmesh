@@ -43,7 +43,7 @@ For a managed planning tick or a material change, revalidate the entry route and
 ## Taking over coordination
 The state is in one folder (the *state folder*, outside this repository): `events.jsonl` is the history, `pointers.json` the live tasks.
 
-1. **See who holds the role:** `node src/cli.mjs coordinate <state-dir> status`. `fenced: true` means changing state needs the lease token in `TM_LEASE`. Only the authorized holder may receive it through a protected private channel. Keep it out of prompts, briefs, logs and commits. Never use an ACK or ticket as proof of control. The legacy automatic adapter still reuses its ticket as a credential (#234). Treat its records as sensitive and keep that adapter out of operational transfers. `coordinator: null` with `fenced: false` means nobody holds the role. Once the user confirms you are the only one coordinating, take it with `node src/cli.mjs coordinate <state-dir> claim <tool>`: it prints your token once, and is refused if the role is held. See the Takeover Checklist in `skills/turnmesh-handoff/SKILL.md`.
+1. **See who holds the role:** `node src/cli.mjs coordinate <state-dir> status`. `fenced: true` means changing state needs the lease token in `TM_LEASE`. Only the authorized holder may receive it through a protected private channel. Keep it out of prompts, briefs, logs and commits. Never use an ACK or ticket as proof of control. The legacy automatic adapter still reuses its ticket as a credential (#234). Treat its records as sensitive and keep that adapter out of operational transfers. A missing record can also produce `coordinator: null` with `fenced: false`. Verify the project binding and current vacancy independently. Once the user confirms you are the only one coordinating, take it with `node src/cli.mjs coordinate <state-dir> claim <tool>`: it prints your token once, and is refused if the role is held. See the Takeover Checklist in `skills/turnmesh-handoff/SKILL.md`.
 2. **Read the history:** `node src/cli.mjs replay <state-dir>/events.jsonl`.
 3. **Follow `skills/turnmesh-handoff/SKILL.md`,** including its Takeover Checklist: start the recurring tick and the watcher, check the loops, and report every loop that is offline or overdue.
 4. **Work:** `coordinate <state-dir> add '{"id":"T-1","project":"demo","title":"..."}'`, then `start T-1 <tool>`, then `close T-1 "<evidence>"`.
@@ -63,7 +63,7 @@ node src/cli.mjs rca "<symptom>"       # look up a failure before retrying it
 
 ### Remote work without access to the state folder
 
-Follow [the remote SDLC skill](skills/turnmesh-remote-sdlc/SKILL.md) for a proposed change when live coordination is inaccessible. It does not grant a lease or replace live tracking. Record the work on GitHub before editing, keep changes in a draft PR, and reconcile with the live coordinator before landing. All existing review, authorization and release gates still apply.
+Follow [the remote SDLC skill](skills/turnmesh-remote-sdlc/SKILL.md) for a proposed change when live coordination is inaccessible. It does not grant a lease or replace live tracking. Record the work on GitHub before editing, keep changes in a draft PR, and run the remote reconciliation check before landing. A current, confirmed absence of a coordinator satisfies only the contact step. Unknown presence still blocks landing. All existing review, authorization and release gates still apply.
 
 ## Layout
 - `src/` — the program; `src/cli.mjs` is the entry point. Each module has tests in `test/`.

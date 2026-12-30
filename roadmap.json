@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T08:27:04.083Z",
+  "updatedAt": "2026-12-30T08:31:03.859Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -9185,6 +9185,61 @@
           "integrationBase": "3d15a301017395ffcf7605c66222ff81c9a6b6f2",
           "authorization": "On 2026-12-30 the owner confirmed no live coordinator was operating and authorized the remote integration of stage A with green gates. A2 completes this scope. Reconcile live work, reservations and conflicts before operational use. This record grants no future authority."
         }
+      }
+    },
+    {
+      "id": "TMR-262",
+      "title": "Distinguish confirmed coordinator absence from unknown live state before landing",
+      "workstreamId": "ws-intake-sdlc",
+      "milestoneId": "ms-tm-remote-planning",
+      "kind": "sdlc",
+      "priority": "P1",
+      "effort": "M",
+      "status": "revisao",
+      "dependsOn": [
+        "TMR-185",
+        "TMR-258",
+        "TMR-260"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/262",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Resolve the existing step on current host or owner confirmation of absence. Require normal live reconciliation for a holder. Missing or ambiguous status alone cannot establish absence."
+          },
+          {
+            "id": "C2",
+            "text": "Bind each observation to the current repository, story, PR, base and head. Refuse replay, drift, contradictions, conflicts and unresolved competing work or reservations."
+          },
+          {
+            "id": "C3",
+            "text": "Keep CI, review, land and human approval separate. Use a read-only protocol check with no lease, secret output, state change or merge authority."
+          }
+        ],
+        "writeScope": [
+          "AGENTS.md",
+          "docs/specs/remote-reconciliation.md",
+          "skills/turnmesh-remote-sdlc/SKILL.md",
+          "skills/turnmesh-remote-sdlc/reconcile.mjs",
+          "test/remote-reconciliation.test.mjs",
+          "workflows/remote-sdlc.yaml"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 390
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#262",
+        "spec": "docs/specs/remote-reconciliation.md",
+        "tests": [
+          "test/remote-reconciliation.test.mjs"
+        ],
+        "baseline": "f72f8e8c4f4cfb2e6ff5ce76e1687e74b53b1e9e",
+        "testFirst": "a3f6d3d5b8dc8375ab5c302f3842748df0a29be9",
+        "baselineResult": "One passing ambiguity control. Seven failures for the missing helper and one for the missing protocol link."
       }
     }
   ],

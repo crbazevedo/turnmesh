@@ -47,9 +47,29 @@ node --test
 - [ ] Inspect the CI run for the exact head, including failures and logs. Run regression, integration, secret scan and readiness checks via CI if the local environment is unavailable. Record what actually ran, on which platform, and what remains unmeasured.
 - [ ] Compare the complete diff to the contract and test matrix. Record self-review as self-review, not independent review. Fix only confirmed blockers; route non-blocking improvements to linked enhancement issues. Rerun checks on the new head.
 - [ ] Obtain independent review from a session that did not author the change. Record the actual reviewed SHA and review outcome with the existing outcome schema. No invented receipt, no self-approval.
-- [ ] Restore access to the live coordinator, reconcile scope/IDs and check for competing live tasks before landing. A missing lease, review, CI result or reconciliation receipt blocks landing.
+- [ ] Run [remote reconciliation](#remote-reconciliation) after review and recheck it immediately before landing. Missing review, CI or reconciliation evidence blocks landing.
 - [ ] Run the existing land gate; check that the head and base have not changed since verification. With owner authorization, squash merge only after all gates pass. Keep the PR in draft until then; no direct main write or bypass.
-- [ ] After merge, verify the resulting main SHA, issue closure, roadmap status, generated backlog, and live task receipt. Only mark a story done with evidence. If reconciliation fails, report it explicitly and stop.
+- [ ] After merge, verify the resulting main SHA, issue closure, roadmap status, generated backlog, and any applicable live task receipt. Record pending operational checks separately on confirmed absence. Only mark a story done with evidence. Stop and report any mismatch.
+
+### Remote reconciliation
+
+A PR is ready but there may be nobody to contact. The integration session runs this check from the approved base. The YAML planner checks the order only. Keep the existing CI, independent review, land gate and owner decision for the merge.
+
+1. Bind the current repository, story, PR, base and head. Check the scope, IDs, other work and unresolved effects. Hold on a conflict, a competing reservation, contradictory evidence or incomplete remote checks.
+2. Establish current presence through the trusted host. When authorized, run `node skills/turnmesh-remote-sdlc/reconcile.mjs <approved-state-dir>` there for a read-only observation. The host must verify project identity and freshness separately. Never copy the availability file or its contents. A missing file, a silent heartbeat and an unfenced status prove nothing.
+3. **Present.** Reconcile with the current verified lease holder. Require confirmation of scope, IDs, tasks, effects and reservations before continuing. An owner statement of absence cannot override a holder or contradictory records.
+4. **Confirmed absent.** Accept a current host confirmation or the project owner's direct confirmation covering this integration when the host is unavailable. Skip contact without requesting another exception. Record the basis and exact revisions. Keep local reconciliation pending until operational use. Never claim a lease, start work or release reservations on this basis.
+5. **Unknown.** Keep the PR in draft until the host or owner establishes presence. Never infer absence from inaccessible state, a previous integration, a PR, a worker assertion or a committed receipt. Rebuild on drift.
+
+A trusted host can call [reconcileRemote](reconcile.mjs) with the exact target `{repo, story, pr, base, head}` and a synchronous resolver. For each new request, independently check all five values, gather fresh authenticated evidence and return the request fields including `check` plus the following values. Reject stale, conflicting or unverified inputs at the source. Without a host, the integration session applies the same rules directly.
+
+| Field | Meaning |
+| --- | --- |
+| source, presence | Use coordinator and present with leaseVerified true for a reconciled holder. Use host or owner and absent for a current confirmation. Omit leaseVerified on absence. |
+| remote | Use clear only after checking scope, IDs, effects and conflicts on the current refs. |
+| local | Use clear after checking applicable tasks, effects and reservations. Use unknown only for unavailable local checks. Report any known conflict even if other records are missing. |
+
+A successful check only resolves `reconcile_live`. Repeat against the final refs immediately before the authorized merge. No result grants authority. See [spec and limits](../../docs/specs/remote-reconciliation.md).
 
 ## Independent review prompt
 
