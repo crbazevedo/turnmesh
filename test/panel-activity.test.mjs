@@ -166,3 +166,11 @@ test('C2 C3 heartbeat belongs only to the current grant and is never a tick', as
   beat(currentLease(f.dir).token)
   assert.ok(read().outer.heartbeatAt)
 })
+
+test('C2 old reports stay offline even after a read without evidence', t => {
+  const f=setup(t)
+  f.reader.state()
+  f.send({...observed,reporting:start-86400000})
+  for (const r of [f.reader,createReader(f.options)])
+    assert.equal(loop(r.state(),'reporting').state,'offline')
+})

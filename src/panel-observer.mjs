@@ -10,6 +10,19 @@ const label = x => typeof x === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/.
 const outcomes = ['refused', 'returned', 'delivery_pending', 'return_pending', 'uncertain', 'superseded']
 const rejected = status => ({ observer: { status }, handoff: null })
 
+// The two sides were bound independently at launch. No session IDs or free text.
+function activityOf(doc, binding) {
+  if (!Object.hasOwn(doc, 'activity')) return {}
+  const a = doc.activity, time = t => Number.isSafeInteger(t) && t >= 0 && t <= doc.at
+  if (!exact(a, ['from','to','tick','reflection','reporting']) ||
+      ![a.from,a.to].every(v => ['unknown','running','stopped','isolated'].includes(v)) ||
+      ![a.reflection,a.reporting].every(t => t === null || time(t)) ||
+      (a.tick !== null && (!exact(a.tick, ['by','at']) || !['from','to'].includes(a.tick.by) || !time(a.tick.at)))) throw Error()
+  const sessions = ['from','to'].map(side => ({ harness:binding[side], state:a[side] }))
+  const tick = a.tick && { harness:binding[a.tick.by], at:a.tick.at }
+  return { activity:{ sessions, tick, reflection:a.reflection, reporting:a.reporting } }
+}
+
 function directory(path) {
   if (typeof path !== 'string' || !path.trim()) throw Error()
   const name = realpathSync(resolve(path))
@@ -63,14 +76,15 @@ export function bindObserver(dir, config, now) {
       const doc = JSON.parse(raw)
       // Require the host serializer. JSON.parse alone silently accepts duplicate keys.
       if (![JSON.stringify(doc), JSON.stringify(doc, null, 2) + '\n'].includes(raw) ||
-        !exact(doc, [...Object.keys(binding), 'at', 'watcher', 'handoff'])) return rejected('invalid')
+        !exact(doc, [...Object.keys(binding), 'at', 'watcher', 'handoff', ...(Object.hasOwn(doc,'activity') ? ['activity'] : [])])) return rejected('invalid')
       if (Object.keys(binding).some(k => doc[k] !== binding[k])) return rejected('mismatch')
       const { at, watcher } = doc, time = now()
       if (!Number.isSafeInteger(time) || !Number.isSafeInteger(at) || at < 0 ||
         !['watching', 'silent', 'unknown'].includes(watcher)) return rejected('invalid')
       if (at > time || time - at > 10000 || at < latest) return rejected('stale')
       const handoff = history(doc.handoff, binding.from, binding.to, at)
-      const value = JSON.stringify({ watcher, handoff })
+      const activity = activityOf(doc, binding)
+      const value = JSON.stringify({ watcher, handoff, ...activity })
       if (at === latest && (disputed || value !== previous)) {
         disputed = true
         return rejected('invalid')
@@ -78,7 +92,7 @@ export function bindObserver(dir, config, now) {
       latest = at
       previous = value
       disputed = false
-      return { observer: { status: 'fresh', watcher, at }, handoff }
+      return { observer: { status: 'fresh', watcher, at, ...activity }, handoff }
     } catch (err) { return rejected(err.code === 'ENOENT' ? 'missing' : 'invalid') }
   }
   // Validate other reader roles before opening them, including files added later.
