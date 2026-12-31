@@ -126,7 +126,7 @@ test('C2 C3 conflicting receipts and incomplete evidence cannot imply settlement
 })
 
 test('C1 actual view transitions keep managed tasks open until the last receipt', t => {
-  const { state, act, paths, add, token, dir } = fixture(t), elements = new Map(), noop = () => {}
+  const { state, act, paths, add, token, dir, request } = fixture(t), elements = new Map(), noop = () => {}
   function element() {
     const classes = new Set()
     return { style: {}, dataset: {}, children: [], insertBefore: noop, appendChild: noop, querySelectorAll: () => [], addEventListener: noop, getContext: () => ({ setTransform: noop }),
@@ -140,11 +140,15 @@ test('C1 actual view transitions keep managed tasks open until the last receipt'
   const run = js => vm.runInContext(js, ctx, { timeout: 2000 })
   run(readFileSync(new URL('../panel/index.html', import.meta.url), 'utf8').split('<script>')[1].split('</script>')[0])
   const render = action => {
-    act(action)
+    if (action) act(action)
     ctx.input = { ...state(), roadmap: { projects: [{ id: 'turnmesh' }], stories: [{ id: 'T', title: 'T', status: 'pronta' }] } }
     run('renderAll(input)')
   }
+  render()
+  get('nextCycleBar').onclick()
+  assert.match(get('drawer').innerHTML, /Nothing stops/)
   render('dispatch')
+  assert.equal(get('drawer').classList.contains('open'), false)
   run("openTaskModal(STATE.pointers[0]); openTask('T')")
   render('accept')
   assert.equal(run('liveStories()[0].state'), 'waiting')
@@ -168,7 +172,31 @@ test('C1 actual view transitions keep managed tasks open until the last receipt'
   writeFileSync(paths.log, Buffer.from([255]), { flag: 'a' })
   assert.equal(state().pointers[1].obligation, undefined)
   writeFileSync(paths.log, raw)
-  run("triggerZoom(2, 'claude', STATE.pointers[0])")
+  add('V')
+  const prefix = readFileSync(paths.log)
+  for (const action of ['dispatch', 'accept']) {
+    const r = request(action, 1, 'other')
+    Object.assign(r.binding, { taskId: 'V', slot: 'v', artifact: 'v', target: 'ref-v' })
+    manageAttempt(dir, { token, resolve: () => r })
+  }
+  const full = readFileSync(paths.log)
+  const stories = ['T','U','V','D'].map(id => ({ id, status: 'pronta', dependsOn: id === 'D' ? ['V'] : [] }))
+  const refresh = () => {
+    ctx.input = { ...state(), roadmap: { projects: [{ id: 'turnmesh' }], stories } }
+    run('renderAll(input)')
+  }
+  refresh()
+  run("openTaskModal(STATE.pointers[2]); openTask('V')")
+  writeFileSync(paths.log, prefix)
+  refresh()
+  assert.equal(run('liveStories().map(x => x.state).join()'), 'waiting,done,waiting,waiting')
+  assert.doesNotMatch(get('nextCycleBar').innerHTML, /Next in the queue/)
+  for (const id of ['taskModal', 'drawer', 'lanesGrid', 'hudSub', 'pulseHealth'])
+    assert.match(get(id).textContent || get(id).innerHTML, /unknown/i)
+  writeFileSync(paths.log, full)
+  refresh()
+  assert.match(get('taskModal').innerHTML, /publication unconfirmed/i)
+  run("openTaskModal(STATE.pointers[0]); triggerZoom(2, 'claude', STATE.pointers[0])")
   const doc = JSON.parse(readFileSync(paths.pointers))
   writeJsonAtomic(paths.pointers, { ...doc, items: doc.items.slice(1) })
   ctx.input = { ...state(), roadmap: { stories: [{ id: 'T', status: 'concluida' }, { id: 'U' }] } }

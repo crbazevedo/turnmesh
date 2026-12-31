@@ -819,7 +819,7 @@ const STORY_STATUS = { concluida: 'Done', pronta: 'Queued', em_curso: 'In progre
 function storyNow(id) {
   const p = (STATE?.pointers || []).find((x) => x.id === id)
   const s = (STATE?.roadmap?.stories || []).find((x) => x.id === id)
-  if (pendingResult(p) || STATE?.obligations?.unknownIds?.includes(id)) return { title: s?.title || p?.title || id, status: 'aguardando_externo', pending: true }
+  if (pendingResult(p) || STATE?.obligations?.unknownIds?.includes(id)) return { title: s?.title || p?.title || id, status: 'aguardando_externo' }
   // Live work wins over the roadmap file, which only changes when a PR lands.
   const status = ['em_curso', 'aguardando_externo', 'concluida', 'bloqueada'].includes(p?.status) ? p.status : s?.status
   return { title: s?.title || p?.title || id, status: status || null }

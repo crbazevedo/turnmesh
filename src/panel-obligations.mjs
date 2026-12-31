@@ -1,23 +1,15 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readPanelWork } from './panel-evidence.mjs'
 import { isDeepStrictEqual as same } from 'node:util'
 import { projectState } from './events.mjs'
 
 const text = v => typeof v === 'string' && v.trim()
-const read = file => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(file))
 function check(ok) { if (!ok) throw Error('insufficient managed evidence') }
 const transition = /^task_(added|split|dispatched|completed|failed|triaged|status)$/
 
-// Mirror the Core attemptDigestV1 commit boundary without taking a writer lock.
-function project(doc, log, snapshot) {
-  const rows = log.filter(e => Object.hasOwn(e, 'attemptV1'))
-  const ids = new Set(rows.map(e => e.taskId))
-  const enrolled = doc.items.filter(t => ids.has(t.id))
-  const fields = enrolled.map(t => [t.id, t.status, t.harness, t.evidence, t.commit])
-  check(rows.length && enrolled.length === ids.size &&
-    createHash('sha256').update(JSON.stringify([rows, fields])).digest('hex') === doc.attemptDigestV1)
+function project(doc, log, saved, enrolled) {
   const replay = events => JSON.parse(JSON.stringify(projectState(events)))
-  const { tasks } = replay(log), saved = JSON.parse(read(snapshot))
+  const { tasks } = replay(log)
   check(same(saved.tasks, tasks) && log.findLastIndex((e, i) =>
     e.seq === saved.lastSeq && same(saved, replay(log.slice(0, i + 1)))) >= 0)
   const pointers = new Map(doc.items.map(t => [t.id, t]))
@@ -92,28 +84,5 @@ function project(doc, log, snapshot) {
 
 // One input set per response. Never project receipts from the short Pulse window.
 export function panelWork(paths) {
-  const log = [], managed = e => Object.hasOwn(e, 'attemptV1') || e.type.startsWith('attempt_')
-  let pointers = [], doc = { items: [] }, raw = '', damaged = false
-  try {
-    try { doc = JSON.parse(read(paths.pointers)) } catch (e) { damaged = e.code !== 'ENOENT' }
-    if (Array.isArray(doc?.items) && doc.items.every(t => t && typeof t === 'object' && !Array.isArray(t))) pointers = doc.items
-    else damaged = true
-    for (const t of pointers) delete t.obligation
-    try { raw = read(paths.log) } catch (e) { if (e.code !== 'ENOENT') throw e }
-    for (const line of raw.split('\n')) if (!/^[ \t\r]*$/.test(line)) {
-      try {
-        const event = JSON.parse(line)
-        check(text(event?.type))
-        log.push(event)
-      } catch { damaged = true }
-    }
-    check(!damaged)
-    if (!Object.hasOwn(doc, 'attemptDigestV1') && !log.some(managed)) return { pointers, log }
-    return { pointers, log, obligations: project(doc, log, paths.snapshot) }
-  } catch {
-    const ids = new Set(log.filter(managed).flatMap(e => [e.taskId, e.attemptV1?.taskId]).filter(text))
-    const unassigned = !ids.size && Object.hasOwn(doc ?? {}, 'attemptDigestV1')
-    for (const t of pointers) if (unassigned || ids.has(t.id)) t.obligation = { known: false }
-    return { pointers, log, obligations: { known: false, unknownIds: [...ids] } }
-  }
+  return readPanelWork(paths, project)
 }
