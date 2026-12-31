@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T09:46:05.375Z",
+  "updatedAt": "2026-12-31T09:50:27.337Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10740,7 +10740,7 @@
       "effort": "M",
       "priority": "P0",
       "criticality": "normal",
-      "status": "backlog",
+      "status": "pronta",
       "dependsOn": [
         "TMR-284"
       ],
@@ -10776,17 +10776,14 @@
         }
       },
       "refinement": {
-        "pending": true,
+        "pending": false,
         "source": "#287",
-        "plannedSpec": "docs/specs/TMR-287.md",
-        "plannedTests": [
+        "spec": "docs/specs/TMR-287.md",
+        "tests": [
           "test/panel-continuity.test.mjs"
         ],
-        "missing": [
-          "versioned specification",
-          "executable acceptance tests on current base",
-          "operational admission"
-        ]
+        "baseline": "80a143fd9da75c774b329abf9e20d2b6e26845b8",
+        "liveAdmission": "unavailable, isolated fixtures only"
       },
       "parentId": "cockpit-continuity"
     },

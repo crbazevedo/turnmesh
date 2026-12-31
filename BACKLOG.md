@@ -160,7 +160,7 @@
 - **TMR-284** `concluida` `P0` `code` `M` [deps: TMR-282, TMR-283] — D3 · Keep host telemetry outside the protected publication log _(https://github.com/crbazevedo/turnmesh/issues/284)_
 - **TMR-285** `backlog` `P1` `code` `M` — D4 · Align panel readiness, task lanes, cards and harness filters _(https://github.com/crbazevedo/turnmesh/issues/285)_
 - **TMR-286** `backlog` `P1` `code` `M` [deps: TMR-284] — D5 · Distinguish observed harness and loop activity from inferred work _(https://github.com/crbazevedo/turnmesh/issues/286)_
-- **TMR-287** `backlog` `P0` `code` `M` [deps: TMR-284] — D6 · Rehearse panel continuity against an independent observer before TM-147 _(https://github.com/crbazevedo/turnmesh/issues/287)_
+- **TMR-287** `pronta` `P0` `code` `M` [parallel] [deps: TMR-284] — D6 · Rehearse panel continuity against an independent observer before TM-147 _(https://github.com/crbazevedo/turnmesh/issues/287)_
 - **TMR-290** `concluida` `P0` `code` `M` [deps: TMR-267, TMR-278] — D2 · Withdraw stale start advice and classify partial histories _(https://github.com/crbazevedo/turnmesh/issues/290)_
 - **TMR-292** `concluida` `P0` `code` `S` [deps: TMR-290] — D2 · Mark contradictory task statuses unverified in Pulse _(https://github.com/crbazevedo/turnmesh/issues/292)_
 
