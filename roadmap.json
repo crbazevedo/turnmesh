@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T08:09:10.384Z",
+  "updatedAt": "2026-12-31T08:22:19.993Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10447,7 +10447,7 @@
           "prerequisite": "TMR-290",
           "base": "2a6d8422703a6d7df01fbaa524b5fff0b197ad71",
           "previousReview": "517877e8faed9ba85cf7d1169cfacbf78b7aabb6",
-          "controls": "Three failing integrated controls in #290. Repeat after connecting the classifier."
+          "controls": "All three #290 controls pass on the combined revision. Pulse still mislabels a rejected status."
         }
       },
       "parentId": "cockpit-continuity",
@@ -10460,34 +10460,34 @@
         "limitations": "Read-only local evidence from cooperative Core writers. No destination verification, checkpoint authority, multi-file transaction, live admission or physical browser measurement.",
         "outcome": {
           "schema": "outcome.v1",
-          "at": "2026-12-31T00:15:39Z",
+          "at": "2026-12-31T08:21:25Z",
           "taskId": "TMR-283",
-          "reviewer": "d2_recheck and d2_ui_recheck (Codex/OpenAI)",
+          "reviewer": "mesh_recheck and mesh_ui_recheck (Codex/OpenAI)",
           "independent": false,
-          "commit": "517877e8faed9ba85cf7d1169cfacbf78b7aabb6",
+          "commit": "53865b6fcffdc4b7df35cf61fb27bbd4b80a320b",
           "raw": {
             "testsPassed": true,
-            "confirmedFindings": 4
+            "confirmedFindings": 5
           },
           "corrected": {
             "testsPassed": true,
-            "openFindings": 2,
+            "openFindings": 1,
             "reReviewed": true
           }
         },
         "blockedBy": [
-          "https://github.com/crbazevedo/turnmesh/issues/290"
+          "https://github.com/crbazevedo/turnmesh/issues/292"
         ],
-        "reviewHold": "Submitted tests passed. Two findings remain open in the re-review. F1 retains stale queue advice. F3 misclassifies tasks on partial loss of managed history. Three additional controls fail. Hold integration.",
+        "reviewHold": "F1 through F5 resolved. F6 remains open in Pulse. A contradictory task_status can say Done. Require #292 and fresh combined review before landing.",
         "reconciliation": {
           "status": "pending",
           "scope": "local operational state",
           "leaseChanged": false,
-          "integrationBase": "6c21fac00fef22631524ee333708ebf34043722b",
-          "confirmedHead": "517877e8faed9ba85cf7d1169cfacbf78b7aabb6",
+          "integrationBase": "2a6d8422703a6d7df01fbaa524b5fff0b197ad71",
+          "confirmedHead": "53865b6fcffdc4b7df35cf61fb27bbd4b80a320b",
           "liveState": "confirmed absent for this integration",
           "reason": "confirmed_absent",
-          "authorization": "The owner confirmed no live coordinator for this review. Landing is blocked. Revalidate presence and refs before any later integration. Reconcile local effects and reservations before operational use."
+          "authorization": "Owner confirms absence. Revalidate before landing. Integration held for F6."
         },
         "outputArtifacts": [
           "https://github.com/crbazevedo/turnmesh/actions/runs/52866770734/job/163661878033",
@@ -10499,7 +10499,16 @@
           "https://github.com/crbazevedo/turnmesh/pull/289#issuecomment-8238989073",
           "https://github.com/crbazevedo/turnmesh/pull/289#pullrequestreview-6568179989",
           "https://github.com/crbazevedo/turnmesh/issues/290",
-          "https://github.com/crbazevedo/turnmesh/pull/291"
+          "https://github.com/crbazevedo/turnmesh/pull/291",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52928928589/job/163866725753",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52929056712/job/163867137745",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52929652771/job/163869079831",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52930070401/job/163870439579",
+          "https://github.com/crbazevedo/turnmesh/pull/289#issuecomment-8248475208",
+          "https://github.com/crbazevedo/turnmesh/pull/289#pullrequestreview-6571945533",
+          "https://github.com/crbazevedo/turnmesh/pull/289#issuecomment-8248652068",
+          "https://github.com/crbazevedo/turnmesh/pull/289#pullrequestreview-6572013615",
+          "https://github.com/crbazevedo/turnmesh/issues/292"
         ]
       }
     },
