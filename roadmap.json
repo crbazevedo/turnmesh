@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T10:41:36.075Z",
+  "updatedAt": "2026-12-31T10:56:58.417Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10735,7 +10735,7 @@
       "effort": "M",
       "priority": "P1",
       "criticality": "normal",
-      "status": "pronta",
+      "status": "concluida",
       "dependsOn": [
         "TMR-284"
       ],
@@ -10780,9 +10780,57 @@
           "test/panel-activity.test.mjs"
         ],
         "baseline": "22366059a902ce5ef8b4413cc7cbdfcff3651ee4",
-        "liveAdmission": "unavailable, isolated fixtures only"
+        "liveAdmission": "unavailable, isolated fixtures only",
+        "testFirst": "afb1bc5f2c068dad100d62ca7e7a88d30c35ecbf",
+        "baselineResult": "Five acceptance tests failed on the D4 base, CI 1,045/1,050. The first implementation passed 1,051/1,051. Regression CI then reproduced all four verified findings, 1,051/1,055."
       },
-      "parentId": "cockpit-continuity"
+      "parentId": "cockpit-continuity",
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/299",
+        "contextArtifacts": [
+          "docs/specs/TMR-286.md",
+          "test/panel-activity.test.mjs"
+        ],
+        "limitations": "Requires fresh observations from a trusted host. Session status and completion samples are optional, daily host totals unknown. Synthetic sessions and minimal DOM on Linux only. No physical browser, real host, live access, provider calls or TM-147 admission. Pre-existing late versus overdue reader discrepancy tracked in #300.",
+        "validation": "6 files, 456/460 lines. Local and GitHub verify 1,053/1,053, targeted panel and continuity 70/70. Original ten regression cases passed unchanged on corrected sources and in eight consolidated tests. Two disposable HTTP event streams tested both routes using the page with a minimal DOM, checked events, expiry and fresh connections. Roadmap, backlog, rituals, readme and readiness validated.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "22366059a902ce5ef8b4413cc7cbdfcff3651ee4",
+          "confirmedHead": "76a353b7cfc9fd248f7a402264542683e0500872",
+          "liveState": "confirmed absent for this integration",
+          "reason": "confirmed_absent",
+          "authorization": "Owner confirmed absence for serial cockpit integration. Recheck final refs before squash and reconcile local tasks, effects and reservations before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52949984237/job/163936972653",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52950752979/job/163939535695",
+          "https://github.com/crbazevedo/turnmesh/pull/299#issuecomment-8251804313",
+          "https://github.com/crbazevedo/turnmesh/pull/299#pullrequestreview-6573282343",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52951337874/job/163941478482",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52951563005/job/163942227526",
+          "https://github.com/crbazevedo/turnmesh/pull/299#issuecomment-8251934846",
+          "https://github.com/crbazevedo/turnmesh/pull/299#pullrequestreview-6573346088"
+        ],
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-31T10:56:02Z",
+          "taskId": "TMR-286",
+          "reviewer": "d5_recheck_data and d5_recheck_ui (Codex/OpenAI)",
+          "independent": false,
+          "commit": "76a353b7cfc9fd248f7a402264542683e0500872",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 4
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        }
+      }
     },
     {
       "kind": "code",
