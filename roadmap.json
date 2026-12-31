@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T00:01:15.511Z",
+  "updatedAt": "2026-12-31T00:17:29.280Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10393,7 +10393,7 @@
       "effort": "M",
       "priority": "P0",
       "criticality": "normal",
-      "status": "pronta",
+      "status": "bloqueada",
       "dependsOn": [
         "TMR-267",
         "TMR-278"
@@ -10440,7 +10440,9 @@
         "baseline": "6c21fac00fef22631524ee333708ebf34043722b",
         "testFirst": "33eb0f162c553757b38b1705e8783173d48cd5c4",
         "baselineResult": "Five failures on the unchanged runtime. Missing managed counts and task obligations, Done instead of Waiting in the inline view.",
-        "liveAdmission": "unavailable, isolated fixtures only"
+        "liveAdmission": "unavailable, isolated fixtures only",
+        "regressionTests": "f0ba00967cc08919a85f36feaa7a8acc4a35bbba",
+        "regressionResult": "Three failed tests on the reviewed runtime. Command offered a restart, history checks diverged from Core, ordinary and missing managed tasks were misclassified, and stale detail could be reopened. All four findings rechecked on the corrected head."
       },
       "parentId": "cockpit-continuity",
       "execution": {
@@ -10449,7 +10451,48 @@
           "docs/specs/TMR-283.md",
           "test/panel-obligations.test.mjs"
         ],
-        "limitations": "Read-only local evidence from cooperative Core writers. No destination verification, checkpoint authority, multi-file transaction, live admission or physical browser measurement."
+        "limitations": "Read-only local evidence from cooperative Core writers. No destination verification, checkpoint authority, multi-file transaction, live admission or physical browser measurement.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-31T00:15:39Z",
+          "taskId": "TMR-283",
+          "reviewer": "d2_recheck and d2_ui_recheck (Codex/OpenAI)",
+          "independent": false,
+          "commit": "517877e8faed9ba85cf7d1169cfacbf78b7aabb6",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 4
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 2,
+            "reReviewed": true
+          }
+        },
+        "blockedBy": [
+          "https://github.com/crbazevedo/turnmesh/issues/290"
+        ],
+        "reviewHold": "Submitted tests passed. Two findings remain open in the re-review. F1 retains stale queue advice. F3 misclassifies tasks on partial loss of managed history. Three additional controls fail. Hold integration.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "6c21fac00fef22631524ee333708ebf34043722b",
+          "confirmedHead": "517877e8faed9ba85cf7d1169cfacbf78b7aabb6",
+          "liveState": "confirmed absent for this integration",
+          "reason": "confirmed_absent",
+          "authorization": "The owner confirmed no live coordinator for this review. Landing is blocked. Revalidate presence and refs before any later integration. Reconcile local effects and reservations before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52866770734/job/163661878033",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52867180988/job/163663276787",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52868006163/job/163666035666",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52868340968/job/163667156790",
+          "https://github.com/crbazevedo/turnmesh/pull/289#issuecomment-8238853119",
+          "https://github.com/crbazevedo/turnmesh/pull/289#pullrequestreview-6568124657",
+          "https://github.com/crbazevedo/turnmesh/pull/289#issuecomment-8238989073",
+          "https://github.com/crbazevedo/turnmesh/pull/289#pullrequestreview-6568179989"
+        ]
       }
     },
     {
