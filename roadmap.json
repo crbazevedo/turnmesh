@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T07:54:27.311Z",
+  "updatedAt": "2026-12-31T08:05:58.935Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10673,7 +10673,7 @@
       "effort": "M",
       "priority": "P0",
       "criticality": "normal",
-      "status": "pronta",
+      "status": "concluida",
       "dependsOn": [
         "TMR-267",
         "TMR-278"
@@ -10719,7 +10719,9 @@
         "baseline": "6c21fac00fef22631524ee333708ebf34043722b",
         "testFirst": "eb214e61a7c6069de377701d7c1ec5e990be4198",
         "baselineResult": "Stale open queue advice and three missing classifier tests. All three issue witnesses failed on the held D2 revision.",
-        "liveAdmission": "unavailable, isolated fixtures only"
+        "liveAdmission": "unavailable, isolated fixtures only",
+        "regressionTests": "cadde0f571fb13b3a6919afad9c3e20254254b33",
+        "regressionResult": "Two failures on the first implementation. Superseded ordinary close and inconsistent history prefix. Both pass after correction."
       },
       "parentId": "cockpit-continuity",
       "execution": {
@@ -10728,7 +10730,44 @@
           "docs/specs/TMR-290.md",
           "test/panel-evidence.test.mjs"
         ],
-        "limitations": "Read-only classifier and queue behavior. D2 connects receipt projection. No host authority, real destination, physical browser or live validation."
+        "limitations": "Read-only classifier and queue behavior. D2 connects receipt projection. No host authority, real destination, physical browser or live validation.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-31T08:05:25Z",
+          "taskId": "TMR-290",
+          "reviewer": "task290_recheck and ui290_recheck (Codex/OpenAI)",
+          "independent": false,
+          "commit": "2fc8f0e449c387cea1922b2aa0bba1852af61991",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "6c21fac00fef22631524ee333708ebf34043722b",
+          "confirmedHead": "2fc8f0e449c387cea1922b2aa0bba1852af61991",
+          "liveState": "confirmed absent for this integration",
+          "reason": "confirmed_absent",
+          "authorization": "The owner confirmed absence for serial integration. Recheck final refs before squash. Reconcile local effects and reservations before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52926937894/job/163860196071",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52927200766/job/163861052557",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52927814389/job/163863033966",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52927901666/job/163863321093",
+          "https://github.com/crbazevedo/turnmesh/pull/291#issuecomment-8248203694",
+          "https://github.com/crbazevedo/turnmesh/pull/291#pullrequestreview-6571830077",
+          "https://github.com/crbazevedo/turnmesh/pull/291#issuecomment-8248297048",
+          "https://github.com/crbazevedo/turnmesh/pull/291#pullrequestreview-6571877810"
+        ]
       }
     }
   ],
