@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T08:05:58.935Z",
+  "updatedAt": "2026-12-31T08:23:42.590Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10768,6 +10768,57 @@
           "https://github.com/crbazevedo/turnmesh/pull/291#issuecomment-8248297048",
           "https://github.com/crbazevedo/turnmesh/pull/291#pullrequestreview-6571877810"
         ]
+      }
+    },
+    {
+      "id": "TMR-292",
+      "title": "D2 · Mark contradictory task statuses unverified in Pulse",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P0",
+      "criticality": "normal",
+      "status": "pronta",
+      "dependsOn": [
+        "TMR-290"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/292",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "parentId": "cockpit-continuity",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "When the panel reports unknown obligations for a task, identify its unverified status events in Pulse. A rejected status must not announce completion. Cover a missing pointer and attempt tags."
+          },
+          {
+            "id": "C2",
+            "text": "Preserve verified cancellation, supported ordinary neighbors, legacy inputs, event order and the Pulse window. No writes, recovery, authority or reader schema changes."
+          },
+          {
+            "id": "C3",
+            "text": "Reproduce both Core cases with disposable data, compare locked rejection, render consecutive frames including restoration, and repeat the original controls on the combined D2 before lifting the hold."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-292.md",
+          "panel/index.html",
+          "test/panel-pulse-status.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 140
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#292",
+        "spec": "docs/specs/TMR-292.md",
+        "tests": [
+          "test/panel-pulse-status.test.mjs"
+        ],
+        "baseline": "2a6d8422703a6d7df01fbaa524b5fff0b197ad71",
+        "liveAdmission": "unavailable, isolated fixtures only"
       }
     }
   ],
