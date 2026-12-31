@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T10:31:42.532Z",
+  "updatedAt": "2026-12-31T10:34:44.062Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -11039,7 +11039,7 @@
       "effort": "S",
       "priority": "P1",
       "criticality": "normal",
-      "status": "pronta",
+      "status": "concluida",
       "dependsOn": [],
       "evidence": "https://github.com/crbazevedo/turnmesh/issues/297",
       "workstreamId": "ws-control-plane",
@@ -11074,7 +11074,51 @@
           "test/panel-project.test.mjs"
         ],
         "baseline": "6a9a8084842af5566e86b654d7a9398a24b88091",
-        "liveAdmission": "unavailable, isolated fixtures only"
+        "liveAdmission": "unavailable, isolated fixtures only",
+        "testFirst": "2119fca1570139f7ef72738b0cb7c6006fa52726",
+        "baselineResult": "App-first failed and Core-first passed on the base. CI 1035/1036."
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/298",
+        "contextArtifacts": [
+          "docs/specs/TMR-297.md",
+          "test/panel-project.test.mjs"
+        ],
+        "limitations": "Synthetic project fixtures and minimal DOM. Tab creation stays in D4 #296. No real browser, host, provider or admission.",
+        "validation": "Both orders, overrides and lifecycle passed. Combined declared and inferred projects matched the canonical projection on held D4. Local and CI 1036/1036, 3 files and 90/120 lines.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "6a9a8084842af5566e86b654d7a9398a24b88091",
+          "confirmedHead": "5321aad8f93c257e059aec408497466d56aeba1b",
+          "liveState": "confirmed absent for this integration",
+          "reason": "confirmed_absent",
+          "authorization": "Owner confirmed absence for serial cockpit integration. Recheck final refs before squash and reconcile local tasks, effects and reservations before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52948615709/job/163932373275",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52948669964/job/163932551287",
+          "https://github.com/crbazevedo/turnmesh/pull/298#issuecomment-8251481342",
+          "https://github.com/crbazevedo/turnmesh/pull/298#pullrequestreview-6573145616"
+        ],
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-31T10:34:17Z",
+          "taskId": "TMR-297",
+          "reviewer": "project_projection and project_override (Codex/OpenAI)",
+          "independent": false,
+          "commit": "5321aad8f93c257e059aec408497466d56aeba1b",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        }
       }
     }
   ],
