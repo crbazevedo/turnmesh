@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T10:21:45.601Z",
+  "updatedAt": "2026-12-31T10:36:42.403Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10631,7 +10631,9 @@
       "priority": "P1",
       "criticality": "normal",
       "status": "pronta",
-      "dependsOn": [],
+      "dependsOn": [
+        "TMR-297"
+      ],
       "evidence": "https://github.com/crbazevedo/turnmesh/issues/285",
       "id": "TMR-285",
       "title": "D4 · Align panel readiness, task lanes, cards and harness filters",
@@ -10671,7 +10673,9 @@
           "test/panel-tasks.test.mjs"
         ],
         "baseline": "6a9a8084842af5566e86b654d7a9398a24b88091",
-        "liveAdmission": "unavailable, isolated fixtures only"
+        "liveAdmission": "unavailable, isolated fixtures only",
+        "integrationBase": "77e41a09c70f1b4c45da069e05a0a6dd228dea69",
+        "prerequisite": "#297, blocking default-project witness resolved on main"
       },
       "parentId": "cockpit-continuity"
     },
@@ -11017,6 +11021,95 @@
           "reviewer": "pulse_evidence and pulse_views (Codex/OpenAI)",
           "independent": false,
           "commit": "6134a4c45d5f6a18de35af069a3ab50fa394cf57",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        }
+      }
+    },
+    {
+      "id": "TMR-297",
+      "title": "D4 · Resolve the default workstream project independently of tab order",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "criticality": "normal",
+      "status": "concluida",
+      "dependsOn": [],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/297",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "parentId": "cockpit-continuity",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Attribute a task with no explicit project to its matched workstream. A workstream without a project belongs to turnmesh even when another project comes first. Preserve valid explicit assignments."
+          },
+          {
+            "id": "C2",
+            "text": "Check the Command project and roadmap against the canonical projection for both project orders, changing task state and absent project fields. Repeat the mixed review witness on the held D4 draft."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-297.md",
+          "panel/index.html",
+          "test/panel-project.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 120
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#297",
+        "spec": "docs/specs/TMR-297.md",
+        "tests": [
+          "test/panel-project.test.mjs"
+        ],
+        "baseline": "6a9a8084842af5566e86b654d7a9398a24b88091",
+        "liveAdmission": "unavailable, isolated fixtures only",
+        "testFirst": "2119fca1570139f7ef72738b0cb7c6006fa52726",
+        "baselineResult": "App-first failed and Core-first passed on the base. CI 1035/1036."
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/298",
+        "contextArtifacts": [
+          "docs/specs/TMR-297.md",
+          "test/panel-project.test.mjs"
+        ],
+        "limitations": "Synthetic project fixtures and minimal DOM. Tab creation stays in D4 #296. No real browser, host, provider or admission.",
+        "validation": "Both orders, overrides and lifecycle passed. Combined declared and inferred projects matched the canonical projection on held D4. Local and CI 1036/1036, 3 files and 90/120 lines.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "6a9a8084842af5566e86b654d7a9398a24b88091",
+          "confirmedHead": "5321aad8f93c257e059aec408497466d56aeba1b",
+          "liveState": "confirmed absent for this integration",
+          "reason": "confirmed_absent",
+          "authorization": "Owner confirmed absence for serial cockpit integration. Recheck final refs before squash and reconcile local tasks, effects and reservations before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52948615709/job/163932373275",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52948669964/job/163932551287",
+          "https://github.com/crbazevedo/turnmesh/pull/298#issuecomment-8251481342",
+          "https://github.com/crbazevedo/turnmesh/pull/298#pullrequestreview-6573145616"
+        ],
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-31T10:34:17Z",
+          "taskId": "TMR-297",
+          "reviewer": "project_projection and project_override (Codex/OpenAI)",
+          "independent": false,
+          "commit": "5321aad8f93c257e059aec408497466d56aeba1b",
           "raw": {
             "testsPassed": true,
             "confirmedFindings": 0
