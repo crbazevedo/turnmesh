@@ -30,3 +30,64 @@ It reads the folder and changes nothing in it, except `settings.json` when you p
 | `gh-history.json` | Pull requests and CI, from `node ../turnmesh/src/cli.mjs gh-history .turnmesh/gh-history.json owner/name`, run in your project |
 | `backlog-samples.jsonl` | How full the ready queue was: `{"at","ready":{"project":2}}` |
 | `decisions.jsonl` | Quick questions asked of a model, and their cost |
+
+## Isolated publisher mode
+
+When a publication is pending, watcher events in its log can invalidate the
+original checkpoint. Use a trusted host and two private, disjoint local folders.
+Never run a discovery loop, handoff recorder or generic telemetry writer in
+the publisher folder. Keep the original manifest separately.
+
+```sh
+node src/cli.mjs panel ./publisher --observer ./telemetry \
+  --project product --run trial1 --from codex --to claude
+```
+
+The launcher's independent records must identify both directories, project,
+unique run and ordered public harness names. Never derive them from the file.
+Use a new run per transfer. Labels start with a letter or digit and may include
+dots, underscores and hyphens, at most 96 ASCII characters. Never pass credentials.
+The equivalent host call is `createReader({ dir, observer: { dir: source, project,
+run, from, to } })` or `createPanel` with the same options. An explicit project
+list in the roadmap must contain that project exactly once.
+
+The host authenticates the sessions, keeps the latest observation outside Core
+and refreshes it only on fresh evidence. Use the same millisecond clock as
+the panel. For example, in a disposable rehearsal with verified inputs:
+
+```js
+import { realpathSync } from 'node:fs'
+import { join } from 'node:path'
+import { writeJsonAtomic } from './src/atomic.mjs'
+
+const publisher = realpathSync('./publisher'), source = realpathSync('./telemetry')
+writeJsonAtomic(join(source, 'observation.json'), {
+  project: 'product', run: 'trial1', from: 'codex', to: 'claude',
+  publisher, source, at: Date.now(), watcher: 'watching',
+  handoff: { phase: 'verify', status: 'running', rehearsal: true }
+})
+```
+
+- Write the exact fields shown with writeJsonAtomic or compact JSON.stringify.
+  Limit the file to 16 KiB and one regular file without links. Do not include
+  free text, session IDs, grants, commands or private event payloads.
+- Set watcher to watching, silent or unknown. Set handoff to null when absent.
+  Report the current phase (prepare, start, verify, switch or drain), with prior
+  phases complete. Use running, waiting, concluded (drain only) or failed.
+  Only failed requires an extra outcome field, one of refused, returned,
+  delivery_pending, return_pending, uncertain or superseded.
+- Advance at for each update. The state, SSE and stats expose observer.status.
+  Only fresh carries watcher and at. Missing, stale, mismatch and invalid
+  observations clear the route and never restore a legacy handoff. Future
+  timestamps and ages over ten seconds are stale. A running reader rejects
+  time regression and conflicting readings at one instant. A restarted host
+  must verify the latest snapshot independently before reuse.
+- The host owns file isolation, truthful phase reporting, clocks and freshness.
+  Use cooperative writers and stable directories. There is no cross-file
+  transaction. Handoff history cannot confer authority or prove liveness.
+  Only an authenticated, activated session can use the managed writer.
+  Verify the [host protocol](continuity-pilot.md) separately before a pilot.
+
+The observer never appends to Pulse or alters task evidence. Settings changes
+are disabled. Without these flags the original single-folder panel still reads
+last-handoff.json and accepts mode changes. That mode cannot bind a second source.

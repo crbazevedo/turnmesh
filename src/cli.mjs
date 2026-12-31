@@ -29,6 +29,7 @@ import { checkReadme } from './readme-check.mjs'
 import { projectRoadmap, renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
 import { runQaScenario, summarizeQaResults, validateQaScenario } from './qa.mjs'
 import { externalReviewCommand, loadReviewConfig, readKey, reviewersNow } from './external-review.mjs'
+import { observerOptions } from './panel-observer.mjs'
 import { checkStateDir, createPanel, writeSample } from './panel.mjs'
 import { computeWaveDigest } from './retro.mjs'
 import { LeaseError, changeTasks, claimCoordinator, coordinatorStatus, currentLease, handoffCut, recordEvents, statePaths, withStateLock, writerAvailability } from './coordinator.mjs'
@@ -1171,6 +1172,7 @@ if (cmd === 'demo') {
     process.exitCode = err instanceof LeaseError ? 3 : 1
   }
 } else if (cmd === 'panel') {
+  const observer = orFail(() => observerOptions(process.argv.slice(3)))
   const sample = process.argv.includes('--sample')
   const port = Number(optValue('--port') ?? 8770)
   if (!Number.isInteger(port) || port < 0 || port > 65535) fail('--port must be a number from 0 to 65535')
@@ -1182,7 +1184,7 @@ if (cmd === 'demo') {
     for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0))
   }
   orFail(() => checkStateDir(dir))
-  const server = createPanel({ dir, sample, roadmapFile: optValue('--roadmap') || join(dir, 'roadmap.json'), ritualsDir: optValue('--rituals') || join(dir, 'rituals') })
+  const server = orFail(() => createPanel({ dir, sample, observer, roadmapFile: optValue('--roadmap') || join(dir, 'roadmap.json'), ritualsDir: optValue('--rituals') || join(dir, 'rituals') }))
   server.on('error', (err) => fail(err.code === 'EADDRINUSE' ? `port ${port} is in use. Try: --port ${port + 1}` : err.message))
   server.listen(port, '127.0.0.1', () => console.log(`${sample ? 'Sample data. ' : ''}Panel at http://127.0.0.1:${server.address().port}/ (Ctrl+C stops it)`))
 } else if (cmd === 'rituals') {

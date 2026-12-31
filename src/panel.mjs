@@ -9,6 +9,7 @@ import { computeAnalytics } from './analytics.mjs'
 import { readJsonSafe, writeJsonAtomic } from './atomic.mjs'
 import { changeTasks, statePaths } from './coordinator.mjs'
 import { OUTER_SHARE, recordDiscovery } from './discovery.mjs'
+import { bindObserver } from './panel-observer.mjs'
 import { panelWork } from './panel-obligations.mjs'
 import { appendEvent } from './events.mjs'
 import { errandRotation, loopHealth } from './loop-health.mjs'
@@ -57,10 +58,12 @@ function coordinatorView(doc) {
 }
 
 /** Reads one state folder. Every number the folder cannot support is null, never a guess. */
-export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now = Date.now }) {
+export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now = Date.now, observer }) {
+  if (sample && observer !== undefined) throw Error('Sample data cannot use a panel observer')
+  const observe = observer === undefined ? null : bindObserver(dir, observer, now)
   const at = (name) => join(dir, name)
   const freeSince = {} // when each loop last stopped waiting, or when the panel first saw it
-  const roadmap = () => readJsonSafe(roadmapFile, null)
+  const roadmap = () => roadmapFile ? readJsonSafe(roadmapFile, null) : null
   const projects = () => (roadmap()?.projects ?? []).map((p) => p.id)
   const rituals = () => ritualsDir && existsSync(ritualsDir) ? loadRituals(ritualsDir) : { rituals: [], warnings: [] }
 
@@ -145,6 +148,7 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
   return {
     settings,
     setMode(mode) {
+      if (observe) throw Error('Observer panel is read-only')
       if (!MODES.includes(mode)) throw Object.assign(new Error(`usageMode must be one of: ${MODES.join(', ')}`), { statusCode: 400 })
       writeJsonAtomic(at('settings.json'), { ...readJsonSafe(at('settings.json'), {}), usageMode: mode, updatedAt: new Date(now()).toISOString() })
       return settings()
@@ -153,10 +157,12 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
     state() {
       const { token, view } = availability()
       const { pointers, log, obligations } = panelWork(statePaths(dir))
+      const plan = roadmap()
       return scrub({
-        at: new Date(now()).toISOString(), sample, roadmap: roadmap(), pointers, obligations, events: log.slice(-40).reverse(),
+        at: new Date(now()).toISOString(), sample, roadmap: plan, pointers, obligations, events: log.slice(-40).reverse(),
         availability: view, decisions: decisions(), externalReviews: externalReviewSummary(log, now()),
-        outer: outer(pointers, log), handoff: readJsonSafe(at('last-handoff.json'), null)
+        outer: outer(pointers, log),
+        ...(observe ? observe(plan) : { handoff: readJsonSafe(at('last-handoff.json'), null) })
       }, token)
     },
     stats() {
@@ -164,6 +170,7 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
       const work = panelWork(statePaths(dir))
       const { token, view } = availability()
       return scrub({
+        ...(observe && { observer: observe(roadmap()).observer }),
         usageMode: settings().usageMode, quota: quota(), alwaysOn: alwaysOn(view.harnesses, work),
         analytics: {
           ...computeAnalytics({ roadmap: roadmap() ?? {}, pointers: { items: work.pointers }, prs: history?.prs ?? [], runs: history?.runs ?? [], rituals: rituals().rituals }),
@@ -213,7 +220,7 @@ export function createPanel(options) {
     try {
       if (!LOCAL.test(req.headers.host ?? '')) return json(res, 403, { error: 'open the panel at 127.0.0.1' })
       const path = req.url.split('?')[0]
-      if (path === '/api/settings' && req.method === 'POST') return saveMode(req, res)
+      if (options.observer === undefined && path === '/api/settings' && req.method === 'POST') return saveMode(req, res)
       if (req.method !== 'GET') return json(res, 405, { error: 'read-only' })
       if (path === '/api/settings') return json(res, 200, reader.settings())
       if (path === '/api/state') return json(res, 200, reader.state())
