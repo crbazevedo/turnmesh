@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T23:50:03.446Z",
+  "updatedAt": "2026-12-31T07:54:27.311Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10667,6 +10667,69 @@
         ]
       },
       "parentId": "cockpit-continuity"
+    },
+    {
+      "kind": "code",
+      "effort": "M",
+      "priority": "P0",
+      "criticality": "normal",
+      "status": "pronta",
+      "dependsOn": [
+        "TMR-267",
+        "TMR-278"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/290",
+      "id": "TMR-290",
+      "title": "D2 · Withdraw stale start advice and classify partial histories",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Invalidate open queue advice on changed eligibility, project switch or lost stream. Preserve fresh eligible candidates."
+          },
+          {
+            "id": "C2",
+            "text": "Classify missing managed suffixes and damaged lines conservatively. No false Done or dependent readiness. Preserve supported ordinary completions."
+          },
+          {
+            "id": "C3",
+            "text": "Test both task orders, damage and restoration with locked Core reads, original checkpoint, isolated fixtures, unchanged bytes and consecutive UI updates."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-290.md",
+          "src/panel-evidence.mjs",
+          "panel/index.html",
+          "test/panel-evidence.test.mjs"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 320
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#290",
+        "spec": "docs/specs/TMR-290.md",
+        "tests": [
+          "test/panel-evidence.test.mjs"
+        ],
+        "baseline": "6c21fac00fef22631524ee333708ebf34043722b",
+        "testFirst": "eb214e61a7c6069de377701d7c1ec5e990be4198",
+        "baselineResult": "Stale open queue advice and three missing classifier tests. All three issue witnesses failed on the held D2 revision.",
+        "liveAdmission": "unavailable, isolated fixtures only"
+      },
+      "parentId": "cockpit-continuity",
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/291",
+        "contextArtifacts": [
+          "docs/specs/TMR-290.md",
+          "test/panel-evidence.test.mjs"
+        ],
+        "limitations": "Read-only classifier and queue behavior. D2 connects receipt projection. No host authority, real destination, physical browser or live validation."
+      }
     }
   ],
   "projects": [
