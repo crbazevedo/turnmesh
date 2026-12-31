@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T10:01:06.917Z",
+  "updatedAt": "2026-12-31T10:31:42.532Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -11030,6 +11030,51 @@
             "reReviewed": false
           }
         }
+      }
+    },
+    {
+      "id": "TMR-297",
+      "title": "D4 · Resolve the default workstream project independently of tab order",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P1",
+      "criticality": "normal",
+      "status": "pronta",
+      "dependsOn": [],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/297",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "parentId": "cockpit-continuity",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Attribute a task with no explicit project to its matched workstream. A workstream without a project belongs to turnmesh even when another project comes first. Preserve valid explicit assignments."
+          },
+          {
+            "id": "C2",
+            "text": "Check the Command project and roadmap against the canonical projection for both project orders, changing task state and absent project fields. Repeat the mixed review witness on the held D4 draft."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-297.md",
+          "panel/index.html",
+          "test/panel-project.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 120
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#297",
+        "spec": "docs/specs/TMR-297.md",
+        "tests": [
+          "test/panel-project.test.mjs"
+        ],
+        "baseline": "6a9a8084842af5566e86b654d7a9398a24b88091",
+        "liveAdmission": "unavailable, isolated fixtures only"
       }
     }
   ],
