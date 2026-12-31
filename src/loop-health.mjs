@@ -6,6 +6,7 @@
  * A loop that leaves no record is `no_record`, and a count nobody gave is unknown: neither is healthy.
  */
 import { DISCOVERY_DEFAULTS, DISCOVERY_LOOPS, OUTER_SHARE } from './discovery.mjs'
+import { OUTER_LOOP_FSMS } from './loop-fsm.mjs'
 import { runHandoff } from './handoff.mjs'
 import { resolveOuterLoops } from './outer-loops.mjs'
 import { loadRoutines, nextRoutine } from './routines.mjs'
@@ -42,11 +43,18 @@ function holding(id, { mode, ready, priorityReady, outerShare }) {
  * `rituals` are { at, type, project? }. `ready` and `active` count tasks now, or null when unknown.
  * A loop that may have been waiting until a moment ago is at most `late`, unless `eligibleSince` ({ loop: time }) says since when it could run.
  */
-export function loopHealth({ mode = 'balanced', overrides, events = [], rituals = [], ready = null, active = null, priorityReady = false, outerShare = null, eligibleSince = {}, now = Date.now(), windowMs = DAY, keep = 24, aliveAt } = {}) {
+export function loopHealth({ mode = 'balanced', overrides, events = [], rituals = [], ready = null, active = null, priorityReady = false, outerShare = null, eligibleSince = {}, now = Date.now(), windowMs = DAY, keep = 24, aliveAt, panelReports } = {}) {
   const { mode: resolved, loops } = resolveOuterLoops(mode, overrides)
   const offline = aliveAt !== undefined && !(now - ms(aliveAt ?? NaN) <= OFFLINE_AFTER)
-  return Object.values(loops).map(({ id, purpose, enabled, intervalSec }) => {
-    const runs = runsOf(id, usable(events), usable(rituals)).filter((r) => ms(r.at) !== null && ms(r.at) <= now).sort(byTime)
+  const configured = Object.values(loops)
+  if (panelReports) configured.push({ id:'self_reflection', purpose:'Audit recorded ticks and work',
+    intervalSec:OUTER_LOOP_FSMS.self_reflection.intervalSec, enabled:true })
+  return configured.map(({ id, purpose, enabled, intervalSec }) => {
+    const report = panelReports?.[id]
+    const samples = Number.isSafeInteger(report) && ['self_reflection','reporting'].includes(id)
+      ? [{ at:new Date(report).toISOString(), what:null, project:null, filed:null, found:null }]
+      : runsOf(id, usable(events), usable(rituals))
+    const runs = samples.filter((r) => ms(r.at) !== null && ms(r.at) <= now).sort(byTime)
     const recent = runs.filter((r) => ms(r.at) > now - windowMs)
     const lastAt = runs.at(-1)?.at ?? null
     const since = ms(eligibleSince?.[id])
@@ -54,10 +62,10 @@ export function loopHealth({ mode = 'balanced', overrides, events = [], rituals 
     const mayHaveWaited = since === null && (id === 'job_shop' || DISCOVERY_LOOPS.includes(id))
     // Work in progress is the job shop running, however long ago it started.
     const lateMs = enabled && id === 'job_shop' && active > 0 ? 0 : dueMs === null ? null : Math.max(0, now - dueMs)
-    const reason = enabled && lateMs !== 0 ? holding(id, { mode: resolved, ready, priorityReady, outerShare }) : null
+    const reason = enabled && (panelReports || lateMs !== 0) ? holding(id, { mode: resolved, ready, priorityReady, outerShare }) : null
     const timing = !enabled ? 'off' : reason ? 'holding' : lateMs === null ? 'no_record' : lateMs === 0 ? 'on_time' : mayHaveWaited || lateMs < intervalSec * 1000 ? 'late' : 'overdue'
     const state = offline && (timing === 'late' || timing === 'overdue') ? 'offline' : timing
-    return { id, purpose, intervalSec: enabled ? intervalSec : null, state, ...(aliveAt !== undefined && { aliveAt }), reason, lastAt, dueAt: dueMs !== null ? new Date(dueMs).toISOString() : null, lateMs, runsInWindow: recent.length, runs: recent.slice(-keep) }
+    return { id, purpose, intervalSec: enabled ? intervalSec : null, state, ...(aliveAt !== undefined && { aliveAt }), reason, lastAt, dueAt: dueMs !== null ? new Date(dueMs).toISOString() : null, lateMs, runsInWindow: panelReports && ['self_reflection','reporting'].includes(id) ? null : recent.length, runs: recent.slice(-keep) }
   })
 }
 

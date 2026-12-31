@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 // The panel: a local page over the state folder. Read-only, except for the usage mode.
 import { assertLease, recoveryPending, validSessionGrant } from './handoff.mjs'
 import { externalReviewSummary } from './external-review.mjs'
@@ -102,8 +103,15 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
     }
   }
 
-  function outer(pointers, log, plan, obligations) {
-    const active = pointers.filter(t => ['em_curso', 'despachada', 'revisao'].includes(t.status))
+  function contact(grant, token) {
+    if (!token || !['active','legacy','recovered'].includes(grant.state)) return null
+    const beat = readJsonSafe(at('coordinator-alive.json'), null)
+    if (!Number.isSafeInteger(beat?.at) || beat.at < 0 || beat.at > now()) return null
+    const mark = createHash('sha256').update(grant.current + ':' + token).digest('hex')
+    return mark === beat.mark ? beat.at : null
+  }
+
+  function outer(pointers, log, plan, obligations, observer, grant, token) {
     const stories = (plan?.stories ?? []).filter(s => s.status !== 'arquivada')
     const live = new Map(pointers.map(p => [p.id, p]))
     const eligible = (s, status) => {
@@ -115,15 +123,21 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
     const ready = stories.filter(s => eligible(s, 'pronta') && (s.dependsOn ?? []).every(d => done.has(d)))
     const mode = settings().usageMode
     const { time } = measureLoops({ events: log, samples: [], projects: (plan?.projects || []).map(p => p.id), now: now() })
-    const signs = [tail(at('backlog-samples.jsonl'), 5).at(-1)?.at, log.at(-1)?.at].map((v) => new Date(v ?? NaN).getTime()).filter(Number.isFinite)
-    const aliveAt = signs.length ? new Date(Math.max(...signs)).toISOString() : null
-    const loops = loopHealth({ aliveAt, mode, events: log, rituals: rituals().rituals, ready: ready.length, active: active.length, priorityReady: ready.some((s) => ['P0', 'P1'].includes(s.priority)), eligibleSince: freeSince, outerShare: time.outerShare, now: now() })
+    const activity = observer?.activity, tick = activity?.tick
+    const panelReports = { reporting:activity?.reporting, self_reflection:activity?.reflection }
+    const source = id => Object.hasOwn(panelReports, id) ? 'host' : id === 'planning_rituals' ? 'rituals'
+      : id === 'job_shop' ? 'task_dispatched' : 'discovery_run'
+    // A completed host tick is distinct from CLI contact or an arbitrary append.
+    const aliveAt = tick && ['active','recovered'].includes(grant.state) && grant.current === tick.harness &&
+      activity.sessions.some(s => s.harness === tick.harness && s.state === 'running') ? new Date(tick.at).toISOString() : null
+    const loops = loopHealth({ aliveAt, panelReports, mode, events: log, rituals: rituals().rituals, ready: plan?.stories ? ready.length : null, priorityReady: ready.some((s) => ['P0', 'P1'].includes(s.priority)), eligibleSince: freeSince, outerShare: time.outerShare, now: now() })
     for (const l of loops) {
       if (l.state === 'holding') freeSince[l.id] = new Date(now()).toISOString()
-      else freeSince[l.id] ??= l.lastAt ?? new Date(now()).toISOString()
+      else if (l.lastAt) freeSince[l.id] ??= l.lastAt
     }
     // The page works out lateness from dueAt, so an unchanged state is not sent again every time.
-    return { readyIds: ready.map(s => s.id), loops: loops.map(({ lateMs, ...l }) => l), errands: errandRotation({ mode, events: log, projects: (plan?.projects || []).map(p => p.id), now: now() }) }
+    return { readyIds: ready.map(s => s.id), heartbeatAt: contact(grant, token),
+      loops: loops.map(({ lateMs, ...l }) => ({ ...l, source:source(l.id) })), errands: errandRotation({ mode, events: log, projects: (plan?.projects || []).map(p => p.id), now: now() }) }
   }
 
   function decisions() {
@@ -173,12 +187,11 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
     state() {
       const { token, view } = availability()
       const { pointers, log, obligations } = panelWork(statePaths(dir))
-      const plan = roadmap()
+      const plan = roadmap(), observed = observe ? observe(plan) : { handoff: readJsonSafe(at('last-handoff.json'), null) }
       return scrub({
         at: new Date(now()).toISOString(), sample, roadmap: plan, pointers, obligations, events: log.slice(-40).reverse(),
         availability: view, decisions: decisions(), externalReviews: externalReviewSummary(log, now()),
-        outer: outer(pointers, log, plan, obligations),
-        ...(observe ? observe(plan) : { handoff: readJsonSafe(at('last-handoff.json'), null) })
+        outer: outer(pointers, log, plan, obligations, observed.observer, view.coordinator, token), ...observed
       }, token)
     },
     stats() {
