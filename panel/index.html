@@ -1175,13 +1175,15 @@ function openReviewerNode(id) {
 }
 
 let SUBAGENTS_OPEN = false
+const activeTask = p => ['em_curso','despachada','revisao'].includes(p.status)
+const openTasks = () => (STATE?.pointers || []).filter(p => activeTask(p) || p.status === 'aguardando_externo')
 function renderSubagentsDrawer() {
-  const realActive = (STATE?.pointers || []).filter((p) => p.status === 'em_curso' || p.status === 'despachada' || p.status === 'aguardando_externo')
+  const realActive = openTasks()
   const items = realActive.map((p) => ({
     id: p.id,
     parent: getNodeById(p.harness)?.label || p.harness || 'TurnMesh',
     action: `${p.title || p.status}${p.externalDep?.kind ? ` [ext: ${p.externalDep.kind}${p.externalDep.target ? ` · ${p.externalDep.target}` : ''}]` : ''}`,
-    state: p.status === 'aguardando_externo' ? 'waiting' : p.status === 'despachada' ? 'dispatched' : 'in progress'
+    state: STORY_STATUS[p.status]
   }))
   openDrawer(`
     <button class="d-close" onclick="closeDrawer()">×</button>
@@ -1240,8 +1242,9 @@ let HO_HOVER = false
 let HO_SEEN
 const hoLabel = (id) => getNodeById(id)?.label || id
 // Finished handoffs stay on the map for 30 minutes.
+const currentHandoff = () => STATE?.observer && Date.now() - STATE.observer.at > 10000 ? null : STATE?.handoff
 function liveHandoff() {
-  const h = STATE?.handoff
+  const h = currentHandoff()
   if (!h || stale) return null
   return h.endedAt && Date.now() - Date.parse(h.endedAt) > 30 * 60000 ? null : h
 }
@@ -1302,7 +1305,7 @@ function hoTip(h) {
 }
 let HO_OPEN = false
 function openHandoffDrawer() {
-  const h = STATE?.handoff
+  const h = currentHandoff()
   if (!h || stale) return
   HO_OPEN = true
   openDrawer(`
@@ -1329,7 +1332,7 @@ function clearHandoffRoute() {
 }
 function syncHandoff() {
   clearHandoffRoute()
-  const h = STATE?.handoff
+  const h = currentHandoff()
   const key = h ? JSON.stringify([h.id, h.status, h.outcome]) : ''
   const el = $('hoToast')
   if (!h || stale || h.status === 'running') el.classList.remove('on')
@@ -1377,7 +1380,7 @@ function loopsNow() {
   return LOOP_ORDER.map(id => list.find(l => l.id === id)).filter(Boolean).map(l => {
     if (l.state === 'off') return l
     if (l.source === 'host' && !freshHost())
-      return { ...l, state:'no_record', lastAt:null, dueAt:null, runs:[], runsInWindow:0 }
+      return { ...l, state:'no_record', lastAt:null, dueAt:null, runs:[], runsInWindow:null }
     if (['holding','no_record'].includes(l.state)) return l
     const late = Date.now() - Date.parse(l.dueAt)
     const silent = !freshHost() || !l.aliveAt || Date.now() - Date.parse(l.aliveAt) > 600000
@@ -1470,8 +1473,8 @@ function hitLoop(mx, my) {
 }
 function loopTip(id) {
   const l = loopsNow().find((x) => x.id === id), r = l.runs.at(-1)
-  const did = r && l.id !== 'job_shop' ? ` · ${r.what ? errandName(r.what) : 'errand not named'}${r.project ? `, ${projNames()[r.project] || r.project}` : ''}` : ''
-  return `<strong>${esc(LOOP_NAME[id])} · ${LOOP_STATE[l.state][1]}</strong><span>${esc(l.state === 'offline' ? `${aliveText(l)}. ` : l.reason ? `Waiting because ${l.reason}. ` : '')}${esc((l.source || 'unknown') + ' · ' + lastText(l))}${esc(did)} · ${l.runsInWindow} in 24 h</span>`
+  const did = r && l.source !== 'host' && l.id !== 'job_shop' ? ` · ${r.what ? errandName(r.what) : 'errand not named'}${r.project ? `, ${projNames()[r.project] || r.project}` : ''}` : ''
+  return `<strong>${esc(LOOP_NAME[id])} · ${LOOP_STATE[l.state][1]}</strong><span>${esc(l.state === 'offline' ? `${aliveText(l)}. ` : l.reason ? `Waiting because ${l.reason}. ` : '')}${esc((l.source || 'unknown') + ' · ' + lastText(l))}${esc(did)} · ${l.source === 'host' ? 'daily total unknown' : l.runsInWindow + ' in 24 h'}</span>`
 }
 let LOOP_FOCUS = null, LOOP_SCROLL = false // the focused row is scrolled to once per click, never by new data
 const ER_HIDDEN = new Set()
@@ -1492,7 +1495,7 @@ function renderLoops() {
   const rows = list.map((l) => `<div class="lp-row ${LOOP_FOCUS === l.id ? 'on' : ''}" id="lp-${l.id}"><div><strong>${LOOP_NAME[l.id]}</strong><small>${LOOP_WHAT[l.id]}${l.intervalSec ? `, ${every(l.intervalSec)}` : ''}</small></div>
     <div class="lp-state" style="color:${LOOP_STATE[l.state][2]}"><b>${LOOP_STATE[l.state][0]}</b>${LOOP_STATE[l.state][1]}</div>
     <div>${l.lastAt ? `${span(now - Date.parse(l.lastAt))} ago` : '—'}<small>${esc((l.source || 'unknown') + ' · ' + (l.lastAt ? age(Date.parse(l.lastAt)) : 'no evidence') + ' · ' + due(l))}</small></div>
-    <div class="lp-strip" aria-label="${l.runsInWindow} runs in 24 hours">${tick(l)}${l.runs.length ? '' : '<span>nothing in 24 hours</span>'}</div></div>`).join('')
+    <div class="lp-strip" aria-label="${l.source === 'host' ? 'Latest completion only, total unknown' : l.runsInWindow + ' runs in 24 hours'}">${l.source === 'host' ? '<span>total unknown</span>' : tick(l)}${l.source === 'host' || l.runs.length ? '' : '<span>nothing in 24 hours</span>'}</div></div>`).join('')
   const names = projNames(), all = Object.keys(names), filtering = all.length > 4
   const projects = filtering ? all.filter((p) => !ER_HIDDEN.has(p)) : all
   const filter = (id, label, on) => `<button type="button" class="f-btn ${on ? 'active' : ''}" aria-pressed="${on}" data-er="${esc(id ?? '')}" onclick="toggleErProject(${id === null ? 'null' : arg(id)})">${esc(label)}</button>`
@@ -1516,6 +1519,7 @@ Object.assign(window, { openLoops, toggleErProject })
 setInterval(() => {
   if (document.querySelector('#view-loops.active')) renderLoops()
   if (drawerNode && !stale) inspectNode(drawerNode)
+  if (STATE?.handoff && !currentHandoff()) syncHandoff()
   if (LOOP_HOVER && STATE?.observer && !freshHost()) $('tip').style.opacity = '0'
 }, 1000)
 
@@ -1552,7 +1556,7 @@ function buildScene(t) {
     shown.forEach((task, i) => {
       const ang = -Math.PI / 2 + (i / Math.max(1, shown.length)) * Math.PI * 2 + t * 0.00003
       const dist = base * (i % 2 === 0 ? 0.25 : 0.34) * scale
-      const isAct = task.status === 'em_curso' || task.status === 'despachada'
+      const isAct = activeTask(task)
       const col = isAct ? '#57b89c' : task.status === 'falhou' ? '#c96a5d' : task.status === 'concluida' ? '#6aa6d9' : '#d4a259'
       nodes.push({
         id: task.id,
@@ -1682,7 +1686,7 @@ function frame(t) {
   const PROJ_COLOR = { ...Object.fromEntries((STATE?.roadmap?.projects || []).map((p) => [p.id, p.color])), meta: '#c4b5fd', 'cross-project': '#c4b5fd' }
   const EXT_COLOR = { github_ci: '#8c9eff', github_actions: '#8c9eff', github: '#8c9eff', airflow_dag: '#57b89c', sagemaker_job: '#d9a441', web_search: '#d9a441', api_webhook: '#57b89c' }
   const EXT_LABEL = { github_ci: 'CI', github_actions: 'GA', github: 'GH', airflow_dag: 'AF', sagemaker_job: 'SM', web_search: 'WEB', api_webhook: 'API' }
-  const realActive = (STATE?.pointers || []).filter((p) => p.status === 'em_curso' || p.status === 'despachada' || p.status === 'aguardando_externo')
+  const realActive = openTasks()
   ACTIVE_SUB_DOTS = []
   window.__ACTIVE_EXT_DOTS = []
   if (ZOOM_LEVEL === 0) {
@@ -2043,7 +2047,7 @@ function inspectNode(n) {
   const pct = b?.window5h?.estimatedPct
   const tasks = (STATE?.pointers || []).filter((p) => p.harness === n.id)
   const done = tasks.filter((t) => t.status === 'concluida' && !pendingResult(t)).length
-  const active = tasks.filter((t) => t.status === 'em_curso' || t.status === 'despachada').length
+  const active = tasks.filter(activeTask).length
   openDrawer(`
     <button class="d-close" onclick="closeDrawer()">×</button>
     <div class="d-kicker">${n.ring === 0 ? 'Core' : NODE_KIND[n.id] === 'memory' ? 'Memory' : NODE_KIND[n.id] === 'hand' ? 'Used by hand' : 'Takes tasks by itself'}</div>
@@ -2058,7 +2062,7 @@ function inspectNode(n) {
     ${tasks.length ? `
       <div class="d-sec">
         <div class="d-label">Project history</div>
-        <div class="d-val">${done} done · ${active} in progress</div>
+        <div class="d-val">${done} done · ${active} active tasks</div>
       </div>
     ` : ''}
     <div class="d-sec">
@@ -2443,6 +2447,7 @@ function renderAll(s) {
     s.roadmap = { ...s.roadmap, projects: [...projects.values()] }
   }
   STATE = s
+  if (LOOP_HOVER) $('tip').style.opacity = '0'
   ACTIVE_SUB_DOTS = []
   window.__ACTIVE_EXT_DOTS = []
   const currentTask = id => s.pointers.find(p => p.id === id)
@@ -2476,7 +2481,7 @@ function renderAll(s) {
   const stories = liveStories()
   const doneN = stories.filter((x) => x.state === 'done').length
   const pct = pctOf(doneN, stories.length)
-  const activeN = (s.pointers || []).filter(p => ['em_curso','despachada','revisao'].includes(p.status)).length
+  const activeN = (s.pointers || []).filter(activeTask).length
   $('hudPct').innerHTML = `${pct}<span>%</span>`
   $('hudSub').textContent = `${doneN} of ${stories.length} stories · ${activeN} active task${activeN === 1 ? '' : 's'} · ${stories.filter((x) => x.state === 'ready').length} ready` + (summary ? ' · ' + summary : '')
   $('hudBar').style.width = `${pct}%`
@@ -2597,6 +2602,7 @@ function connect() {
   function invalidate() {
     clearTimeout(timer)
     stale = true
+    if (LOOP_HOVER) $('tip').style.opacity = '0'
     if (document.querySelector('#view-loops.active')) renderLoops()
     if (SUBAGENTS_OPEN) closeDrawer()
     retireQueue()

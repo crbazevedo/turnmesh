@@ -74,7 +74,12 @@ test('C1 separate task inferences from session stops and recorded answers', t =>
   assert.deepEqual(rows.map(r=>r.source).sort(),['decisions.jsonl','task'])
   assert.match(rows.find(r=>r.source==='decisions.jsonl').text,/next.story.*Q/i)
   assert.match(f.ui.run("makeDecisionRow(realDecisionsFor('shop').find(d=>d.source==='task'),false).innerHTML"),/inferred/i)
-  assert.match(f.ui.get('hudSub').textContent,/active task/)
+  f.show({...f.reader.state(),pointers:[{id:'Q',project:'shop',status:'revisao',harness:'codex'}]})
+  assert.match(f.ui.get('hudSub').textContent,/1 active task/)
+  f.ui.run('renderSubagentsDrawer()')
+  assert.match(f.ui.get('drawer').innerHTML,/Open tasks \(1\).*codex stopped.*Q.*in review/is)
+  f.ui.run("inspectNode({id:'codex',label:'Codex'})")
+  assert.match(f.ui.get('drawer').innerHTML,/1 active.*codex stopped/is)
 })
 
 test('C2 all configured loops show timing evidence without promoting unrelated events', t => {
@@ -97,8 +102,6 @@ test('C2 all configured loops show timing evidence without promoting unrelated e
   }
   assert.match(html,/tick.*claude.*4 s.*watcher.*watching/is)
   assert.match(html,/reflection/i)
-  writeJsonAtomic(f.options.roadmapFile,{stories:[]})
-  assert.equal(loop(f.reader.state(),'job_shop').state,'holding')
 })
 
 test('C3 stale snapshots withdraw process and loop evidence, even when the stream is open', t => {
@@ -157,16 +160,12 @@ test('C2 C3 heartbeat belongs only to the current grant and is never a tick', as
   assert.ok(read().outer.heartbeatAt)
 })
 
-test('C2 old reports stay offline even after a read without evidence', t => {
+test('C2 host samples never imply run totals on rows, labels or tips', t => {
   const f=setup(t)
   f.reader.state()
   f.send({...observed,reporting:start-86400000})
   for (const r of [f.reader,createReader(f.options)])
     assert.equal(loop(r.state(),'reporting').state,'offline')
-})
-
-test('C2 host samples never imply run totals on rows, labels or tips', t => {
-  const f=setup(t)
   for (const a of [undefined,observed,{...observed,reporting:start+1}]) {
     f.tick(1)
     f.send(a)
@@ -178,17 +177,6 @@ test('C2 host samples never imply run totals on rows, labels or tips', t => {
       assert.match(row,/aria-label="[^"]*unknown/i)
     }
   }
-})
-
-test('C1 review stays an active task with a stopped session', t => {
-  const f=setup(t)
-  f.send(observed)
-  f.show({...f.reader.state(),pointers:[{id:'Q',project:'shop',status:'revisao',harness:'codex'}]})
-  assert.match(f.ui.get('hudSub').textContent,/1 active task/)
-  f.ui.run('renderSubagentsDrawer()')
-  assert.match(f.ui.get('drawer').innerHTML,/Open tasks \(1\).*codex stopped.*Q.*in review/is)
-  f.ui.run("inspectNode({id:'codex',label:'Codex'})")
-  assert.match(f.ui.get('drawer').innerHTML,/1 active.*codex stopped/is)
 })
 
 test('C3 withdraw a fixed tooltip and the open route on expiry', t => {
@@ -209,6 +197,7 @@ test('C3 withdraw a fixed tooltip and the open route on expiry', t => {
 test('C2 an old dispatch stays on hold on identical reads', t => {
   const f=setup(t)
   writeJsonAtomic(f.options.roadmapFile,{stories:[]})
+  assert.equal(loop(f.reader.state(),'job_shop').state,'holding')
   const event={seq:1,type:'task_dispatched',at:new Date(start-86400000).toISOString()}
   writeFileSync(join(f.dir,'events.jsonl'),JSON.stringify(event)+'\n')
   for(let i=0;i<2;i++) assert.equal(loop(f.reader.state(),'job_shop').state,'holding')

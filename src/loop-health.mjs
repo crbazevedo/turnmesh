@@ -62,10 +62,10 @@ export function loopHealth({ mode = 'balanced', overrides, events = [], rituals 
     const mayHaveWaited = since === null && (id === 'job_shop' || DISCOVERY_LOOPS.includes(id))
     // Work in progress is the job shop running, however long ago it started.
     const lateMs = enabled && id === 'job_shop' && active > 0 ? 0 : dueMs === null ? null : Math.max(0, now - dueMs)
-    const reason = enabled && lateMs !== 0 ? holding(id, { mode: resolved, ready, priorityReady, outerShare }) : null
+    const reason = enabled && (panelReports || lateMs !== 0) ? holding(id, { mode: resolved, ready, priorityReady, outerShare }) : null
     const timing = !enabled ? 'off' : reason ? 'holding' : lateMs === null ? 'no_record' : lateMs === 0 ? 'on_time' : mayHaveWaited || lateMs < intervalSec * 1000 ? 'late' : 'overdue'
     const state = offline && (timing === 'late' || timing === 'overdue') ? 'offline' : timing
-    return { id, purpose, intervalSec: enabled ? intervalSec : null, state, ...(aliveAt !== undefined && { aliveAt }), reason, lastAt, dueAt: dueMs !== null ? new Date(dueMs).toISOString() : null, lateMs, runsInWindow: recent.length, runs: recent.slice(-keep) }
+    return { id, purpose, intervalSec: enabled ? intervalSec : null, state, ...(aliveAt !== undefined && { aliveAt }), reason, lastAt, dueAt: dueMs !== null ? new Date(dueMs).toISOString() : null, lateMs, runsInWindow: panelReports && ['self_reflection','reporting'].includes(id) ? null : recent.length, runs: recent.slice(-keep) }
   })
 }
 
