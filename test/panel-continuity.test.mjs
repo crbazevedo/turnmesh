@@ -229,6 +229,9 @@ for (const [from, to] of [['codex', 'claude'], ['claude', 'codex']]) {
 
 test('C3 pilot instructions preserve separate host checks and outstanding scope', () => {
   const guide = readFileSync(new URL('../docs/panel-pilot.md', import.meta.url), 'utf8')
+  const table = guide.split('\n').filter(row => row.startsWith('|')).map(row => row.split('|').slice(1, -1).map(x => x.trim()))
+  assert.deepEqual(table[0], ['Simulated route', 'Frames', 'Sends', 'Ref effects', 'Receipts', 'Releases', 'Retired CLI writes', 'Final holds'])
+  assert.deepEqual(table.slice(2), ['Codex to Claude', 'Claude to Codex'].map(route => [route, '11', '1', '1', '1', '1', '0', '0']))
   for (const fact of ['test/panel-continuity.test.mjs', 'physical browser', 'trusted',
     'unrelated source', 'TM-147 stays blocked', '#285', '#286']) assert.ok(guide.includes(fact))
 })
