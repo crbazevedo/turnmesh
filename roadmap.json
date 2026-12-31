@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T08:36:20.282Z",
+  "updatedAt": "2026-12-31T08:42:55.407Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10393,7 +10393,7 @@
       "effort": "M",
       "priority": "P0",
       "criticality": "normal",
-      "status": "backlog",
+      "status": "concluida",
       "dependsOn": [
         "TMR-267",
         "TMR-278"
@@ -10431,19 +10431,96 @@
         }
       },
       "refinement": {
-        "pending": true,
+        "pending": false,
         "source": "#283",
-        "plannedSpec": "docs/specs/TMR-283.md",
-        "plannedTests": [
+        "spec": "docs/specs/TMR-283.md",
+        "tests": [
           "test/panel-obligations.test.mjs"
         ],
-        "missing": [
-          "versioned specification",
-          "executable acceptance tests on current base",
-          "operational admission"
-        ]
+        "baseline": "6c21fac00fef22631524ee333708ebf34043722b",
+        "testFirst": "33eb0f162c553757b38b1705e8783173d48cd5c4",
+        "baselineResult": "Five failures on the unchanged runtime. Missing managed counts and task obligations, Done instead of Waiting in the inline view.",
+        "liveAdmission": "unavailable, isolated fixtures only",
+        "regressionTests": "f0ba00967cc08919a85f36feaa7a8acc4a35bbba",
+        "regressionResult": "Three failed tests on the reviewed runtime. Command offered a restart, history checks diverged from Core, ordinary and missing managed tasks were misclassified, and stale detail could be reopened. All four findings rechecked on the corrected head.",
+        "resumption": {
+          "prerequisite": "TMR-290",
+          "base": "2a6d8422703a6d7df01fbaa524b5fff0b197ad71",
+          "previousReview": "517877e8faed9ba85cf7d1169cfacbf78b7aabb6",
+          "controls": "All three #290 controls pass. The remaining Pulse finding F6 was resolved by #292."
+        },
+        "pulseResumption": {
+          "prerequisite": "TMR-292",
+          "base": "eae60e549f5d59c3b87a89ab0318ecb50a1d8d97",
+          "held": "80652cb21679afcbc669b204160fded395031e15",
+          "testFirst": "b229efb19574d6c77a5b033aaad270c1492ed932",
+          "controls": "Both connected F6 cases failed on the held revision. Recheck both cases and the #290 witnesses on the combined revision."
+        }
       },
-      "parentId": "cockpit-continuity"
+      "parentId": "cockpit-continuity",
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/289",
+        "contextArtifacts": [
+          "docs/specs/TMR-283.md",
+          "test/panel-obligations.test.mjs"
+        ],
+        "limitations": "Read-only local evidence from cooperative Core writers. No destination verification, checkpoint authority, multi-file transaction, live admission or physical browser measurement.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-31T08:42:20Z",
+          "taskId": "TMR-283",
+          "reviewer": "d2_cut and d2_screen (Codex/OpenAI)",
+          "independent": false,
+          "commit": "c76bfeaa76a67cad380c8a38b6fed8ac1831c47c",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 6
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "eae60e549f5d59c3b87a89ab0318ecb50a1d8d97",
+          "confirmedHead": "c76bfeaa76a67cad380c8a38b6fed8ac1831c47c",
+          "liveState": "confirmed absent for this integration",
+          "reason": "confirmed_absent",
+          "authorization": "Owner confirmed absence for serial D2 integration. Check final refs again before squash. Local tasks, effects and reservations require reconciliation before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52866770734/job/163661878033",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52867180988/job/163663276787",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52868006163/job/163666035666",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52868340968/job/163667156790",
+          "https://github.com/crbazevedo/turnmesh/pull/289#issuecomment-8238853119",
+          "https://github.com/crbazevedo/turnmesh/pull/289#pullrequestreview-6568124657",
+          "https://github.com/crbazevedo/turnmesh/pull/289#issuecomment-8238989073",
+          "https://github.com/crbazevedo/turnmesh/pull/289#pullrequestreview-6568179989",
+          "https://github.com/crbazevedo/turnmesh/issues/290",
+          "https://github.com/crbazevedo/turnmesh/pull/291",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52928928589/job/163866725753",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52929056712/job/163867137745",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52929652771/job/163869079831",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52930070401/job/163870439579",
+          "https://github.com/crbazevedo/turnmesh/pull/289#issuecomment-8248475208",
+          "https://github.com/crbazevedo/turnmesh/pull/289#pullrequestreview-6571945533",
+          "https://github.com/crbazevedo/turnmesh/pull/289#issuecomment-8248652068",
+          "https://github.com/crbazevedo/turnmesh/pull/289#pullrequestreview-6572013615",
+          "https://github.com/crbazevedo/turnmesh/issues/292",
+          "https://github.com/crbazevedo/turnmesh/pull/293",
+          "https://github.com/crbazevedo/turnmesh/pull/293#pullrequestreview-6572117055",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52932611725",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52932922087/job/163879896626",
+          "https://github.com/crbazevedo/turnmesh/pull/289#issuecomment-8249102893",
+          "https://github.com/crbazevedo/turnmesh/pull/289#pullrequestreview-6572165273"
+        ],
+        "validation": "F1 through F6 cleared on the integrated reader. 1,024 tests passed locally and in CI. All 37 panel tests and witnesses passed, including both #292 cases and reversed #290 ordering. One local SSE connection matched HTTP state, stats and locked Core over five frames with the original checkpoint."
+      }
     },
     {
       "kind": "code",

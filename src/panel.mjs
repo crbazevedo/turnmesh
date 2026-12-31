@@ -9,7 +9,8 @@ import { computeAnalytics } from './analytics.mjs'
 import { readJsonSafe, writeJsonAtomic } from './atomic.mjs'
 import { changeTasks, statePaths } from './coordinator.mjs'
 import { OUTER_SHARE, recordDiscovery } from './discovery.mjs'
-import { appendEvent, readEvents } from './events.mjs'
+import { panelWork } from './panel-obligations.mjs'
+import { appendEvent } from './events.mjs'
 import { errandRotation, loopHealth } from './loop-health.mjs'
 import { measureLoops } from './loop-metrics.mjs'
 import { PRESET_MODES } from './outer-loops.mjs'
@@ -61,8 +62,6 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
   const freeSince = {} // when each loop last stopped waiting, or when the panel first saw it
   const roadmap = () => readJsonSafe(roadmapFile, null)
   const projects = () => (roadmap()?.projects ?? []).map((p) => p.id)
-  const tasks = () => readJsonSafe(statePaths(dir).pointers, { items: [] }).items ?? []
-  const events = () => existsSync(statePaths(dir).log) ? readEvents(statePaths(dir).log) : []
   const rituals = () => ritualsDir && existsSync(ritualsDir) ? loadRituals(ritualsDir) : { rituals: [], warnings: [] }
 
   function settings() {
@@ -89,13 +88,13 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
     }
   }
 
-  function outer() {
-    const active = tasks().filter((t) => t.status === 'em_curso')
+  function outer(pointers, log) {
+    const active = pointers.filter((t) => t.status === 'em_curso')
     const stories = roadmap()?.stories ?? []
     const done = new Set(stories.filter((s) => s.status === 'concluida').map((s) => s.id))
     const busy = new Set(active.map((t) => t.id))
     const ready = stories.filter((s) => s.status === 'pronta' && !busy.has(s.id) && (s.dependsOn ?? []).every((d) => done.has(d)))
-    const log = events(), mode = settings().usageMode
+    const mode = settings().usageMode
     const { time } = measureLoops({ events: log, samples: [], projects: projects(), now: now() })
     const signs = [tail(at('backlog-samples.jsonl'), 5).at(-1)?.at, log.at(-1)?.at].map((v) => new Date(v ?? NaN).getTime()).filter(Number.isFinite)
     const aliveAt = signs.length ? new Date(Math.max(...signs)).toISOString() : null
@@ -130,12 +129,13 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
     })
   }
 
-  function alwaysOn(harnesses) {
-    const log = events(), running = {}
-    for (const t of tasks()) if (t.status === 'em_curso') running[t.harness] = (running[t.harness] || 0) + 1
+  function alwaysOn(harnesses, { log, pointers, obligations }) {
+    const running = {}
+    for (const t of pointers) if (t.status === 'em_curso') running[t.harness] = (running[t.harness] || 0) + 1
     const known = Object.entries(harnesses).filter(([, h]) => h.enabled !== false)
     const capacity = Object.fromEntries(known.filter(([, h]) => Number.isFinite(h.capacity)).map(([id, h]) => [id, h.capacity]))
     return {
+      obligations,
       utilization: measureUtilization({ events: log, capacity, availability: harnesses, now: now() }),
       now: known.map(([id, h]) => ({ harness: id, running: running[id] || 0, until: h.until ?? null, ...usableSlots(h, now()), known: Number.isFinite(h.capacity) })),
       loops: measureLoops({ events: log, samples: tail(at('backlog-samples.jsonl'), 1500), projects: projects(), now: now() })
@@ -152,19 +152,21 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
     rituals: () => { const r = rituals(); return { ...r, rituals: [...r.rituals].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) } },
     state() {
       const { token, view } = availability()
+      const { pointers, log, obligations } = panelWork(statePaths(dir))
       return scrub({
-        at: new Date(now()).toISOString(), sample, roadmap: roadmap(), pointers: tasks(), events: events().slice(-40).reverse(),
-        availability: view, decisions: decisions(), externalReviews: externalReviewSummary(events(), now()),
-        outer: outer(), handoff: readJsonSafe(at('last-handoff.json'), null)
+        at: new Date(now()).toISOString(), sample, roadmap: roadmap(), pointers, obligations, events: log.slice(-40).reverse(),
+        availability: view, decisions: decisions(), externalReviews: externalReviewSummary(log, now()),
+        outer: outer(pointers, log), handoff: readJsonSafe(at('last-handoff.json'), null)
       }, token)
     },
     stats() {
       const history = readJsonSafe(at('gh-history.json'), null)
+      const work = panelWork(statePaths(dir))
       const { token, view } = availability()
       return scrub({
-        usageMode: settings().usageMode, quota: quota(), alwaysOn: alwaysOn(view.harnesses),
+        usageMode: settings().usageMode, quota: quota(), alwaysOn: alwaysOn(view.harnesses, work),
         analytics: {
-          ...computeAnalytics({ roadmap: roadmap() ?? {}, pointers: { items: tasks() }, prs: history?.prs ?? [], runs: history?.runs ?? [], rituals: rituals().rituals }),
+          ...computeAnalytics({ roadmap: roadmap() ?? {}, pointers: { items: work.pointers }, prs: history?.prs ?? [], runs: history?.runs ?? [], rituals: rituals().rituals }),
           source: { github: { measured: Boolean(history), fetchedAt: history?.fetchedAt ?? null, error: null } }
         }
       }, token)
