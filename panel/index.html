@@ -1037,11 +1037,14 @@ window.addEventListener('keydown', (e) => {
 })
 
 // --- Drawer ---
-function openDrawer(html) {
+let queueOpen = false
+function openDrawer(html, queue = false) {
+  queueOpen = queue
   $('drawer').innerHTML = html
   $('drawer').classList.add('open')
 }
 function closeDrawer() {
+  queueOpen = false
   if (HO_OPEN && $('hoKicker')) $('drawer').innerHTML = ''
   HO_OPEN = false
   SELECTED_NODE = null
@@ -2152,7 +2155,17 @@ function matchesCmdRitual(d) {
   return true
 }
 
+function retireQueue() {
+  if (queueOpen) {
+    closeDrawer()
+    $('drawer').innerHTML = ''
+  }
+  const bar = $('nextCycleBar')
+  bar.onclick = null
+  bar.innerHTML = ''
+}
 function renderComando({ resetFeed = false } = {}) {
+  retireQueue()
   $('cmdCoordLabel').textContent = grantLabel()
 
   $('cmdProjectTabs').innerHTML = CMD_PROJECTS.map((p) => `
@@ -2187,23 +2200,33 @@ function renderComando({ resetFeed = false } = {}) {
 
   const stories = STATE?.roadmap?.stories || []
   const wsProject = Object.fromEntries((STATE?.roadmap?.workstreams || []).map((w) => [w.id, w.project || 'turnmesh']))
-  const mine = stories.filter((x) => (wsProject[x.workstreamId] || 'turnmesh') === CMD_PROJECT && x.status === 'pronta' && !['em_curso', 'concluida'].includes(storyNow(x.id).status))
-  const isFree = (x) => (x.dependsOn || []).every((d) => storyNow(d).status === 'concluida')
+  function eligible(id, status) {
+    const p = STATE?.pointers?.find(t => t.id === id)
+    return !stale && !STATE?.obligations?.unknownIds?.includes(id) &&
+      (!p?.obligation || (p.obligation.known && !p.obligation.open && !(status === 'pronta' && p.obligation.accepted))) &&
+      (!p?.status || p.status === status) && storyNow(id).status === status
+  }
+  const mine = stories.filter(x => (wsProject[x.workstreamId] || 'turnmesh') === CMD_PROJECT &&
+    x.status === 'pronta' && eligible(x.id, 'pronta'))
+  const isFree = x => (x.dependsOn || []).every(d => eligible(d, 'concluida'))
   const nextStory = mine.find(isFree)
   const nextInfo = nextStory
     ? { label: 'Next in the queue', text: `${nextStory.id} · ${nextStory.title}`, eta: `${mine.length} queued`, detail: 'Nothing stops this story from starting.' }
     : mine.length
-      ? { label: 'Queue waiting', text: `${mine.length} stories depend on work in progress`, eta: `${mine.length} queued`, detail: mine.map((x) => `${x.id} waits for ${(x.dependsOn || []).filter((d) => storyNow(d).status !== 'concluida').join(', ')}`).join('\n') }
+      ? { label: 'Queue waiting', text: `${mine.length} stories depend on work in progress`, eta: `${mine.length} queued`, detail: mine.map((x) => `${x.id} waits for ${(x.dependsOn || []).filter(d => !eligible(d, 'concluida')).join(', ')}`).join('\n') }
       : { label: 'Queue empty', text: 'No story is ready in this project', eta: '0 queued', detail: 'The next planning needs to bring in new stories.' }
   const ncb = $('nextCycleBar')
   ncb.innerHTML = `<span><strong style="color:var(--ink);font-weight:500">${esc(nextInfo.label)}:</strong> ${esc(nextInfo.text)}</span><span class="mono" style="color:${nextInfo.label !== 'Next in the queue' ? 'var(--amber)' : 'var(--teal)'}">${esc(nextInfo.eta)}</span>`
-  ncb.onclick = () => openDrawer(`
+  ncb.onclick = function showQueue() {
+    if (stale || ncb.onclick !== showQueue) return
+    openDrawer(`
     <button class="d-close" onclick="closeDrawer()">×</button>
     <div class="d-kicker">${esc(activeProj.label)}</div>
     <h2 class="d-title">${esc(nextInfo.label)}</h2>
     <div class="d-sec"><div class="d-label">Status</div><div class="d-val">${esc(nextInfo.text)}</div></div>
     <div class="d-sec"><div class="d-label">Why</div><div class="d-val">${esc(nextInfo.detail)}</div></div>
-  `)
+    `, true)
+  }
 
   const feedEl = $('decisionFeed')
   if (resetFeed || LAST_FEED_PROJECT !== CMD_PROJECT) {
@@ -2485,6 +2508,7 @@ function connect() {
   function invalidate() {
     clearTimeout(timer)
     stale = true
+    retireQueue()
     clearHandoffRoute()
     COORDINATOR_ID = null
     $('sigDot').classList.add('off')
