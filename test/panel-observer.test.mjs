@@ -207,3 +207,26 @@ test('C3 observation refresh preserves the prepared offer, pinned batch and rest
   assert.equal(await resumeDelivery(dir, () => true, currentLease(dir).grantId), 'delivered')
   check('drain', 'active')
 })
+
+test('C2 observation data cannot also be a roadmap or rituals source', t => {
+  const f = fixture(t), { options, source, file } = f
+  f.send()
+  const alias = join(f.dir, 'plan.json')
+  for (const patch of [{ roadmapFile: file }, { ritualsDir: source }])
+    assert.throws(() => createReader({ ...options, ...patch }).state(), /observer/i)
+  const r = createReader({ ...options, roadmapFile: alias })
+  assert.equal(r.state().observer.status, 'fresh')
+  for (const link of [symlinkSync, linkSync]) {
+    link(file, alias)
+    assert.throws(() => r.state(), /observer/i)
+    assert.throws(() => r.stats(), /observer/i)
+    rmSync(alias)
+  }
+  const ritualsDir = join(f.dir, 'rituals')
+  mkdirSync(ritualsDir)
+  const other = createReader({ ...options, ritualsDir })
+  symlinkSync(file, join(ritualsDir, 'one.json'))
+  assert.throws(() => other.rituals(), /observer/i)
+  writeJsonAtomic(alias, { projects: [{ id: 'product' }], stories: [] })
+  assert.equal(r.state().observer.status, 'fresh')
+})
