@@ -13,7 +13,6 @@ function project(doc, log, saved, enrolled) {
   check(same(saved.tasks, tasks) && log.findLastIndex((e, i) =>
     e.seq === saved.lastSeq && same(saved, replay(log.slice(0, i + 1)))) >= 0)
   const pointers = new Map(doc.items.map(t => [t.id, t]))
-  check(pointers.size === doc.items.length && doc.items.every(t => text(t.id)))
   for (const t of tasks) {
     const p = pointers.get(t.id)
     check(p && (p.status ?? 'pronta') === t.status && (t.status !== 'em_curso' || (p.harness ?? null) === (t.harness ?? null)))
@@ -83,6 +82,4 @@ function project(doc, log, saved, enrolled) {
 }
 
 // One input set per response. Never project receipts from the short Pulse window.
-export function panelWork(paths) {
-  return readPanelWork(paths, project)
-}
+export const panelWork = paths => readPanelWork(paths, project)

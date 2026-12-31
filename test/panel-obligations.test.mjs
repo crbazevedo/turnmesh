@@ -139,9 +139,9 @@ test('C1 actual view transitions keep managed tasks open until the last receipt'
   ctx.window = ctx
   const run = js => vm.runInContext(js, ctx, { timeout: 2000 })
   run(readFileSync(new URL('../panel/index.html', import.meta.url), 'utf8').split('<script>')[1].split('</script>')[0])
-  const render = action => {
+  const render = (action, stories = [{ id: 'T', title: 'T', status: 'pronta' }]) => {
     if (action) act(action)
-    ctx.input = { ...state(), roadmap: { projects: [{ id: 'turnmesh' }], stories: [{ id: 'T', title: 'T', status: 'pronta' }] } }
+    ctx.input = { ...state(), roadmap: { projects: [{ id: 'turnmesh' }], stories } }
     run('renderAll(input)')
   }
   render()
@@ -152,12 +152,10 @@ test('C1 actual view transitions keep managed tasks open until the last receipt'
   run("triggerZoom(1, 'claude'); openTaskModal(STATE.pointers[0]); openTask('T')")
   render('accept')
   assert.match(run('buildScene(0).nodes[1].role'), /publication unconfirmed.*1 held/)
+  assert.equal(run('buildScene(0).nodes[1].color'), '#d4a259')
   assert.equal(run('liveStories()[0].state'), 'waiting')
-  for (const id of ['lanesGrid', 'taskModal', 'drawer']) {
-    assert.match(get(id).innerHTML, /accepted/i)
-    assert.match(get(id).innerHTML, /publication unconfirmed/i)
-    assert.match(get(id).innerHTML, /1 held/i)
-  }
+  for (const id of ['lanesGrid', 'taskModal', 'drawer'])
+    assert.match(get(id).innerHTML, /accepted.*publication unconfirmed.*1 held/i)
   for (const id of ['hudSub', 'pulseHealth']) assert.match(get(id).textContent, /1 unconfirmed/i)
   assert.doesNotMatch(get('nextCycleBar').innerHTML, /Next in the queue/)
   render('publish')
@@ -172,7 +170,7 @@ test('C1 actual view transitions keep managed tasks open until the last receipt'
   const raw = readFileSync(paths.log)
   writeFileSync(paths.log, Buffer.from([255]), { flag: 'a' })
   render()
-  assert.doesNotMatch(get('drawer').innerHTML, /1 done/)
+  assert.match(get('drawer').innerHTML, /0 done/)
   assert.equal(state().pointers[1].obligation, undefined)
   writeFileSync(paths.log, raw)
   add('V')
@@ -184,10 +182,7 @@ test('C1 actual view transitions keep managed tasks open until the last receipt'
   }
   const full = readFileSync(paths.log)
   const stories = ['T','U','V','D'].map(id => ({ id, status: 'pronta', dependsOn: id === 'D' ? ['V'] : [] }))
-  const refresh = () => {
-    ctx.input = { ...state(), roadmap: { projects: [{ id: 'turnmesh' }], stories } }
-    run('renderAll(input)')
-  }
+  const refresh = () => render(null, stories)
   refresh()
   run("openTaskModal(STATE.pointers[2]); openTask('V')")
   writeFileSync(paths.log, prefix)
@@ -202,8 +197,7 @@ test('C1 actual view transitions keep managed tasks open until the last receipt'
   run("openTaskModal(STATE.pointers[0]); triggerZoom(2, 'claude', STATE.pointers[0])")
   const doc = JSON.parse(readFileSync(paths.pointers))
   writeJsonAtomic(paths.pointers, { ...doc, items: doc.items.slice(1) })
-  ctx.input = { ...state(), roadmap: { stories: [{ id: 'T', status: 'concluida' }, { id: 'U' }] } }
-  run('renderAll(input)')
+  render(null, [{ id: 'T', status: 'concluida' }, { id: 'U' }])
   assert.equal(run('liveStories().map(x => x.state).join()'), 'waiting,done')
   assert.match(get('pulseList').innerHTML, /Done: U/)
   run('openTaskModal(buildScene(0).nodes[0].task)')
