@@ -64,7 +64,7 @@ test('C2 replacement, cancellation, late and duplicate results keep distinct res
   act('dispatch', 3, 'other')
   act('accept', 1)
   for (const action of ['accept', 'publish', 'release', 'accept']) act(action, 3, 'other')
-  lock(() => recordEvents(dir, Array.from({ length: 44 }, () => ({ type: 'note' }))))
+  lock(() => recordEvents(dir, [{ type: 'task_checked', taskId: 'T' }, ...Array.from({ length: 44 }, () => ({ type: 'note' }))]))
   const s = state(), o = s.pointers[0].obligation
   assert.equal(s.events.length, 40)
   assert.deepEqual([o.accepted, o.published, o.held, o.quarantined, o.open], [true, true, 2, 3, true])
@@ -109,7 +109,16 @@ test('C2 C3 conflicting receipts and incomplete evidence cannot imply settlement
     writeFileSync(paths.log, rows.map(e => JSON.stringify(e)).join('\n') + '\n')
     unknown()
   }
-  writeFileSync(paths.log, raw + '{')
+  const rows = raw.trim().split('\n').map(JSON.parse), doc = JSON.parse(readFileSync(paths.pointers))
+  writeJsonAtomic(paths.pointers, { ...doc, startDigestV1: 'broken' })
+  unknown()
+  writeJsonAtomic(paths.pointers, doc)
+  for (const tail of ['{', '\u00a0', JSON.stringify({ seq: rows.at(-1).seq + 1, type: 'task_status', taskId: 'orphan' })]) {
+    writeFileSync(paths.log, raw + tail)
+    unknown()
+  }
+  delete rows[0].seq
+  writeFileSync(paths.log, rows.map(e => JSON.stringify(e)).join('\n'))
   unknown()
   writeFileSync(paths.log, raw)
   writeJsonAtomic(paths.snapshot, {})
@@ -117,7 +126,7 @@ test('C2 C3 conflicting receipts and incomplete evidence cannot imply settlement
 })
 
 test('C1 actual view transitions keep managed tasks open until the last receipt', t => {
-  const { state, act } = fixture(t), elements = new Map(), noop = () => {}
+  const { state, act, paths, add, token, dir } = fixture(t), elements = new Map(), noop = () => {}
   function element() {
     const classes = new Set()
     return { style: {}, dataset: {}, children: [], insertBefore: noop, appendChild: noop, querySelectorAll: () => [], addEventListener: noop, getContext: () => ({ setTransform: noop }),
@@ -132,7 +141,7 @@ test('C1 actual view transitions keep managed tasks open until the last receipt'
   run(readFileSync(new URL('../panel/index.html', import.meta.url), 'utf8').split('<script>')[1].split('</script>')[0])
   const render = action => {
     act(action)
-    ctx.input = { ...state(), roadmap: { stories: [{ id: 'T', title: 'T', status: 'pronta' }] } }
+    ctx.input = { ...state(), roadmap: { projects: [{ id: 'turnmesh' }], stories: [{ id: 'T', title: 'T', status: 'pronta' }] } }
     run('renderAll(input)')
   }
   render('dispatch')
@@ -146,10 +155,22 @@ test('C1 actual view transitions keep managed tasks open until the last receipt'
   }
   assert.match(get('hudSub').textContent, /1 unconfirmed/i)
   assert.doesNotMatch(get('pulseHealth').textContent, /Nothing blocked/)
+  assert.doesNotMatch(get('nextCycleBar').innerHTML, /Next in the queue/)
   render('publish')
   assert.match(get('taskModal').innerHTML, /publication confirmed/i)
   assert.match(get('drawer').innerHTML, /1 held/i)
   render('release')
   assert.match(get('taskModal').innerHTML, /released/i)
   assert.equal(run('liveStories()[0].state'), 'done')
+  add('U')
+  changeTasks(dir, { action: 'close', ids: ['U'], note: 'ordinary' }, { token })
+  run("triggerZoom(2, 'claude', STATE.pointers[0])")
+  const doc = JSON.parse(readFileSync(paths.pointers))
+  writeJsonAtomic(paths.pointers, { ...doc, items: doc.items.slice(1) })
+  ctx.input = { ...state(), roadmap: { stories: [{ id: 'T', status: 'concluida' }, { id: 'U' }] } }
+  run('renderAll(input)')
+  assert.equal(run('liveStories().map(x => x.state).join()'), 'waiting,done')
+  assert.match(get('pulseList').innerHTML, /Done: U/)
+  run('openTaskModal(buildScene(0).nodes[0].task)')
+  assert.equal(get('taskModalBg').classList.contains('open'), false)
 })
