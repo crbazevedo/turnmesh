@@ -143,3 +143,41 @@ test('C3 real sample preserves counts and withdraws stale zoom and queue advice'
   ui.send(sample)
   assert.equal(ui.get('sigText').textContent,'Live')
 })
+
+import { changeTasks } from '../src/coordinator.mjs'
+test('C1 implicit queued pointer cannot imply completion', t => {
+  const opts = fixture(t), ui = page()
+  const doc = frame([story('D','concluida'), story('Q','pronta',['D'])])
+  writeJsonAtomic(opts.roadmapFile, doc.roadmap)
+  changeTasks(opts.dir, {action:'add',item:{id:'D',title:'Queued'}})
+  const view = createReader(opts).state()
+  ui.send(view)
+  assert.deepEqual(view.outer.readyIds, [])
+  assert.equal(states(ui).Q, 'waiting')
+  assert.doesNotMatch(ui.get('nextCycleBar').innerHTML, /Next in the queue/)
+  assert.match(ui.get('lanesGrid').innerHTML, /Waiting[\s\S]*Queued/)
+})
+test('C1 project inferred from workstream without declared projects', () => {
+  const ui = page()
+  ui.send({ ...frame([]), roadmap:{ workstreams:[{id:'w',project:'app'}], stories:[{...story('Q'),workstreamId:'w'}] } })
+  assert.match(ui.get('nextCycleBar').innerHTML, /Next in the queue.*Plan Q/)
+})
+test('C1 review is active in Command', () => {
+  const ui = page()
+  ui.send(frame([story('R')],[task('R','revisao')]))
+  assert.match(ui.get('cyclePhaseLabel').textContent, /Review/)
+})
+
+test('C2 changes to CLI wait labels and links refresh the existing drawer', t => {
+  const opts = fixture(t), ui = page(), reader = createReader(opts)
+  changeTasks(opts.dir, {action:'add',item:{id:'W',title:'Queued'}})
+  for (const note of ['first','second','third']) {
+    const link = note === 'third' ? 'file:///invalid' : 'https://example.org/' + note
+    changeTasks(opts.dir, {action:'wait',ids:['W'],note,link})
+    ui.send(reader.state())
+    if (note === 'first') ui.run('openExternalMonitorDrawer({pointer:STATE.pointers[0]})')
+    const html = ui.get('drawer').innerHTML
+    assert.ok(html.includes(note))
+    assert.equal(html.includes('href="'+link+'"'),note !== 'third')
+  }
+})
