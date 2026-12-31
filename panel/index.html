@@ -2480,7 +2480,12 @@ function renderAll(s) {
     task_added: (e) => `Queued: ${name(e.task?.id)}`,
     task_dispatched: (e) => `Started: ${name(e.taskId)}`,
     task_completed: (e) => `Done: ${name(e.taskId)}`,
-    task_status: (e) => `${STORY_STATUS[e.status] || e.status}: ${name(e.taskId)}`,
+    task_status: (e) => {
+      const task = (s.pointers || []).find(p => p.id === e.taskId)
+      const disputed = task?.obligation?.known === false || (s.obligations?.known === false &&
+        (!task || Object.hasOwn(e, 'attemptV1') || s.obligations.unknownIds?.includes(e.taskId)))
+      return `${disputed ? 'Unverified status' : STORY_STATUS[e.status] || e.status}: ${name(e.taskId)}`
+    },
     discovery_run: (e) => `Looked for new work${e.project ? ` in ${e.project}` : ''}`,
     handoff_started: () => 'Handoff started',
     handoff_step: (e) => `Handoff: ${HO_PHASE[e.phase] || e.phase}, ${{ done: 'done', running: 'in progress', failed: 'failed' }[e.status] || e.status}`,

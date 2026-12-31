@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T08:05:58.935Z",
+  "updatedAt": "2026-12-31T08:36:20.282Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10768,6 +10768,101 @@
           "https://github.com/crbazevedo/turnmesh/pull/291#issuecomment-8248297048",
           "https://github.com/crbazevedo/turnmesh/pull/291#pullrequestreview-6571877810"
         ]
+      }
+    },
+    {
+      "id": "TMR-292",
+      "title": "D2 · Mark contradictory task statuses unverified in Pulse",
+      "kind": "code",
+      "effort": "S",
+      "priority": "P0",
+      "criticality": "normal",
+      "status": "concluida",
+      "dependsOn": [
+        "TMR-290"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/292",
+      "workstreamId": "ws-control-plane",
+      "milestoneId": "ms-tm-remote-reliability",
+      "parentId": "cockpit-continuity",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "When the panel reports unknown obligations for a task, identify its unverified status events in Pulse. A rejected status must not announce completion. Cover a missing pointer and attempt tags."
+          },
+          {
+            "id": "C2",
+            "text": "Preserve verified cancellation, supported ordinary neighbors, legacy inputs, event order and the Pulse window. No writes, recovery, authority or reader schema changes."
+          },
+          {
+            "id": "C3",
+            "text": "Reproduce both Core cases with disposable data, compare locked rejection, render consecutive frames including restoration, and repeat the original controls on the combined D2 before lifting the hold."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-292.md",
+          "panel/index.html",
+          "test/panel-pulse-status.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 140
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "#292",
+        "spec": "docs/specs/TMR-292.md",
+        "tests": [
+          "test/panel-pulse-status.test.mjs"
+        ],
+        "baseline": "2a6d8422703a6d7df01fbaa524b5fff0b197ad71",
+        "liveAdmission": "unavailable, isolated fixtures only",
+        "testFirst": "b229efb19574d6c77a5b033aaad270c1492ed932",
+        "baselineResult": "All three tests failed. Rejected transitions and incomplete frames appeared as Done. Both connected reproductions failed at 80652cb."
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/293",
+        "contextArtifacts": [
+          "docs/specs/TMR-292.md",
+          "test/panel-pulse-status.test.mjs"
+        ],
+        "limitations": "Pulse consumes current frame evidence. D2 connects the reader. No physical browser, real destination or live validation.",
+        "validation": "1,019 tests passed locally and in CI. With held D2 at 80652cb, the real reader and inline script passed both rejected transitions, ordinary-neighbor and recovery checks. Revalidate the combination after squash.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "2a6d8422703a6d7df01fbaa524b5fff0b197ad71",
+          "confirmedHead": "6134a4c45d5f6a18de35af069a3ab50fa394cf57",
+          "liveState": "confirmed absent for this integration",
+          "reason": "confirmed_absent",
+          "authorization": "Owner confirmed absence for serial D2 integration. Check final refs again before squash. Local tasks, effects and reservations require reconciliation before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52930929673/job/163873281298",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52931963358/job/163876759950",
+          "https://github.com/crbazevedo/turnmesh/pull/293#issuecomment-8248944362",
+          "https://github.com/crbazevedo/turnmesh/pull/293#pullrequestreview-6572117055"
+        ],
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-31T08:35:49Z",
+          "taskId": "TMR-292",
+          "reviewer": "pulse_evidence and pulse_views (Codex/OpenAI)",
+          "independent": false,
+          "commit": "6134a4c45d5f6a18de35af069a3ab50fa394cf57",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        }
       }
     }
   ],
