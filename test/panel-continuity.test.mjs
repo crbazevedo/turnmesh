@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { compare, controls } from './fixtures/panel-observer.mjs'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
@@ -111,7 +112,7 @@ async function rehearse(t, from, to) {
     assert.equal(view.obligations?.held, reader.stats().alwaysOn.obligations?.held)
     for (const key of keys.values()) assert.ok(!JSON.stringify(view).includes(key))
     assert.deepEqual([bytes(dir), bytes(source)], before)
-    const sample = { stage, view, writers }
+    const sample = { stage, view, writers, time: clock }
     if (pinned) {
       const p = progress(), cut = locked(() => handoffCut(dir))
       const rows = raw().filter(e => e.attemptV1)
@@ -221,5 +222,13 @@ for (const [from, to] of [['codex', 'claude'], ['claude', 'codex']]) {
     const trace = await rehearse(t, from, to)
     assert.deepEqual(trace.map(x => x.stage), ['unknown', 'vacant', 'accepted', 'interrupted', 'prepared',
       'uncertain', 'stale', 'pending', 'resumed', 'confirmed', 'released'])
+    compare(trace, from, to)
+    controls(trace, from, to)
   })
 }
+
+test('C3 pilot instructions preserve separate host checks and outstanding scope', () => {
+  const guide = readFileSync(new URL('../docs/panel-pilot.md', import.meta.url), 'utf8')
+  for (const fact of ['test/panel-continuity.test.mjs', 'physical browser', 'trusted',
+    'unrelated source', 'TM-147 stays blocked', '#285', '#286']) assert.ok(guide.includes(fact))
+})
