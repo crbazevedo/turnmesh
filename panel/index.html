@@ -821,7 +821,7 @@ function storyNow(id) {
   const p = (STATE?.pointers || []).find((x) => x.id === id)
   const s = (STATE?.roadmap?.stories || []).find((x) => x.id === id)
   const title = s?.title || p?.title || id
-  const status = p?.status || s?.status
+  const status = p ? p.status ?? 'pronta' : s?.status
   if (STATE?.obligations?.unknownIds?.includes(id) || (p?.obligation && (!p.obligation.known ||
       (status === 'concluida' && p.obligation.open) || (status === 'pronta' && (p.obligation.open || p.obligation.accepted)))))
     return { title, status: 'aguardando_externo' }
@@ -1853,7 +1853,8 @@ function openExternalMonitorDrawer(extDot) {
   const p = STATE?.pointers?.find(x => x.id === extDot.pointer?.id)
   if (stale || !p || !(p.status === 'aguardando_externo' || (p.externalDep?.kind && ['despachada','em_curso'].includes(p.status)))) return closeDrawer()
   const ext = p.externalDep || {}
-  const safeUrl = typeof ext.statusUrl === 'string' && /^https?:\/\//i.test(ext.statusUrl) ? ext.statusUrl : null
+  const url = ext.statusUrl || ext.url
+  const safeUrl = typeof url === 'string' && /^https?:\/\//i.test(url) ? url : null
   const kindMap = {
     github_ci: 'GitHub CI',
     github_actions: 'GitHub Actions',
@@ -1869,7 +1870,7 @@ function openExternalMonitorDrawer(extDot) {
     <div class="d-kicker">Outside work · ${esc(kindLabel)}</div>
     <h2 class="d-title">${esc(ext.target || p.id || 'Outside event')}</h2>
     <div class="d-sec"><div class="d-label">What is running</div><div class="d-val">${esc(p.title || 'Subagent waiting for an outside result')}</div></div>
-    <div class="d-sec"><div class="d-label">What it is waiting for</div><div class="d-val">${esc(ext.waitingFor || 'An outside job or event to finish')}</div></div>
+    <div class="d-sec"><div class="d-label">What it is waiting for</div><div class="d-val">${esc(ext.waitingFor || ext.label || 'An outside job or event to finish')}</div></div>
     <div class="d-sec"><div class="d-label">Context</div><div class="d-val">${esc(ext.context || p.note || `Harness: ${p.harness || '—'} · Project: ${p.project || '—'}`)}</div></div>
     ${safeUrl ? `<div class="d-sec"><a class="mono" href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:7px 12px;border-radius:8px;border:1px solid var(--teal);color:var(--teal);text-decoration:none;font-size:11.5px">Open external status ↗</a></div>` : ''}
   `)
@@ -2218,9 +2219,9 @@ function renderComando({ resetFeed = false } = {}) {
 
   const activeProj = CMD_PROJECTS.find((p) => p.id === CMD_PROJECT) || CMD_PROJECTS[0] || { label: 'No project recorded' }
   const scoped = realDecisionsFor(CMD_PROJECT).filter(matchesCmdRitual)
-  const curPhase = (STATE?.pointers || []).some((p) => projectOfPointer(p) === CMD_PROJECT && (p.status === 'em_curso' || p.status === 'despachada'))
-      ? phaseOfPointer((STATE?.pointers || []).find((p) => projectOfPointer(p) === CMD_PROJECT && (p.status === 'em_curso' || p.status === 'despachada')))
-      : (scoped.length ? 8 : 0)
+  const live = (STATE?.pointers || []).findLast(p => projectOfPointer(p) === CMD_PROJECT &&
+    ['em_curso','despachada','revisao'].includes(p.status))
+  const curPhase = live ? phaseOfPointer(live) : (scoped.length ? 8 : 0)
 
   $('ritualTrack').innerHTML = RITUALS.map((label, idx) => {
     const cls = idx < curPhase ? 'done' : idx === curPhase ? 'cur' : ''
@@ -2228,7 +2229,6 @@ function renderComando({ resetFeed = false } = {}) {
   }).join('')
 
   const pct = Math.round(((curPhase + 1) / RITUALS.length) * 100)
-  const live = (STATE?.pointers || []).findLast((p) => projectOfPointer(p) === CMD_PROJECT && (p.status === 'em_curso' || p.status === 'despachada'))
   const liveMs = live ? Date.now() - Date.parse(live.started_at || live.startedAt) : NaN
   $('cycleBarFill').style.width = `${pct}%`
   $('cyclePctBig').textContent = live ? `${curPhase + 1} of ${RITUALS.length}` : '—'
@@ -2421,7 +2421,17 @@ Object.assign(window, { RM, setRm, toggleMs, openStory, renderRoadmap })
 
 function renderAll(s) {
   const titles = new Map((s.roadmap?.stories || []).map((x) => [x.id, x.title]))
-  s = { ...s, pointers: (s.pointers || []).map(p => p.title && p.title !== p.id ? p : { ...p, title: titles.get(p.id) || p.title }) }
+  s = { ...s, pointers: (s.pointers || []).map(p => ({ ...p, status: p.status ?? 'pronta',
+    title: p.title && p.title !== p.id ? p.title : titles.get(p.id) || p.title })) }
+  if (s.roadmap) {
+    const projects = new Map((s.roadmap.projects || []).map(p => [p.id, p]))
+    for (const w of s.roadmap.workstreams || []) {
+      const id = w.project || 'turnmesh'
+      if (!projects.has(id)) projects.set(id, {id, name:id})
+    }
+    if (!projects.size && s.roadmap.stories?.length) projects.set('turnmesh', { id:'turnmesh', name:'TurnMesh' })
+    s.roadmap = { ...s.roadmap, projects: [...projects.values()] }
+  }
   STATE = s
   ACTIVE_SUB_DOTS = []
   window.__ACTIVE_EXT_DOTS = []
@@ -2447,7 +2457,7 @@ function renderAll(s) {
   COORDINATOR_ID = !stale && ['active', 'recovered'].includes(grant?.state) ? grant.current : null
   $('grantLabel').textContent = grantLabel()
   if (!CMD_PROJECT_TOUCHED) {
-    const live = (s.pointers || []).findLast((p) => p.status === 'em_curso')
+    const live = (s.pointers || []).findLast(p => ['em_curso','despachada','revisao'].includes(p.status))
     if (live) CMD_PROJECT = projectOfPointer(live)
   }
   emitRealPackets(s)

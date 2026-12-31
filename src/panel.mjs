@@ -109,7 +109,7 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
     const eligible = (s, status) => {
       const p = live.get(s.id), o = p?.obligation
       return !obligations?.unknownIds?.includes(s.id) && (!o || (o.known && !o.open && !(status === 'pronta' && o.accepted))) &&
-        (p?.status || s.status) === status && (status !== 'pronta' || s.status === 'pronta')
+        (p ? p.status ?? 'pronta' : s.status) === status && (status !== 'pronta' || s.status === 'pronta')
     }
     const done = new Set(stories.filter(s => eligible(s, 'concluida')).map(s => s.id))
     const ready = stories.filter(s => eligible(s, 'pronta') && (s.dependsOn ?? []).every(d => done.has(d)))
