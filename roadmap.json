@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T09:35:11.508Z",
+  "updatedAt": "2026-12-31T09:46:05.375Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10527,7 +10527,7 @@
       "effort": "M",
       "priority": "P0",
       "criticality": "normal",
-      "status": "pronta",
+      "status": "concluida",
       "dependsOn": [
         "TMR-282",
         "TMR-283"
@@ -10573,9 +10573,57 @@
           "test/panel-observer.test.mjs"
         ],
         "baseline": "2bd76309b0d3b8021f372e55ec4a52031877d0ce",
-        "liveAdmission": "unavailable, isolated fixtures only"
+        "liveAdmission": "unavailable, isolated fixtures only",
+        "testFirst": "5c46dc6a1926421771c91f055dee9dac499ca0b9",
+        "baselineResult": "All five new tests failed. Missing binding, stale history, ignored flags, settings writes and missing transfer observations."
       },
-      "parentId": "cockpit-continuity"
+      "parentId": "cockpit-continuity",
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/294",
+        "contextArtifacts": [
+          "docs/specs/TMR-284.md",
+          "test/panel-observer.test.mjs"
+        ],
+        "limitations": "Cooperative writers, stable private folders, host-bound project and run. No real host, physical browser, destination or pilot admission.",
+        "validation": "1,030 tests passed locally and in CI. F1 regression at 925b31e9e9d5273c5d086ed0896f94b28075273b failed before correction. Fresh reviews confirmed no observation disclosure via roadmap or rituals. Locked progress, original manifest and bytes checked through transfer, lost response and restart.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "2bd76309b0d3b8021f372e55ec4a52031877d0ce",
+          "confirmedHead": "6988822bb4d8f4c7453347c89ff4d77dcd317df6",
+          "liveState": "confirmed absent for this integration",
+          "reason": "confirmed_absent",
+          "authorization": "Owner confirmed absence for serial cockpit integration. Recheck final refs before squash and reconcile local tasks, effects and reservations before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52940820454/job/163906301438",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52941077070/job/163907170905",
+          "https://github.com/crbazevedo/turnmesh/pull/294#issuecomment-8250334366",
+          "https://github.com/crbazevedo/turnmesh/pull/294#pullrequestreview-6572672585",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52941624685/job/163909008108",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52941744695/job/163909405570",
+          "https://github.com/crbazevedo/turnmesh/pull/294#issuecomment-8250431326",
+          "https://github.com/crbazevedo/turnmesh/pull/294#pullrequestreview-6572708186"
+        ],
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-31T09:45:35Z",
+          "taskId": "TMR-284",
+          "reviewer": "observer_fix_cut and observer_fix_inputs (Codex/OpenAI)",
+          "independent": false,
+          "commit": "6988822bb4d8f4c7453347c89ff4d77dcd317df6",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        }
+      }
     },
     {
       "kind": "code",
