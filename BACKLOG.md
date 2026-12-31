@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (81% · 121/150)
+## Control Plane & Outer Loops (81% · 122/151)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix an example SDK’s package version and test script _(migrated from BACKLOG.md)_
@@ -119,7 +119,7 @@
 - **TM-203** `pronta` `P1` `code` `M` [deps: TM-200, TM-201, TM-202, TMR-209] — Proven decisions become rules _(Asked by the owner on 2026-12-24)_
 - **TM-205** `pronta` `P2` `code` `S` [deps: TM-200, TM-201] — Trial: which story to start next, by comparing whole runs _(Asked by the owner on 2026-12-24)_
 
-### Remote reliability and verifiable coordination — 60% (25/42)
+### Remote reliability and verifiable coordination — 60% (26/43)
 - **TMR-185** `concluida` `P0` `sdlc` `S` — Remote SDLC: spec-first delivery, evidence, and safe reconciliation _(https://github.com/crbazevedo/turnmesh/issues/185)_
 - **TMR-186** `concluida` `P0` `code` `S` [deps: TMR-185] — Event log integrity: expose corruption and sequence anomalies _(https://github.com/crbazevedo/turnmesh/issues/186)_
 - **TMR-187** `concluida` `P0` `qa_usability` `M` [deps: TMR-185, TMR-186] — Crash consistency: reproduce coordinator log, snapshot and pointer divergence _(https://github.com/crbazevedo/turnmesh/issues/187)_
@@ -162,6 +162,7 @@
 - **TMR-286** `backlog` `P1` `code` `M` [deps: TMR-284] — D5 · Distinguish observed harness and loop activity from inferred work _(https://github.com/crbazevedo/turnmesh/issues/286)_
 - **TMR-287** `backlog` `P0` `code` `M` [deps: TMR-284] — D6 · Rehearse panel continuity against an independent observer before TM-147 _(https://github.com/crbazevedo/turnmesh/issues/287)_
 - **TMR-290** `concluida` `P0` `code` `M` [deps: TMR-267, TMR-278] — D2 · Withdraw stale start advice and classify partial histories _(https://github.com/crbazevedo/turnmesh/issues/290)_
+- **TMR-292** `concluida` `P0` `code` `S` [deps: TMR-290] — D2 · Mark contradictory task statuses unverified in Pulse _(https://github.com/crbazevedo/turnmesh/issues/292)_
 
 ## Intake, Capabilities & SDLC (93% · 50/54)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24
