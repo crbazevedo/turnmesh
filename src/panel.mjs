@@ -135,7 +135,8 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
     const known = Object.entries(harnesses).filter(([, h]) => h.enabled !== false)
     const capacity = Object.fromEntries(known.filter(([, h]) => Number.isFinite(h.capacity)).map(([id, h]) => [id, h.capacity]))
     return {
-      obligations, utilization: measureUtilization({ events: log, capacity, availability: harnesses, now: now() }),
+      obligations,
+      utilization: measureUtilization({ events: log, capacity, availability: harnesses, now: now() }),
       now: known.map(([id, h]) => ({ harness: id, running: running[id] || 0, until: h.until ?? null, ...usableSlots(h, now()), known: Number.isFinite(h.capacity) })),
       loops: measureLoops({ events: log, samples: tail(at('backlog-samples.jsonl'), 1500), projects: projects(), now: now() })
     }

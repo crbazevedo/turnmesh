@@ -756,7 +756,7 @@ function obligationSummary(o) {
 }
 const obligationLine = t => t?.obligation ? `<div class="hud-sub" style="color:var(--amber)">${esc(obligationText(t.obligation))}</div>` : ''
 function openTaskModal(t) {
-  t = STATE?.pointers?.find(p => p.id === t?.id) || t
+  t = STATE?.pointers?.find(p => p.id === t?.id)
   if (!t || (stale && t.obligation)) return
   modalTask = t.id
   $('tip').style.opacity = '0'
@@ -785,6 +785,7 @@ function openTaskModal(t) {
 }
 function closeTaskModal() {
   modalTask = null
+  $('taskModal').innerHTML = ''
   $('taskModalBg').classList.remove('open')
 }
 window.closeTaskModal = closeTaskModal
@@ -818,7 +819,7 @@ const STORY_STATUS = { concluida: 'Done', pronta: 'Queued', em_curso: 'In progre
 function storyNow(id) {
   const p = (STATE?.pointers || []).find((x) => x.id === id)
   const s = (STATE?.roadmap?.stories || []).find((x) => x.id === id)
-  if (pendingResult(p)) return { title: s?.title || p.title || id, status: 'aguardando_externo' }
+  if (pendingResult(p) || STATE?.obligations?.unknownIds?.includes(id)) return { title: s?.title || p?.title || id, status: 'aguardando_externo', pending: true }
   // Live work wins over the roadmap file, which only changes when a PR lands.
   const status = ['em_curso', 'aguardando_externo', 'concluida', 'bloqueada'].includes(p?.status) ? p.status : s?.status
   return { title: s?.title || p?.title || id, status: status || null }
@@ -2213,7 +2214,8 @@ function renderComando({ resetFeed = false } = {}) {
 
   const stories = STATE?.roadmap?.stories || []
   const wsProject = Object.fromEntries((STATE?.roadmap?.workstreams || []).map((w) => [w.id, w.project || 'turnmesh']))
-  const mine = stories.filter((x) => (wsProject[x.workstreamId] || 'turnmesh') === CMD_PROJECT && x.status === 'pronta' && !['em_curso', 'concluida'].includes(storyNow(x.id).status))
+  const queued = ({ status, pending }) => !pending && !['em_curso', 'concluida'].includes(status)
+  const mine = stories.filter((x) => (wsProject[x.workstreamId] || 'turnmesh') === CMD_PROJECT && x.status === 'pronta' && queued(storyNow(x.id)))
   const isFree = (x) => (x.dependsOn || []).every((d) => storyNow(d).status === 'concluida')
   const nextStory = mine.find(isFree)
   const nextInfo = nextStory
@@ -2377,7 +2379,7 @@ function openStory(id) {
     <button class="d-close" aria-label="Close" onclick="closeDrawer()">×</button>
     <div class="d-kicker">${esc(proj?.name || s.project)} · ${RM_STATE[s.state]} · ${esc(s.priority || 'No priority')}</div>
     <h2 class="d-title">${esc(s.id)} · ${esc(s.title)}</h2>
-    ${obligationLine(STATE.pointers.find(t => t.id === id))}
+    ${obligationLine(STATE.pointers.find(t => t.id === id) || (STATE.obligations?.unknownIds?.includes(id) && { obligation: { known: false } }))}
     ${s.contract?.doneCriteria?.length ? sec('Done when', `<ul class="rit-ul">${s.contract.doneCriteria.map((c) => `<li>${esc(c.text)}</li>`).join('')}</ul>`) : ''}
     ${ex.promptSummary ? sec('Goal', `<div class="d-val">${esc(ex.promptSummary)}</div>`) : ''}
     ${sec('Needs', chips(s.dependsOn || []))}
@@ -2508,7 +2510,7 @@ function renderAll(s) {
   if (s.obligations?.known === false) {
     for (const k of ['attempt_published', 'attempt_released', 'attempt_quarantined'])
       EV[k] = e => `Unverified receipt: ${name(e.taskId)}`
-    EV.task_completed = e => `Unverified result: ${name(e.taskId)}`
+    EV.task_completed = e => `${e.attemptV1 || currentTask(e.taskId)?.obligation ? 'Unverified result' : 'Done'}: ${name(e.taskId)}`
   }
   const evs = (s.events || []).slice(0, 40)
   $('pulseList').innerHTML = evs.map((e) => `
