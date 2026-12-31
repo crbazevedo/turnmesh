@@ -102,14 +102,19 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
     }
   }
 
-  function outer(pointers, log) {
-    const active = pointers.filter((t) => t.status === 'em_curso')
-    const stories = roadmap()?.stories ?? []
-    const done = new Set(stories.filter((s) => s.status === 'concluida').map((s) => s.id))
-    const busy = new Set(active.map((t) => t.id))
-    const ready = stories.filter((s) => s.status === 'pronta' && !busy.has(s.id) && (s.dependsOn ?? []).every((d) => done.has(d)))
+  function outer(pointers, log, plan, obligations) {
+    const active = pointers.filter(t => ['em_curso', 'despachada', 'revisao'].includes(t.status))
+    const stories = (plan?.stories ?? []).filter(s => s.status !== 'arquivada')
+    const live = new Map(pointers.map(p => [p.id, p]))
+    const eligible = (s, status) => {
+      const p = live.get(s.id), o = p?.obligation
+      return !obligations?.unknownIds?.includes(s.id) && (!o || (o.known && !o.open && !(status === 'pronta' && o.accepted))) &&
+        (p ? p.status ?? 'pronta' : s.status) === status && (status !== 'pronta' || s.status === 'pronta')
+    }
+    const done = new Set(stories.filter(s => eligible(s, 'concluida')).map(s => s.id))
+    const ready = stories.filter(s => eligible(s, 'pronta') && (s.dependsOn ?? []).every(d => done.has(d)))
     const mode = settings().usageMode
-    const { time } = measureLoops({ events: log, samples: [], projects: projects(), now: now() })
+    const { time } = measureLoops({ events: log, samples: [], projects: (plan?.projects || []).map(p => p.id), now: now() })
     const signs = [tail(at('backlog-samples.jsonl'), 5).at(-1)?.at, log.at(-1)?.at].map((v) => new Date(v ?? NaN).getTime()).filter(Number.isFinite)
     const aliveAt = signs.length ? new Date(Math.max(...signs)).toISOString() : null
     const loops = loopHealth({ aliveAt, mode, events: log, rituals: rituals().rituals, ready: ready.length, active: active.length, priorityReady: ready.some((s) => ['P0', 'P1'].includes(s.priority)), eligibleSince: freeSince, outerShare: time.outerShare, now: now() })
@@ -118,7 +123,7 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
       else freeSince[l.id] ??= l.lastAt ?? new Date(now()).toISOString()
     }
     // The page works out lateness from dueAt, so an unchanged state is not sent again every time.
-    return { loops: loops.map(({ lateMs, ...l }) => l), errands: errandRotation({ mode, events: log, projects: projects(), now: now() }) }
+    return { readyIds: ready.map(s => s.id), loops: loops.map(({ lateMs, ...l }) => l), errands: errandRotation({ mode, events: log, projects: (plan?.projects || []).map(p => p.id), now: now() }) }
   }
 
   function decisions() {
@@ -172,7 +177,7 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
       return scrub({
         at: new Date(now()).toISOString(), sample, roadmap: plan, pointers, obligations, events: log.slice(-40).reverse(),
         availability: view, decisions: decisions(), externalReviews: externalReviewSummary(log, now()),
-        outer: outer(pointers, log),
+        outer: outer(pointers, log, plan, obligations),
         ...(observe ? observe(plan) : { handoff: readJsonSafe(at('last-handoff.json'), null) })
       }, token)
     },

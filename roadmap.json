@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T10:34:44.062Z",
+  "updatedAt": "2026-12-31T10:39:38.611Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10630,8 +10630,10 @@
       "effort": "M",
       "priority": "P1",
       "criticality": "normal",
-      "status": "backlog",
-      "dependsOn": [],
+      "status": "concluida",
+      "dependsOn": [
+        "TMR-297"
+      ],
       "evidence": "https://github.com/crbazevedo/turnmesh/issues/285",
       "id": "TMR-285",
       "title": "D4 · Align panel readiness, task lanes, cards and harness filters",
@@ -10664,19 +10666,69 @@
         }
       },
       "refinement": {
-        "pending": true,
+        "pending": false,
         "source": "#285",
-        "plannedSpec": "docs/specs/TMR-285.md",
-        "plannedTests": [
+        "spec": "docs/specs/TMR-285.md",
+        "tests": [
           "test/panel-tasks.test.mjs"
         ],
-        "missing": [
-          "versioned specification",
-          "executable acceptance tests on current base",
-          "operational admission"
-        ]
+        "baseline": "6a9a8084842af5566e86b654d7a9398a24b88091",
+        "liveAdmission": "unavailable, isolated fixtures only",
+        "integrationBase": "77e41a09c70f1b4c45da069e05a0a6dd228dea69",
+        "prerequisite": "#297, blocking default-project witness resolved on main",
+        "testFirst": "0eead778a8c6e64065deccbc6ca6efd27fccc010",
+        "baselineResult": "Five acceptance failures on the original base. Four regression failures before correction. Mixed default-project attribution resolved separately in #298 and rechecked on the combined tree."
       },
-      "parentId": "cockpit-continuity"
+      "parentId": "cockpit-continuity",
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/296",
+        "contextArtifacts": [
+          "docs/specs/TMR-285.md",
+          "test/panel-tasks.test.mjs"
+        ],
+        "limitations": "Disposable data, minimal DOM and isolated readers. No real browser, host, harness or operational admission. D5 covers source attribution.",
+        "validation": "Fresh independent-session review on combined tree after #298. All four initial findings and the mixed-project variant resolved. Local and CI 1045/1045. Four files and 383/400 lines excluding bookkeeping.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "77e41a09c70f1b4c45da069e05a0a6dd228dea69",
+          "confirmedHead": "f6ce576d797bc9c5d97c0eca1fe1cb6c426bbb1b",
+          "liveState": "confirmed absent for this integration",
+          "reason": "confirmed_absent",
+          "authorization": "Owner confirmed absence for serial cockpit integration. Recheck final refs before squash and reconcile local tasks, effects and reservations before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52947288036/job/163927903066",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52947571368/job/163928857802",
+          "https://github.com/crbazevedo/turnmesh/pull/296#issuecomment-8251312800",
+          "https://github.com/crbazevedo/turnmesh/pull/296#pullrequestreview-6573090525",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52948059963/job/163930527008",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52949318951/job/163934698353",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52948114555/job/163930711919",
+          "https://github.com/crbazevedo/turnmesh/pull/296#pullrequestreview-6573114951",
+          "https://github.com/crbazevedo/turnmesh/pull/298",
+          "https://github.com/crbazevedo/turnmesh/pull/296#issuecomment-8251581260",
+          "https://github.com/crbazevedo/turnmesh/pull/296#pullrequestreview-6573182891"
+        ],
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-31T10:39:04Z",
+          "taskId": "TMR-285",
+          "reviewer": "d4_joint and d4_final (Codex/OpenAI)",
+          "independent": false,
+          "commit": "f6ce576d797bc9c5d97c0eca1fe1cb6c426bbb1b",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 4
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        }
+      }
     },
     {
       "kind": "code",

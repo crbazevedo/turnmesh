@@ -403,6 +403,7 @@
   .rm-sq.active { background: var(--amber); }
   .rm-sq.ready { background: none; border-color: var(--teal); }
   .rm-sq.waiting { background: none; border: 1px dashed var(--muted); }
+  .rm-sq.backlog { background: var(--hair); border: 1px dotted var(--muted); }
   .rm-sq.blocked { background: var(--terra); }
   .rm-sq.off { opacity: .22; }
   button.rm-sq { cursor: pointer; }
@@ -445,7 +446,7 @@
     color: var(--muted); border-bottom: 1px solid transparent;
   }
   .f-btn.active { color: var(--ink); border-bottom-color: var(--teal); }
-  .lanes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; align-items: start; }
+  .lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 28px; align-items: start; }
   .lane-col h3 {
     margin: 0 0 14px; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase;
     color: var(--muted); display: flex; justify-content: space-between;
@@ -599,7 +600,7 @@
     </div>
     <div class="rm-bar">
       <div class="rm-chips" id="rmFilters"></div>
-      <div class="rm-key"><span><i class="rm-sq done"></i>Done</span><span><i class="rm-sq active"></i>In progress</span><span><i class="rm-sq ready"></i>Ready</span><span><i class="rm-sq waiting"></i>Waiting</span><span><i class="rm-sq blocked"></i>Blocked</span></div>
+      <div class="rm-key"><span><i class="rm-sq done"></i>Done</span><span><i class="rm-sq active"></i>In progress</span><span><i class="rm-sq ready"></i>Ready</span><span><i class="rm-sq waiting"></i>Waiting</span><span><i class="rm-sq blocked"></i>Blocked</span><span><i class="rm-sq backlog"></i>Backlog</span></div>
     </div>
     <div id="rmList"></div>
   </div>
@@ -690,7 +691,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<'
 const arg = (v) => esc(JSON.stringify(String(v ?? '')))
 
 let STATE = null
-let FILTER = 'all'
+let FILTER = null
 let SELECTED_NODE = null
 let HOVERED_NODE = null
 let ZOOM_LEVEL = 0        // 0: Galaxy, 1: Harness -> Sessions/Tasks, 2: Task -> Tools/Skills/DBs
@@ -739,7 +740,7 @@ function renderCrumbs() {
 }
 window.triggerZoom = triggerZoom
 
-let modalTask, drawerTask, drawerStory, drawerNode
+let modalTask, drawerTask, drawerStory, drawerNode, drawerExternal
 const pendingResult = p => p?.status === 'concluida' && p.obligation && (!p.obligation.known || p.obligation.open)
 function obligationText(o) {
   if (!o) return ''
@@ -757,7 +758,7 @@ function obligationSummary(o) {
 const obligationLine = t => t?.obligation ? `<div class="hud-sub" style="color:var(--amber)">${esc(obligationText(t.obligation))}</div>` : ''
 function openTaskModal(t) {
   t = STATE?.pointers?.find(p => p.id === t?.id)
-  if (!t || (stale && t.obligation)) return
+  if (!t || stale) return
   modalTask = t.id
   $('tip').style.opacity = '0'
   const from = Date.parse(t.startedAt || t.started_at || '')
@@ -815,14 +816,18 @@ const RIT_TYPE = { retro: 'Retro', planning: 'Planning' }
 const fmtDay = (iso) => new Date(iso).toLocaleString('en-US', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 // Records contain light markdown: only bold and code are rendered, after escaping.
 const mdLite = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-const STORY_STATUS = { concluida: 'Done', pronta: 'Queued', em_curso: 'In progress', bloqueada: 'Blocked', aguardando_externo: 'Waiting', arquivada: 'Archived' }
+const STORY_STATUS = { backlog: 'Backlog', despachada: 'Dispatched', revisao: 'In review', falhou: 'Failed', concluida: 'Done', pronta: 'Queued', em_curso: 'In progress', bloqueada: 'Blocked', aguardando_externo: 'Waiting', arquivada: 'Archived' }
 function storyNow(id) {
   const p = (STATE?.pointers || []).find((x) => x.id === id)
   const s = (STATE?.roadmap?.stories || []).find((x) => x.id === id)
-  if (pendingResult(p) || STATE?.obligations?.unknownIds?.includes(id)) return { title: s?.title || p?.title || id, status: 'aguardando_externo' }
-  // Live work wins over the roadmap file, which only changes when a PR lands.
-  const status = ['em_curso', 'aguardando_externo', 'concluida', 'bloqueada'].includes(p?.status) ? p.status : s?.status
-  return { title: s?.title || p?.title || id, status: status || null }
+  const title = s?.title || p?.title || id
+  const status = p ? p.status ?? 'pronta' : s?.status
+  if (STATE?.obligations?.unknownIds?.includes(id) || (p?.obligation && (!p.obligation.known ||
+      (status === 'concluida' && p.obligation.open) || (status === 'pronta' && (p.obligation.open || p.obligation.accepted)))))
+    return { title, status: 'aguardando_externo' }
+  if (status === 'pronta' && s && s.status !== 'pronta')
+    return { title, status: s.status === 'concluida' ? 'aguardando_externo' : s.status }
+  return { title, status: status || null }
 }
 async function loadRitualsView() {
   try {
@@ -1063,13 +1068,14 @@ window.addEventListener('keydown', (e) => {
 let queueOpen = false
 function openDrawer(html, queue = false) {
   queueOpen = queue
-  drawerTask = drawerStory = drawerNode = null
+  SUBAGENTS_OPEN = false
+  drawerTask = drawerStory = drawerNode = drawerExternal = null
   $('drawer').innerHTML = html
   $('drawer').classList.add('open')
 }
 function closeDrawer() {
   queueOpen = false
-  drawerTask = drawerStory = drawerNode = null
+  drawerTask = drawerStory = drawerNode = drawerExternal = null
   if (HO_OPEN && $('hoKicker')) $('drawer').innerHTML = ''
   HO_OPEN = false
   SELECTED_NODE = null
@@ -1190,11 +1196,11 @@ function renderSubagentsDrawer() {
   `)
 }
 $('tickerMeta').addEventListener('click', () => {
-  SUBAGENTS_OPEN = true
   renderSubagentsDrawer()
+  SUBAGENTS_OPEN = true
 })
 setInterval(() => {
-  if (SUBAGENTS_OPEN && $('drawer').classList.contains('open')) renderSubagentsDrawer()
+  if (SUBAGENTS_OPEN && $('drawer').classList.contains('open')) { renderSubagentsDrawer(); SUBAGENTS_OPEN = true }
   else SUBAGENTS_OPEN = false
 }, 500)
 
@@ -1518,7 +1524,7 @@ function buildScene(t) {
     const allTasks = (STATE?.pointers || []).filter((p) => p.harness === FOCUS_HARNESS)
     const activeFirst = [
       ...allTasks.filter((p) => p.status === 'em_curso' || p.status === 'despachada' || p.status === 'revisao'),
-      ...allTasks.filter((p) => p.status === 'pronta' || p.status === 'falhou'),
+      ...allTasks.filter((p) => ['aguardando_externo', 'bloqueada', 'pronta', 'falhou'].includes(p.status)),
       ...allTasks.filter((p) => p.status === 'concluida').slice(-8).reverse()
     ].slice(0, 10)
     const shown = activeFirst
@@ -1844,9 +1850,11 @@ function hitExtDot(mx, my) {
 }
 
 function openExternalMonitorDrawer(extDot) {
-  const p = extDot.pointer || {}
-  const ext = extDot.ext || {}
-  const safeUrl = typeof ext.statusUrl === 'string' && /^https?:\/\//i.test(ext.statusUrl) ? ext.statusUrl : null
+  const p = STATE?.pointers?.find(x => x.id === extDot.pointer?.id)
+  if (stale || !p || !(p.status === 'aguardando_externo' || (p.externalDep?.kind && ['despachada','em_curso'].includes(p.status)))) return closeDrawer()
+  const ext = p.externalDep || {}
+  const url = ext.statusUrl || ext.url
+  const safeUrl = typeof url === 'string' && /^https?:\/\//i.test(url) ? url : null
   const kindMap = {
     github_ci: 'GitHub CI',
     github_actions: 'GitHub Actions',
@@ -1862,10 +1870,11 @@ function openExternalMonitorDrawer(extDot) {
     <div class="d-kicker">Outside work · ${esc(kindLabel)}</div>
     <h2 class="d-title">${esc(ext.target || p.id || 'Outside event')}</h2>
     <div class="d-sec"><div class="d-label">What is running</div><div class="d-val">${esc(p.title || 'Subagent waiting for an outside result')}</div></div>
-    <div class="d-sec"><div class="d-label">What it is waiting for</div><div class="d-val">${esc(ext.waitingFor || 'An outside job or event to finish')}</div></div>
+    <div class="d-sec"><div class="d-label">What it is waiting for</div><div class="d-val">${esc(ext.waitingFor || ext.label || 'An outside job or event to finish')}</div></div>
     <div class="d-sec"><div class="d-label">Context</div><div class="d-val">${esc(ext.context || p.note || `Harness: ${p.harness || '—'} · Project: ${p.project || '—'}`)}</div></div>
     ${safeUrl ? `<div class="d-sec"><a class="mono" href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:7px 12px;border-radius:8px;border:1px solid var(--teal);color:var(--teal);text-decoration:none;font-size:11.5px">Open external status ↗</a></div>` : ''}
   `)
+  drawerExternal = p.id
 }
 
 canvas.addEventListener('mousemove', (e) => {
@@ -2044,7 +2053,7 @@ function inspectNode(n) {
 
 window.openTask = function(id) {
   const t = (STATE?.pointers || []).find((p) => p.id === id)
-  if (!t || (stale && t.obligation)) return
+  if (!t || stale) return
   openDrawer(`
     <button class="d-close" onclick="closeDrawer()">×</button>
     <div class="d-kicker">${esc(t.harness || 'TurnMesh')} · ${esc(pendingResult(t) ? 'Waiting' : t.status)}</div>
@@ -2211,9 +2220,9 @@ function renderComando({ resetFeed = false } = {}) {
 
   const activeProj = CMD_PROJECTS.find((p) => p.id === CMD_PROJECT) || CMD_PROJECTS[0] || { label: 'No project recorded' }
   const scoped = realDecisionsFor(CMD_PROJECT).filter(matchesCmdRitual)
-  const curPhase = (STATE?.pointers || []).some((p) => projectOfPointer(p) === CMD_PROJECT && (p.status === 'em_curso' || p.status === 'despachada'))
-      ? phaseOfPointer((STATE?.pointers || []).find((p) => projectOfPointer(p) === CMD_PROJECT && (p.status === 'em_curso' || p.status === 'despachada')))
-      : (scoped.length ? 8 : 0)
+  const live = (STATE?.pointers || []).findLast(p => projectOfPointer(p) === CMD_PROJECT &&
+    ['em_curso','despachada','revisao'].includes(p.status))
+  const curPhase = live ? phaseOfPointer(live) : (scoped.length ? 8 : 0)
 
   $('ritualTrack').innerHTML = RITUALS.map((label, idx) => {
     const cls = idx < curPhase ? 'done' : idx === curPhase ? 'cur' : ''
@@ -2221,29 +2230,19 @@ function renderComando({ resetFeed = false } = {}) {
   }).join('')
 
   const pct = Math.round(((curPhase + 1) / RITUALS.length) * 100)
-  const live = (STATE?.pointers || []).findLast((p) => projectOfPointer(p) === CMD_PROJECT && (p.status === 'em_curso' || p.status === 'despachada'))
   const liveMs = live ? Date.now() - Date.parse(live.started_at || live.startedAt) : NaN
   $('cycleBarFill').style.width = `${pct}%`
   $('cyclePctBig').textContent = live ? `${curPhase + 1} of ${RITUALS.length}` : '—'
   $('cyclePhaseLabel').textContent = live ? `${activeProj.label} · step: ${RITUALS[curPhase]}` : `${activeProj.label} · no task in progress`
   $('cycleEtaBig').textContent = Number.isFinite(liveMs) ? (liveMs < 60000 ? '< 1 min' : `${Math.floor(liveMs / 60000)} min`) : '—'
 
-  const stories = STATE?.roadmap?.stories || []
-  const wsProject = Object.fromEntries((STATE?.roadmap?.workstreams || []).map((w) => [w.id, w.project || 'turnmesh']))
-  function eligible(id, status) {
-    const p = STATE?.pointers?.find(t => t.id === id)
-    return !stale && !STATE?.obligations?.unknownIds?.includes(id) &&
-      (!p?.obligation || (p.obligation.known && !p.obligation.open && !(status === 'pronta' && p.obligation.accepted))) &&
-      (!p?.status || p.status === status) && storyNow(id).status === status
-  }
-  const mine = stories.filter(x => (wsProject[x.workstreamId] || 'turnmesh') === CMD_PROJECT &&
-    x.status === 'pronta' && eligible(x.id, 'pronta'))
-  const isFree = x => (x.dependsOn || []).every(d => eligible(d, 'concluida'))
-  const nextStory = mine.find(isFree)
+  const mine = liveStories().filter(x => !stale && x.project === CMD_PROJECT &&
+    (x.state === 'ready' || (x.state === 'waiting' && x.waits.length && storyNow(x.id).status === 'pronta')))
+  const nextStory = mine.find(x => x.state === 'ready')
   const nextInfo = nextStory
     ? { label: 'Next in the queue', text: `${nextStory.id} · ${nextStory.title}`, eta: `${mine.length} queued`, detail: 'Nothing stops this story from starting.' }
     : mine.length
-      ? { label: 'Queue waiting', text: `${mine.length} stories depend on work in progress`, eta: `${mine.length} queued`, detail: mine.map((x) => `${x.id} waits for ${(x.dependsOn || []).filter(d => !eligible(d, 'concluida')).join(', ')}`).join('\n') }
+      ? { label: 'Queue waiting', text: `${mine.length} stories depend on work in progress`, eta: `${mine.length} queued`, detail: mine.map((x) => `${x.id} waits for ${x.waits.join(', ')}`).join('\n') }
       : { label: 'Queue empty', text: 'No story is ready in this project', eta: '0 queued', detail: 'The next planning needs to bring in new stories.' }
   const ncb = $('nextCycleBar')
   ncb.innerHTML = `<span><strong style="color:var(--ink);font-weight:500">${esc(nextInfo.label)}:</strong> ${esc(nextInfo.text)}</span><span class="mono" style="color:${nextInfo.label !== 'Next in the queue' ? 'var(--amber)' : 'var(--teal)'}">${esc(nextInfo.eta)}</span>`
@@ -2313,7 +2312,7 @@ function emitRealPackets(s) {
 
 // --- Roadmap: one row per milestone, one square per story, details on demand ---
 const RM = { project: 'all', filter: 'open', query: '', open: new Set(), all: new Set(), focus: null }
-const RM_FILTERS = [['open', 'Open'], ['active', 'In progress'], ['ready', 'Ready'], ['blocked', 'Blocked'], ['done', 'Done'], ['all', 'All']]
+const RM_FILTERS = [['open', 'Open'], ['active', 'In progress'], ['ready', 'Ready'], ['waiting', 'Waiting'], ['blocked', 'Blocked'], ['backlog', 'Backlog'], ['done', 'Done'], ['all', 'All']]
 /** Stories with their live status: work in progress wins over roadmap.json, which only changes when a PR lands. */
 function liveStories() {
   const doc = STATE?.roadmap
@@ -2322,14 +2321,16 @@ function liveStories() {
   const status = new Map(raw.map((s) => [s.id, storyNow(s.id).status]))
   return raw.map((s) => {
     const now = status.get(s.id)
-    const waits = (s.dependsOn || []).filter((d) => status.has(d) && status.get(d) !== 'concluida')
-    const state = now === 'concluida' ? 'done' : ['em_curso', 'revisao', 'despachada'].includes(now) ? 'active' : now === 'bloqueada' ? 'blocked' : now === 'aguardando_externo' || waits.length ? 'waiting' : 'ready'
+    const waits = (s.dependsOn || []).filter(d => status.get(d) !== 'concluida')
+    const state = now === 'concluida' ? 'done' : ['em_curso', 'revisao', 'despachada'].includes(now) ? 'active'
+      : ['bloqueada', 'falhou'].includes(now) ? 'blocked' : now === 'aguardando_externo' ? 'waiting'
+      : now !== 'pronta' || s.status !== 'pronta' ? 'backlog' : waits.length || stale ? 'waiting' : 'ready'
     return { ...s, state, waits, project: ws.get(s.workstreamId)?.project || 'turnmesh' }
   })
 }
-const RM_STATE = { done: 'Done', active: 'In progress', ready: 'Ready', waiting: 'Waiting', blocked: 'Blocked' }
+const RM_STATE = { done: 'Done', active: 'In progress', ready: 'Ready', waiting: 'Waiting', blocked: 'Blocked', backlog: 'Backlog' }
 const pctOf = (done, total) => !total ? 0 : done === total ? 100 : Math.min(99, Math.round((done / total) * 100))
-const matchesRm = (s) => (RM.filter === 'all' || (RM.filter === 'open' ? s.state !== 'done' : RM.filter === 'blocked' ? ['blocked', 'waiting'].includes(s.state) : s.state === RM.filter)) &&
+const matchesRm = (s) => (RM.filter === 'all' || (RM.filter === 'open' ? s.state !== 'done' : s.state === RM.filter)) &&
   (!RM.query || `${s.id} ${s.title}`.toLowerCase().includes(RM.query.toLowerCase()))
 function renderRoadmap() {
   const doc = STATE?.roadmap
@@ -2362,9 +2363,9 @@ function renderRoadmap() {
     const searching = Boolean(RM.query) && g.hits.length > 0
     const open = RM.open.has(g.m.id) || searching
     const limit = RM.all.has(g.m.id) ? Infinity : 12
-    const order = { active: 0, ready: 1, waiting: 2, blocked: 3, done: 4 }
+    const order = { active: 0, ready: 1, waiting: 2, blocked: 3, backlog: 4, done: 5 }
     const rows = [...g.hits].sort((a, b) => order[a.state] - order[b.state])
-    const note = g.done === g.all.length ? 'Complete' : ['active', 'ready', 'waiting', 'blocked'].map((k) => [g.all.filter((s) => s.state === k).length, RM_STATE[k].toLowerCase()]).filter(([n]) => n).map(([n, l]) => `${n} ${l}`).join(' · ')
+    const note = g.done === g.all.length ? 'Complete' : ['active', 'ready', 'waiting', 'blocked', 'backlog'].map((k) => [g.all.filter((s) => s.state === k).length, RM_STATE[k].toLowerCase()]).filter(([n]) => n).map(([n, l]) => `${n} ${l}`).join(' · ')
     return `<section class="rm-ms ${g.hits.length ? '' : 'dim'}">
       <button class="rm-ms-head" aria-expanded="${open}" onclick="toggleMs(${arg(g.m.id)})">
         <span class="rm-caret">${open ? '▾' : '▸'}</span>
@@ -2380,7 +2381,7 @@ function renderRoadmap() {
 function setRm(next) { Object.assign(RM, next); renderRoadmap() }
 function toggleMs(id) { if (RM.open.has(id)) { RM.open.delete(id); RM.all.delete(id) } else RM.open.add(id); renderRoadmap() }
 function openStory(id) {
-  if (stale && STATE?.obligations) return
+  if (stale) return
   const doc = STATE?.roadmap
   const stories = liveStories()
   const s = stories.find((x) => x.id === id)
@@ -2421,11 +2422,30 @@ Object.assign(window, { RM, setRm, toggleMs, openStory, renderRoadmap })
 
 function renderAll(s) {
   const titles = new Map((s.roadmap?.stories || []).map((x) => [x.id, x.title]))
-  for (const p of s.pointers || []) p.title = titles.get(p.id) || p.title
+  s = { ...s, pointers: (s.pointers || []).map(p => ({ ...p, status: p.status ?? 'pronta',
+    title: p.title && p.title !== p.id ? p.title : titles.get(p.id) || p.title })) }
+  if (s.roadmap) {
+    const projects = new Map((s.roadmap.projects || []).map(p => [p.id, p]))
+    for (const w of s.roadmap.workstreams || []) {
+      const id = w.project || 'turnmesh'
+      if (!projects.has(id)) projects.set(id, {id, name:id})
+    }
+    if (!projects.size && s.roadmap.stories?.length) projects.set('turnmesh', { id:'turnmesh', name:'TurnMesh' })
+    s.roadmap = { ...s.roadmap, projects: [...projects.values()] }
+  }
   STATE = s
-  if (ZOOM_LEVEL === 1) { ACTIVE_SCENE.nodes = []; $('tip').style.opacity = '0' }
-  if (drawerNode) inspectNode(drawerNode)
+  ACTIVE_SUB_DOTS = []
+  window.__ACTIVE_EXT_DOTS = []
   const currentTask = id => s.pointers.find(p => p.id === id)
+  if (ZOOM_LEVEL === 2) {
+    const task = currentTask(FOCUS_TASK?.id)
+    if (!task) triggerZoom(1, FOCUS_HARNESS)
+    else if (task.harness !== FOCUS_HARNESS) triggerZoom(2, task.harness, task)
+    else FOCUS_TASK = task
+  }
+  if (ZOOM_LEVEL >= 1) { ACTIVE_SCENE.nodes = []; $('tip').style.opacity = '0' }
+  if (drawerNode) inspectNode(drawerNode)
+  if (drawerExternal) openExternalMonitorDrawer({ pointer: { id: drawerExternal } })
   if (modalTask) currentTask(modalTask) ? openTaskModal(currentTask(modalTask)) : closeTaskModal()
   if (drawerTask) currentTask(drawerTask) ? openTask(drawerTask) : closeDrawer()
   if (drawerStory) s.roadmap?.stories?.some(x => x.id === drawerStory && x.status !== 'arquivada') ? openStory(drawerStory) : closeDrawer()
@@ -2438,7 +2458,7 @@ function renderAll(s) {
   COORDINATOR_ID = !stale && ['active', 'recovered'].includes(grant?.state) ? grant.current : null
   $('grantLabel').textContent = grantLabel()
   if (!CMD_PROJECT_TOUCHED) {
-    const live = (s.pointers || []).findLast((p) => p.status === 'em_curso')
+    const live = (s.pointers || []).findLast(p => ['em_curso','despachada','revisao'].includes(p.status))
     if (live) CMD_PROJECT = projectOfPointer(live)
   }
   emitRealPackets(s)
@@ -2446,7 +2466,7 @@ function renderAll(s) {
   const stories = liveStories()
   const doneN = stories.filter((x) => x.state === 'done').length
   const pct = pctOf(doneN, stories.length)
-  const activeN = (s.pointers || []).filter((p) => p.status === 'em_curso').length
+  const activeN = (s.pointers || []).filter(p => ['em_curso','despachada','revisao'].includes(p.status)).length
   $('hudPct').innerHTML = `${pct}<span>%</span>`
   $('hudSub').textContent = `${doneN} of ${stories.length} stories · ${activeN} task${activeN === 1 ? '' : 's'} running · ${stories.filter((x) => x.state === 'ready').length} ready` + (summary ? ' · ' + summary : '')
   $('hudBar').style.width = `${pct}%`
@@ -2481,18 +2501,23 @@ function renderAll(s) {
 
   // Lanes view
   const ptrs = s.pointers || []
-  const filters = ['all', 'antigravity', 'claude', 'grok', 'gemini']
-  $('filterStrip').innerHTML = filters.map((f) => `<button class="f-btn ${FILTER === f ? 'active' : ''}" onclick="setFilter(${arg(f)})">${f === 'all' ? 'All' : f}</button>`).join('')
-  const filtered = FILTER === 'all' ? ptrs : ptrs.filter((p) => p.harness === FILTER)
+  const harnesses = new Set([...ptrs.map(p => p.harness), ...Object.keys(s.availability?.harnesses || {}),
+    s.availability?.coordinator?.current].filter(h => typeof h === 'string' && h))
+  if (!harnesses.has(FILTER)) FILTER = null
+  $('filterStrip').innerHTML = [null, ...[...harnesses].sort()].map(f =>
+    `<button class="f-btn ${FILTER === f ? 'active' : ''}" onclick="setFilter(${f === null ? 'null' : arg(f)})">${f === null ? 'All' : esc(f)}</button>`).join('')
+  const filtered = ptrs.filter(p => p.status !== 'arquivada' && (FILTER === null || p.harness === FILTER))
   $('lanesSummary').textContent = `${filtered.length} tasks`
-  const defs = [
-    ['To do', (p) => p.status === 'pronta' || p.status === 'bloqueada'],
-    ['In progress', (p) => p.status === 'despachada' || p.status === 'em_curso'],
-    [s.obligations ? 'Review / pending' : 'Review', (p) => p.status === 'revisao' || p.status === 'falhou' || pendingResult(p)],
-    ['Done', (p) => p.status === 'concluida' && !pendingResult(p)]
-  ]
-  $('lanesGrid').innerHTML = defs.map(([label, fn]) => {
-    const list = filtered.filter(fn)
+  const planned = new Map(stories.map(x => [x.id, x.state]))
+  const lane = p => pendingResult(p) || (p.obligation && !p.obligation.known) || s.obligations?.unknownIds?.includes(p.id) ? 'pending'
+    : p.status === 'revisao' ? 'review' : p.status === 'concluida' ? 'done'
+    : ['despachada','em_curso'].includes(p.status) ? 'active' : p.status === 'aguardando_externo' ? 'waiting'
+    : ['falhou','bloqueada'].includes(p.status) ? 'blocked' : p.status === 'pronta' ? planned.get(p.id) || 'ready' : 'backlog'
+  const labels = { ready: 'To do', active: 'In progress', waiting: 'Waiting', blocked: 'Blocked', backlog: 'Backlog',
+    review: 'Review', pending: 'Review / pending', done: 'Done' }
+  const defs = Object.entries(labels).filter(([key]) => filtered.some(p => lane(p) === key))
+  $('lanesGrid').innerHTML = defs.map(([key, label]) => {
+    const list = filtered.filter(p => lane(p) === key)
     const shown = label === 'Done' ? list.slice(-24).reverse() : list
     return `
       <div class="lane-col">
@@ -2563,10 +2588,14 @@ function connect() {
     clearTimeout(timer)
     stale = true
     retireQueue()
-    if (STATE?.obligations) {
+    if (ZOOM_LEVEL === 2) triggerZoom(1, FOCUS_HARNESS)
+    ACTIVE_SCENE.nodes = []
+    ACTIVE_SUB_DOTS = []
+    window.__ACTIVE_EXT_DOTS = []
+    if (STATE) {
       if (modalTask) closeTaskModal()
       if (ZOOM_LEVEL === 1) { ACTIVE_SCENE.nodes = []; $('tip').style.opacity = '0' }
-      if (drawerTask || drawerStory || drawerNode) closeDrawer()
+      if (drawerTask || drawerStory || drawerNode || drawerExternal) closeDrawer()
     }
     clearHandoffRoute()
     COORDINATOR_ID = null
