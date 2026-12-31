@@ -16,8 +16,8 @@ one independent temporary publisher, host, telemetry directory, worker and Git r
 
 | Simulated route | Frames | Sends | Ref effects | Receipts | Releases | Retired CLI writes | Final holds |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Codex to Claude | 11 | 1 | 1 | 1 | 1 | 1 | 0 | 0 |
-| Claude to Codex | 11 | 1 | 1 | 1 | 1 | 1 | 0 | 0 |
+| Codex to Claude | 11 | 1 | 1 | 1 | 1 | 0 | 0 |
+| Claude to Codex | 11 | 1 | 1 | 1 | 1 | 0 | 0 |
 
 1. Observe missing authority and explicit vacancy separately. Enroll a private
    session, accept T and pin the ordered batch outside the state directory.
