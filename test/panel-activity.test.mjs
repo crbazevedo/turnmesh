@@ -1,12 +1,15 @@
 import test from 'node:test'
-import { mkdtempSync, rmSync, mkdirSync, realpathSync, writeFileSync, unlinkSync } from 'node:fs'
+import { mkdtempSync, rmSync, mkdirSync, realpathSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createReader } from '../src/panel.mjs'
 import { writeJsonAtomic } from '../src/atomic.mjs'
 import assert from 'node:assert/strict'
 import vm from 'node:vm'
-import { readFileSync } from 'node:fs'
+import { changeTasks, claimCoordinator, currentLease } from '../src/coordinator.mjs'
+import { localAuthority } from '../src/local-authority.mjs'
+import { execFileSync } from 'node:child_process'
+import { OUTER_LOOP_FSMS } from '../src/loop-fsm.mjs'
 
 function page() {
   const elements = new Map(), noop = () => {}
@@ -16,19 +19,12 @@ function page() {
       contains: k => classes.has(k), toggle: noop }, addEventListener: noop, getContext: () => ({ setTransform: noop }),
       querySelectorAll: () => [], querySelector: element, appendChild: noop, insertBefore: noop }
   }
-  function get(id) {
-    if (!elements.has(id)) elements.set(id, element())
-    return elements.get(id)
-  }
+  const get = id => elements.get(id) || elements.set(id,element()).get(id)
   const document = { getElementById: get, createElement: element, querySelector: () => null, querySelectorAll: () => [], addEventListener: noop }
-  let stream
-  class EventSource {
-    constructor() { stream = this }
-    addEventListener() {}
-    close() {}
-  }
+  const stream = { addEventListener: noop, close: noop }
+  function EventSource() { return stream }
   const ctx = vm.createContext({ document, EventSource, performance, addEventListener: noop, requestAnimationFrame: noop,
-    innerWidth: 1400, innerHeight: 900, setInterval: noop, setTimeout: noop, clearTimeout: noop, fetch: () => new Promise(noop) })
+    innerWidth: 1400, innerHeight: 900, setInterval: (fn,ms)=>{ if(ms===1000) ctx.refresh=fn }, setTimeout: noop, clearTimeout: noop, fetch: () => new Promise(noop) })
   ctx.window = ctx
   const run = code => vm.runInContext(code, ctx, { timeout: 2000 })
   run(readFileSync(new URL('../panel/index.html', import.meta.url), 'utf8').split('<script>')[1].split('</script>')[0])
@@ -38,18 +34,12 @@ function page() {
   }, disconnect: () => stream.onerror() }
 }
 
-
-import { changeTasks, claimCoordinator, currentLease } from '../src/coordinator.mjs'
-import { localAuthority } from '../src/local-authority.mjs'
-import { execFileSync } from 'node:child_process'
-import { OUTER_LOOP_FSMS } from '../src/loop-fsm.mjs'
 const start = Date.parse('2026-12-31T10:00:00Z')
 function setup(t) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'tm-activity-')))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const dir = join(root,'publisher'), source = join(root,'observer')
-  mkdirSync(dir)
-  mkdirSync(source)
+  for (const path of [dir,source]) mkdirSync(path)
   let at = start
   const observer = {dir:source,project:'shop',run:'trial',from:'codex',to:'claude'}
   const file = join(source,'observation.json')
@@ -173,4 +163,53 @@ test('C2 old reports stay offline even after a read without evidence', t => {
   f.send({...observed,reporting:start-86400000})
   for (const r of [f.reader,createReader(f.options)])
     assert.equal(loop(r.state(),'reporting').state,'offline')
+})
+
+test('C2 host samples never imply run totals on rows, labels or tips', t => {
+  const f=setup(t)
+  for (const a of [undefined,observed,{...observed,reporting:start+1}]) {
+    f.tick(1)
+    f.send(a)
+    const frame=f.reader.state(), html=f.show(frame)
+    for (const id of ['reporting','self_reflection']) {
+      const tip=f.ui.run("loopTip('"+id+"')"), row=html.split('id="lp-'+id+'"')[1].split('class="lp-row')[0]
+      assert.doesNotMatch(row+tip,/nothing in 24|(?:null|\d+) (?:runs )?in 24|errand not named/i)
+      assert.equal(loop(frame,id).runsInWindow,null)
+      assert.match(row,/aria-label="[^"]*unknown/i)
+    }
+  }
+})
+
+test('C1 review stays an active task with a stopped session', t => {
+  const f=setup(t)
+  f.send(observed)
+  f.show({...f.reader.state(),pointers:[{id:'Q',project:'shop',status:'revisao',harness:'codex'}]})
+  assert.match(f.ui.get('hudSub').textContent,/1 active task/)
+  f.ui.run('renderSubagentsDrawer()')
+  assert.match(f.ui.get('drawer').innerHTML,/Open tasks \(1\).*codex stopped.*Q.*in review/is)
+  f.ui.run("inspectNode({id:'codex',label:'Codex'})")
+  assert.match(f.ui.get('drawer').innerHTML,/1 active.*codex stopped/is)
+})
+
+test('C3 withdraw a fixed tooltip and the open route on expiry', t => {
+  const f=setup(t), {ui}=f
+  f.send(observed)
+  f.show()
+  ui.run("LOOP_HOVER='reporting';$('tip').innerHTML=loopTip(LOOP_HOVER);$('tip').style.opacity='1'")
+  f.tick(1)
+  f.send({...observed,reporting:null})
+  f.show({...f.reader.state(),handoff:{phase:'switch',status:'running',from:'codex',to:'claude'}})
+  ui.run('refresh(); openHandoffDrawer()')
+  assert.ok(ui.run('HO_OPEN && liveHandoff()'))
+  assert.ok(ui.run("$('tip').style.opacity!=='1' || !$('tip').innerHTML.includes('On time')"))
+  ui.run('Date.now=()=>'+(start+10002)+';refresh()')
+  assert.equal(ui.run('!!liveHandoff() || HO_OPEN'),false)
+})
+
+test('C2 an old dispatch stays on hold on identical reads', t => {
+  const f=setup(t)
+  writeJsonAtomic(f.options.roadmapFile,{stories:[]})
+  const event={seq:1,type:'task_dispatched',at:new Date(start-86400000).toISOString()}
+  writeFileSync(join(f.dir,'events.jsonl'),JSON.stringify(event)+'\n')
+  for(let i=0;i<2;i++) assert.equal(loop(f.reader.state(),'job_shop').state,'holding')
 })
