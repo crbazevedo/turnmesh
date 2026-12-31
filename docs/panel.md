@@ -91,3 +91,7 @@ writeJsonAtomic(join(source, 'observation.json'), {
 The observer never appends to Pulse or alters task evidence. Settings changes
 are disabled. Without these flags the original single-folder panel still reads
 last-handoff.json and accepts mode changes. That mode cannot bind a second source.
+
+Keep roadmap and ritual inputs outside the telemetry folder. Use roadmap.json
+and rituals/ in the publisher or separate public inputs. A conflicting role or
+multiply linked input stops the read, including new aliases after startup.

@@ -63,9 +63,20 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
   const observe = observer === undefined ? null : bindObserver(dir, observer, now)
   const at = (name) => join(dir, name)
   const freeSince = {} // when each loop last stopped waiting, or when the panel first saw it
-  const roadmap = () => roadmapFile ? readJsonSafe(roadmapFile, null) : null
+  observe?.check(roadmapFile)
+  observe?.check(ritualsDir, true)
+  const roadmap = () => {
+    observe?.check(roadmapFile)
+    const doc = roadmapFile ? readJsonSafe(roadmapFile, null) : null
+    if (observe && doc && !Array.isArray(doc.stories) && !Array.isArray(doc.projects))
+      throw Error('Expected a public roadmap in observer mode')
+    return doc
+  }
   const projects = () => (roadmap()?.projects ?? []).map((p) => p.id)
-  const rituals = () => ritualsDir && existsSync(ritualsDir) ? loadRituals(ritualsDir) : { rituals: [], warnings: [] }
+  const rituals = () => {
+    observe?.check(ritualsDir, true)
+    return ritualsDir && existsSync(ritualsDir) ? loadRituals(ritualsDir) : { rituals: [], warnings: [] }
+  }
 
   function settings() {
     const mode = readJsonSafe(at('settings.json'), {}).usageMode

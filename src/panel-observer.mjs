@@ -1,6 +1,6 @@
 // The trusted launcher supplies the binding independently of the observation.
 // Only public enumerations and a timestamp may cross from the snapshot.
-import { lstatSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { lstatSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { HANDOFF_PHASES } from './handoff.mjs'
 
@@ -51,7 +51,7 @@ export function bindObserver(dir, config, now) {
     publisher: publisher.name, source: source.name }
   const file = join(source.name, 'observation.json')
   let latest = -1, previous, disputed = false
-  return roadmap => {
+  const read = roadmap => {
     try {
       const a = directory(dir), b = directory(path)
       if (a.key !== publisher.key || a.name !== publisher.name || b.key !== source.key || b.name !== source.name ||
@@ -81,6 +81,24 @@ export function bindObserver(dir, config, now) {
       return { observer: { status: 'fresh', watcher, at }, handoff }
     } catch (err) { return rejected(err.code === 'ENOENT' ? 'missing' : 'invalid') }
   }
+  // Validate other reader roles before opening them, including files added later.
+  function check(input, folder = false) {
+    if (!input) return
+    try {
+      if (!outside(source.name, resolve(input))) throw Error()
+      const name = realpathSync.native(input)
+      if (!outside(source.name, name)) throw Error()
+      const info = statSync(name)
+      if (folder) {
+        if (!info.isDirectory() || name === publisher.name) throw Error()
+        for (const entry of readdirSync(input))
+          if (entry.endsWith('.json')) check(join(input, entry))
+      } else if (!info.isFile() || info.nlink !== 1) throw Error()
+    } catch (err) {
+      if (err.code !== 'ENOENT') throw Error('Conflicting panel observer input')
+    }
+  }
+  return Object.assign(read, { check })
 }
 
 // A partial binding must never open the writable legacy panel.
