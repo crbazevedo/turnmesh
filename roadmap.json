@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T23:50:03.446Z",
+  "updatedAt": "2026-12-31T00:01:15.511Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10393,7 +10393,7 @@
       "effort": "M",
       "priority": "P0",
       "criticality": "normal",
-      "status": "backlog",
+      "status": "pronta",
       "dependsOn": [
         "TMR-267",
         "TMR-278"
@@ -10431,19 +10431,26 @@
         }
       },
       "refinement": {
-        "pending": true,
+        "pending": false,
         "source": "#283",
-        "plannedSpec": "docs/specs/TMR-283.md",
-        "plannedTests": [
+        "spec": "docs/specs/TMR-283.md",
+        "tests": [
           "test/panel-obligations.test.mjs"
         ],
-        "missing": [
-          "versioned specification",
-          "executable acceptance tests on current base",
-          "operational admission"
-        ]
+        "baseline": "6c21fac00fef22631524ee333708ebf34043722b",
+        "testFirst": "33eb0f162c553757b38b1705e8783173d48cd5c4",
+        "baselineResult": "Five failures on the unchanged runtime. Missing managed counts and task obligations, Done instead of Waiting in the inline view.",
+        "liveAdmission": "unavailable, isolated fixtures only"
       },
-      "parentId": "cockpit-continuity"
+      "parentId": "cockpit-continuity",
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/289",
+        "contextArtifacts": [
+          "docs/specs/TMR-283.md",
+          "test/panel-obligations.test.mjs"
+        ],
+        "limitations": "Read-only local evidence from cooperative Core writers. No destination verification, checkpoint authority, multi-file transaction, live admission or physical browser measurement."
+      }
     },
     {
       "kind": "code",

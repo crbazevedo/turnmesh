@@ -739,24 +739,43 @@ function renderCrumbs() {
 }
 window.triggerZoom = triggerZoom
 
+let modalTask, drawerTask, drawerStory
+const pendingResult = p => p?.status === 'concluida' && p.obligation && (!p.obligation.known || p.obligation.open)
+function obligationText(o) {
+  if (!o) return ''
+  if (!o.known) return 'Obligations unknown · check the records'
+  const result = o.accepted ? 'Accepted · publication ' + (o.published ? 'confirmed' : 'unconfirmed') : 'No acceptance'
+  return result + (o.held ? ` · ${o.held} held slot${o.held === 1 ? '' : 's'}` : ' · all slots released') +
+    (o.quarantined ? ` · ${o.quarantined} attempt${o.quarantined === 1 ? '' : 's'} with quarantined work` : '')
+}
+function obligationSummary(o) {
+  if (!o) return ''
+  if (!o.known) return 'Managed obligations unknown'
+  return `${o.accepted} accepted · ${o.unpublished} unconfirmed publication${o.unpublished === 1 ? '' : 's'} · ${o.held} held slot${o.held === 1 ? '' : 's'}` +
+    (o.quarantined ? ` · ${o.quarantined} with quarantine` : '')
+}
+const obligationLine = t => t?.obligation ? `<div class="hud-sub" style="color:var(--amber)">${esc(obligationText(t.obligation))}</div>` : ''
 function openTaskModal(t) {
-  if (!t) return
+  t = STATE?.pointers?.find(p => p.id === t?.id) || t
+  if (!t || (stale && t.obligation)) return
+  modalTask = t.id
   $('tip').style.opacity = '0'
   const from = Date.parse(t.startedAt || t.started_at || '')
   const to = t.status === 'concluida' ? Date.parse(t.finishedAt || t.finished_at || t.updated_at || '') : Date.now()
   const mins = Math.floor((to - from) / 60000)
   const time = Number.isFinite(mins) && mins >= 0 ? (mins < 1 ? '< 1 min' : mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`) : '—'
-  const label = { concluida: 'Done', arquivada: 'Archived', revisao: 'In review', em_curso: 'In progress', despachada: 'Dispatched', bloqueada: 'Blocked', pronta: 'Queued', falhou: 'Failed', aguardando_externo: 'Waiting' }[t.status] || t.status || '—'
+  const label = pendingResult(t) ? (t.obligation.known ? 'Accepted' : 'Unknown') : { concluida: 'Done', arquivada: 'Archived', revisao: 'In review', em_curso: 'In progress', despachada: 'Dispatched', bloqueada: 'Blocked', pronta: 'Queued', falhou: 'Failed', aguardando_externo: 'Waiting' }[t.status] || t.status || '—'
   const who = getNodeById(t.harness)?.label || t.harness || 'TurnMesh'
   $('taskModal').innerHTML = `
     <button class="d-close" onclick="closeTaskModal()">×</button>
     <div class="d-kicker">${esc(who)} · ${esc(t.kind || 'task')}</div>
     <h2 class="d-title" style="margin-bottom:6px">${esc(t.title || t.id)}</h2>
     <div class="mono" style="color:var(--muted);font-size:11.5px">${esc(t.id)}</div>
+    ${obligationLine(t)}
     <div class="tm-kpis">
       <div class="tm-kpi"><strong>${esc(label)}</strong><span>Status</span></div>
       <div class="tm-kpi"><strong>${esc(time)}</strong><span>${t.status === 'concluida' ? 'Duration' : 'Elapsed'}</span></div>
-      <div class="tm-kpi"><strong>${esc(t.attempts || 1)}</strong><span>Runs</span></div>
+      <div class="tm-kpi"><strong>${esc(t.obligation?.epochs || t.attempts || 1)}</strong><span>Runs</span></div>
     </div>
     ${t.evidence ? `<div class="d-sec"><div class="d-label">Evidence</div><div class="d-val">${esc(t.evidence)}</div></div>` : ''}
     ${t.block ? `<div class="d-sec"><div class="d-label">Note</div><div class="d-val">${esc(t.block)}</div></div>` : ''}
@@ -765,6 +784,7 @@ function openTaskModal(t) {
   $('taskModalBg').classList.add('open')
 }
 function closeTaskModal() {
+  modalTask = null
   $('taskModalBg').classList.remove('open')
 }
 window.closeTaskModal = closeTaskModal
@@ -798,6 +818,7 @@ const STORY_STATUS = { concluida: 'Done', pronta: 'Queued', em_curso: 'In progre
 function storyNow(id) {
   const p = (STATE?.pointers || []).find((x) => x.id === id)
   const s = (STATE?.roadmap?.stories || []).find((x) => x.id === id)
+  if (pendingResult(p)) return { title: s?.title || p.title || id, status: 'aguardando_externo' }
   // Live work wins over the roadmap file, which only changes when a PR lands.
   const status = ['em_curso', 'aguardando_externo', 'concluida', 'bloqueada'].includes(p?.status) ? p.status : s?.status
   return { title: s?.title || p?.title || id, status: status || null }
@@ -902,6 +923,7 @@ function pctBars(rows) {
 function alwaysOnCards(on, label) {
   const u = on?.utilization, l = on?.loops
   const cards = []
+  if (on?.obligations) cards.push(chartCard('Managed work', obligationSummary(on.obligations), ''))
   if (u) {
     const live = on.now.filter((h) => h.reason !== 'disabled')
     const nowText = (h) => h.reason ? IDLE_WHY[h.reason] + (h.reason === 'unavailable' && h.until ? ` until ${fmtDay(h.until)}` : '') : h.known === false ? `${h.running} now, slots not recorded` : h.running > h.slots ? `${h.running} now, starting no more` : `${h.running} of ${h.slots} now`
@@ -1038,10 +1060,12 @@ window.addEventListener('keydown', (e) => {
 
 // --- Drawer ---
 function openDrawer(html) {
+  drawerTask = drawerStory = null
   $('drawer').innerHTML = html
   $('drawer').classList.add('open')
 }
 function closeDrawer() {
+  drawerTask = drawerStory = null
   if (HO_OPEN && $('hoKicker')) $('drawer').innerHTML = ''
   HO_OPEN = false
   SELECTED_NODE = null
@@ -1986,7 +2010,7 @@ function inspectNode(n) {
   const b = (STATE?.budget?.harnesses || []).find((h) => h.harness === n.id)
   const pct = b?.window5h?.estimatedPct
   const tasks = (STATE?.pointers || []).filter((p) => p.harness === n.id)
-  const done = tasks.filter((t) => t.status === 'concluida').length
+  const done = tasks.filter((t) => t.status === 'concluida' && !pendingResult(t)).length
   const active = tasks.filter((t) => t.status === 'em_curso' || t.status === 'despachada').length
   openDrawer(`
     <button class="d-close" onclick="closeDrawer()">×</button>
@@ -2014,15 +2038,17 @@ function inspectNode(n) {
 
 window.openTask = function(id) {
   const t = (STATE?.pointers || []).find((p) => p.id === id)
-  if (!t) return
+  if (!t || (stale && t.obligation)) return
   openDrawer(`
     <button class="d-close" onclick="closeDrawer()">×</button>
-    <div class="d-kicker">${esc(t.harness || 'TurnMesh')} · ${esc(t.status)}</div>
+    <div class="d-kicker">${esc(t.harness || 'TurnMesh')} · ${esc(pendingResult(t) ? 'Waiting' : t.status)}</div>
     <h2 class="d-title">${esc(t.title || t.id)}</h2>
+    ${obligationLine(t)}
     ${t.evidence ? `<div class="d-sec"><div class="d-label">Evidence</div><div class="d-val">${esc(t.evidence)}</div></div>` : ''}
     ${t.block ? `<div class="d-sec"><div class="d-label">Note</div><div class="d-val">${esc(t.block)}</div></div>` : ''}
     ${t.prompt ? `<div class="d-sec"><div class="d-label">Goal</div><div class="d-val">${esc(t.prompt)}</div></div>` : ''}
   `)
+  drawerTask = id
 }
 
 // --- Render real data into HUD + Overlay views ---
@@ -2251,7 +2277,7 @@ function emitRealPackets(s) {
     if (p.status === 'em_curso' || p.status === 'despachada') {
       spawnPacket('core', h, p.title || p.id)
     } else if (p.status === 'concluida') {
-      spawnPacket(h, 'core', `${p.title || p.id} · done`)
+      spawnPacket(h, 'core', `${p.title || p.id} · ${obligationText(p.obligation) || 'done'}`)
     } else if (p.status === 'falhou') {
       spawnPacket(h, 'core', `${p.title || p.id} · needs attention`, '#c96a5d')
     }
@@ -2327,6 +2353,7 @@ function renderRoadmap() {
 function setRm(next) { Object.assign(RM, next); renderRoadmap() }
 function toggleMs(id) { if (RM.open.has(id)) { RM.open.delete(id); RM.all.delete(id) } else RM.open.add(id); renderRoadmap() }
 function openStory(id) {
+  if (stale && STATE?.obligations) return
   const doc = STATE?.roadmap
   const stories = liveStories()
   const s = stories.find((x) => x.id === id)
@@ -2350,6 +2377,7 @@ function openStory(id) {
     <button class="d-close" aria-label="Close" onclick="closeDrawer()">×</button>
     <div class="d-kicker">${esc(proj?.name || s.project)} · ${RM_STATE[s.state]} · ${esc(s.priority || 'No priority')}</div>
     <h2 class="d-title">${esc(s.id)} · ${esc(s.title)}</h2>
+    ${obligationLine(STATE.pointers.find(t => t.id === id))}
     ${s.contract?.doneCriteria?.length ? sec('Done when', `<ul class="rit-ul">${s.contract.doneCriteria.map((c) => `<li>${esc(c.text)}</li>`).join('')}</ul>`) : ''}
     ${ex.promptSummary ? sec('Goal', `<div class="d-val">${esc(ex.promptSummary)}</div>`) : ''}
     ${sec('Needs', chips(s.dependsOn || []))}
@@ -2360,6 +2388,7 @@ function openStory(id) {
     ${sec('Evidence', `<div class="d-val">${esc(s.evidence || 'Not recorded')}</div>`)}
     ${links.length ? `<div class="d-sec rm-links">${links.map(([u, l]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l} ↗</a>`).join('')}</div>` : ''}
   `)
+  drawerStory = id
 }
 Object.assign(window, { RM, setRm, toggleMs, openStory, renderRoadmap })
 
@@ -2367,6 +2396,11 @@ function renderAll(s) {
   const titles = new Map((s.roadmap?.stories || []).map((x) => [x.id, x.title]))
   for (const p of s.pointers || []) p.title = titles.get(p.id) || p.title
   STATE = s
+  const currentTask = id => s.pointers.find(p => p.id === id)
+  if (modalTask) currentTask(modalTask) ? openTaskModal(currentTask(modalTask)) : closeTaskModal()
+  if (drawerTask) currentTask(drawerTask) ? openTask(drawerTask) : closeDrawer()
+  if (drawerStory) s.roadmap?.stories?.some(x => x.id === drawerStory && x.status !== 'arquivada') ? openStory(drawerStory) : closeDrawer()
+  const summary = obligationSummary(s.obligations)
   CMD_PROJECTS = (s.roadmap?.projects || []).map((p) => ({ id: p.id, label: p.name }))
   if (!CMD_PROJECTS.some((p) => p.id === CMD_PROJECT)) CMD_PROJECT = CMD_PROJECTS[0]?.id ?? null
   $('sampleTag').hidden = !s.sample
@@ -2385,7 +2419,7 @@ function renderAll(s) {
   const pct = pctOf(doneN, stories.length)
   const activeN = (s.pointers || []).filter((p) => p.status === 'em_curso').length
   $('hudPct').innerHTML = `${pct}<span>%</span>`
-  $('hudSub').textContent = `${doneN} of ${stories.length} stories · ${activeN} task${activeN === 1 ? '' : 's'} running · ${stories.filter((x) => x.state === 'ready').length} ready`
+  $('hudSub').textContent = `${doneN} of ${stories.length} stories · ${activeN} task${activeN === 1 ? '' : 's'} running · ${stories.filter((x) => x.state === 'ready').length} ready` + (summary ? ' · ' + summary : '')
   $('hudBar').style.width = `${pct}%`
 
   $('hudProjects').innerHTML = (s.roadmap?.projects || []).map((p) => {
@@ -2425,8 +2459,8 @@ function renderAll(s) {
   const defs = [
     ['To do', (p) => p.status === 'pronta' || p.status === 'bloqueada'],
     ['In progress', (p) => p.status === 'despachada' || p.status === 'em_curso'],
-    ['Review', (p) => p.status === 'revisao' || p.status === 'falhou'],
-    ['Done', (p) => p.status === 'concluida']
+    [s.obligations ? 'Review / pending' : 'Review', (p) => p.status === 'revisao' || p.status === 'falhou' || pendingResult(p)],
+    ['Done', (p) => p.status === 'concluida' && !pendingResult(p)]
   ]
   $('lanesGrid').innerHTML = defs.map(([label, fn]) => {
     const list = filtered.filter(fn)
@@ -2440,6 +2474,7 @@ function renderAll(s) {
             return `
               <div class="t-row" ondblclick="openTask(${arg(t.id)})">
                 <div class="t-name">${esc(t.title || t.id)}</div>
+                ${obligationLine(t)}
                 <div class="t-who"><span class="dot-sm" style="background:${col}"></span>${esc(t.harness || 'mesh')}</div>
               </div>
             `
@@ -2451,12 +2486,15 @@ function renderAll(s) {
 
   // Pulse view
   const open = ptrs.filter((p) => ['bloqueada', 'falhou'].includes(p.status)).length
-  $('pulseHealth').textContent = open ? `${open} need attention` : 'Nothing blocked'
+  $('pulseHealth').textContent = [open ? `${open} need attention` : '', summary].filter(Boolean).join(' · ') || 'Nothing blocked'
   const name = (id) => titles.get(id) || (s.pointers || []).find((p) => p.id === id)?.title || id || ''
   const EV = {
     task_added: (e) => `Queued: ${name(e.task?.id)}`,
     task_dispatched: (e) => `Started: ${name(e.taskId)}`,
-    task_completed: (e) => `Done: ${name(e.taskId)}`,
+    task_completed: (e) => `${e.attemptV1 ? 'Accepted' : 'Done'}: ${name(e.taskId)}`,
+    attempt_published: e => `Publication confirmed: ${name(e.taskId)}`,
+    attempt_released: e => `Slot released: ${name(e.taskId)}`,
+    attempt_quarantined: e => `Result quarantined: ${name(e.taskId)}`,
     task_status: (e) => `${STORY_STATUS[e.status] || e.status}: ${name(e.taskId)}`,
     discovery_run: (e) => `Looked for new work${e.project ? ` in ${e.project}` : ''}`,
     handoff_started: () => 'Handoff started',
@@ -2466,6 +2504,11 @@ function renderAll(s) {
     coordinator_handoff: (e) => `Coordinator changed: ${hoLabel(e.from)} → ${hoLabel(e.to)}`,
     harness_unavailable: (e) => `${hoLabel(e.harness)} is out of quota`,
     ritual_recorded: () => 'Ritual recorded'
+  }
+  if (s.obligations?.known === false) {
+    for (const k of ['attempt_published', 'attempt_released', 'attempt_quarantined'])
+      EV[k] = e => `Unverified receipt: ${name(e.taskId)}`
+    EV.task_completed = e => `Unverified result: ${name(e.taskId)}`
   }
   const evs = (s.events || []).slice(0, 40)
   $('pulseList').innerHTML = evs.map((e) => `
@@ -2485,6 +2528,10 @@ function connect() {
   function invalidate() {
     clearTimeout(timer)
     stale = true
+    if (STATE?.obligations) {
+      if (modalTask) closeTaskModal()
+      if (drawerTask || drawerStory) closeDrawer()
+    }
     clearHandoffRoute()
     COORDINATOR_ID = null
     $('sigDot').classList.add('off')
