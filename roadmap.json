@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T10:01:06.917Z",
+  "updatedAt": "2026-12-31T10:21:45.601Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10630,7 +10630,7 @@
       "effort": "M",
       "priority": "P1",
       "criticality": "normal",
-      "status": "backlog",
+      "status": "pronta",
       "dependsOn": [],
       "evidence": "https://github.com/crbazevedo/turnmesh/issues/285",
       "id": "TMR-285",
@@ -10664,17 +10664,14 @@
         }
       },
       "refinement": {
-        "pending": true,
+        "pending": false,
         "source": "#285",
-        "plannedSpec": "docs/specs/TMR-285.md",
-        "plannedTests": [
+        "spec": "docs/specs/TMR-285.md",
+        "tests": [
           "test/panel-tasks.test.mjs"
         ],
-        "missing": [
-          "versioned specification",
-          "executable acceptance tests on current base",
-          "operational admission"
-        ]
+        "baseline": "6a9a8084842af5566e86b654d7a9398a24b88091",
+        "liveAdmission": "unavailable, isolated fixtures only"
       },
       "parentId": "cockpit-continuity"
     },
