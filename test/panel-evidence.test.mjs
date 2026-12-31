@@ -138,3 +138,26 @@ test('C2 C3 damaged lines preserve supported ordinary completion and forbid rece
     assert.ok(log.some(e => e.taskId === 'U' && e.type === 'task_completed'))
   }
 })
+
+test('C2 a newer dispatch supersedes an ordinary close even during a torn write', async t => {
+  const { dir, add, token, paths, see } = fixture(t)
+  add('V')
+  changeTasks(dir, { action: 'close', ids: ['V'], note: 'ordinary' }, { token })
+  const prior = readFileSync(paths.pointers)
+  changeTasks(dir, { action: 'start', ids: ['V'], harness: 'worker' }, { token })
+  rmSync(paths.pointers)
+  assert.deepEqual((await see()).obligations?.unknownIds, ['V'])
+  writeFileSync(paths.pointers, prior)
+  writeFileSync(paths.log, Buffer.from([255]), { flag: 'a' })
+  assert.equal((await see()).pointers[0].obligation?.known, false)
+})
+
+test('C2 snapshot contradicts an apparently ordinary prefix', async t => {
+  const { add, accept, paths, see } = fixture(t)
+  add('T')
+  const prefix = readFileSync(paths.log), prior = readFileSync(paths.pointers)
+  accept('T')
+  writeFileSync(paths.log, prefix)
+  writeFileSync(paths.pointers, prior)
+  assert.deepEqual((await see()).obligations?.unknownIds, ['T'])
+})
