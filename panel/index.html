@@ -2126,7 +2126,8 @@ function makeDecisionRow(d, animateNew) {
 function projectOfPointer(p) {
   if (CMD_PROJECTS.some((x) => x.id === p.project)) return p.project
   const r = STATE?.roadmap, story = r?.stories?.find((x) => x.id === p.id)
-  return r?.workstreams?.find((w) => w.id === story?.workstreamId)?.project ?? CMD_PROJECTS[0]?.id ?? null
+  const workstream = story && r.workstreams?.find(w => w.id === story.workstreamId)
+  return workstream ? workstream.project || 'turnmesh' : CMD_PROJECTS[0]?.id ?? null
 }
 
 function phaseOfPointer(p) {
