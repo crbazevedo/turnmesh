@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T09:50:27.337Z",
+  "updatedAt": "2026-12-31T10:01:06.917Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -10740,7 +10740,7 @@
       "effort": "M",
       "priority": "P0",
       "criticality": "normal",
-      "status": "pronta",
+      "status": "concluida",
       "dependsOn": [
         "TMR-284"
       ],
@@ -10783,9 +10783,57 @@
           "test/panel-continuity.test.mjs"
         ],
         "baseline": "80a143fd9da75c774b329abf9e20d2b6e26845b8",
-        "liveAdmission": "unavailable, isolated fixtures only"
+        "liveAdmission": "unavailable, isolated fixtures only",
+        "testFirst": "0026004db29109ba484571879d9ed0376c393490",
+        "baselineResult": "Two disposable process schedules passed on the unchanged runtime before adding the page and contradiction controls. Initial CI 1032/1032."
       },
-      "parentId": "cockpit-continuity"
+      "parentId": "cockpit-continuity",
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/295",
+        "contextArtifacts": [
+          "docs/specs/TMR-287.md",
+          "test/panel-continuity.test.mjs"
+        ],
+        "limitations": "One cooperative host with synthetic sessions and watcher. Page script in a minimal DOM. No physical browser, real harness or operational grant. Verify kit again after squash. D4 and D5 tracked separately. TM-147 remains blocked.",
+        "validation": "Both routes exercised 11 frames, one send, one Git effect, one receipt, one release and zero retired writes. All 20 negative controls detected. F1 reporting regression 1033/1034, corrected CI and local 1034/1034. Combined panel, integration and restart suite 43/43. Scope 4 files, 444/480 lines.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "80a143fd9da75c774b329abf9e20d2b6e26845b8",
+          "confirmedHead": "23aafc5beffdac1d5a16e308016eed6d464fb651",
+          "liveState": "confirmed absent for this integration",
+          "reason": "confirmed_absent",
+          "authorization": "Owner confirmed absence for serial cockpit integration. Recheck final refs before squash and reconcile local tasks, effects and reservations before operational use."
+        },
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52942857015/job/163913128203",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52943402946/job/163914945653",
+          "https://github.com/crbazevedo/turnmesh/pull/295#issuecomment-8250688915",
+          "https://github.com/crbazevedo/turnmesh/pull/295#pullrequestreview-6572808696",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52943820783/job/163916362700",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/52943886708/job/163916583668",
+          "https://github.com/crbazevedo/turnmesh/pull/295#issuecomment-8250761205",
+          "https://github.com/crbazevedo/turnmesh/pull/295#pullrequestreview-6572848359"
+        ],
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2026-12-31T10:00:31Z",
+          "taskId": "TMR-287",
+          "reviewer": "pilot_fix_report and pilot_fix_evidence (Codex/OpenAI)",
+          "independent": false,
+          "commit": "23aafc5beffdac1d5a16e308016eed6d464fb651",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        }
+      }
     },
     {
       "kind": "code",
