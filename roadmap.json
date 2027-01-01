@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T22:53:56.069Z",
+  "updatedAt": "2027-01-01T22:57:39.122Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -12778,7 +12778,7 @@
       "workstreamId": "ws-control-plane",
       "title": "Keep the cockpit deadline empty while a loop is waiting",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -12819,6 +12819,41 @@
           "test/panel-activity.test.mjs",
           "test/loop-health.test.mjs"
         ]
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T22:57:39.086Z",
+          "reviewer": "Codex/OpenAI, separate non-author sessions deadline_state and deadline_stream",
+          "independent": false,
+          "commit": "80ac0acba669e3362a68dbcfa8cd7125a84e95ec",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-337"
+        },
+        "scope": "Expose a null panel deadline during holds. Keep release eligibility and standalone loop health unchanged.",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/338",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/338#pullrequestreview-6586573211",
+          "https://github.com/crbazevedo/turnmesh/pull/338#pullrequestreview-6586573846",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53212484514"
+        ],
+        "limitations": "Synthetic HTTP and page checks only. No real host or browser evidence. #300 on late vs overdue classification remains separate.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "a45cdf1cf771c05783c0f8f101a8a79e9f3478bf",
+          "confirmedHead": "80ac0acba669e3362a68dbcfa8cd7125a84e95ec",
+          "authorization": "Owner confirmed no live coordinator in either project for this stabilization round. Recheck current refs and concurrent work immediately before squash."
+        }
       }
     }
   ],
