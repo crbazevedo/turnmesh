@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { appendFileSync, existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { join, relative, resolve } from 'node:path'
+import { isAbsolute, join, relative, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { runCliAdapter } from './adapters.mjs'
@@ -423,6 +423,21 @@ function ask(question) {
   })
 }
 
+function localTips(action) {
+  const home = homedir()
+  if (!isAbsolute(home)) {
+    if (action) fail('A local tip choice needs an absolute home folder.')
+    return guidance({})
+  }
+  const marker = name => join(home, '.turnmesh', 'first-use', name + '.json')
+  if (action) {
+    try { createJsonExclusive(marker(action), { at: Date.now() }) }
+    catch { fail('Cannot save this local tip choice.') }
+  }
+  return guidance({ start: readJsonSafe(marker('start'))?.at,
+    dismissed: existsSync(marker('dismiss')), optOut: existsSync(marker('off')) })
+}
+
 /** `turnmesh onboard [--preview personal|build] [--tips start|dismiss|off] [--disabled <names>] [--have <names>] [--also <folder>]... [--log <events.jsonl>] [--json]` */
 async function runOnboard(args) {
   // An argument that is not understood is not repeated: it could be a key.
@@ -446,12 +461,13 @@ async function runOnboard(args) {
   const events = given['--log'].length ? readLog(given['--log'].at(-1)) : null
   const tools = findInstalled({ also }).map(t => disabled.includes(t.name) ? { ...t, enabled: false } : t)
   for (const name of disabled) if (!tools.some(t => t.name === name)) tools.push({ name, enabled: false })
+  const tips = mode && localTips(action)
   if (have === null) {
     const shown = `${formatFound(tools)}\n\n${formatQuestion()}`
     // With nobody to type, say how to answer instead of waiting or guessing.
     if (json || !process.stdin.isTTY) {
       console.log(json
-        ? JSON.stringify({ found: tools, question: formatQuestion(), answerWith: '--have' }, null, 2)
+        ? JSON.stringify({ found: tools, question: formatQuestion(), answerWith: '--have', ...(mode && { tips }) }, null, 2)
         : `${shown}\n\nAnswer by running it again with --have, for example: ${shortSelf()} onboard --have claude,grok`)
       return
     }
@@ -463,13 +479,7 @@ async function runOnboard(args) {
   } else if (!json) console.log(`${formatFound(tools)}\n`)
   const report = onboard({ have, tools, also, events })
   if (mode) {
-    const marker = name => join(homedir(), '.turnmesh', 'first-use', name + '.json')
-    if (action) {
-      try { createJsonExclusive(marker(action), { at: Date.now() }) }
-      catch { fail('Cannot save this local tip choice.') }
-    }
-    report.tips = guidance({ start: readJsonSafe(marker('start'))?.at,
-      dismissed: existsSync(marker('dismiss')), optOut: existsSync(marker('off')) })
+    report.tips = tips
     report.draft = sampleDraft(mode, have[0], tools, disabled)
     if (!json) console.log(formatDraft(report) + '\n')
   }

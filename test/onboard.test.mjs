@@ -143,3 +143,18 @@ test('C4 exact tip window, dismissal, opt-out and sticky local choice on return'
   assert.equal(again.draft.send, false)
   assert.equal(again.tips.safetyVisible, true)
 })
+
+test('C4 never drops a tip choice when the tool question is unanswered or HOME is unsafe', t => {
+  const p = setup(t)
+  const preview = ['--preview', 'build', '--json']
+  const visit = (...args) => JSON.parse(p.run(...preview, ...args).stdout)
+  assert.equal(visit('--have', 'none', '--tips', 'start').tips.visible, true)
+  assert.equal(visit('--tips', 'off').tips.visible, false)
+  assert.equal(visit('--have', 'none').tips.visible, false)
+  for (const HOME of ['', 'relative']) {
+    const r = spawnSync(process.execPath, [CLI, 'onboard', ...preview, '--have', 'none', '--tips', 'start'],
+      { cwd: p.cwd, env: { HOME, PATH: '' } })
+    assert.equal(r.status, 1)
+    assert.deepEqual(readdirSync(p.cwd), [])
+  }
+})
