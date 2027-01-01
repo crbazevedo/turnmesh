@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T19:25:41.560Z",
+  "updatedAt": "2027-01-01T21:34:10.059Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -12497,6 +12497,97 @@
       }
     },
     {
+      "id": "TMR-321",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Preview commitments when access to an AI plan changes",
+      "kind": "code",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TMR-241",
+        "TMR-258"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/321",
+      "status": "concluida",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Normalize fresh, sourced, ordered entitlement, grant and shared pool changes. Distinguish warnings, grace, cancellation, loss, revocation, quota, outage and unknown without inferring access from billing."
+          },
+          {
+            "id": "C2",
+            "text": "Preview impacted tasks, scheduled work, delegations and reviewer capacity. Preserve case, owner, timing, checkpoint and receipt. Compare waiting, an owner brief and a compatible alternative. Reconcile uncertain effects first."
+          },
+          {
+            "id": "C3",
+            "text": "Rehearse loss and restoration offline. Require fresh decisions for a change of scope, account, payee, budget or publication. Never authorize, send, charge, reclaim or replay work."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-321.md",
+          "test/access-impact.test.mjs",
+          "src/access-impact.mjs",
+          "examples/access-impact.mjs"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 500
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-321.md",
+        "tests": [
+          "test/access-impact.test.mjs"
+        ],
+        "source": "https://github.com/crbazevedo/turnmesh/issues/321",
+        "missing": [],
+        "testFirst": "7555b652d35597d77cd40289f6562fff2d2d5604"
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T21:33:53Z",
+          "taskId": "TMR-321",
+          "reviewer": "Codex/OpenAI, separate non-author sessions continuity_cases and continuity_streams, rechecked by access_recheck_roles and access_recheck_billing",
+          "independent": false,
+          "commit": "4cbff581efdf6a0b09d803427a0f6dd4b7aa4db7",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "scope": "Read-only impact preview and offline example for directly held plans, scoped pools and independent grants.",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/336",
+        "contextArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/336#pullrequestreview-6586159142",
+          "https://github.com/crbazevedo/turnmesh/pull/336#pullrequestreview-6586163473",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53202549586"
+        ],
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/336#pullrequestreview-6586180713",
+          "https://github.com/crbazevedo/turnmesh/pull/336#pullrequestreview-6586181543",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53202615284/job/164752994884"
+        ],
+        "limitations": "Synthetic cases only. The trusted host supplies current obligations, ordered evidence, identity and availability. No live billing, account access, assignment or replay.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "61d365267b35ab474187136980980949edbcbfd7",
+          "confirmedHead": "4cbff581efdf6a0b09d803427a0f6dd4b7aa4db7",
+          "authorization": "Owner confirmed no live coordinator for TMR-321. Check current refs and concurrent work again before squash."
+        }
+      }
+    },
+    {
       "id": "TMR-334",
       "milestoneId": "ms-tm-remote-reliability",
       "workstreamId": "ws-control-plane",
@@ -12781,11 +12872,11 @@
               "TMR-192",
               "TMR-285",
               "TMR-286",
-              "TMR-287"
+              "TMR-287",
+              "TMR-321"
             ],
             "intake": [
-              248,
-              321
+              248
             ]
           }
         ],

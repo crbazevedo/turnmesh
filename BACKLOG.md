@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (85% · 133/156)
+## Control Plane & Outer Loops (85% · 134/157)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix an example SDK’s package version and test script _(migrated from BACKLOG.md)_
@@ -120,7 +120,7 @@
 - **TM-205** `pronta` `P2` `code` `S` [deps: TM-200, TM-201] — Trial: which story to start next, by comparing whole runs _(Asked by the owner on 2026-12-24)_
 - **TMR-306** `concluida` `P1` `bug` `M` — Count answered decisions once in the local panel _(https://github.com/crbazevedo/turnmesh/issues/306)_
 
-### Remote reliability and verifiable coordination — 74% (35/47)
+### Remote reliability and verifiable coordination — 75% (36/48)
 - **TMR-185** `concluida` `P0` `sdlc` `S` — Remote SDLC: spec-first delivery, evidence, and safe reconciliation _(https://github.com/crbazevedo/turnmesh/issues/185)_
 - **TMR-186** `concluida` `P0` `code` `S` [deps: TMR-185] — Event log integrity: expose corruption and sequence anomalies _(https://github.com/crbazevedo/turnmesh/issues/186)_
 - **TMR-187** `concluida` `P0` `qa_usability` `M` [deps: TMR-185, TMR-186] — Crash consistency: reproduce coordinator log, snapshot and pointer divergence _(https://github.com/crbazevedo/turnmesh/issues/187)_
@@ -167,6 +167,7 @@
 - **TMR-297** `concluida` `P1` `code` `S` — D4 · Resolve the default workstream project independently of tab order _(https://github.com/crbazevedo/turnmesh/issues/297)_
 - **TMR-328** `concluida` `P1` `code` `S` [deps: TMR-324] — Preserve configured limits in a shared external reviewer snapshot _(https://github.com/crbazevedo/turnmesh/issues/328)_
 - **TMR-320** `pronta` `P1` `code` `M` [parallel] [deps: TMR-189, TMR-328] — Verify local capability evidence for one role, account and operation _(https://github.com/crbazevedo/turnmesh/issues/320)_
+- **TMR-321** `concluida` `P1` `code` `M` [deps: TMR-241, TMR-258] — Preview commitments when access to an AI plan changes _(https://github.com/crbazevedo/turnmesh/issues/321)_
 - **TMR-334** `concluida` `P1` `code` `S` [deps: TMR-328] — Count custom participant identifiers consistently through a managed review batch _(https://github.com/crbazevedo/turnmesh/issues/334)_
 
 ## Intake, Capabilities & SDLC (93% · 51/55)
