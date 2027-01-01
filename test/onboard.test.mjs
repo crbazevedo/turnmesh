@@ -19,7 +19,7 @@ function setup(t) {
     writeFileSync(file, `#!/bin/sh\necho x > "${started}"\n`)
     chmodSync(file, 0o755)
   }
-  const run = (...args) => spawnSync(process.execPath, [CLI, 'onboard', ...args], { cwd, encoding: 'utf8', input: '', env: { PATH: bin, OPENROUTER_API_KEY: 'sk-or-secret-value' } })
+  const run = (...args) => spawnSync(process.execPath, [CLI, 'onboard', ...args], { cwd, encoding: 'utf8', input: '', env: { HOME: dir, PATH: bin, OPENROUTER_API_KEY: 'sk-or-secret-value' } })
   return { other, cwd, started, run }
 }
 
@@ -74,4 +74,72 @@ test('a loop that never ran is named with a next step', (t) => {
   writeFileSync(log, '')
   assert.match(p.run('--have', 'none', '--log', log).stdout, /never ran: bug_hunt/)
   assert.match(p.run('--have', 'none', '--log', join(p.cwd, 'no')).stderr, /No event log at/)
+})
+
+import { readFileSync } from 'node:fs'
+import * as first from '../src/onboard.mjs'
+const cases = JSON.parse(readFileSync(new URL('../docs/specs/TM-220-cases.json', import.meta.url)))
+const scope = { instance: 'local-b', account: 'b', role: 'worker', direction: 'invoke',
+  resource: 'sample revision', operation: 'build', epoch: 2 }
+const grant = { ...scope, observed: 9, expires: 12, enabled: true }
+const build = { ...cases.previews.find(r => r.id === 'build'), enabled: true, ...scope,
+  due: 'Friday', destination: 'here', inputs: ['patch'], duration: 'one turn', proof: 'tests' }
+
+test('C1/C3 replay all paths with zero effects and no authority from the fixture', () => {
+  for (const { next, id, effects, ...row } of cases.previews) {
+    const draft = first.previewAssignment(id === 'build' ? build : row, grant, 10)
+    assert.equal(draft.next, next, id)
+    assert.deepEqual(draft.effects, effects)
+    assert.equal(draft.send, false)
+  }
+  assert.equal(first.previewAssignment(build, null, 10).next, 'reconnect')
+  for (const key of Object.keys(scope)) {
+    for (const value of [undefined, 'different']) {
+      assert.notEqual(first.previewAssignment(build, { ...grant, [key]: value }, 10).next, 'preview', key)
+    }
+  }
+  for (const change of [{ expires: 10 }, { observed: 11 }, { enabled: false }, { expires: '11' }])
+    assert.notEqual(first.previewAssignment(build, { ...grant, ...change }, 10).next, 'preview')
+  for (const change of [{ enabled: false }, { reviewer: null }, { reviewer: build.worker },
+    { cost: 'paid' }, { direction: 'send' }, { due: '' }, { evidence: 'declared' }, { runObserved: false }])
+    assert.notEqual(first.previewAssignment({ ...build, ...change }, grant, 10).next, 'preview')
+  const personal = { ...build, operation: 'compare', reviewer: null }
+  assert.equal(first.previewAssignment(personal, { ...grant, operation: 'compare' }, 10).next, 'preview')
+})
+
+test('C1/C3 CLI distinguishes declaration, discovery and a local pause in both journeys', t => {
+  const p = setup(t)
+  for (const mode of ['personal', 'build']) {
+    const run = (...args) => JSON.parse(p.run('--preview', mode, '--json', ...args).stdout).draft
+    const draft = run('--have', 'codex,claude,codex', '--disabled', 'codex')
+    assert.equal(draft.next, 'keep-disabled')
+    assert.equal(draft.worker, 'codex')
+    assert.equal(draft.mode, mode)
+    for (const key of ['owner', 'resource', 'inputs', 'destination', 'duration', 'result', 'proof', 'due', 'check', 'cost'])
+      assert.ok(draft[key], key)
+    assert.equal(run('--have', 'claude').next, 'check-sign-in')
+    assert.equal(run('--have', 'none').next, 'local-example')
+    assert.equal(run('--have', 'codex').next, 'reconnect')
+  }
+  assert.equal(existsSync(p.started), false)
+  assert.deepEqual(readdirSync(p.cwd), [])
+})
+
+test('C4 exact tip window, dismissal, opt-out and sticky local choice on return', t => {
+  for (const r of cases.tips) {
+    const tips = first.guidance({ start: 0, optOut: r.optOut }, r.minutes * 60000)
+    assert.equal(tips.visible, r.visible)
+    assert.equal(tips.safetyVisible, true)
+  }
+  const p = setup(t)
+  const visit = (...args) => JSON.parse(p.run('--have', 'none', '--preview', 'personal', '--json', ...args).stdout)
+  assert.equal(visit().tips.visible, false)
+  assert.equal(visit('--tips', 'start').tips.visible, true)
+  assert.equal(visit().tips.visible, true)
+  assert.equal(visit('--tips', 'dismiss').tips.visible, false)
+  assert.equal(visit('--tips', 'off').tips.visible, false)
+  const again = visit('--tips', 'start')
+  assert.equal(again.tips.visible, false)
+  assert.equal(again.draft.send, false)
+  assert.equal(again.tips.safetyVisible, true)
 })
