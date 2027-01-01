@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T13:16:54.169Z",
+  "updatedAt": "2027-01-01T13:26:45.406Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -5126,7 +5126,41 @@
           "test/quickstart.test.mjs",
           "https://github.com/crbazevedo/turnmesh/pull/309#issuecomment-8281070361"
         ],
-        "limitations": "Fresh review and first-use evidence pending. Stand-ins only. No live coordinator access or operational changes."
+        "limitations": "Two fresh Codex reviews are same-vendor evidence only. The required different-harness review remains open. No live operation or release.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T13:26:33Z",
+          "reviewer": "check_branch and check_reader (Codex/OpenAI)",
+          "independent": false,
+          "commit": "171f5d7388e9e235375a21bf8c40cad46579b0d4",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-193"
+        },
+        "validation": "C1–C4 passed technically. Two reviewers reported one C1 issue. Both reproducers failed before and passed after correction. Focused 33/33, CI verify 1082/1082. A fresh reader reached the demo and verified a custom offline task in 32.65 seconds. No technical findings remain.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53144567316",
+          "https://github.com/crbazevedo/turnmesh/pull/309#pullrequestreview-6583588956",
+          "https://github.com/crbazevedo/turnmesh/pull/309#pullrequestreview-6583590415",
+          "https://github.com/crbazevedo/turnmesh/pull/309#issuecomment-8281972314",
+          "https://github.com/crbazevedo/turnmesh/pull/309#pullrequestreview-6583572812",
+          "https://github.com/crbazevedo/turnmesh/pull/309#pullrequestreview-6583573117"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "052b3adb25b869980bca132b46970a79fa4be86e",
+          "confirmedHead": "171f5d7388e9e235375a21bf8c40cad46579b0d4",
+          "authorization": "Owner confirmed no live coordinator for the sanitation round. Check current refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
       },
       "refinement": {
         "pending": false,
