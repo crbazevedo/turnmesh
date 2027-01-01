@@ -87,7 +87,7 @@ If it says the file exists and you did not write it for this guide, use another 
 
 `node ../turnmesh/src/cli.mjs init` writes a starter file instead, if you prefer. It never replaces one.
 
-Look at the plan. This starts nothing:
+Look at the plan. The untracked task file can trigger a warning about uncommitted changes. Tasks start from a commit. Keep private input out of that commit. This preview starts nothing:
 
 ```bash
 node ../turnmesh/src/cli.mjs run tasks.json
@@ -124,8 +124,8 @@ The CLI reports the check result. The panel can show recent events, but a standa
 
 **Read every attempt.** The tool can commit its work, make no edits or leave files behind after a failure.
 
-- `changes in` gives a retained worktree. Inspect new files as well as the Git diff.
-- `branch` names a branch with saved commits. Review its log and diff against the starting commit. There may be no retained folder.
+- `changes in` gives a retained worktree. Run `git status --short` there. Inspect untracked files (marked `??`) as well as staged and unstaged edits.
+- `branch` names a branch to compare with the starting commit. Both labels can appear even if the branch has no new commits. In local practice, `NOTES.md` is untracked and integrating the branch alone would miss it. If the tool committed all the work, you may see just a branch. Review its log and diff.
 - `left by the check in` points to files the check left behind. `changed no files` means there were no tool edits to inspect in that result.
 - `not checked` lists a missing command or file boundary. `DONE` alone cannot tell you whether either ran.
 

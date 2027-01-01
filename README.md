@@ -61,7 +61,7 @@ After reviewing the plan, start the task with `node ../turnmesh/src/cli.mjs run 
 
 ## Read the result
 
-Each attempt starts in a separate worktree. A dependent task starts from the combined work of its prerequisites. Look for `changes in` (a retained folder) or `branch` (saved commits). A task can finish with `changed no files`. Review each attempt and the checks before integrating anything.
+Each attempt starts in a separate worktree. A dependent task starts from the combined work of its prerequisites. Inspect the folder after `changes in` for edits and untracked files. Check any reported `branch` against the starting commit too. Both can appear even when the branch has no new commits. A task can finish with `changed no files`. Review each attempt and the checks before integrating anything.
 
 After a quota error, another configured tool can retry the task only if it is eligible and available. Without one, look for `FAILED` and check which tasks never started.
 
