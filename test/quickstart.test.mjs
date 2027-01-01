@@ -111,3 +111,24 @@ printf '#!/bin/sh\\ntrue\\n' > ../other && chmod +x ../other
 echo '{"tools":{"claude":{},"other":{"bin":"../other","args":["{prompt}"]}},"tasks":[{"id":"a","prompt":"x"}]}' > t.json`)
   printed(sh('node ../turnmesh/src/cli.mjs run t.json --yes'), ['started  a (claude)', 'started  a (other)', 'DONE   a'])
 })
+
+test('the README, practice guide and site use the same scoped first task', () => {
+  const read = path => readFileSync(join(root, path), 'utf8')
+  const spec = JSON.parse(steps(2)[2].run.match(/<<'EOF'\n([\s\S]*?)\nEOF/)[1])
+  assert.deepEqual(spec.tasks[0].files, ['NOTES.md'])
+  assert.deepEqual(spec.tasks[0].check, ['test', '-s', 'NOTES.md'])
+  const home = read('README.md'), site = read('docs/index.html')
+  const examples = [home.match(/```json\n([\s\S]*?)\n```/), site.match(/<pre><code>(\{\s*"tools".*?)<\/code>/)]
+  for (const match of examples) {
+    assert.ok(match)
+    assert.deepEqual(JSON.parse(match[1]), spec)
+  }
+  for (const entry of [home, site, doc]) {
+    const preview = entry.indexOf('run tasks.json')
+    assert.ok(preview > 0 && entry.indexOf('run tasks.json --yes') > preview)
+    assert.match(entry, /quota/)
+    assert.match(entry, /review/i)
+  }
+  assert.match(home, /turnmesh-remote/)
+  assert.match(site, /turnmesh-remote/)
+})

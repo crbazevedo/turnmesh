@@ -188,3 +188,9 @@ TurnMesh chooses the tool for each task; a task file cannot. If a tool's output 
 | `the program "…" was not found` | `bin` is wrong, or the script is not executable | Check the path and `chmod +x` |
 | `none of the tools takes "code" tasks` | A tool named `gemini` takes only non-code work, and `code` is the default | Add another tool |
 | `Note: … may change the same files` | Two tasks could conflict when you combine them | Separate their `files`, or add `dependsOn` |
+
+<!-- TM-193 acceptance. Keep the three tracks in sequence with setup, expected output
+and failure recovery. Run test/quickstart.test.mjs on a clean copy with stand-ins.
+Check the README and site against the first task. Record time and obstacles for a
+fresh reader reaching demo and a checked task within ten minutes. Keep existing
+files and permissions intact. Revert the documentation and checks together. -->
