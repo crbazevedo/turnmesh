@@ -138,3 +138,16 @@ test('C3 an outstanding request never revives a disabled or excluded reviewer', 
   assert.equal(collect({ enabled: false }), false)
   assert.equal(collect({ roles: [] }), false)
 })
+
+test('C3 pending outside work and this batch consume the same explicit capacity', () => {
+  for (const id of ['openrouter', 'github']) {
+    for (const capacity of [1, 2]) {
+      const result = evaluateLoopPolicy({ now: 1000, retroDue: false, harnesses: {},
+        externalReviewers: [{ id, available: true, roles: ['review'], capacity }],
+        activeTasks: [{ id: 'active', harness: id, startedAt: 1000 }],
+        pullRequests: [7, 8].map(pr => ({ repo: 'o/r', pr, commit: 'abc', authorHarness: 'author' }))
+      })
+      assert.equal(result.requests?.length ?? 0, capacity - 1)
+    }
+  }
+})

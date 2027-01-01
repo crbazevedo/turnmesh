@@ -66,7 +66,7 @@ function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harness
     const sent = (id) => requests.filter((q) => q.reviewer === id && !q.collect).length
     const [pick] = planMultiHarnessDispatch([{ id: `${p.repo}#${p.pr}`, kind: 'review', authorHarness: p.authorHarness,
       effort: p.effort, allowPromoOverride: p.allowPromoOverride === true }], {
-      fleet, initialLoad: { ...load, openrouter: sent('openrouter'), github: sent('github') }, externalReviewers: due
+      fleet, initialLoad: { ...load, openrouter: (load.openrouter ?? 0) + sent('openrouter'), github: (load.github ?? 0) + sent('github') }, externalReviewers: due
     }).assignments
     if (!pick) continue
     if (pick.external) requests.push({ ...target, reviewer: pick.harness })
