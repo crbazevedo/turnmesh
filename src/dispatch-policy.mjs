@@ -1,78 +1,54 @@
 /**
- * Deterministic Resource-Aware & Complexity-Aware Multi-Harness Dispatcher (`TM-085`).
- *
- * Exists specifically so coordination survives context compaction: instead of
- * relying on prompt memory to delegate to Claude / Grok / Gemini / Muse,
- * coordinators call `planMultiHarnessDispatch()` (`turnmesh dispatch-plan`) to
- * get an exact, repeatable, load-balanced assignment matrix.
+ * A fixed input and roster give the same plan, so coordination survives context compaction.
+ * This ranks candidates only. The host checks current access and authority separately.
  */
-
 import { ACTIVE, lastSign } from './triage.mjs'
 
+const example = (roles, capacity = 2) => Object.freeze({
+  enabled: true, roles: Object.freeze(roles), model: null, promoCredits: false, capacity
+})
+const coding = example(['code', 'review', 'audit', 'spec', 'docs', 'architecture', 'ui', 'meta'])
+
+// Illustrative slots only. No provider, subscription or machine is inspected.
 export const DEFAULT_HARNESS_FLEET = Object.freeze({
-  antigravity: { enabled: true, roles: ['code', 'ui', 'review', 'meta', 'audit'], model: 'default', promoCredits: false, capacity: 3 },
-  claude: { enabled: true, roles: ['review', 'spec', 'code', 'architecture', 'audit'], model: 'claude-sonnet', promoCredits: false, capacity: 2 },
-  grok: { enabled: true, roles: ['review', 'audit', 'code'], model: 'gpt-6.3-astra', promoCredits: true, capacity: 2 },
-  gemini: { enabled: true, roles: ['research', 'image', 'eval'], model: 'gemini', promoCredits: false, capacity: 2 },
-  muse: { enabled: true, roles: ['personal', 'email', 'calendar', 'comms'], model: 'muse', promoCredits: false, capacity: 1 },
-  codex: { enabled: false, roles: ['code', 'review'], model: 'codex', promoCredits: false, capacity: 0 }
+  antigravity: coding, claude: coding, codex: coding, grok: coding,
+  gemini: example(['research', 'image', 'eval', 'review']),
+  muse: example(['personal', 'email', 'calendar', 'comms'], 1)
 })
 
-const PERSONAL_KINDS = new Set(['personal', 'email', 'calendar', 'comms', 'message'])
-const RESEARCH_KINDS = new Set(['research', 'image', 'eval', 'meta_research'])
-const PROMO_EFFORTS = new Set(['S', 'M'])
 const HIGH_EFFORTS = new Set(['L', 'XL'])
+const sameWorker = (a, b) => typeof a === 'string' && typeof b === 'string' &&
+  rosterKey(a) === rosterKey(b)
 
 function scoreHarnessForTask(harnessId, meta, task, activeLoad) {
   if (meta?.enabled !== true || meta.available === false ||
       !Number.isSafeInteger(meta.capacity) || meta.capacity <= 0) return -Infinity
-  const load = activeLoad[harnessId] || 0
-  if (load >= meta.capacity) return -Infinity
+  const load = activeLoad[harnessId] ?? 0
+  if (!Number.isSafeInteger(load) || load < 0 || load >= meta.capacity) return -Infinity
 
   const kind = String(task.kind || task.taskType || 'code').toLowerCase()
   const effort = String(task.effort || 'S').toUpperCase()
   if (!Array.isArray(meta.roles) || !meta.roles.includes(kind)) return -Infinity
-  const isHighEffort = HIGH_EFFORTS.has(effort)
-  const isPromoEligible = PROMO_EFFORTS.has(effort)
+  if (meta.promoCredits && HIGH_EFFORTS.has(effort) && task.allowPromoOverride !== true) return -Infinity
+  if ((kind === 'review' || kind === 'audit') && sameWorker(harnessId, task.authorHarness)) return -Infinity
 
-  if (meta.promoCredits && isHighEffort && !task.allowPromoOverride) return -Infinity
-  if (meta.promoCredits && isHighEffort && typeof task.allowPromoOverride !== 'boolean') return -Infinity
-
-  // Hard capability boundaries
-  if (PERSONAL_KINDS.has(kind)) {
-    return harnessId === 'muse' ? 100 - load * 10 : -Infinity
-  }
-  if (harnessId === 'muse') return -Infinity
-  if (RESEARCH_KINDS.has(kind)) {
-    if (harnessId === 'gemini') return 100 - load * 10
-    if (harnessId === 'antigravity') return 60 - load * 15
-    if (harnessId === 'claude') return 20 - load * 15 // when nobody else can
-    return -Infinity
-  }
-  if (harnessId === 'gemini') return -Infinity
-
-  // Coding / review / spec / audit harnesses
-  let score = 50
-  if (meta.roles.includes(kind)) score += 20
-  if (isHighEffort && harnessId === 'claude') score += 30
-  if ((kind === 'review' || kind === 'audit') && task.authorHarness && harnessId !== task.authorHarness) score += 90
-  if (meta.promoCredits && isPromoEligible) score += 10
-  // Anti-monopoly fairness: penalize piling onto already-loaded harnesses
+  let score = 70
   score -= load * 28
-  // Spend first where most quota is left.
   if (Number.isFinite(meta.headroomPct)) score += (meta.headroomPct - 50) / 2
   return score
 }
 
-/**
- * Deterministically assigns a batch of tasks across the enabled harness fleet,
- * guaranteeing:
- *  - `codex` (or any `enabled: false` harness) is NEVER assigned.
- *  - `gemini` never receives code/review; `muse` only receives personal offload.
- *  - already-assigned tasks (`assignedIds`) are skipped (compaction-safe idempotency).
- *  - reviews/audits prefer a DIFFERENT harness than `task.authorHarness` even under load.
- *  - load spreads across `antigravity`, `claude`, and `grok` (never 100% on one).
- */
+// Change the starting point only in the built-in example. Explicit fleets keep caller order.
+function candidates(fleet, task, illustrative) {
+  const rows = Object.entries(fleet)
+  if (!illustrative) return rows
+  const eligible = rows.filter(([, entry]) => entry.roles.includes(String(task.kind || task.taskType || 'code').toLowerCase()))
+  if (!eligible.length) return []
+  let offset = 0
+  for (const c of String(task.id)) offset = (offset * 31 + c.codePointAt(0)) % eligible.length
+  return eligible.slice(offset).concat(eligible.slice(0, offset))
+}
+
 export const DEFAULT_PROJECT_WEIGHTS = Object.freeze({
   turnmesh: 2
 })
@@ -109,13 +85,13 @@ export const REVIEW_PRESSURE_PCT = 25
 /** An outside reviewer for this task, when no independent main reviewer has room or quota to spare. Unknown quota is not pressure. */
 function outsideReviewer(task, fleet, load, reviewers, sent) {
   const kind = String(task.kind || task.taskType || 'code').toLowerCase()
-  if (kind !== 'review' || !task.authorHarness) return null
-  const relaxed = Object.entries(fleet).some(([id, meta]) => id !== task.authorHarness && scoreHarnessForTask(id, meta, task, load) > -Infinity && !(Number.isFinite(meta.headroomPct) && meta.headroomPct < REVIEW_PRESSURE_PCT))
+  if (kind !== 'review' || typeof task.authorHarness !== 'string' || !task.authorHarness.trim()) return null
+  const relaxed = Object.entries(fleet).some(([id, meta]) => scoreHarnessForTask(id, meta, task, load) > -Infinity && !(Number.isFinite(meta.headroomPct) && meta.headroomPct < REVIEW_PRESSURE_PCT))
   const left = (r) => Number.isFinite(r.dailyLimit) ? r.dailyLimit - (r.usedToday ?? 0) - (sent.get(r.id) ?? 0) : Infinity
   if (relaxed) return null
   const large = HIGH_EFFORTS.has(String(task.effort || 'S').toUpperCase())
   return reviewers.find(r => r?.id && r.enabled !== false && r.available === true &&
-    r.id !== task.authorHarness && r.reason !== 'disabled' && left(r) > 0 &&
+    !sameWorker(r.id, task.authorHarness) && r.reason !== 'disabled' && left(r) > 0 &&
     (!Object.hasOwn(r, 'roles') || (Array.isArray(r.roles) && r.roles.includes('review'))) &&
     (!Object.hasOwn(r, 'capacity') || (Number.isSafeInteger(r.capacity) && r.capacity > (load[r.id] ?? 0))) &&
     !(r.promoCredits && large && task.allowPromoOverride !== true)) ?? null
@@ -133,7 +109,9 @@ export function distinctRoster(fleet, outside) {
   return [main, outside.filter(r => unique(r?.id))]
 }
 
-export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_FLEET, initialLoad = {}, assignedIds = [], projectWeights = null, externalReviewers = [] } = {}) {
+export function planMultiHarnessDispatch(tasks = [], { fleet, initialLoad = {}, assignedIds = [], projectWeights = null, externalReviewers = [] } = {}) {
+  const illustrative = fleet === undefined
+  if (illustrative) fleet = DEFAULT_HARNESS_FLEET
   ;[fleet, externalReviewers] = distinctRoster(fleet, externalReviewers)
   const roster = rosterOf(fleet, externalReviewers)
   const load = Object.create(null)
@@ -163,7 +141,7 @@ export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_F
     }
     let bestId = null
     let bestScore = -Infinity
-    for (const [id, meta] of Object.entries(fleet)) {
+    for (const [id, meta] of candidates(fleet, task, illustrative)) {
       const s = scoreHarnessForTask(id, meta, task, load)
       if (s > bestScore) {
         bestScore = s
@@ -184,7 +162,9 @@ export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_F
       effort: String(task.effort || 'S').toUpperCase(),
       kind: String(task.kind || task.taskType || 'code'),
       score: bestScore,
-      independentReview: Boolean(task.authorHarness && bestId !== task.authorHarness)
+      // Different labels alone cannot prove different accounts, sessions or providers.
+      independentReview: ['review', 'audit'].includes(String(task.kind || task.taskType).toLowerCase()) &&
+        typeof task.authorHarness === 'string' && !!task.authorHarness.trim() && !sameWorker(bestId, task.authorHarness)
     })
   }
 

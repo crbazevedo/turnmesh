@@ -5,16 +5,18 @@
  * once instead of naming one task and leaving the choice of harness to memory.
  */
 import { admitTask } from './contract.mjs'
-import { DEFAULT_HARNESS_FLEET, planMultiHarnessDispatch, rosterKey } from './dispatch-policy.mjs'
+import { planMultiHarnessDispatch, rosterKey } from './dispatch-policy.mjs'
 import { readResetTime } from './budget.mjs'
 
 /** Below this share of quota a harness finishes what it has and starts nothing new. */
 export const QUOTA_RESERVE_PCT = 8
 
+const enabled = h => h.enabled === true || (!Object.hasOwn(h, 'enabled') && !Object.hasOwn(h, 'roles'))
+
 /** How many slots a harness offers now, and why none when it offers none. */
 export function usableSlots(harness = {}, now = Date.now()) {
   const none = (reason) => ({ slots: 0, reason })
-  if (harness.enabled === false) return none('disabled')
+  if (!enabled(harness)) return none('disabled')
   if (harness.start === 'none') return none('no_way_to_start')
   if (harness.available === false) {
     const back = readResetTime(harness.until)
@@ -27,13 +29,22 @@ export function usableSlots(harness = {}, now = Date.now()) {
   return { slots: Number.isInteger(harness.capacity) && harness.capacity > 0 ? harness.capacity : 0, reason: null }
 }
 
-// Preserve explicit limits in both the local queue and outside-review planning.
+// Older managed inventories omit roles. Keep only their previous role set.
+// Never infer new managed permissions from changes to illustrative planner entries.
+const legacyRoles = {
+  antigravity: ['code', 'ui', 'review', 'meta', 'audit'],
+  claude: ['review', 'spec', 'code', 'architecture', 'audit'],
+  grok: ['review', 'audit', 'code'],
+  codex: ['code', 'review'],
+  gemini: ['research', 'image', 'eval'],
+  muse: ['personal', 'email', 'calendar', 'comms']
+}
+
 export function planningEntry(id, state, slots) {
-  const preset = DEFAULT_HARNESS_FLEET[id]
-  return { enabled: slots > 0, capacity: slots, headroomPct: state.headroomPct,
-    roles: Object.hasOwn(state, 'roles') ? state.roles : preset?.roles ?? [],
-    promoCredits: Object.hasOwn(state, 'promoCredits') ? state.promoCredits : preset?.promoCredits,
-    model: state.model ?? preset?.model ?? null }
+  const fallback = Object.hasOwn(legacyRoles, id) ? [...legacyRoles[id]] : []
+  return { enabled: enabled(state) && slots > 0, capacity: slots, headroomPct: state.headroomPct,
+    roles: Object.hasOwn(state, 'roles') ? state.roles : fallback,
+    promoCredits: state.promoCredits ?? false, model: state.model ?? null }
 }
 
 /**
