@@ -177,10 +177,11 @@ export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_F
  * Survives context compaction without double-dispatching in-flight work: tasks
  * dispatched, running, in review or in integration all count.
  */
-export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, now = Date.now(), staleMs = 7_200_000 } = {}) {
+export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, externalReviewers = [], now = Date.now(), staleMs = 7_200_000 } = {}) {
   if (!pointers || !Array.isArray(pointers.items)) {
     throw new Error('deriveDispatchState requires { items: Array }')
   }
+  const roster = new Set([...Object.keys(fleet), ...externalReviewers.map(r => r.id)])
   const initialLoad = {}
   const assignedSet = new Set()
   const warnings = []
@@ -191,8 +192,8 @@ export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, n
     assignedSet.add(item.id)
 
     const raw = String(item.harness || '').trim()
-    const harness = Object.hasOwn(fleet, raw) ? raw : raw.toLowerCase()
-    if (!Object.hasOwn(fleet, harness)) {
+    const harness = roster.has(raw) ? raw : raw.toLowerCase()
+    if (!roster.has(harness)) {
       warnings.push({ id: item.id, reason: 'unknown_harness', harness })
       continue
     }

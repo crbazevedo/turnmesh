@@ -40,6 +40,27 @@ function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harness
   }))
   const load = {}
   for (const t of activeTasks) if (t?.harness) load[t.harness] = (load[t.harness] ?? 0) + 1
+  // Count each pending review once even if its PR disappeared or moved in the list.
+  // Mirror an active task only on an exact repository, PR, commit and reviewer match.
+  const requestKey = row => JSON.stringify([row.repo, String(row.pr), row.commit])
+  const events = list(reviewEvents)
+  for (const id of ['openrouter', 'github']) {
+    if (!list(externalReviewers).some(r => r?.id === id && Object.hasOwn(r, 'capacity'))) continue
+    const mirrored = new Set(activeTasks.filter(t => t?.harness === id && t.repo && t.pr && t.commit).map(requestKey))
+    const pending = new Map()
+    for (const e of events) {
+      if (e?.reviewer !== id || !e.repo || !e.pr || !e.commit) continue
+      const key = requestKey(e)
+      if (e.type === 'external_review_completed') pending.delete(key)
+      else if (['external_review_requested', 'external_review_waiting', 'outside_review_polled'].includes(e.type))
+        pending.set(key, e)
+    }
+    for (const [key, e] of pending) {
+      if (mirrored.has(key)) continue
+      const { state } = commitReview(events, e, id, now)
+      if (state === 'running' || state === 'collect') load[id] = (load[id] ?? 0) + 1
+    }
+  }
   const seen = new Set()
   for (const p of list(pullRequests)) {
     if (!p?.repo || !p.pr || !p.commit || seen.has(`${p.repo}#${p.pr}`)) continue

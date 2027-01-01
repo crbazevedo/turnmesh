@@ -151,3 +151,46 @@ test('C3 pending outside work and this batch consume the same explicit capacity'
     }
   }
 })
+
+test('C3 an outstanding request takes a slot even when its PR comes last or no longer appears', () => {
+  const now = Date.parse('2027-01-01T10:00:00Z')
+  for (const reviewer of ['openrouter', 'github']) {
+    const first = { repo: 'o/r', pr: 1, commit: 'abc', authorHarness: 'author' }
+    const second = { ...first, pr: 2 }
+    const event = { ...first, type: 'external_review_requested', reviewer, at: new Date(now - 60000).toISOString() }
+    for (const pullRequests of [[first, second], [second, first], [second]]) {
+      const ask = (capacity, reviewEvents) => evaluateLoopPolicy({ now, retroDue: false, harnesses: {}, pullRequests,
+        externalReviewers: [{ id: reviewer, available: true, capacity }], reviewEvents,
+        activeTasks: capacity === 2 ? [{ ...first, id: 'job', harness: reviewer, startedAt: now }] : []
+      }).requests?.length ?? 0
+      assert.equal(ask(1, [event]), 0)
+      assert.equal(ask(2, [event, event]), 1)
+      assert.equal(ask(1, [event, { ...event, type: 'external_review_completed', findings: [] }]), 1)
+    }
+  }
+})
+
+test('C3 CLI pointer load includes the configured outside roster', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'outside-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  const file = join(cwd, 'active.json')
+  writeFileSync(file, JSON.stringify({ items: [{ id: 'first', harness: 'github', status: 'em_curso', updatedAt: Date.now() }] }))
+  const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
+  const options = { fleet: {}, externalReviewers: [{ id: 'github', capacity: 1, available: true }] }
+  const args = [cli, 'dispatch-plan', JSON.stringify({ tasks: [{ id: 'second', kind: 'review', authorHarness: 'author' }], options }), '--pointers', file]
+  const result = JSON.parse(execFileSync(process.execPath, args, { cwd }))
+  assert.deepEqual(result.assignments, [])
+  assert.equal(result.warnings, undefined)
+})
+
+test('C3 --reviews cannot replace an explicit outside roster and lose its exclusions', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'mixed-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  writeFileSync(join(cwd, 'review.json'), JSON.stringify({ github: { enabled: true } }))
+  writeFileSync(join(cwd, 'empty'), '')
+  const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
+  const options = { fleet: {}, externalReviewers: [{ id: 'github', roles: [], available: true }] }
+  const input = { tasks: [{ id: 'second', kind: 'review', authorHarness: 'author' }], options }
+  assert.throws(() => execFileSync(process.execPath, [cli, 'dispatch-plan', JSON.stringify(input),
+    '--reviews', 'review.json', '--log', 'empty'], { env: { HOME: cwd }, cwd, stdio: 'pipe' }), /choose one outside roster/i)
+})

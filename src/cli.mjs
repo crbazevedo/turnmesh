@@ -896,16 +896,17 @@ if (cmd === 'demo') {
     const parsed = orFail(() => parseJson(raw, '<tasks-json-array-or-obj>'))
     const tasks = Array.isArray(parsed) ? parsed : (parsed.tasks || [])
     const opts = { ...(parsed.options || {}) }
+    const reviewConfig = optValue('--reviews')
+    if (reviewConfig && Object.hasOwn(opts, 'externalReviewers')) fail('Choose one outside roster: --reviews or options.externalReviewers.')
+    if (reviewConfig) opts.externalReviewers = reviewersNow({ config: orFail(() => loadReviewConfig(reviewConfig)), events: readEvents(optValue('--log') || 'events.jsonl'), hasKey: Boolean(readKey()) })
     const pointersFile = optValue('--pointers')
     let warnings = []
     if (pointersFile) {
-      const derived = deriveDispatchState(orFail(() => readJson(pointersFile)), { fleet: opts.fleet })
+      const derived = deriveDispatchState(orFail(() => readJson(pointersFile)), { fleet: opts.fleet, externalReviewers: opts.externalReviewers })
       opts.initialLoad = derived.initialLoad
       opts.assignedIds = [...new Set([...(opts.assignedIds || []), ...derived.assignedIds])]
       warnings = derived.warnings
     }
-    const reviewConfig = optValue('--reviews')
-    if (reviewConfig) opts.externalReviewers = reviewersNow({ config: orFail(() => loadReviewConfig(reviewConfig)), events: readEvents(optValue('--log') || 'events.jsonl'), hasKey: Boolean(readKey()) })
     const plan = planMultiHarnessDispatch(tasks, opts)
     console.log(JSON.stringify(warnings.length ? { ...plan, warnings } : plan, null, 2))
   }
