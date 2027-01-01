@@ -9,6 +9,7 @@ import { participantFacts } from '../src/participant.mjs'
 import { scoreHarness } from '../src/router.mjs'
 import { planMultiHarnessDispatch } from '../src/dispatch-policy.mjs'
 import { planSlots } from '../src/slots.mjs'
+import { checkReviewConfig, reviewersNow } from '../src/external-review.mjs'
 import { evaluateLoopPolicy } from '../src/loop-policy.mjs'
 
 const request = { participant: 'aux', provider: 'example', surface: 'cli', instance: 'desk',
@@ -81,10 +82,6 @@ test('C3 explicit role and promotion limits survive slots and outside review sel
     assert.equal(choose({ roles: ['code'], promoCredits: false }), 1)
     assert.equal(choose({ enabled: false, roles: ['code'] }), 0)
   }
-  const state = evaluateLoopPolicy({ now: 1000, harnesses: { aux: { capacity: 1, roles: ['code'] } },
-    pullRequests: [{ repo: 'o/r', pr: 7, commit: 'abc', authorHarness: 'author' }],
-    externalReviewers: [{ id: 'openrouter', available: true }] })
-  assert.equal(state.action, 'request_external_review')
 })
 
 test('C3 outside reviewers respect explicit role, capacity and promotional limits', () => {
@@ -99,8 +96,8 @@ test('C3 outside reviewers respect explicit role, capacity and promotional limit
 })
 
 test('C3 managed review retains effort and an explicit promotion decision', () => {
-  const review = (effort, allowPromoOverride, limits = {}) => evaluateLoopPolicy({
-    now: 1000, retroDue: false, harnesses: { aux: { enabled: true, capacity: 1, roles: ['review'], promoCredits: true } },
+  const review = (effort, allowPromoOverride, limits = {}, roles = ['review']) => evaluateLoopPolicy({
+    now: 1000, retroDue: false, harnesses: { aux: { enabled: true, capacity: 1, roles, promoCredits: true } },
     externalReviewers: [{ id: 'openrouter', available: true, ...limits }],
     pullRequests: [{ repo: 'o/r', pr: 7, commit: 'abc', authorHarness: 'author', effort, allowPromoOverride }]
   }).action === 'request_external_review'
@@ -110,6 +107,7 @@ test('C3 managed review retains effort and an explicit promotion decision', () =
     assert.equal(review(effort, false, { roles: ['code'] }), false)
   }
   assert.equal(review('S', false), false)
+  assert.equal(review('S', false, {}, ['code']), true)
 })
 
 test('C3 an outstanding request never revives a disabled or excluded reviewer', () => {
@@ -130,7 +128,7 @@ test('C3 pending outside work and this batch consume the same explicit capacity'
     for (const capacity of [1, 2]) {
       const result = evaluateLoopPolicy({ now: 1000, retroDue: false, harnesses: {},
         externalReviewers: [{ id, available: true, roles: ['review'], capacity }],
-        activeTasks: [{ id: 'active', harness: id, startedAt: 1000 }],
+        activeTasks: [{ id: 'active', harness: id.toUpperCase(), startedAt: 1000 }],
         pullRequests: [7, 8].map(pr => ({ repo: 'o/r', pr, commit: 'abc', authorHarness: 'author' }))
       })
       assert.equal(result.requests?.length ?? 0, capacity - 1)
@@ -162,6 +160,9 @@ const review = { id: 'review', kind: 'review', effort: 'L', authorHarness: 'auth
 
 test('C3 discard ambiguous participant IDs before filtering either roster', () => {
   const denied = { ...reviewer, enabled: false }
+  const loop = evaluateLoopPolicy({ harnesses: { github: { capacity: 1, roles: ['review'] } },
+    externalReviewers: [denied], readyTasks: [review] })
+  assert.equal(loop.action, 'wait_capacity')
   for (const options of [{ fleet: { github: denied }, externalReviewers: [reviewer] },
     { fleet: {}, externalReviewers: [denied, reviewer] }])
     assert.deepEqual(planMultiHarnessDispatch([review], options).assignments, [])
@@ -175,7 +176,7 @@ test('C3 CLI counts active participants and rejects conflicting inputs', t => {
   const run = (item, options, ...flags) => JSON.parse(execFileSync(process.execPath,
     [cli, 'dispatch-plan', JSON.stringify({ tasks: [item], options }), ...flags],
     { cwd, env: { HOME: cwd }, stdio: 'pipe' }))
-  const fleet = { aux: { enabled: true, capacity: 1, roles: ['code'] } }
+  const fleet = { Aux: { enabled: true, capacity: 1, roles: ['code'] } }
   assert.equal(plan(fleet).length, 1)
   for (const [harness, item, options] of [['aux', task, { fleet }], ['github', review, outside]]) {
     write('active', { items: [{ id: 'active', harness, status: 'em_curso', updatedAt: Date.now() }] })
@@ -191,7 +192,12 @@ test('C3 CLI counts active participants and rejects conflicting inputs', t => {
   }
   assert.equal(count({}), 1)
   assert.throws(() => run(review, outside, '--reviews', 'review.json'), /one outside roster/i)
-  for (const hold of [{ roles: [] }, { capacity: 0 }, { promoCredits: true }, { available: false }]) assert.equal(count(hold), 0)
+  for (const hold of [{ roles: [] }, { capacity: 0 }, { promoCredits: true }, { available: false }]) {
+    assert.equal(count(hold), 0)
+    const config = checkReviewConfig({ github: { enabled: true, ...hold } })
+    assert.equal(evaluateLoopPolicy({ harnesses: {}, externalReviewers: reviewersNow({ config }),
+      pullRequests: [{ ...review, repo: 'o/r', pr: 1, commit: 'abc' }] }).requests, undefined)
+  }
   write('local', { type: 'external_review_requested', at: new Date().toISOString(), reviewer: 'github', repo: 'o/r', pr: 1, commit: 'abc' })
   assert.equal(count({ capacity: 1 }), 0)
   assert.equal(count({ capacity: 2, dailyLimit: 2 }), 1)

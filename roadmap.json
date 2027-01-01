@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T18:46:49.083Z",
+  "updatedAt": "2027-01-01T19:09:21.504Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -12304,6 +12304,89 @@
       }
     },
     {
+      "id": "TMR-328",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Preserve configured limits in a shared external reviewer snapshot",
+      "kind": "code",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TMR-324"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/328",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Carry explicit roles, capacity, promotional status and unavailability to both external reviewer snapshots. No silent widening of the role list."
+          },
+          {
+            "id": "C2",
+            "text": "Preserve usage, disabled status and stronger existing limits. Do not copy credentials or private configuration. Preserve default output for existing inputs."
+          },
+          {
+            "id": "C3",
+            "text": "Reproduce both providers offline, keep the invocation path unchanged and leave end-to-end planning to #320."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-328.md",
+          "src/external-review.mjs",
+          "test/reviewer-snapshot.test.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 110
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-328.md",
+        "source": "https://github.com/crbazevedo/turnmesh/issues/328",
+        "tests": [
+          "test/reviewer-snapshot.test.mjs",
+          "test/external-review.test.mjs"
+        ]
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TMR-328",
+          "reviewer": "Codex/OpenAI, separate non-author sessions snapshot_contract and snapshot_limits",
+          "independent": false,
+          "commit": "19183114450b87e502f08afe994d6fd5cec64d9b",
+          "at": "2027-01-01T19:07:15.469Z",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "scope": "Preserve declared outside limits at the shared snapshot producer",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/329",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/329#pullrequestreview-6585486404",
+          "https://github.com/crbazevedo/turnmesh/pull/329#pullrequestreview-6585486346",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53185110331"
+        ],
+        "limitations": "Synthetic comparisons only. Consumer regressions and planning held separately in #327.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "a34423f8a24e7d9827d9819959add90afd100def",
+          "confirmedHead": "19183114450b87e502f08afe994d6fd5cec64d9b",
+          "authorization": "Owner confirmed absence of a live coordinator in both projects for this round. Recheck GitHub before squash."
+        }
+      }
+    },
+    {
       "id": "TMR-320",
       "milestoneId": "ms-tm-remote-reliability",
       "workstreamId": "ws-control-plane",
@@ -12313,7 +12396,8 @@
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
-        "TMR-189"
+        "TMR-189",
+        "TMR-328"
       ],
       "evidence": "https://github.com/crbazevedo/turnmesh/issues/320",
       "contract": {
@@ -12470,6 +12554,7 @@
               "TMR-211",
               "TM-210",
               "TMR-324",
+              "TMR-328",
               "TMR-320"
             ],
             "intake": [
