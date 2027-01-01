@@ -81,7 +81,7 @@ import * as first from '../src/onboard.mjs'
 const cases = JSON.parse(readFileSync(new URL('../docs/specs/TM-220-cases.json', import.meta.url)))
 const scope = { instance: 'local-b', account: 'b', role: 'worker', direction: 'invoke',
   resource: 'sample revision', operation: 'build', epoch: 2 }
-const grant = { ...scope, observed: 9, expires: 12, enabled: true }
+const grant = { ...scope, surface: 'cli', worker: 'author-b', cost: 'included', observed: 9, expires: 12, enabled: true }
 const build = { ...cases.previews.find(r => r.id === 'build'), enabled: true, ...scope,
   due: 'Friday', destination: 'here', inputs: ['patch'], duration: 'one turn', proof: 'tests' }
 
@@ -98,7 +98,7 @@ test('C1/C3 replay all paths with zero effects and no authority from the fixture
       assert.notEqual(first.previewAssignment(build, { ...grant, [key]: value }, 10).next, 'preview', key)
     }
   }
-  for (const change of [{ expires: 10 }, { observed: 11 }, { enabled: false }, { expires: '11' }])
+  for (const change of [{ surface: 'api' }, { worker: 'other' }, { cost: 'unknown' }, { expires: 10 }, { observed: 11 }, { enabled: false }, { expires: '11' }])
     assert.notEqual(first.previewAssignment(build, { ...grant, ...change }, 10).next, 'preview')
   for (const change of [{ enabled: false }, { reviewer: null }, { reviewer: build.worker },
     { cost: 'paid' }, { direction: 'send' }, { due: '' }, { evidence: 'declared' }, { runObserved: false }])

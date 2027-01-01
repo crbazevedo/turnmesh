@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { runCliAdapter } from './adapters.mjs'
 import { computeAnalytics } from './analytics.mjs'
 import { takeConnection, URL_VAR } from './antigravity.mjs'
-import { createJsonExclusive, writeJsonAtomic } from './atomic.mjs'
+import { createJsonExclusive, readJsonSafe, writeJsonAtomic } from './atomic.mjs'
 import { decide, KEY_NAME as DECIDE_KEY, loadDecisions } from './decide.mjs'
 import { evaluateHarnessBudget, readResetTime } from './budget.mjs'
 import { evaluateEvents } from './eval.mjs'
@@ -17,7 +17,7 @@ import { appendEvent, projectState, readEvents } from './events.mjs'
 import { recordDiscovery } from './discovery.mjs'
 import { formatDoctor, quote } from './doctor.mjs'
 import { findTools, PLACEHOLDER, writeStarter } from './init.mjs'
-import { findInstalled, formatFound, formatOnboard, formatQuestion, onboard, parseAnswer } from './onboard.mjs'
+import { sampleDraft, guidance, formatDraft, findInstalled, formatFound, formatOnboard, formatQuestion, onboard, parseAnswer } from './onboard.mjs'
 import { applyIntakeDecision, assessRoadmapImpact, createBugReport, createIntakeProposal, prioritizeBugs, shouldTriggerProactive } from './intake.mjs'
 import { evaluateLoopPolicy } from './loop-policy.mjs'
 import { errandRotation, loopHealth } from './loop-health.mjs'
@@ -423,22 +423,29 @@ function ask(question) {
   })
 }
 
-/** `turnmesh onboard [--have <names>] [--also <folder>]... [--log <events.jsonl>] [--json]` */
+/** `turnmesh onboard [--preview personal|build] [--tips start|dismiss|off] [--disabled <names>] [--have <names>] [--also <folder>]... [--log <events.jsonl>] [--json]` */
 async function runOnboard(args) {
   // An argument that is not understood is not repeated: it could be a key.
-  const usage = 'Usage: turnmesh onboard [--have <names|none>] [--also <folder>]... [--log <events.jsonl>] [--json]'
-  const given = { '--have': [], '--also': [], '--log': [] }
+  const usage = 'Usage: turnmesh onboard [--preview personal|build] [--tips start|dismiss|off] [--disabled <names>] [--have <names|none>] [--also <folder>]... [--log <events.jsonl>] [--json]'
+  const given = { '--preview': [], '--tips': [], '--disabled': [], '--have': [], '--also': [], '--log': [] }
   let json = false
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--json') json = true
     else if (Object.hasOwn(given, args[i]) && args[i + 1] && !args[i + 1].startsWith('--')) given[args[i]].push(args[++i])
     else fail(usage)
   }
+  const [mode] = given['--preview']
+  const [action] = given['--tips']
+  if (given['--preview'].length > 1 || given['--tips'].length > 1 ||
+      (mode && !['personal', 'build'].includes(mode)) ||
+      (action && (!mode || !['start', 'dismiss', 'off'].includes(action)))) fail(usage)
+  const disabled = given['--disabled'].flatMap(s => orFail(() => parseAnswer(s)))
   const also = given['--also']
   if (also.some((dir) => !existsSync(dir) || !statSync(dir).isDirectory())) fail('--also needs a folder that exists')
   let have = given['--have'].length ? orFail(() => parseAnswer(given['--have'].join(','))) : null
   const events = given['--log'].length ? readLog(given['--log'].at(-1)) : null
-  const tools = findInstalled({ also })
+  const tools = findInstalled({ also }).map(t => disabled.includes(t.name) ? { ...t, enabled: false } : t)
+  for (const name of disabled) if (!tools.some(t => t.name === name)) tools.push({ name, enabled: false })
   if (have === null) {
     const shown = `${formatFound(tools)}\n\n${formatQuestion()}`
     // With nobody to type, say how to answer instead of waiting or guessing.
@@ -455,6 +462,17 @@ async function runOnboard(args) {
     console.log('')
   } else if (!json) console.log(`${formatFound(tools)}\n`)
   const report = onboard({ have, tools, also, events })
+  if (mode) {
+    const marker = name => join(homedir(), '.turnmesh', 'first-use', name + '.json')
+    if (action) {
+      try { createJsonExclusive(marker(action), { at: Date.now() }) }
+      catch { fail('Cannot save this local tip choice.') }
+    }
+    report.tips = guidance({ start: readJsonSafe(marker('start'))?.at,
+      dismissed: existsSync(marker('dismiss')), optOut: existsSync(marker('off')) })
+    report.draft = sampleDraft(mode, have[0], tools, disabled)
+    if (!json) console.log(formatDraft(report) + '\n')
+  }
   console.log(json
     ? JSON.stringify({ found: tools, ...report }, null, 2)
     : `${formatOnboard(report)}\nHere, TurnMesh commands such as \`doctor\` are typed after: ${shortSelf()}`)
@@ -1217,5 +1235,5 @@ if (cmd === 'demo') {
     console.error(`Unknown command: ${cmd}`)
     process.exitCode = 1
   }
-  console.log('Usage: turnmesh <init [tasks.json] | onboard [--have <names>] [--also <folder>] [--log <events.jsonl>] [--json] | run <tasks.json> [--yes] | panel <state-dir> [--sample] | external-review <status|openrouter|github> | decide <question> \'<json-object>\' [--log <events.jsonl>] | demo [--json] | soak | doctor [events.jsonl] [--json] | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | slots \'<json>\' | utilization <events.jsonl> [\'<json>\'] [--hours <n>] | loop-health <events.jsonl> [\'<json>\'] | loop-metrics <events.jsonl> [\'<json>\'] [--hours <n>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|claim|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | heartbeat <state-dir> [--busy <minutes>] | handoff-watch <state-dir> [--limit <minutes>] | handoff-assess \'<json>\' | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect [\'<json>\'] [--log <events.jsonl>] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
+  console.log('Usage: turnmesh <init [tasks.json] | onboard [--preview personal|build] [--tips start|dismiss|off] [--disabled <names>] [--have <names>] [--also <folder>] [--log <events.jsonl>] [--json] | run <tasks.json> [--yes] | panel <state-dir> [--sample] | external-review <status|openrouter|github> | decide <question> \'<json-object>\' [--log <events.jsonl>] | demo [--json] | soak | doctor [events.jsonl] [--json] | release-check [dir] | roadmap <validate|project|export-md> [file] | qa <validate|run|report> <file> [--emit-bug <out.json>] [--md] | gh-history <file.json> <owner/name>... | analytics [--gh-cache <file>] [--pointers <file>] [--rituals <dir>] | staging validate <file> | meta create \'<json>\' | archetypes | match \'<task-json>\' | dispatch-plan \'<json>\' [--pointers <file>] | slots \'<json>\' | utilization <events.jsonl> [\'<json>\'] [--hours <n>] | loop-health <events.jsonl> [\'<json>\'] | loop-metrics <events.jsonl> [\'<json>\'] [--hours <n>] | story-plan \'<story-json>\' [\'<overrides-json>\'] | bug-intake \'<bug-json-or-array>\' [--roadmap <file>] | review-triage <reply.txt> [\'<json>\'] | admit \'<contract>\' [\'<json>\'] | scope-check \'<contract>\' [file...] | landing-check <story-id|\'<contract>\'> [base-ref] | land-gate <story-id> [base-ref] [--repo <dir>] | land-gate-pr \'<title>\' [base-ref] | coordinate <state-dir> <status|claim|add|start|close|block|wait|ready> | discovery-record <state-dir> \'<json>\' [roadmap.json] | handoff-status [events.jsonl] | heartbeat <state-dir> [--busy <minutes>] | handoff-watch <state-dir> [--limit <minutes>] | handoff-assess \'<json>\' | cascade-plan [workflow.yaml] | readme-check [README.md] | retro-sync [roadmap.json] [label] [--md] | outcome <story-id> \'<json>\' [roadmap.json] | refill [roadmap.json] [--dir rituals] | outcomes [--owed] [roadmap.json] | rituals <list|show|validate|import-retros|new-retro|new-planning|due|open-actions|add> [--write] | loop-fsm [loopId] [--envelope <nodeId>|\'<json>\'] | self-reflect [\'<json>\'] [--log <events.jsonl>] | intake-assess \'<json>\' | intake-apply \'<json>\' | proactive-check \'<json>\' | next-wakeup \'<json>\' | loop-policy \'<json>\' | loop \'<json>\' | outer-loops \'<json>\' | run-eval <events.jsonl> | rca "<symptom>" [--archetype <name>] | topology | kb-add \'<json>\' | replay <events.jsonl> [--at <seq>] | events <events.jsonl>>')
 }

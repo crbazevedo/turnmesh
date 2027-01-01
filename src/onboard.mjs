@@ -47,6 +47,7 @@ export function findInstalled({ find = findProgram, env = process.env, also = []
 const entry = (name, state, detail, next) => ({ name, state, detail, ...(next && { next }) })
 
 function toolEntry(id, tool, also) {
+  if (tool?.enabled === false) return entry(id, 'disabled', 'kept disabled by local choice')
   if (id === 'openrouter') {
     return entry(id, 'not wired', 'this setup does not store or look for keys yet',
       'follow "The OpenRouter key" and "Turn them on" in docs/external-reviews.md of TurnMesh, then run `external-review status`')
@@ -114,4 +115,78 @@ export function formatOnboard(report) {
     '',
     'For Node, git and your project, run `doctor`.'
   ].join('\n')
+}
+
+const present = v => typeof v === 'string' && Boolean(v.trim())
+
+// Only a trusted caller can supply a grant. Never copy that record into the draft.
+function nextStep(r, grant, now) {
+  if (r.enabled === false || grant?.enabled === false) return 'keep-disabled'
+  if (r.permission === 'denied') return 'skip-credentials'
+  if (present(r.worker) && present(r.reviewer) && r.worker.trim() === r.reviewer.trim()) return 'choose-reviewer'
+  if (r.runObserved === false || (r.loop && r.runObserved !== true)) return 'check-loop'
+  if (r.surface === null) return 'local-example'
+  if (r.direction === 'manual') return 'manual-brief'
+  if (r.direction === 'proposal') return 'review-proposal'
+  if (r.evidence === 'installed') return 'check-sign-in'
+  if (r.permission === 'expired') return 'renew-grant'
+  if (r.permission === 'mismatch') return 'reconnect'
+  if (r.cost === 'unknown' && r.surface === 'api') return 'check-cost'
+  if (r.evidence !== 'verified' || r.permission !== 'matched' || r.enabled !== true ||
+      grant?.enabled !== true || r.direction !== 'invoke' || r.role !== 'worker' ||
+      !['cli', 'api', 'assistant'].includes(r.surface) || !Number.isSafeInteger(r.epoch) || r.epoch < 0 ||
+      r.epoch !== grant.epoch || !['instance', 'account', 'role', 'direction', 'resource', 'operation', 'worker', 'surface']
+        .every(key => present(r[key]) && r[key] === grant[key])) return 'reconnect'
+  if (![grant.observed, now, grant.expires].every(Number.isSafeInteger) ||
+      grant.observed > now || grant.expires <= now) return 'renew-grant'
+  if (r.cost !== 'included' || grant.cost !== 'included') return 'check-cost'
+  if ((r.operation === 'build' || r.mode === 'build' || r.reviewRequired) && !present(r.reviewer)) return 'choose-reviewer'
+  if (![r.owner, r.check, r.result, r.destination, r.proof, r.due, r.duration].every(present) ||
+      !Array.isArray(r.inputs) || !r.inputs.length || !r.inputs.every(present)) return 'complete-draft'
+  return 'preview'
+}
+
+export function previewAssignment(request, grant, now = Date.now()) {
+  const { mode, owner, worker, reviewer, resource, inputs, destination, duration,
+    result, cost, due, check, proof } = request
+  return { mode, owner, worker, reviewer, resource, inputs, destination, duration, result, cost,
+    due, check, proof, next: nextStep(request, grant, now), send: false, effects: [] }
+}
+
+export function sampleDraft(mode, worker, tools, disabled) {
+  const build = mode === 'build'
+  const tool = tools.find(t => t.name === worker)
+  const found = tool?.path && worker !== 'antigravity'
+  return previewAssignment({
+    mode, owner: 'requester', worker: worker ?? null, reviewer: build ? 'choose a separate reviewer' : null,
+    surface: !worker ? null : worker === 'openrouter' ? 'api' : 'cli',
+    enabled: !disabled.includes(worker) && tool?.enabled !== false, evidence: found ? 'installed' : 'declared',
+    resource: build ? 'sample revision' : 'sample documents', inputs: build ? ['sample patch'] : ['sample-a', 'sample-b'],
+    destination: 'private draft', duration: 'one turn if approved', cost: 'unknown',
+    result: build ? 'patch and tests' : 'comparison', proof: build ? 'passing tests' : 'quotes from both documents',
+    due: 'Friday', check: 'Thursday 16:00 UTC'
+  })
+}
+
+export function guidance({ start, dismissed, optOut }, now = Date.now()) {
+  const visible = !dismissed && !optOut && Number.isSafeInteger(start) && now >= start && now - start < 7200000
+  return { visible, safetyVisible: true, ...(visible && { tip: 'Who will check the result on Thursday?' }) }
+}
+
+export function formatDraft({ draft: d, tips }) {
+  const actions = {
+    'keep-disabled': 'Keep this worker disabled. Choose another or use the local example.',
+    'check-sign-in': 'Check sign-in and access separately before assigning work.',
+    'local-example': 'Try the local demo or prepare a manual brief.',
+    'check-cost': 'Check incremental cost and obtain separate approval.',
+    reconnect: 'Verify this worker and account or prepare a manual brief.'
+  }
+  return [
+    'Sample draft only. Nothing sent. Drop the draft to cancel.',
+    'Result: ' + d.result + ' by ' + d.due + ' at ' + d.destination + '. Evidence: ' + d.proof,
+    'Owner: ' + d.owner + '. Next check: ' + d.check,
+    'Proposed worker: ' + (d.worker ?? 'none') + (d.reviewer ? '. Review: ' + d.reviewer : ''),
+    'Scope: ' + d.resource + ' (' + d.inputs.join(', ') + '), ' + d.duration + '. Cost: ' + d.cost,
+    actions[d.next], tips.tip
+  ].filter(Boolean).join('\n')
 }

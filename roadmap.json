@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T14:45:26.539Z",
+  "updatedAt": "2027-01-01T18:23:48.689Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -6640,13 +6640,15 @@
         "spec": "docs/specs/TM-220.md",
         "tests": [
           "test/onboard.test.mjs",
+          "test/onboard-credentials.test.mjs",
           "test/first-use-contract.test.mjs"
         ],
-        "testFirst": "185661de646dfbbbfb70b838255963bf3f0fd4bb",
+        "testFirst": "c067683d2900df9fefbf467e70ea3dd5747c6dad",
         "missing": [
-          "Implementation tests for private credential entry, vault consent, first assignment and dismissible tips before enabling each feature.",
-          "Separate admission and operational conflict check before execution."
-        ]
+          "A supported host vault and a verified first result still need separate local evidence. No real grant or provider connection has been tested."
+        ],
+        "previousReview": "https://github.com/crbazevedo/turnmesh/pull/322",
+        "delivered": "Draft rehearsal for a personal task or build. Local tip controls. Optional vault boundary checked with stand-ins. Inventory and recovery remain in #320 and #321."
       },
       "execution": {
         "outcome": {
