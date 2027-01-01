@@ -6647,6 +6647,37 @@
           "Implementation tests for private credential entry, vault consent, first assignment and dismissible tips before enabling each feature.",
           "Separate admission and operational conflict check before execution."
         ]
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T14:48:25.323Z",
+          "taskId": "TM-220",
+          "reviewer": "Codex/OpenAI, separate non-author sessions first_use_contract and first_use_product",
+          "independent": false,
+          "commit": "2a84ed9ff9cd0c7df3bc6d605f4c91a593dab688",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "scope": "refinement-only",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/322",
+        "contextArtifacts": [
+          "docs/specs/TM-220.md",
+          "test/first-use-contract.test.mjs"
+        ],
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/322#pullrequestreview-6584032901",
+          "https://github.com/crbazevedo/turnmesh/pull/322#pullrequestreview-6584033814",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53153874001"
+        ],
+        "limitations": "Planning and existing discovery only. TM-220 remains open. Credential, assignment and guidance behavior awaits implementation tests. No live access or operational reconciliation."
       }
     },
     {
