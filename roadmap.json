@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T18:23:48.689Z",
+  "updatedAt": "2027-01-01T18:33:10.229Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -6653,33 +6653,43 @@
       "execution": {
         "outcome": {
           "schema": "outcome.v1",
-          "at": "2027-01-01T14:48:25.323Z",
           "taskId": "TM-220",
-          "reviewer": "Codex/OpenAI, separate non-author sessions first_use_contract and first_use_product",
+          "reviewer": "Codex/OpenAI, separate non-author sessions preview_times and preview_ux",
           "independent": false,
-          "commit": "2a84ed9ff9cd0c7df3bc6d605f4c91a593dab688",
+          "commit": "e5afbdaa8dd82e9364be4f3fde3d5a8a59e4421f",
+          "at": "2027-01-01T18:33:10.058Z",
           "raw": {
             "testsPassed": true,
-            "confirmedFindings": 0
+            "confirmedFindings": 3
           },
           "corrected": {
             "testsPassed": true,
             "openFindings": 0,
-            "reReviewed": false
+            "reReviewed": true
           }
         },
-        "scope": "refinement-only",
-        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/322",
-        "contextArtifacts": [
-          "docs/specs/TM-220.md",
-          "test/first-use-contract.test.mjs"
-        ],
+        "scope": "first assignment rehearsal, guidance and optional host vault boundary",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/323",
         "outputArtifacts": [
-          "https://github.com/crbazevedo/turnmesh/pull/322#pullrequestreview-6584032901",
-          "https://github.com/crbazevedo/turnmesh/pull/322#pullrequestreview-6584033814",
-          "https://github.com/crbazevedo/turnmesh/actions/runs/53153874001"
+          "https://github.com/crbazevedo/turnmesh/pull/323#pullrequestreview-6585287554",
+          "https://github.com/crbazevedo/turnmesh/pull/323#pullrequestreview-6585287476",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53180131937",
+          "https://github.com/crbazevedo/turnmesh/pull/323#pullrequestreview-6585310455",
+          "https://github.com/crbazevedo/turnmesh/pull/323#pullrequestreview-6585310382",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53180488527",
+          "https://github.com/crbazevedo/turnmesh/pull/323#pullrequestreview-6585321740",
+          "https://github.com/crbazevedo/turnmesh/pull/323#pullrequestreview-6585321900",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53180958242"
         ],
-        "limitations": "Planning and existing discovery only. TM-220 remains open. Credential, assignment and guidance behavior awaits implementation tests. No live access or operational reconciliation."
+        "limitations": "No OS vault, provider account, delegation or observed result. TM-220 stays open for local validation. #320 and #321 own inventory and continuity.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "f73664fc3e755f6c1f8119d58068f91057a36fa5",
+          "confirmedHead": "e5afbdaa8dd82e9364be4f3fde3d5a8a59e4421f",
+          "authorization": "Owner confirmed absence of a live coordinator in both projects for this round. Recheck GitHub before squash."
+        }
       }
     },
     {
