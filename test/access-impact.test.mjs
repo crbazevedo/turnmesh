@@ -170,3 +170,24 @@ test('C3 a provider outage stays visible alongside a future end and a billing no
   assert.equal(item.next, 'compare')
   assert.deepEqual(observations, before)
 })
+
+test('C2 a delegated review cannot return to the worker or bypass a missing author', () => {
+  for (const kind of ['task', 'delegation', 'schedule', 'review']) {
+    const review = { role: 'review', operation: 'inspect' }
+    const patch = { kind, binding: { ...binding, ...review }, candidate: candidate(review) }
+    assert.equal(one({ ...patch, worker: 'backup' }).replacement, null)
+    assert.equal(one(patch).replacement, null)
+    assert.equal(one({ ...patch, worker: 'author' }).replacement.participant, 'backup')
+  }
+})
+
+test('C1 expired billing context cannot veto a fresh operation or undo recovery', () => {
+  const expired = { ...warning, expiresAt: 10 }
+  const [item] = view(restored, [row], [expired, loss]).items
+  assert.equal(item.signals.find(s => s.channel === 'billing').state, 'unknown')
+  assert.equal(item.next, 'recheck')
+  const other = { ...expired, key: 'second', account: 'other' }
+  assert.equal(view(loss, [row], [other]).items[0].replacement?.participant, 'backup')
+  const expiredAccess = { ...other, channel: 'access', type: 'loss' }
+  assert.equal(view(loss, [row], [expiredAccess]).items[0].replacement, null)
+})
