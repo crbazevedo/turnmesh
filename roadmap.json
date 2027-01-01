@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T19:14:24.503Z",
+  "updatedAt": "2027-01-01T19:23:06.678Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -12495,6 +12495,57 @@
           "authorization": "Owner confirmed absence of a live coordinator in both projects for this round. Recheck GitHub before squash."
         }
       }
+    },
+    {
+      "id": "TMR-334",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Count custom participant identifiers consistently through a managed review batch",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TMR-328"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/334",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Keep only actual load counters. For the same enabled roles and capacity, arbitrary string identifiers have the same slot counts in active and empty snapshots."
+          },
+          {
+            "id": "C2",
+            "text": "A third review goes outside at capacity two. Reproduce across public labels including object property names and mixed case. Preserve opt-in and role requirements."
+          },
+          {
+            "id": "C3",
+            "text": "Preserve the public JSON result shape and existing ranking, with no change to the counterfactual study, provider or operational state."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-334.md",
+          "test/loop-policy.test.mjs",
+          "src/loop-policy.mjs",
+          "src/dispatch-policy.mjs",
+          "src/slots.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 145
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-334.md",
+        "source": "https://github.com/crbazevedo/turnmesh/issues/334",
+        "tests": [
+          "test/loop-policy.test.mjs",
+          "test/participant.test.mjs",
+          "test/slots.test.mjs"
+        ]
+      }
     }
   ],
   "projects": [
@@ -12605,7 +12656,8 @@
               "TM-210",
               "TMR-324",
               "TMR-328",
-              "TMR-320"
+              "TMR-320",
+              "TMR-334"
             ],
             "intake": [
               215,
