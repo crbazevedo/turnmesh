@@ -2,7 +2,15 @@
 
 TurnMesh takes many small decisions: why a task failed, whether a review still blocks a merge, which task starts next. Rules take almost all of them today. Rules are fast, free and repeatable, but they see only the fields we thought of. A small model can weigh context a rule cannot, in one short call. It can also be wrong with confidence.
 
-This page says which to use, how a model decision earns trust, and how it becomes a rule again. **Status:** a proposal. No command here calls a model yet, and the numbers are starting points to be tested, not results.
+The promotion rules below are proposals. Their thresholds are starting points. The [decision command](../src/decide.mjs) already handles a single question. Tests use a stand-in provider. Live compatibility and provider charges remain unverified.
+
+## Before running a decision
+
+With `OPENAI_API_KEY` set, `decide` can send the input JSON, question instructions and model selection to OpenAI without another prompt. Obtain permission for disclosure and spending first. Keep private data out of the input, shell history and process arguments. The local credential check can miss sensitive text.
+
+Without a key, a valid request uses the configured fallback. Size, credential and budget checks can also prevent a send. A timeout can leave the cost unknown. The command records the result without the original input. Its default log is `~/.turnmesh/decisions/events.jsonl`. A separate `--log` selects a different file.
+
+The [question configuration](../kb/decisions.json) sets `dailyLimitUsd` per log and UTC day. The command reserves estimated input cost before sending. An unpriced request retains its reservation for budget accounting. Splitting logs splits this local limit. It is no guarantee of a provider bill.
 
 ## Which one to use
 
@@ -93,7 +101,7 @@ We read the abstracts, not the full experiments. Numbers are the authors' claims
 - [Evaluating escalation signals](https://arxiv.org/abs/2610.07354) shows a strong-looking signal matched by a trivial rule. This is why each trial has a trivial rival.
 - [System1-Arena](https://arxiv.org/abs/2610.21244) found the largest fast models at least as accurate as fast closed models outside agent tasks, and better calibrated, while small ones rarely succeeded when steering a task alone. We take single questions only, and expect to check any model we pick.
 
-The first provider we plan to try is the [OpenAI Decisions API](https://developers.openai.com/api/docs/guides/decisions). Its guide documents three question types (a probability, a choice and a score) and says to set thresholds from your own labeled examples, by the cost of each kind of error. The framework does not depend on it.
+The command targets the [OpenAI Decisions API](https://developers.openai.com/api/docs/guides/decisions). Its guide documents three question types (a probability, a choice and a score) and says to set thresholds from your own labeled examples, by the cost of each kind of error. The framework does not depend on it.
 
 ## Before you add a question
 

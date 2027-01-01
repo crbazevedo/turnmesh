@@ -32,7 +32,7 @@ For responsibility across sessions and delegated work, see [accountable cases v1
 For a managed planning tick or a material change, revalidate the entry route and resume at the first affected checkpoint.
 
 ## Core principles
-1. **CLI first:** prefer `skills + CLI > workflow.yaml > MCP > CUA` (computer use).
+1. **CLI first:** workflows declare the order. Use skills and the CLI for each step, then a supported MCP integration. Computer use is the last resort. `workflow.example.yaml` is an example.
 2. **Never fabricate telemetry:** usage nobody measured stays `measured: false`.
 3. **Atomic writes only:** every state JSON write goes through `src/atomic.mjs`.
 4. **Never dispatch a disabled tool:** respect `enabled: false`.
@@ -43,7 +43,7 @@ For a managed planning tick or a material change, revalidate the entry route and
 ## Taking over coordination
 The state is in one folder (the *state folder*, outside this repository): `events.jsonl` is the history, `pointers.json` the live tasks.
 
-1. **See who holds the role:** `node src/cli.mjs coordinate <state-dir> status`. `fenced: true` means changing state needs the lease token in `TM_LEASE`. Only the authorized holder may receive it through a protected private channel. Keep it out of prompts, briefs, logs and commits. Never use an ACK or ticket as proof of control. Older automatic adapters reused a visible ticket as a credential (#234). Treat those records as sensitive and retire the grants offline. Keep the [private delivery drill](docs/specs/private-credentials.md) out of operational transfers. A missing record can also produce `coordinator: null` with `fenced: false`. Verify the project binding and current vacancy independently. Once the user confirms you are the only one coordinating, take it with `node src/cli.mjs coordinate <state-dir> claim <tool>`: it prints your token once, and is refused if the role is held. See the Takeover Checklist in `skills/turnmesh-handoff/SKILL.md`.
+1. **Check authority on the trusted host.** A valid holder token can refresh the heartbeat on status. For passive inspection use the host procedure in [remote reconciliation](docs/specs/remote-reconciliation.md). For authorized operation use `node src/cli.mjs coordinate <state-dir> status`. `fenced: true` means changing state needs the lease token in `TM_LEASE`. Only the authorized holder may receive it through a protected private channel. Keep it out of prompts, briefs, logs and commits. Never use an ACK or ticket as proof of control. Older automatic adapters reused a visible ticket as a credential (#234). Treat those records as sensitive and retire the grants offline. Keep the [private delivery drill](docs/specs/private-credentials.md) out of operational transfers. A missing record can also produce `coordinator: null` with `fenced: false`. Verify the project binding and current vacancy independently. Once the user confirms you are the only one coordinating, take it with `node src/cli.mjs coordinate <state-dir> claim <tool>`: it prints your token once, and is refused if the role is held. See the Takeover Checklist in `skills/turnmesh-handoff/SKILL.md`.
 2. **Read the history:** `node src/cli.mjs replay <state-dir>/events.jsonl`.
 3. **Follow `skills/turnmesh-handoff/SKILL.md`,** including its Takeover Checklist: start the recurring tick and the watcher, check the loops, and report every loop that is offline or overdue.
 4. **Work:** `coordinate <state-dir> add '{"id":"T-1","project":"demo","title":"..."}'`, then `start T-1 <tool>`, then `close T-1 "<evidence>"`.
@@ -76,4 +76,4 @@ Follow [the remote SDLC skill](skills/turnmesh-remote-sdlc/SKILL.md) for a propo
 - `skills/` — how to do each kind of work: `turnmesh` (protocol), `-handoff`, `-decompose`, `-proactive`, `-intake`, `-qa`, `-rca`, `-expert-unblock`, `-roadmap-replan`, `-memory`.
 - `kb/` — failure modes, errand routines and decision questions. `workflows/` — the outer loops as YAML.
 - `docs/` — start at `docs/architecture.md`; `docs/claims.md` says which code backs each public claim.
-- `panel/` — the live view: `node src/cli.mjs panel <state-dir> --sample` shows it with an invented project.
+- `panel/` — the live view: `node src/cli.mjs panel --sample` shows it with an invented project.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T11:17:05.032Z",
+  "updatedAt": "2027-01-01T11:33:13.917Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -4855,7 +4855,7 @@
       "workstreamId": "ws-docs-ui",
       "title": "Every claim in the README, docs and site points to the code that backs it",
       "kind": "docs",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [],
@@ -4907,6 +4907,15 @@
             "reReviewed": true
           },
           "at": "2026-12-24T15:06:00Z"
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/150",
+        "integratedCommit": "bb6fd97ffa6b3d4308e737f7505716c36c7af26c",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "confirmedHead": "55690a286856a923bb7e0a84ba48682e470de6d1",
+          "reason": "Historical PR merged. Only roadmap bookkeeping changed after the recorded review. Scoped files match the integrated revision. Local operations not inspected."
         }
       }
     },
@@ -4916,7 +4925,7 @@
       "workstreamId": "ws-docs-ui",
       "title": "doctor says what works on this machine, what is unknown, and what to do next",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [
@@ -4974,6 +4983,15 @@
             "reReviewed": true
           },
           "at": "2026-12-24T15:24:05Z"
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/154",
+        "integratedCommit": "97163f6b4c731739840c435a09f31d347360952f",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "confirmedHead": "1ca5f4e3a089a01cafa28392997f079145638c14",
+          "reason": "Historical PR merged. Only roadmap bookkeeping changed after the recorded review. Scoped files match the integrated revision. Local operations not inspected."
         }
       }
     },
@@ -4983,7 +5001,7 @@
       "workstreamId": "ws-docs-ui",
       "title": "init and demo are useful on a machine with no AI tool set up",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [
@@ -5039,6 +5057,15 @@
             "reReviewed": true
           },
           "at": "2026-12-24T15:30:29Z"
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/155",
+        "integratedCommit": "9032debf9a1174ae8486d5592d147b5c079bd51b",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "confirmedHead": "49ef0a1587a5278224128629eb47a4cc93b8720a",
+          "reason": "Historical PR merged. Only roadmap bookkeeping changed after the recorded review. Scoped files match the integrated revision. Local operations not inspected."
         }
       }
     },
@@ -5090,6 +5117,10 @@
           "files": 6,
           "lines": 400
         }
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/180",
+        "limitations": "Partial delivery. The newcomer trial in #180 did not reach an independent task. Verify C4 before closure."
       }
     },
     {
@@ -5098,7 +5129,7 @@
       "workstreamId": "ws-docs-ui",
       "title": "Canonical memory in Markdown is a documented choice, with Obsidian, without it, or not at all",
       "kind": "docs",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -5155,6 +5186,15 @@
             "reReviewed": true
           },
           "at": "2026-12-24T15:33:05Z"
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/151",
+        "integratedCommit": "e976ca51fa6d8a2b65b6fc9a0cafd7beb1813c29",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "confirmedHead": "71159c81daba1138251a1466a8644f6252023175",
+          "reason": "Historical PR merged. Only roadmap bookkeeping changed after the recorded review. Scoped files match the integrated revision. Local operations not inspected."
         }
       }
     },
@@ -5164,7 +5204,7 @@
       "workstreamId": "ws-docs-ui",
       "title": "One architecture diagram, in the usual terms",
       "kind": "docs",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "S",
       "dependsOn": [
@@ -5215,6 +5255,15 @@
             "reReviewed": true
           },
           "at": "2026-12-24T15:10:00Z"
+        },
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/152",
+        "integratedCommit": "42e3dabc5245530100f75a67151328efb6314f6d",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "confirmedHead": "ba2925b6cdc0cd69d112eddf3913b15b2d712aa4",
+          "reason": "Historical PR merged. Only roadmap bookkeeping changed after the recorded review. Scoped files match the integrated revision. Local operations not inspected."
         }
       }
     },
@@ -11305,6 +11354,68 @@
           "confirmedHead": "a49c1037b5cce36d59001ef500ad0a3dc6fa28a6",
           "authorization": "No live access. Integration requires separate current presence evidence on the final refs. Reconcile local tasks, effects and reservations before operational use."
         }
+      }
+    },
+    {
+      "id": "TMR-303",
+      "milestoneId": "ms-tm-first-run",
+      "workstreamId": "ws-docs-ui",
+      "title": "Reconcile the panel, decision and handoff instructions",
+      "status": "revisao",
+      "priority": "P0",
+      "effort": "M",
+      "kind": "docs",
+      "dependsOn": [],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/303",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Describe the local panel, optional Remote boundary and effects of inspection. Qualify status, heartbeat, projected state and settings."
+          },
+          {
+            "id": "C2",
+            "text": "Explain when a model call can occur, what leaves the host, budget behavior, log location and limits of the evidence."
+          },
+          {
+            "id": "C3",
+            "text": "Distinguish missing availability from vacancy. Keep observer, publisher and ordinary coordination separate. Remove direct hand edits to history."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-303.md",
+          "test/operation-guidance.test.mjs",
+          "AGENTS.md",
+          "docs/architecture.md",
+          "docs/claims.md",
+          "docs/decisions.md",
+          "docs/panel.md",
+          "skills/turnmesh-handoff/SKILL.md",
+          "skills/turnmesh/SKILL.md"
+        ],
+        "size": {
+          "files": 9,
+          "lines": 185
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-303.md",
+        "tests": [
+          "test/operation-guidance.test.mjs"
+        ],
+        "baseline": "179e9b27d9d14b64b0253754a66a0620458534fa",
+        "testFirst": "4abbc7e0dfba2a0d71c27bce7d51126fbe083189",
+        "baselineResult": "RED 0/3 on the unchanged implementation. See named acceptance tests.",
+        "missing": []
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/308",
+        "contextArtifacts": [
+          "docs/specs/TMR-303.md",
+          "test/operation-guidance.test.mjs"
+        ],
+        "limitations": "Offline checks only. No operational admission, provider, lease or deployment."
       }
     }
   ],

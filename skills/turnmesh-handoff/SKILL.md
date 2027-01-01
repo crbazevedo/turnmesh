@@ -1,16 +1,16 @@
 ---
 name: turnmesh-handoff
-description: Transfers multi-harness coordination cleanly to any available harness session (Claude, Antigravity, Grok, Gemini, Codex) when the active coordinator becomes unavailable, preserving full state from events.jsonl, snapshot.json, workflow.yaml, and kb/failure-modes.json.
+description: Transfers multi-harness coordination cleanly to any available harness session (Claude, Antigravity, Grok, Gemini, Codex) when the active coordinator becomes unavailable, preserving full state from events.jsonl, snapshot.json, the approved project workflow, and kb/failure-modes.json.
 ---
 
 # TurnMesh Coordinator Handoff
 
 Use this skill whenever the current coordinator session hits a quota limit, goes offline, or needs to pass control to another harness.
 
-## Source of Truth (Zero Vendor Lock-In)
+## Records to check
 1. `events.jsonl` — complete append-only execution history.
 2. `snapshot.json` — latest projected state (`tasks`, `availability`, `stats`, `limits`).
-3. `workflow.yaml` — harness registry, enabled flags (e.g. `codex.enabled: false` to conserve credits), capacities, and guardrails.
+3. The approved workflow supplies the harness registry, enabled flags, capacities and limits. `workflow.example.yaml` is a sample. Check the installed configuration separately.
 4. `kb/failure-modes.json` — known failure modes and remediations.
 
 **Authority boundary.** Older adapters reused a visible ticket as a lease credential (#234). Treat historical records as sensitive and retire old grants offline. Keep both automatic paths on isolated fixtures. Deliver every credential through a protected private channel to the authenticated holder. Never copy a credential into a brief, message, log or model context. If a move loses its reply, check actual ownership and the recorded revision before any retry, rollback or claim.
@@ -53,7 +53,9 @@ Do this every time you start, resume or take over coordination, once the role is
 
 **Reconcile the handoff cut.** An ACK identifies the received state. Verify the current lease independently. The watcher’s `openTasks` includes running work, any held attempt slot (including earlier epochs) and any accepted attempt without a publication receipt. The `active` list covers running work only. Inspect the attempt history by task and epoch, then recheck the destination and its receipts before deciding what is still owed. A timeout leaves the effect unknown. Preserve the original operation ID. Do not send again without definitive evidence of absence and no pending effect. Release a reservation only with trusted proof of cessation or isolation. Exit code 3 ends all coordinator effects immediately.
 
-**If nobody holds the role** (`coordinate <state-dir> status` shows `coordinator: null`, `fenced: false`): without a lease, `coordinate add`, `start`, `close` and the other changes work with no token, from any session, so ask the user to confirm that you are the only one coordinating and wait for the answer. Until then stay read-only: no claim, tick, `add`, `start`, `close` or dispatch. Once confirmed, run `turnmesh coordinate <state-dir> claim <tool>`. It prints `{"coordinator":"<tool>","token":"..."}` once: pass that token as `TM_LEASE` on later commands, and never write it into a file you commit. A refused claim (exit code 3) means the role is held: stop. No command releases the role or shows the token again. Do not invent a token or edit `last-availability.json` by hand.
+**Before a claim** verify the project and current vacancy on its trusted host. Missing availability can look like `coordinator: null`, `fenced: false`. Malformed data can also stop the check. Status alone cannot establish vacancy. A matching token can refresh the heartbeat even on status. Some ordinary writes can proceed in an unfenced folder. An identified start still requires a lease. Ask the user to confirm that you are the only one coordinating and wait for the answer. Until then stay read-only: no claim, tick, `add`, `start`, `close` or dispatch. Once confirmed, run `turnmesh coordinate <state-dir> claim <tool>`. It prints `{"coordinator":"<tool>","token":"..."}` once: pass that token as `TM_LEASE` on later commands, and never write it into a file you commit. A refused claim (exit code 3) means the role is held: stop. No command releases the role or shows the token again. Do not invent a token or edit `last-availability.json` by hand.
+
+For an isolated publisher, use the [dedicated observer and recovery rules](../../docs/panel.md#isolated-publisher-mode). Keep generic watcher, discovery and telemetry writes out of the publisher log. The schedule and watcher below concern ordinary coordination only.
 
 1. **Schedule:** create the recurring tick of this tool if it is not running. Each tick runs one coordination cycle. One cycle, for example:
    1. `turnmesh heartbeat <state-dir>` (lease token in `TM_LEASE`). Exit code 3: another session holds the role, stop. Exit code 1 with `nobody holds the coordinator role` means the claim above is still missing.
@@ -81,6 +83,6 @@ A host with automated handoff calls `runTakeover` (`src/loop-health.mjs`) instea
 2. **Respect disabled/conserved harnesses:** never dispatch to any harness with `enabled: false` (e.g. `codex` when conserving credits).
 3. **Check open anomalies first:** for any `falhou` or stale active task, run `node src/cli.mjs rca "<symptom>"` before re-dispatching.
    **Inherited task whose tool is not available:** check first whether it is still running or already did the work (its session or log, its branch and changed files). Done: verify it and `coordinate <state-dir> close <id> "<evidence>"`. Confirmed stopped and not done: `coordinate <state-dir> ready <id> [tool]`, then `start <id> <tool>` once. Cannot tell: leave it and ask the user. `ready` changes the record only and stops no process, so never dispatch a second time blindly.
-4. **Emit handoff event:** append `{ "type": "coordinator_handoff", "from": "<old>", "to": "<new>", "reason": "<why>" }` to `events.jsonl`. This is a record only: it does not move the lease, and `coordinate status` does not change. `handoff-status` shows automated handoffs only.
+4. **Verify the transfer.** Check the authoritative grant and the recorded handoff. Never write an event by hand. A `coordinator_handoff` record cannot move the lease. `handoff-status` covers automated handoffs only.
 5. **Resume only inside guardrails:** keep `publish_without_approval: false` and `atomic_state_writes: true`.
 6. **Turn the loops back on:** run the takeover checklist above.
