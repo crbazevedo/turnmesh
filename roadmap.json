@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T13:29:44.617Z",
+  "updatedAt": "2027-01-01T13:31:52.085Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -6458,7 +6458,7 @@
       "workstreamId": "ws-control-plane",
       "title": "How each tool runs work in parallel: sub-agents, sessions, limits",
       "kind": "research",
-      "status": "pronta",
+      "status": "revisao",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [],
@@ -6475,12 +6475,32 @@
           }
         ],
         "writeScope": [
-          "docs/research"
+          "docs/research/harness-capabilities.md",
+          "docs/research/harness-capabilities.test.mjs"
         ],
         "size": {
           "files": 2,
           "lines": 200
         }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/research/harness-capabilities.md",
+        "tests": [
+          "docs/research/harness-capabilities.test.mjs"
+        ],
+        "baseline": "6a59815e58b69cf1e7085861a8e643b9ddaa750d",
+        "testFirst": "9a16f94534fdbb25e57a0508b6614ba9bdd0df27",
+        "baselineResult": "RED 0/2. No matrix or explicit unknowns in the baseline.",
+        "missing": []
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/316",
+        "contextArtifacts": [
+          "docs/research/harness-capabilities.md",
+          "docs/research/harness-capabilities.test.mjs"
+        ],
+        "limitations": "Disposable checks only. No live provider, coordination, deployment or release."
       }
     },
     {
