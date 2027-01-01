@@ -69,7 +69,7 @@
 - **TM-217** `concluida` `P1` `code` `M` [deps: TM-213] — The public repository carries only TurnMesh work and examples; the live roadmap of other projects lives outside it _(User request 2026-12-24)_
 - **TM-218** `concluida` `P1` `code` `M` [deps: TM-214] — The coordinator runs independent sub-tasks side by side, across tools _(User request 2026-12-24)_
 - **TM-219** `concluida` `P1` `research` `M` — How each tool runs work in parallel: sub-agents, sessions, limits _(User request 2026-12-24)_
-- **TM-220** `pronta` `P0` `code` `M` [parallel] [deps: TM-216] — Guided first setup: find the tools, ask what the user has, store keys safely and give tips in the first hours _(User request 2026-12-24)_
+- **TM-220** `pronta` `P0` `code` `M` [parallel] [deps: TM-216] — Guide a first assignment with explicit access, a safe fallback and optional tips _(User request 2026-12-24)_
 - **TM-221** `concluida` `P1` `code` `M` [deps: TM-216] — Starting, resuming or handing over coordination turns the outer loops back on and checks them _(User request 2026-12-24)_
 - **TM-222** `concluida` `P1` `code` `M` [deps: TM-216] — Fix the eight bugs found by testing the least tested modules _(User request 2026-12-24)_
 - **TM-223** `concluida` `P0` `default` `M` — coordinate claim: take an unheld coordinator role from the command line _(A fresh session trying to take over found no way to claim an unheld role (2026-12-24))_

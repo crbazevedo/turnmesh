@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "previews": [
+    { "id": "found", "surface": "cli", "evidence": "installed", "next": "check-sign-in", "effects": [] },
+    { "id": "none", "surface": null, "evidence": "none", "next": "local-example", "effects": [] },
+    { "id": "website", "surface": "ui", "evidence": "declared", "direction": "manual", "next": "manual-brief", "effects": [] },
+    { "id": "proactive", "surface": "assistant", "direction": "proposal", "evidence": "unverified", "next": "review-proposal", "effects": [] },
+    { "id": "build", "surface": "cli", "owner": "owner-a", "worker": "author-b", "reviewer": "reviewer-c", "check": "in 20 minutes", "resource": "sample revision", "result": "patch and tests", "direction": "invoke", "cost": "included", "evidence": "verified", "permission": "matched", "next": "preview", "effects": [] },
+    { "id": "disabled", "surface": "cli", "enabled": false, "evidence": "verified", "next": "keep-disabled", "effects": [] },
+    { "id": "otherAccount", "surface": "assistant", "permission": "mismatch", "next": "reconnect", "effects": [] },
+    { "id": "expired", "surface": "assistant", "permission": "expired", "next": "renew-grant", "effects": [] },
+    { "id": "unknownPrice", "surface": "api", "cost": "unknown", "next": "check-cost", "effects": [] },
+    { "id": "selfReview", "worker": "author-b", "reviewer": "author-b", "next": "choose-reviewer", "effects": [] },
+    { "id": "noLoop", "runObserved": false, "next": "check-loop", "effects": [] },
+    { "id": "deniedVault", "permission": "denied", "next": "skip-credentials", "effects": [] }
+  ],
+  "tips": [
+    { "minutes": -1, "optOut": false, "visible": false, "safetyVisible": true },
+    { "minutes": 0, "optOut": false, "visible": true, "safetyVisible": true },
+    { "minutes": 15, "optOut": true, "visible": false, "safetyVisible": true },
+    { "minutes": 119, "optOut": false, "visible": true, "safetyVisible": true },
+    { "minutes": 120, "optOut": false, "visible": false, "safetyVisible": true },
+    { "minutes": 240, "optOut": false, "visible": false, "safetyVisible": true }
+  ]
+}
