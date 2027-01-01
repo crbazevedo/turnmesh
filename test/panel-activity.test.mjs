@@ -2,7 +2,7 @@ import test from 'node:test'
 import { mkdtempSync, rmSync, mkdirSync, realpathSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createReader } from '../src/panel.mjs'
+import { createReader, createPanel } from '../src/panel.mjs'
 import { writeJsonAtomic } from '../src/atomic.mjs'
 import assert from 'node:assert/strict'
 import vm from 'node:vm'
@@ -201,4 +201,86 @@ test('C2 an old dispatch stays on hold on identical reads', t => {
   const event={seq:1,type:'task_dispatched',at:new Date(start-86400000).toISOString()}
   writeFileSync(join(f.dir,'events.jsonl'),JSON.stringify(event)+'\n')
   for(let i=0;i<2;i++) assert.equal(loop(f.reader.state(),'job_shop').state,'holding')
+})
+
+function queue(f, count) {
+  const stories = Array.from({ length: count }, (_, i) => ({ id: 'Q' + i, status: 'pronta' }))
+  writeJsonAtomic(f.options.roadmapFile, { projects: [{ id: 'shop', name: 'Shop' }], stories })
+}
+
+function recordRun(f, ago, id = 'job_shop') {
+  const at = new Date(start - ago).toISOString()
+  const run = id === 'job_shop' ? { type: 'task_dispatched' } : { type: 'discovery_run', loop: id }
+  const bytes = JSON.stringify({ seq: 1, at, ...run }) + '\n'
+  writeFileSync(join(f.dir, 'events.jsonl'), bytes)
+  return bytes
+}
+
+test('TMR-337 C1 a hold has no deadline even on first read, clock advance or restart', t => {
+  for (const [id, count] of [['job_shop', 0], ['proactive_horizon', 2]]) {
+    const f = setup(t)
+    queue(f, count)
+    recordRun(f, 7200000, id)
+    const held = loop(f.reader.state(), id)
+    assert.equal(held.state, 'holding')
+    assert.equal(held.dueAt, null)
+    assert.equal(held.lastAt, new Date(start - 7200000).toISOString())
+    assert.ok(held.reason)
+    assert.deepEqual(loop(f.reader.state(), id), held)
+    f.tick(60000)
+    assert.deepEqual(loop(f.reader.state(), id), held)
+    assert.deepEqual(loop(createReader(f.options).state(), id), held)
+  }
+})
+
+test('TMR-337 C2 release uses the last observed hold or a later scheduled deadline', t => {
+  for (const age of [3600000, 1000, null]) {
+    const f = setup(t)
+    if (age !== null) recordRun(f, age)
+    queue(f, 0)
+    const held = loop(f.reader.state(), 'job_shop')
+    f.tick(5000)
+    assert.equal(loop(f.reader.state(), 'job_shop').state, 'holding')
+    queue(f, 1)
+    f.tick(1000)
+    const released = loop(f.reader.state(), 'job_shop')
+    const due = age === null ? null : new Date(Math.max(start + 5000, start - age + held.intervalSec * 1000)).toISOString()
+    assert.equal(released.dueAt, due)
+    assert.equal(released.lastAt, held.lastAt)
+    assert.equal(released.state, age === null ? 'no_record' : age === 1000 ? 'on_time' : 'offline')
+    writeJsonAtomic(join(f.dir, 'settings.json'), { usageMode: 'research_only' })
+    const off = loop(f.reader.state(), 'job_shop')
+    assert.equal(off.state, 'off')
+    assert.equal(off.dueAt, null)
+  }
+})
+
+test('TMR-337 C3 first SSE frame, state API, page and reconnect agree without a new dispatch', async t => {
+  const f = setup(t)
+  queue(f, 0)
+  const bytes = recordRun(f, 3600000)
+  const server = createPanel(f.options)
+  await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve))
+  t.after(() => { server.closeAllConnections(); server.close() })
+  const base = 'http://127.0.0.1:' + server.address().port
+  async function firstFrame() {
+    const stream = await fetch(base + '/events', { signal: AbortSignal.timeout(5000) })
+    assert.equal(stream.status, 200)
+    let text = ''
+    for await (const chunk of stream.body.pipeThrough(new TextDecoderStream())) {
+      text += chunk
+      if (text.includes('\n\n')) return JSON.parse(text.split('\n\n')[0].slice(6))
+    }
+    assert.fail('missing state frame')
+  }
+  const first = await firstFrame()
+  const api = await (await fetch(base + '/api/state')).json()
+  const held = loop(first, 'job_shop')
+  assert.deepEqual(loop(api, 'job_shop'), held)
+  assert.equal(held.dueAt, null)
+  assert.equal(held.state, 'holding')
+  assert.ok(f.show(first).includes('Waiting: ' + held.reason))
+  f.tick(30000)
+  assert.deepEqual(loop(await firstFrame(), 'job_shop'), held)
+  assert.equal(readFileSync(join(f.dir, 'events.jsonl'), 'utf8'), bytes)
 })
