@@ -136,3 +136,29 @@ test('C2 mixed work stays in order, respects the supported examples and spreads 
   assert.equal(planned[2].independentReview, true)
   assert.deepEqual(planned.slice(3).map(p => p.harness), ['gemini', 'muse'])
 })
+
+test('C1 an unrelated conflict cannot reinstate a permanent first coding choice', () => {
+  for (let i = 0; i < 16; i++) {
+    const batch = [{ ...codeTask, id: 'job-' + i }]
+    for (const id of ['gemini', 'muse']) {
+      const externalReviewers = [{ id, enabled: false, available: false }]
+      const normal = planMultiHarnessDispatch(batch).assignments
+      assert.deepEqual(planMultiHarnessDispatch(batch, { externalReviewers }).assignments, normal)
+      const fleet = roster(['peer', 'aux', id])
+      assert.equal(planMultiHarnessDispatch(batch, { fleet, externalReviewers }).assignments[0].harness, 'peer')
+    }
+  }
+})
+
+test('C2 public worker names do not inherit a load from the object prototype', async () => {
+  const { planSlots } = await import('../src/slots.mjs')
+  const { deriveDispatchState } = await import('../src/dispatch-policy.mjs')
+  for (const id of ['constructor', '__proto__', 'toString']) {
+    const fleet = roster([id, 'other'])
+    assert.equal(run(fleet).harness, id)
+    assert.equal(planSlots({ harnesses: fleet, ready: [codeTask], requireContracts: false }).assignments[0].harness, id)
+    const state = deriveDispatchState({ items: [{ id: 'a', harness: id, status: 'em_curso' }] }, { fleet })
+    assert.equal(state.initialLoad[id], 1)
+    assert.equal(planMultiHarnessDispatch([codeTask], { fleet, ...state }).assignments[0].harness, 'other')
+  }
+})

@@ -56,7 +56,7 @@ export function planSlots({ ready = [], active = [], harnesses = {}, maxActive =
   const fleet = Object.fromEntries(Object.entries(harnesses).map(([id, h]) =>
     [id, planningEntry(id, h, usable[id].slots)]))
   const ids = new Map(Object.keys(harnesses).map(id => [rosterKey(id), id]))
-  const load = {}
+  const load = Object.create(null)
   for (const task of active) {
     const id = ids.get(rosterKey(task?.harness))
     if (id) load[id] = (load[id] ?? 0) + 1
