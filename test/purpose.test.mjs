@@ -10,11 +10,15 @@ const doc = JSON.parse(read('roadmap.json'))
 const now = 1000
 const change = { id: 'change', title: 'Keep the pause in this workspace' }
 const idea = {
-  project: 'turnmesh', goal: 'choice', author: 'proposer', scope: 'local', origin: 'preference',
+  project: 'turnmesh', goal: 'choice', author: 'proposer', scope: 'local', origin: 'preference', evidenceScope: 'local',
   effect: 'pause', beneficiary: 'current owner', benefit: 'save credits for the Friday review',
   proof: 'one local pause, unchanged routes elsewhere', evidence: 'local choice',
   revisit: 'check after renewal', observedAt: 900, expiresAt: 1200
 }
+const shared = { ...idea, scope: 'product', evidenceScope: 'product', origin: 'study', effect: 'change',
+  beneficiary: 'new teams', benefit: 'a pause in one team preserves routes elsewhere',
+  evidence: 'paired synthetic workspaces with interchangeable participants',
+  proof: 'the other workspace still completes an independently reviewed draft' }
 const critique = { reviewer: 'other', objection: 'a reviewer may be unavailable',
   alternative: 'defer one noncritical job', progress: true, reason: 'retains Friday capacity' }
 function record(subject = change, aim = idea, criticism = critique, decision = 'accept') {
@@ -56,7 +60,9 @@ test('C2 negotiate a narrower alternative, require a distinct critic and revisit
   assert.equal(reviewPurpose(doc, { ...change, title: 'broader' }, old, now).verdict, 'refresh')
   old.critique.reason = 'different'
   assert.equal(reviewPurpose(doc, change, old, now).verdict, 'refresh')
-  const limit = { origin: 'observation', scope: 'product', effect: 'capability' }
+  const limit = { ...shared, origin: 'observation', effect: 'capability',
+    evidence: 'sample-v1 replay refused invoke and accepted a manual brief',
+    proof: 'keep the manual path when invoke is unavailable' }
   assert.notEqual(assess(limit).verdict, 'aligned')
   assert.equal(assess({ ...limit, operation: 'invoke', adapter: 'sample-v1', fallback: 'manual' }).verdict, 'aligned')
   assert.equal(assess({}).authorized, false)
@@ -70,7 +76,9 @@ test('C3 managed intake keeps the accepted plan on hold and binds the target wit
   assert.throws(() => admit({}), /Purpose/)
   const subject = { proposal: change, decision: 'accept', target }
   assert.throws(() => admit({ purpose: record(subject, { ...idea, scope: 'product' }) }), /keep-local/)
-  const purpose = record(subject, { ...idea, origin: 'study', scope: 'product', effect: 'change' })
+  const relabeled = { ...idea, origin: 'study', scope: 'product', effect: 'change' }
+  assert.throws(() => admit({ purpose: record(subject, relabeled) }), /evidence-scope/)
+  const purpose = record(subject, shared)
   assert.throws(() => admit({ purpose: record(subject) }), /local/)
   assert.throws(() => admit({ purpose, harness: 'override' }), /Purpose/)
   assert.throws(() => admit({ purpose, now: new Date(1200).toISOString() }), /Purpose/)
@@ -85,8 +93,8 @@ test('C3 every child needs a contribution, inherited policy and its own binding'
     milestoneId: 'ms-tm-remote-planning', effort: 'S' }))
   const options = { now: new Date(now).toISOString() }
   const apply = purposes => applyDecompositionToRoadmap(doc, change, children, { ...options, purposes })
-  const records = children.map(child => record({ epic: change, child },
-    { ...idea, origin: 'study', scope: 'project', effect: 'change', proof: child.title }))
+  const records = children.map((child, index) => record({ epic: change, child },
+    { ...shared, proof: index ? 'other workspace keeps a reviewer' : 'first workspace saves capacity' }))
   assert.throws(() => apply([records[0]]), /Purpose/)
   assert.throws(() => apply(records.slice().reverse()), /Purpose/)
   assert.equal(apply(records).summary.addedCount, 2)
@@ -94,4 +102,21 @@ test('C3 every child needs a contribution, inherited policy and its own binding'
   for (const skill of ['turnmesh', 'turnmesh-decompose', 'turnmesh-proactive', 'turnmesh-intake'])
     assert.match(read('skills/' + skill + '/SKILL.md'), /turnmesh-program\/SKILL.md#purpose-review/)
   assert.doesNotMatch(read('skills/turnmesh/SKILL.md'), /never .codex./i)
+})
+
+test('C3 an unrelated opt-in leaves the unlabelled legacy workstream alone', () => {
+  const source = structuredClone(doc)
+  const ws = source.workstreams.find(w => w.id === 'ws-intake-sdlc')
+  delete ws.project
+  const options = { workstreamId: ws.id, milestoneId: 'ms-tm-remote-planning', now: new Date(now).toISOString() }
+  const target = { workstreamId: ws.id, milestoneId: options.milestoneId, kind: 'code', harness: null }
+  const subject = { proposal: change, decision: 'accept', target }
+  const apply = purpose => applyProposalToRoadmap(source, change, 'accept', { ...options, purpose })
+  assert.throws(() => apply(), /Purpose/)
+  const review = record(subject, shared)
+  review.binding = purposeBinding(source, subject, review)
+  assert.equal(apply(review).doc.stories.at(-1).id, change.id)
+  source.projects[0].id = 'another'
+  source.workstreams.forEach(w => { if (w.project === 'turnmesh') delete w.project })
+  assert.equal(apply().doc.stories.at(-1).id, change.id)
 })

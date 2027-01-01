@@ -44,6 +44,7 @@ export function reviewPurpose(doc, subject, record, now = Date.now()) {
       !['pause', 'capability', 'change', 'exclude-brand'].includes(i.effect)) return refresh('classify-change')
   if (i.scope !== 'local' && (['preference', 'retrospective'].includes(i.origin) ||
       ['pause', 'exclude-brand'].includes(i.effect))) return negotiate('keep-local')
+  if (i.scope !== i.evidenceScope) return negotiate('check-evidence-scope')
   if (i.effect === 'capability' && (i.origin !== 'observation' ||
       ![i.operation, i.adapter, i.fallback].every(text))) return negotiate('test-operation')
   if (i.author === c.reviewer || ![c.objection, c.alternative, c.reason].every(text))
@@ -54,11 +55,10 @@ export function reviewPurpose(doc, subject, record, now = Date.now()) {
 
 // One explicit opt-in per project. A missing review on a managed change holds the whole batch.
 export function requirePurpose(doc, subject, workspace, record, now) {
-  const managed = doc.projects?.filter(p => p.program?.purposeReview !== undefined) ?? []
-  if (!managed.length) return
-  const target = doc.workstreams.find(w => w.id === workspace)?.project
-  if (target && doc.projects.some(p => p.id === target && p.program?.purposeReview === undefined)) return
-  if (!target || !managed.some(p => p.id === target) || record?.idea?.project !== target)
+  const target = doc.workstreams.find(w => w.id === workspace)?.project || 'turnmesh'
+  const program = doc.projects?.find(p => p.id === target)?.program
+  if (program?.purposeReview === undefined) return
+  if (record?.idea?.project !== target)
     throw new RangeError('Purpose review required for the target project')
   const check = reviewPurpose(doc, subject, record, Date.parse(now))
   if (record.idea.scope === 'local') throw new RangeError('Purpose review held: keep-local')
