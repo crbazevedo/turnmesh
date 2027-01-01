@@ -61,16 +61,15 @@ function replacement(row, events, now) {
   const b = candidate?.binding
   if (!b || candidate.available !== true || !validTerms(terms) || !validTerms(candidate.terms) ||
       b.participant === current.participant ||
-      ((row.kind === 'review' || current.role === 'reviewer') &&
+      ((row.kind === 'review' || ['review', 'reviewer'].includes(current.role)) &&
         (!label(row.worker) || row.worker === b.participant))) return null
   const { workspace, resource, role, operation, direction } = current
   const request = { ...b, workspace, resource, role, operation, direction }
   const facts = participantFacts(request, b, candidate.evidence, now)
   if (facts.next !== 'consider') return null
   for (const event of events) {
-    if (!matches(event, b)) continue
+    if (event.channel === 'billing' || !matches(event, b)) continue
     const { state } = signal(event, now)
-    if (state === 'warning') continue
     if (state !== 'restored' || candidate.evidence.observedAt < event.observedAt) return null
   }
   const changes = []
@@ -87,8 +86,10 @@ function project(row, events, now) {
     signals, options: [], replacement: null }
   if (effect === 'confirmed' && label(receipt)) return { ...item, next: 'verify' }
   if (effect !== 'none' || receipt !== null) return { ...item, next: 'reconcile' }
-  if (signals.every(s => ['warning', 'restored'].includes(s.state))) {
-    return { ...item, next: signals.some(s => s.state === 'restored') ? 'recheck' : 'keep' }
+  // An expired warning still orders later notices. It cannot block or restore access.
+  const operational = signals.filter(s => s.channel !== 'billing')
+  if (operational.every(s => s.state === 'restored')) {
+    return { ...item, next: operational.length ? 'recheck' : 'keep' }
   }
   const alternative = replacement(row, events, now)
   return { ...item, next: 'compare', replacement: alternative,
