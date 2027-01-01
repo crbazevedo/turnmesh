@@ -74,9 +74,7 @@ function scoreHarnessForTask(harnessId, meta, task, activeLoad) {
  *  - load spreads across `antigravity`, `claude`, and `grok` (never 100% on one).
  */
 export const DEFAULT_PROJECT_WEIGHTS = Object.freeze({
-  turnmesh: 2,
-  recoturn: 2,
-  oficina: 1
+  turnmesh: 2
 })
 
 /**
@@ -95,7 +93,7 @@ export function orderTasksByProjectWeight(tasks = [], projectWeights = DEFAULT_P
   while (progressed) {
     progressed = false
     for (const [proj, queue] of buckets.entries()) {
-      const w = Math.max(1, Number(projectWeights[proj] ?? 1))
+      const w = Math.max(1, Number(Object.hasOwn(projectWeights, proj) ? projectWeights[proj] ?? 1 : 1))
       for (let i = 0; i < w && queue.length > 0; i++) {
         ordered.push(queue.shift())
         progressed = true

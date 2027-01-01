@@ -36,6 +36,7 @@ test('C2: every suggested skill exists alongside the clone and carries a local p
 
 test('C3: other project names are neutral and explicit weights take precedence', () => {
   assert.deepEqual(DEFAULT_PROJECT_WEIGHTS, { turnmesh: 2 })
+  assert.equal(orderTasksByProjectWeight([{ id: 1, project: 'constructor' }]).length, 1)
   const tasks = ['recoturn', 'recoturn', 'demo'].map((project, id) => ({ project, id }))
   assert.deepEqual(orderTasksByProjectWeight(tasks).map(t => t.id), [0, 2, 1])
   assert.deepEqual(orderTasksByProjectWeight(tasks, { recoturn: 2 }).map(t => t.id), [0, 1, 2])

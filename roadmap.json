@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T11:33:13.917Z",
+  "updatedAt": "2027-01-01T11:51:46.170Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -11446,6 +11446,66 @@
           "confirmedHead": "8f50e858f43bcd65f9c661f066a82563e76aa5d3",
           "authorization": "Owner confirmed absence and no concurrent work for this round. Recheck exact refs before squash. Reconcile local tasks, effects and reservations before operational use."
         }
+      }
+    },
+    {
+      "id": "TMR-304",
+      "milestoneId": "ms-tm-first-run",
+      "workstreamId": "ws-docs-ui",
+      "title": "Make the sample workflow and role catalog portable",
+      "status": "revisao",
+      "priority": "P1",
+      "effort": "M",
+      "kind": "docs",
+      "dependsOn": [],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/304",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Check the illustrative workflow against every preset. Explain which inputs the planner actually uses, optional memory, disabled tools and promotional limits."
+          },
+          {
+            "id": "C2",
+            "text": "Resolve all role and expert skills in a clean clone. Preserve earlier matches and use a distinct catalog revision for newly generated records."
+          },
+          {
+            "id": "C3",
+            "text": "Keep the existing Core default. Give unrelated projects the ordinary fallback weight unless the caller supplies an override."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-304.md",
+          "test/portability.test.mjs",
+          "workflow.example.yaml",
+          "skills/turnmesh-decompose/SKILL.md",
+          "src/archetypes.mjs",
+          "src/dispatch-policy.mjs",
+          "test/archetypes-matchmaking.test.mjs"
+        ],
+        "size": {
+          "files": 7,
+          "lines": 230
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-304.md",
+        "tests": [
+          "test/portability.test.mjs"
+        ],
+        "baseline": "9d5b2d20d21524e076390684b3195592681adeba",
+        "testFirst": "dcc804b32cda0cd6cd9913fb5f963c81f7517b21",
+        "baselineResult": "RED 0/3. The example assumes private inputs, the catalog names unavailable skills and project weights include unrelated work.",
+        "missing": []
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/310",
+        "contextArtifacts": [
+          "docs/specs/TMR-304.md",
+          "test/portability.test.mjs"
+        ],
+        "limitations": "Offline evidence only. No provider, live system, release or change in operational authority."
       }
     }
   ],
