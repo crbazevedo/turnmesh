@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T14:17:12.430Z",
+  "updatedAt": "2027-01-01T14:20:34.624Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -7412,7 +7412,7 @@
       "kind": "research",
       "effort": "S",
       "priority": "P1",
-      "status": "revisao",
+      "status": "concluida",
       "dependsOn": [
         "TMR-185"
       ],
@@ -7451,6 +7451,47 @@
         ],
         "missing": [],
         "testFirst": "c6817bd065bcc6aa262f425829cde4a2560d3bbf"
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T14:20:34.251Z",
+          "reviewer": "Codex/OpenAI — separate non-author sessions bench_oracle and bench_matrix",
+          "independent": false,
+          "commit": "92244e8d363ce8336cb8494cf4a6693a6a31f71f",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-193"
+        },
+        "scope": "synthetic-benchmark",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/319",
+        "contextArtifacts": [
+          "docs/specs/TMR-193.md",
+          "docs/research/reliability-benchmarks.md",
+          "docs/research/reliability-benchmarks.mjs",
+          "test/reliability-benchmarks.test.mjs"
+        ],
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/319#pullrequestreview-6583891095",
+          "https://github.com/crbazevedo/turnmesh/pull/319#pullrequestreview-6583891400",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53150631554"
+        ],
+        "limitations": "Synthetic windows and fallback identities only. Linux x64 Node 20.20.2 and clean Node 22.24.0 passed 1096/1096, plus targeted Node 24.24.0. The host proxy warning affected 22 stderr assertions in the first local Node 22 run. macOS, human onboarding and actual spending remain unmeasured. No CI or scheduler change.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "integrationBase": "4323fbb473355f146d886d7208435e0522cb4376",
+          "confirmedHead": "92244e8d363ce8336cb8494cf4a6693a6a31f71f",
+          "authorization": "The owner confirmed no live coordinator and no competing Remote work for this round and authorized the Core benchmark, Remote validation, independent reviews and squash on green CI and gates. Live state, reservations and lease remain untouched. Local operational reconciliation is pending.",
+          "leaseChanged": false
+        }
       }
     },
     {

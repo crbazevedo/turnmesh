@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (85% · 130/153)
+## Control Plane & Outer Loops (86% · 131/153)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix an example SDK’s package version and test script _(migrated from BACKLOG.md)_
@@ -120,7 +120,7 @@
 - **TM-205** `pronta` `P2` `code` `S` [deps: TM-200, TM-201] — Trial: which story to start next, by comparing whole runs _(Asked by the owner on 2026-12-24)_
 - **TMR-306** `concluida` `P1` `bug` `M` — Count answered decisions once in the local panel _(https://github.com/crbazevedo/turnmesh/issues/306)_
 
-### Remote reliability and verifiable coordination — 73% (32/44)
+### Remote reliability and verifiable coordination — 75% (33/44)
 - **TMR-185** `concluida` `P0` `sdlc` `S` — Remote SDLC: spec-first delivery, evidence, and safe reconciliation _(https://github.com/crbazevedo/turnmesh/issues/185)_
 - **TMR-186** `concluida` `P0` `code` `S` [deps: TMR-185] — Event log integrity: expose corruption and sequence anomalies _(https://github.com/crbazevedo/turnmesh/issues/186)_
 - **TMR-187** `concluida` `P0` `qa_usability` `M` [deps: TMR-185, TMR-186] — Crash consistency: reproduce coordinator log, snapshot and pointer divergence _(https://github.com/crbazevedo/turnmesh/issues/187)_
@@ -129,7 +129,7 @@
 - **TMR-190** `concluida` `P0` `investigation` `M` [deps: TMR-185, TMR-186] — Coordinator authority: handoff state-version race characterization _(https://github.com/crbazevedo/turnmesh/issues/190)_
 - **TMR-191** `concluida` `P1` `investigation` `M` [deps: TMR-185] — Harness lifecycle: model cancellation acknowledgement and orphan risk _(https://github.com/crbazevedo/turnmesh/issues/191)_
 - **TMR-192** `backlog` `P1` `research` `M` [deps: TMR-185, TMR-187, TMR-188, TMR-189, TMR-190, TMR-191, TMR-201, TMR-202, TMR-205, TMR-206, TMR-207, TMR-208] — Deterministic supervisor: executable state-machine specification _(https://github.com/crbazevedo/turnmesh/issues/192)_
-- **TMR-193** `revisao` `P1` `research` `S` [deps: TMR-185] — Reproducible validation: cross-platform and synthetic benchmark plan _(https://github.com/crbazevedo/turnmesh/issues/193)_
+- **TMR-193** `concluida` `P1` `research` `S` [deps: TMR-185] — Reproducible validation: cross-platform and synthetic benchmark plan _(https://github.com/crbazevedo/turnmesh/issues/193)_
 - **TMR-195** `backlog` `P1` `qa_usability` `S` [deps: TMR-212, TMR-185] — Remote SDLC: strengthen regression checks for mandatory gates and backlog status _(https://github.com/crbazevedo/turnmesh/issues/195)_
 - **TMR-196** `backlog` `P1` `docs` `S` [deps: TMR-212, TMR-185] — Remote SDLC: say that recording the outcome moves the head before the land gate _(https://github.com/crbazevedo/turnmesh/issues/196)_
 - **TMR-198** `backlog` `P1` `code` `S` [deps: TMR-212, TMR-186] — Event log integrity: tell a tail torn inside a UTF-8 character from other invalid bytes _(https://github.com/crbazevedo/turnmesh/issues/198)_
