@@ -11223,7 +11223,7 @@
       "milestoneId": "ms-tm-first-run",
       "workstreamId": "ws-docs-ui",
       "title": "Keep local run files out of Git and the Core package",
-      "status": "revisao",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "kind": "sdlc",
@@ -11274,7 +11274,37 @@
           "docs/specs/TMR-301.md",
           "test/hygiene.test.mjs"
         ],
-        "limitations": "Offline checks only. No operational admission, provider, lease or deployment."
+        "limitations": "Offline checks only. No operational admission, provider, lease or deployment.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T11:19:51Z",
+          "reviewer": "core_hygiene (Codex/OpenAI)",
+          "independent": false,
+          "commit": "a49c1037b5cce36d59001ef500ad0a3dc6fa28a6",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-301"
+        },
+        "validation": "C1-C3 pass. Test-first 0/3 to 3/3. Local and CI 1056/1056. Dry package checked offline, no publication.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53130875888",
+          "https://github.com/crbazevedo/turnmesh/pull/302#pullrequestreview-6582987198"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "0f96c8643cbb9d714e4e47f90bde64dc248372d3",
+          "confirmedHead": "a49c1037b5cce36d59001ef500ad0a3dc6fa28a6",
+          "authorization": "No live access. Integration requires separate current presence evidence on the final refs. Reconcile local tasks, effects and reservations before operational use."
+        }
       }
     }
   ],
