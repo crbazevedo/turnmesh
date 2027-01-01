@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TurnMesh — Layered Multi-Harness Agent Orchestrator</title>
+<title>TurnMesh — Local coordination for coding agents</title>
 <link rel="stylesheet" href="estilo.css">
 <body>
 <header class="topbar">
@@ -41,8 +41,8 @@
   <article>
     <header class="hero">
       <p class="tag">TurnMesh &nbsp;/&nbsp; Layered control plane · Zero runtime dependencies</p>
-      <h1>Keep parallel AI agents moving without losing the thread.</h1>
-      <p class="lead">Running multiple coding, research, and review agents in parallel can break down under context compaction, opaque usage limits, and silent drift. TurnMesh keeps coordination explicit with declared outer-loop workflows, replayable state, and a preference for independent review.</p>
+      <h1>Track coding tasks across tools and interruptions.</h1>
+      <p class="lead">One agent runs out of quota. Another finishes a related task. TurnMesh runs coding tasks in separate Git worktrees. The CLI reports locations and checks. The local panel shows recent events and managed project state. <a href="#quickstart">Try the demo</a> without an AI account.</p>
     </header>
 
     <section id="why">
@@ -152,15 +152,16 @@
       <h2><span class="num">08</span>Quickstart &amp; explicit boundaries</h2>
       <pre><code>git clone https://github.com/crbazevedo/turnmesh.git &amp;&amp; cd turnmesh
 node src/cli.mjs doctor
-npm run demo
-npm test</code></pre>
-      <p>You need Node.js 20 or later (with <code>npm</code>) and <code>git</code>. <code>doctor</code> also reports <code>gh</code>, which these steps do not need. The <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/quickstart.md">Quickstart</a> has three tracks (demo, your own task, several tools), each with expected output and common failures.</p>
-      <p>Then run your own tasks, several at once (this example needs Claude Code installed and signed in). Put this in <code>tasks.json</code>, inside your project:</p>
-      <pre><code>{ "tools": { "claude": {} }, "tasks": [{ "id": "docs", "prompt": "Document the public functions" }] }</code></pre>
-      <p>From the same folder, look at the plan, then start it. Replace <code>&lt;turnmesh&gt;</code> with the path to your clone:</p>
-      <pre><code>node &lt;turnmesh&gt;/src/cli.mjs run tasks.json        # shows the plan, starts nothing
-node &lt;turnmesh&gt;/src/cli.mjs run tasks.json --yes  # starts the tasks</code></pre>
-      <p>Each task gets its own git worktree from your last commit, so uncommitted changes are not included. The result says where its changes are. Claude Code's command is built in; other tools need <code>bin</code> and <code>args</code> with <code>{prompt}</code>. A tool runs on your account, with the permissions its command gives it.</p>
+node src/cli.mjs demo
+node src/cli.mjs panel --sample</code></pre>
+      <p>Use Git and Node.js 20 or later. Open the sample panel at http://127.0.0.1:8770/ and stop it with Ctrl+C. The <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/quickstart.md">Quickstart</a> includes a practice project, a local stand-in and a second tool.</p>
+      <p>For a real task, use a disposable Git project with a commit beside the clone. On macOS or Linux this example uses your signed-in Claude Code account and quota. The preset requests <code>--permission-mode acceptEdits</code>. Save it as <code>tasks.json</code> if the name is free.</p>
+      <pre><code>{"tools": {"claude": {}}, "tasks": [{"id": "notes", "prompt": "Create NOTES.md with three short lines about this project", "files": ["NOTES.md"], "check": ["test", "-s", "NOTES.md"]}]}</code></pre>
+      <p>Preview the plan. Review it before running the second command, which starts the tool.</p>
+      <pre><code>node ../turnmesh/src/cli.mjs run tasks.json
+node ../turnmesh/src/cli.mjs run tasks.json --yes</code></pre>
+      <p>Inspect NOTES.md in the reported worktree. A nonempty file passes the check. Review its contents and integrate separately. An attempt can retain work after failure. A dependent task starts from the combined prerequisite changes.</p>
+      <p>The panel is local. <a href="https://github.com/crbazevedo/turnmesh-remote">TurnMesh Remote</a> is an optional project with offline experiments. Core works independently. Read the <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/decisions.md">decision guide</a> before using model calls.</p>
       <p>A task may also name a <code>check</code>, such as <code>["npm", "test"]</code>, and the <code>files</code> it may change, such as <code>["src/", "README.md"]</code> (a final <code>/</code> means a whole folder). The check runs in the task's own folder once the tool ends well. A task that fails its check or changes other files is reported as failed, with its work kept; one without them is reported as not checked. Files git ignores are not looked at.</p>
       <ul>
         <li><strong>No background process:</strong> nothing here runs on a timer. State is kept in files for the next command to read.</li>

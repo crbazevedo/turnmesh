@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T11:33:13.917Z",
+  "updatedAt": "2027-01-01T11:37:37.511Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -5075,7 +5075,7 @@
       "workstreamId": "ws-docs-ui",
       "title": "Quickstart in three tracks: demo, your own tasks, several harnesses",
       "kind": "docs",
-      "status": "pronta",
+      "status": "revisao",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [
@@ -5119,8 +5119,23 @@
         }
       },
       "execution": {
-        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/180",
-        "limitations": "Partial delivery. The newcomer trial in #180 did not reach an independent task. Verify C4 before closure."
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/309",
+        "contextArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/180",
+          "docs/quickstart.md",
+          "test/quickstart.test.mjs"
+        ],
+        "limitations": "Fresh-reader check with a disposable stand-in only. No authenticated tool or live system. The CLI reports checks and folders. The panel has recent events."
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/quickstart.md",
+        "tests": [
+          "test/quickstart.test.mjs"
+        ],
+        "baseline": "9d5b2d20d21524e076390684b3195592681adeba",
+        "testFirst": "beaa1257c6deba755e229b5ae46807b6935189bc",
+        "baselineResult": "Existing guide 4/4, shared example check failed. Earlier #180 stopped at the first commit."
       }
     },
     {

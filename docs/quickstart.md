@@ -45,7 +45,7 @@ Sample data. Panel at http://127.0.0.1:8770/ (Ctrl+C stops it)
 
 ## Track 2: your own task
 
-**You need:** Track 1, macOS or Linux, and Claude Code installed and signed in. It uses your account and quota. The tool may edit files and has every permission its own settings give it.
+**You need:** Track 1, macOS or Linux, and Claude Code installed and signed in. It uses your account and quota. The Claude preset requests `--permission-mode acceptEdits`. The tool may edit files and has every permission its own settings give it.
 
 Start in the `turnmesh` folder. These commands make a small practice project beside it. To use a project of yours, skip this block and `cd` into your project instead; it needs at least one commit. The commands here and in Track 3 find TurnMesh at `../turnmesh`, which works only if your project sits beside the clone. If it does not, type the path of your clone in place of `../turnmesh`.
 
@@ -71,7 +71,7 @@ node ../turnmesh/src/cli.mjs doctor
 Next: node …cli.mjs… init
 ```
 
-Write the task. `files` is what it may change. `check` is the command that must pass.
+Write the task. `files` lists the allowed changes. `check` must pass. Keep private task files out of Git in your own project. The TurnMesh clone's ignore rules stop at its boundary. For an offline exercise use the [local practice variant](#local-practice-without-an-account).
 
 ```bash
 if [ -e tasks.json ]; then echo "tasks.json exists: not replaced"; else cat > tasks.json <<'EOF'
@@ -120,7 +120,7 @@ DONE   notes
 Your own files were not touched. Log: …events.jsonl
 ```
 
-The result is in the folder printed after `changes in`, not in your project. Open `NOTES.md` there. A real tool may take a few minutes; the limit is 30, or the `minutes` you set in the file.
+The CLI reports the check result. The panel can show recent events, but a standalone run has no managed task record to verify. The result is in the folder printed after `changes in`, not in your project. Open `NOTES.md` there. Review the diff and the checks before integrating any change. A passing file check proves only that the named file is nonempty. A retry can start from the original base, so inspect earlier work before repeating it. A real tool may take a few minutes; the limit is 30, or the `minutes` you set in the file.
 
 | When it fails | What it means | What to do |
 |---|---|---|
@@ -188,6 +188,19 @@ TurnMesh chooses the tool for each task; a task file cannot. If a tool's output 
 | `the program "…" was not found` | `bin` is wrong, or the script is not executable | Check the path and `chmod +x` |
 | `none of the tools takes "code" tasks` | A tool named `gemini` takes only non-code work, and `code` is the default | Add another tool |
 | `Note: … may change the same files` | Two tasks could conflict when you combine them | Separate their `files`, or add `dependsOn` |
+
+## Local practice without an account
+
+Complete the Track 2 practice repository setup in a new directory. Skip the Claude Code check and replace only the `tools` object in that task file with the object below. The program uses Node itself to write three lines. It needs no model, credentials or network.
+
+<figure>
+
+```json
+{"practice":{"bin":"node","args":["-e","require('node:fs').writeFileSync('NOTES.md','one\\ntwo\\nthree\\n')","{prompt}"]}}
+```
+
+<figcaption>Use the plan and start commands from Track 2. Expect the tool name practice, DONE for notes, a changes folder and a passed check. Verify the three lines there. Use this replacement for Track 2 only.</figcaption>
+</figure>
 
 <!-- TM-193 acceptance. Keep the three tracks in sequence with setup, expected output
 and failure recovery. Run test/quickstart.test.mjs on a clean copy with stand-ins.

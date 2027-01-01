@@ -129,6 +129,11 @@ test('the README, practice guide and site use the same scoped first task', () =>
     assert.match(entry, /quota/)
     assert.match(entry, /review/i)
   }
+  for (const entry of [home, site]) {
+    assert.match(entry, /CLI reports.*checks/)
+    assert.match(entry, /panel shows recent events/)
+    assert.doesNotMatch(entry, /results in a local panel/)
+  }
   assert.match(home, /turnmesh-remote/)
   assert.match(site, /turnmesh-remote/)
 })

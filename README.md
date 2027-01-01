@@ -1,119 +1,93 @@
 # TurnMesh
 
 [![CI](https://github.com/crbazevedo/turnmesh/actions/workflows/ci.yml/badge.svg)](https://github.com/crbazevedo/turnmesh/actions/workflows/ci.yml)
-[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-106452)](https://crbazevedo.github.io/turnmesh/)
 
-You have three coding agents open. One runs out of quota in the middle of a task. Another edits the same files as the third. An hour later, nobody can say what was finished.
+One coding agent runs out of quota. Another finishes a related task. You need to know where the changes are, which checks ran, and what still needs review.
 
-TurnMesh is a command-line tool that keeps that work in order: who is doing what, in which copy of the code, and what the log says really happened.
+TurnMesh is a local command-line tool for running coding tasks in separate Git worktrees. The CLI reports worktree locations and checks. The local panel shows recent events and managed project state.
 
-For read-only planning or resume, follow [AGENTS.md](AGENTS.md) and skip the setup and demo commands.
+- Preview a plan before starting any tool.
+- Set file boundaries, checks, and dependencies for each task.
+- Inspect saved changes and replay the recorded task history after an interruption.
 
-- **Tasks do not overwrite each other.** `run` gives each task its own git worktree and can check it against the files you list. A failed task keeps its work.
-- **The record survives.** Task changes go to a plain log, `events.jsonl`. `replay` rebuilds the state from it after a crash or a lost context.
-- **Unknown stays unknown.** A number nobody measured is shown as not measured, never as zero or as a guess.
+For read-only inspection or planning, start with [AGENTS.md](AGENTS.md) and skip setup and execution.
 
-## See it
+## Try it without an AI account
 
-```bash
+Use Git and Node.js 20 or later. Cloning needs network access. The demo uses sample data and requires no package installation.
+
+<figure>
+
+```sh
 git clone https://github.com/crbazevedo/turnmesh.git && cd turnmesh
 node src/cli.mjs demo
 node src/cli.mjs panel --sample
 ```
 
-`demo` explains a scripted run in plain words. `panel --sample` prints:
-
-```text
-Sample data. Panel at http://127.0.0.1:8770/ (Ctrl+C stops it)
-```
-
-<figure>
-  <img src="docs/assets/panel-sample.png" alt="The panel: AI tools around a core, tasks as moving dots, and a ring of outer loops">
-  <figcaption>The panel with its invented sample project. Each dot is a task. The outer ring shows when each loop last ran.</figcaption>
+<figcaption>The demo prints a rehearsed outage. Open http://127.0.0.1:8770/ for a separate sample project. Press Ctrl+C to stop the panel.</figcaption>
 </figure>
 
-You need **Node.js 20 or later** and `git`. No account, no install step, no runtime dependencies.
+<figure>
+  <img src="docs/assets/panel-sample.png" alt="Sample tasks, tools, and scheduled work in the local TurnMesh panel">
+  <figcaption>The panel labels sample data. For your own project, it needs your local records.</figcaption>
+</figure>
 
-## Run your own tasks
+## Run a task on your project
 
-The [Quickstart](docs/quickstart.md) walks through the demo, your own task and several tools, with expected output and common failures. This example needs Claude Code, installed and signed in, on macOS or Linux. It uses your account and your quota. Inside your project (a git repository with a commit), write `tasks.json`, or let `node ../turnmesh/src/cli.mjs init` write a first one:
+Use a disposable Git project with an initial commit beside this clone. On macOS or Linux the example needs Claude Code signed in. Its preset requests `--permission-mode acceptEdits` and uses your quota. The [Quickstart](docs/quickstart.md) includes setup, expected output and a second tool.
+
+<figure>
 
 ```json
-{ "tools": { "claude": {} }, "tasks": [{ "id": "docs", "prompt": "Document the public functions", "files": ["src/"], "check": ["npm", "test"] }] }
+{
+  "tools": { "claude": {} },
+  "tasks": [{ "id": "notes", "prompt": "Create NOTES.md with three short lines about this project", "files": ["NOTES.md"], "check": ["test", "-s", "NOTES.md"] }]
+}
 ```
 
-With the clone next to your project (change the path if not):
+<figcaption>In the practice project, save this as tasks.json only if the name is free. The check requires a nonempty file. Review the content yourself.</figcaption>
+</figure>
 
-```bash
-node ../turnmesh/src/cli.mjs doctor                 # what works here, and what to do next
-node ../turnmesh/src/cli.mjs run tasks.json         # shows the plan, starts nothing
-node ../turnmesh/src/cli.mjs run tasks.json --yes   # starts it
+<figure>
+
+```sh
+node ../turnmesh/src/cli.mjs run tasks.json
 ```
 
-- A task that succeeds ends as `DONE`, and `changes in` names the folder with the work: your files are not touched. Where the output says `turnmesh`, type `node ../turnmesh/src/cli.mjs`.
-- `files` is what the task may change, and `check` is the command that must pass. Both are optional. A task without them is reported as not checked.
-- `"dependsOn": ["docs"]` makes a task wait, then start from that work.
-- `{ "story": "<id>" }` takes the prompt and the files from the contract in your committed `roadmap.json`. The story's status must be `pronta` (ready).
-- Other tools work too: give each one its `bin` and its `args`, with `{prompt}` where the text goes.
+<figcaption>From a Git project next to the TurnMesh clone, this prints a plan after you create tasks.json. It starts no tools.</figcaption>
+</figure>
+
+After reviewing the plan, start the task with `node ../turnmesh/src/cli.mjs run tasks.json --yes`. For a local exercise without an AI account, use the [stand-in instructions](docs/quickstart.md#local-practice-without-an-account).
+
+## Read the result
+
+Each attempt starts in a separate worktree. A dependent task starts from the combined work of its prerequisites. Inspect the reported folder or branch and the checks that ran before integrating changes.
+
+A file check runs after the work. The tool keeps its own permissions. A completed task can still need review, including checks on the combined result. A retry can start from the base even when an earlier attempt left useful changes.
+
+## Tool support
+
+Claude Code has a built-in command. Other local CLIs need a configured `bin` and `args` with `{prompt}`. The default dispatch planner disables Codex. Choosing a CLI in a standalone task file is a separate decision. Quota figures require supplied readings. Missing measurements stay unknown.
 
 ### Antigravity
 
-`run` does not know Antigravity's own API. It assumes that **you run a local program (a bridge) that speaks the protocol below** and passes each task to Antigravity. TurnMesh does not include one. Add `"antigravity": {}` to `tools`, set `TURNMESH_ANTIGRAVITY_URL` to the bridge's `http` address on this computer and, if it wants one, `TURNMESH_ANTIGRAVITY_TOKEN` (8 characters or more).
+Supply your own local bridge. Set `TURNMESH_ANTIGRAVITY_URL` to its local HTTP address, optionally set `TURNMESH_ANTIGRAVITY_TOKEN` (at least eight characters), and add `"antigravity": {}` to `tools`. TurnMesh sends a POST with `taskId`, `prompt`, and `folder` and uses bearer authentication when configured.
 
-- Each task is one `POST` of `{ "taskId", "prompt", "folder" }`, with `Authorization: Bearer <token>` if set. The bridge edits files in `folder` and answers only when the work has ended.
-- The answer is HTTP 200 with `{ "status": "done" | "failed" | "quota", "output": "text" }`. HTTP 429 also means out of quota, and 401 or 403 a wrong token.
-- A closed address, no quota or no answer in time fails the task with that reason. Changes already in its folder are kept.
-- Stopping or timing out only closes the connection. Antigravity may still be writing in the folder.
-- TurnMesh reads these two variables from its own environment and does not pass them on to tools or checks.
+The bridge edits files in that folder. After the work ends, it returns HTTP 200 with a `status` of `done`, `failed`, or `quota`, plus text in `output`. HTTP 429 signals exhausted quota. HTTP 401 or 403 signals authentication failure. A timeout closes the connection. The tool may still be writing to the folder.
 
-## How it works
+## Local coordination and Remote
 
-<figure>
+A standalone `run` records its own attempts. It can launch a tool outside the managed coordinator lease. A managed project has separate rules for coordinator authority and acceptance. You supply the schedule for recurring work. See [Architecture](docs/architecture.md) and [The local panel](docs/panel.md).
 
-```text
-  workflows (YAML)      what happens, in which order, and where it stops
-        │
-  control plane         picks the task, the tool and the free slot
-        │
-  skills + CLIs         do the work, each in its own worktree
-        │
-  event log             what happened: replay, panel, statistics
-```
+[TurnMesh Remote](https://github.com/crbazevedo/turnmesh-remote) is a separate, optional project with offline experiments. Core works independently. The local panel does not provide remote access.
 
-<figcaption>Rules decide the flow. Agents do the work. The log keeps the facts.</figcaption>
-</figure>
+## Guides and project status
 
-- **Outer loops** look for the next work: bugs, research, retros, self-improvement. They are definitions. Your agent runs them; TurnMesh starts nothing on a timer.
-- **Loop health** tells a loop that is late from one that is waiting for a reason, and from one that left no record (`loop-health`).
-- **One coordinator at a time.** With a lease in place, `coordinate` refuses changes from any session that does not hold it.
-- **A silent coordinator** is noticed when you run `turnmesh handoff-watch <state-dir>` on a schedule outside the coordinator. After 20 minutes without a sign of life (`--limit`), it opens a handoff to an available tool and prints what to tell it. You open that session: the role does not move by itself. The coordinator shows it is alive with `turnmesh heartbeat <state-dir>`, adding `--busy <minutes>` before a long task.
-- **A recording of each handoff**, if your own program runs it with `runHandoff` from `src/handoff.mjs`. Pass `record: panelRecorder({ url, dir })`, where `url` is a running panel and `dir` is the folder for the videos. Your program must also write `projectHandoff(events)` to `last-handoff.json` in the state folder, so the panel can draw it. It needs [Playwright](https://playwright.dev) and its Chromium, which TurnMesh does not install. Without them the handoff goes on and records why there is no video. Rehearsals are not filmed, and `handoff-watch` does not film. To try it on sample data: `node examples/record-handoff.mjs`.
-- **When to ask a model, and when to use a rule:** [`docs/decisions.md`](docs/decisions.md).
+[Website](https://crbazevedo.github.io/turnmesh/) · [Architecture and diagram](docs/architecture.md) · [Optional model calls and spending](docs/decisions.md#before-running-a-decision)
 
-## Tools
+The default branch may include unreleased work. For a specific release, read the documentation at its tag. Commands and file formats may change before 1.0.
 
-| Tool | Role in the planner | Started by `run` | Usage |
-|---|---|---|---|
-| Claude Code | Review, specs, complex code | Built in | `unmeasured` |
-| Antigravity | Code, interface, review | [Through a local address you set](#antigravity) | `unmeasured` |
-| Grok | Code, review | With your `bin` and `args` | `unmeasured` |
-| Gemini | Research, evaluations | With your `bin` and `args` | `unmeasured` |
-| Codex | Off by default | With your `bin` and `args` | `unmeasured` |
-
-Out of reviewers? A free model or GitHub can review a pull request, if you turn it on: [`docs/external-reviews.md`](docs/external-reviews.md).
-
-TurnMesh ships no quota reader. Usage is measured only from the readings you give it.
-
-## Limits
-
-- It is early: before 1.0, commands and files can change.
-- A task started by `run` has every permission its own tool gives it. The file check comes after the work; it is not a sandbox.
-- Releases, spending, credentials and deleting user data belong to a person. That is a rule for agents, not a lock.
-- The panel answers only on your computer. It shows what is in the state folder; without a log, it has little to show.
-
-## More
-
-- [Guides](https://crbazevedo.github.io/turnmesh/) · [Architecture](docs/architecture.md) · [The panel](docs/panel.md) · [Changelog](CHANGELOG.md)
-- [Notes in Markdown, if you want them](docs/memory.md) · [Claims and their sources](docs/claims.md)
-- Before a change: `npm test`, and the [editorial principles](EDITORIAL.md) for anything people read.
-- License: [MIT](LICENSE)
+- [Releases](https://github.com/crbazevedo/turnmesh/releases) · [Changelog](CHANGELOG.md) · [Claims and evidence](docs/claims.md)
+- [Decisions](docs/decisions.md) · [Optional memory](docs/memory.md) · [External reviews](docs/external-reviews.md)
+- [Roadmap](roadmap.json) · [Generated backlog](BACKLOG.md) · [Specifications](docs/specs/) · [Panel rehearsal](docs/panel-pilot.md)
+- [Contributor instructions](AGENTS.md) · [Editorial guide](EDITORIAL.md) · [MIT license](LICENSE)
