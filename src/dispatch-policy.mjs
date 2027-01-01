@@ -10,8 +10,8 @@
 import { ACTIVE, lastSign } from './triage.mjs'
 
 export const DEFAULT_HARNESS_FLEET = Object.freeze({
-  antigravity: { enabled: true, roles: ['code', 'ui', 'review', 'meta'], model: 'default', promoCredits: false, capacity: 3 },
-  claude: { enabled: true, roles: ['review', 'spec', 'code', 'architecture'], model: 'claude-sonnet', promoCredits: false, capacity: 2 },
+  antigravity: { enabled: true, roles: ['code', 'ui', 'review', 'meta', 'audit'], model: 'default', promoCredits: false, capacity: 3 },
+  claude: { enabled: true, roles: ['review', 'spec', 'code', 'architecture', 'audit'], model: 'claude-sonnet', promoCredits: false, capacity: 2 },
   grok: { enabled: true, roles: ['review', 'audit', 'code'], model: 'gpt-6.3-astra', promoCredits: true, capacity: 2 },
   gemini: { enabled: true, roles: ['research', 'image', 'eval'], model: 'gemini', promoCredits: false, capacity: 2 },
   muse: { enabled: true, roles: ['personal', 'email', 'calendar', 'comms'], model: 'muse', promoCredits: false, capacity: 1 },
@@ -24,14 +24,18 @@ const PROMO_EFFORTS = new Set(['S', 'M'])
 const HIGH_EFFORTS = new Set(['L', 'XL'])
 
 function scoreHarnessForTask(harnessId, meta, task, activeLoad) {
-  if (!meta.enabled || meta.capacity <= 0) return -Infinity
+  if (meta?.enabled !== true || meta.available === false ||
+      !Number.isSafeInteger(meta.capacity) || meta.capacity <= 0) return -Infinity
   const load = activeLoad[harnessId] || 0
   if (load >= meta.capacity) return -Infinity
 
   const kind = String(task.kind || task.taskType || 'code').toLowerCase()
   const effort = String(task.effort || 'S').toUpperCase()
+  if (!Array.isArray(meta.roles) || !meta.roles.includes(kind)) return -Infinity
   const isHighEffort = HIGH_EFFORTS.has(effort)
   const isPromoEligible = PROMO_EFFORTS.has(effort)
+
+  if (meta.promoCredits && isHighEffort && !task.allowPromoOverride) return -Infinity
 
   // Hard capability boundaries
   if (PERSONAL_KINDS.has(kind)) {
@@ -45,11 +49,6 @@ function scoreHarnessForTask(harnessId, meta, task, activeLoad) {
     return -Infinity
   }
   if (harnessId === 'gemini') return -Infinity
-
-  // Hard promo-credit guard: never drain promotional credits on L/XL unless explicitly overridden (outage)
-  if (meta.promoCredits && isHighEffort && !task.allowPromoOverride) {
-    return -Infinity
-  }
 
   // Coding / review / spec / audit harnesses
   let score = 50
@@ -112,7 +111,7 @@ function outsideReviewer(task, fleet, load, reviewers) {
   if (kind !== 'review' || !task.authorHarness) return null
   const relaxed = Object.entries(fleet).some(([id, meta]) => id !== task.authorHarness && scoreHarnessForTask(id, meta, task, load) > -Infinity && !(Number.isFinite(meta.headroomPct) && meta.headroomPct < REVIEW_PRESSURE_PCT))
   const left = (r) => Number.isFinite(r.dailyLimit) ? r.dailyLimit - (r.usedToday ?? 0) - (load[r.id] ?? 0) : Infinity
-  return relaxed ? null : reviewers.find((r) => r.available === true && r.id !== task.authorHarness && left(r) > 0) ?? null
+  return relaxed ? null : reviewers.find((r) => r.enabled !== false && r.available === true && r.id !== task.authorHarness && left(r) > 0) ?? null
 }
 
 export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_FLEET, initialLoad = {}, assignedIds = [], projectWeights = null, externalReviewers = [] } = {}) {
@@ -184,7 +183,8 @@ export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, n
     if (assignedSet.has(item.id)) continue
     assignedSet.add(item.id)
 
-    const harness = String(item.harness || '').trim().toLowerCase()
+    const raw = String(item.harness || '').trim()
+    const harness = Object.hasOwn(fleet, raw) ? raw : raw.toLowerCase()
     if (!Object.hasOwn(fleet, harness)) {
       warnings.push({ id: item.id, reason: 'unknown_harness', harness })
       continue

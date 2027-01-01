@@ -899,7 +899,7 @@ if (cmd === 'demo') {
     const pointersFile = optValue('--pointers')
     let warnings = []
     if (pointersFile) {
-      const derived = deriveDispatchState(orFail(() => readJson(pointersFile)))
+      const derived = deriveDispatchState(orFail(() => readJson(pointersFile)), { fleet: opts.fleet })
       opts.initialLoad = derived.initialLoad
       opts.assignedIds = [...new Set([...(opts.assignedIds || []), ...derived.assignedIds])]
       warnings = derived.warnings

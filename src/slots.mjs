@@ -27,6 +27,15 @@ export function usableSlots(harness = {}, now = Date.now()) {
   return { slots: Number.isInteger(harness.capacity) && harness.capacity > 0 ? harness.capacity : 0, reason: null }
 }
 
+// Preserve explicit limits in both the local queue and outside-review planning.
+export function planningEntry(id, state, slots) {
+  const preset = DEFAULT_HARNESS_FLEET[id]
+  return { enabled: slots > 0, capacity: slots, headroomPct: state.headroomPct,
+    roles: Object.hasOwn(state, 'roles') ? state.roles : preset?.roles ?? [],
+    promoCredits: Object.hasOwn(state, 'promoCredits') ? state.promoCredits : preset?.promoCredits,
+    model: state.model ?? preset?.model ?? null }
+}
+
 /**
  * One assignment per free slot. `harnesses` maps an id to its live state:
  * { enabled, start, available, until, headroomPct, billsPastPlan, capacity }.
@@ -35,9 +44,8 @@ export function usableSlots(harness = {}, now = Date.now()) {
  */
 export function planSlots({ ready = [], active = [], harnesses = {}, maxActive = Infinity, requireContracts = true, limits = {}, now = Date.now() }) {
   const usable = Object.fromEntries(Object.entries(harnesses).map(([id, h]) => [id, usableSlots(h, now)]))
-  const fleet = Object.fromEntries(Object.entries(harnesses).map(([id, h]) => [id, {
-    roles: [], ...DEFAULT_HARNESS_FLEET[id], enabled: usable[id].slots > 0, capacity: usable[id].slots, headroomPct: h.headroomPct
-  }]))
+  const fleet = Object.fromEntries(Object.entries(harnesses).map(([id, h]) =>
+    [id, planningEntry(id, h, usable[id].slots)]))
   const load = {}
   for (const t of active) if (t?.harness) load[t.harness] = (load[t.harness] ?? 0) + 1
 

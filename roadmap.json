@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T18:45:36.335Z",
+  "updatedAt": "2027-01-01T18:46:49.083Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -12340,10 +12340,11 @@
           "src/cli.mjs",
           "test/participant.test.mjs",
           "test/scheduling-parity.test.mjs",
-          "docs/research/scheduling-parity.md"
+          "docs/research/scheduling-parity.md",
+          "test/external-review.test.mjs"
         ],
         "size": {
-          "files": 9,
+          "files": 10,
           "lines": 425
         }
       },
@@ -12357,7 +12358,8 @@
         "source": "https://github.com/crbazevedo/turnmesh/issues/320",
         "missing": [
           "Local host persistence and real adapter attestation remain untested. No live routing activation."
-        ]
+        ],
+        "testFirst": "400327c2aa1fbb12297a03767794ebd2d6133e23"
       }
     }
   ],

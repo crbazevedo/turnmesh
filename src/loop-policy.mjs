@@ -1,6 +1,6 @@
 import { admitTask } from './contract.mjs'
-import { planSlots, usableSlots } from './slots.mjs'
-import { DEFAULT_HARNESS_FLEET, planMultiHarnessDispatch } from './dispatch-policy.mjs'
+import { planningEntry, planSlots, usableSlots } from './slots.mjs'
+import { planMultiHarnessDispatch } from './dispatch-policy.mjs'
 import { commitReview } from './external-review.mjs'
 import { triageReview } from './review.mjs'
 
@@ -36,7 +36,7 @@ function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harness
   const list = (v) => (Array.isArray(v) ? v : [])
   const fleet = Object.fromEntries(Object.entries(harnesses ?? {}).map(([id, h]) => {
     const { slots } = usableSlots(h, now)
-    return [id, { roles: [], ...DEFAULT_HARNESS_FLEET[id], enabled: slots > 0, capacity: slots, headroomPct: h.headroomPct }]
+    return [id, planningEntry(id, h, slots)]
   }))
   const load = {}
   for (const t of activeTasks) if (t?.harness) load[t.harness] = (load[t.harness] ?? 0) + 1
