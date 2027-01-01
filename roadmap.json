@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T22:50:29.736Z",
+  "updatedAt": "2027-01-01T22:57:39.122Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -12771,6 +12771,90 @@
           "authorization": "Owner confirmed no live coordinator in either project for this stabilization round. Recheck current refs and concurrent work immediately before squash."
         }
       }
+    },
+    {
+      "id": "TMR-337",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Keep the cockpit deadline empty while a loop is waiting",
+      "kind": "code",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TMR-286"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/337",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Show null dueAt on every held panel loop across reads, clock advance and restart. Preserve reason and run evidence."
+          },
+          {
+            "id": "C2",
+            "text": "Restore the calculated deadline when the hold ends. Preserve missing, offline and disabled semantics without changing CLI policy."
+          },
+          {
+            "id": "C3",
+            "text": "Verify the first and reconnected SSE frames against the state API and waiting text on the page with unchanged publisher history."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-337.md",
+          "docs/panel.md",
+          "test/panel-activity.test.mjs",
+          "src/panel.mjs"
+        ],
+        "size": {
+          "files": 4,
+          "lines": 180
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-337.md",
+        "source": "https://github.com/crbazevedo/turnmesh/issues/337",
+        "tests": [
+          "test/panel-activity.test.mjs",
+          "test/loop-health.test.mjs"
+        ]
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T22:57:39.086Z",
+          "reviewer": "Codex/OpenAI, separate non-author sessions deadline_state and deadline_stream",
+          "independent": false,
+          "commit": "80ac0acba669e3362a68dbcfa8cd7125a84e95ec",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-337"
+        },
+        "scope": "Expose a null panel deadline during holds. Keep release eligibility and standalone loop health unchanged.",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/338",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/338#pullrequestreview-6586573211",
+          "https://github.com/crbazevedo/turnmesh/pull/338#pullrequestreview-6586573846",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53212484514"
+        ],
+        "limitations": "Synthetic HTTP and page checks only. No real host or browser evidence. #300 on late vs overdue classification remains separate.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "a45cdf1cf771c05783c0f8f101a8a79e9f3478bf",
+          "confirmedHead": "80ac0acba669e3362a68dbcfa8cd7125a84e95ec",
+          "authorization": "Owner confirmed no live coordinator in either project for this stabilization round. Recheck current refs and concurrent work immediately before squash."
+        }
+      }
     }
   ],
   "projects": [
@@ -12976,7 +13060,8 @@
               "TMR-285",
               "TMR-286",
               "TMR-287",
-              "TMR-321"
+              "TMR-321",
+              "TMR-337"
             ],
             "intake": [
               248

@@ -135,7 +135,11 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
     }
     // The page works out lateness from dueAt, so an unchanged state is not sent again every time.
     return { readyIds: ready.map(s => s.id), heartbeatAt: contact(grant, token),
-      loops: loops.map(({ lateMs, ...l }) => ({ ...l, source:source(l.id) })), errands: errandRotation({ mode, events: log, projects: (plan?.projects || []).map(p => p.id), now: now() }) }
+      // Keep eligibility history for release, but a waiting loop has no active deadline.
+      loops: loops.map(({ lateMs, ...l }) => ({
+        ...l, dueAt: l.state === 'holding' ? null : l.dueAt, source: source(l.id)
+      })),
+      errands: errandRotation({ mode, events: log, projects: (plan?.projects || []).map(p => p.id), now: now() }) }
   }
 
   function decisions() {
