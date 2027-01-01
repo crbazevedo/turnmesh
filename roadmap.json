@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T10:56:58.417Z",
+  "updatedAt": "2027-01-01T11:17:05.032Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -11216,6 +11216,65 @@
             "reReviewed": false
           }
         }
+      }
+    },
+    {
+      "id": "TMR-301",
+      "milestoneId": "ms-tm-first-run",
+      "workstreamId": "ws-docs-ui",
+      "title": "Keep local run files out of Git and the Core package",
+      "status": "revisao",
+      "priority": "P1",
+      "effort": "M",
+      "kind": "sdlc",
+      "dependsOn": [],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/301",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Exclude local state, private root inputs, process output and interrupted writes. Catch forced tracking while allowing documented examples."
+          },
+          {
+            "id": "C2",
+            "text": "Remove the three unused operational screenshots. Keep the synthetic panel sample and historical records."
+          },
+          {
+            "id": "C3",
+            "text": "Run a disposable offline package check. Retain the CLI, panel and example inputs and reject synthetic state markers."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-301.md",
+          "test/hygiene.test.mjs",
+          ".gitignore",
+          "docs/assets/turnmesh-comando.png",
+          "docs/assets/turnmesh-mesh.png",
+          "docs/assets/turnmesh-roadmap.png"
+        ],
+        "size": {
+          "files": 6,
+          "lines": 160
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-301.md",
+        "tests": [
+          "test/hygiene.test.mjs"
+        ],
+        "baseline": "0f96c8643cbb9d714e4e47f90bde64dc248372d3",
+        "testFirst": "4671ef90de01620db4110c8e2f2efa96fffcd9a0",
+        "baselineResult": "RED 0/3. The index, old screenshots and offline package all reproduce the gap.",
+        "missing": []
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/302",
+        "contextArtifacts": [
+          "docs/specs/TMR-301.md",
+          "test/hygiene.test.mjs"
+        ],
+        "limitations": "Offline checks only. No operational admission, provider, lease or deployment."
       }
     }
   ],

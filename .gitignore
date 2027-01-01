@@ -13,3 +13,17 @@ pointers.json
 queue.json
 assignments.json
 reports/*.png
+# Private project state and local inputs
+.turnmesh/
+.env.*
+!.env.example
+/events.jsonl
+/snapshot.json
+/coordinator-alive.json
+/decisions.jsonl
+/gh-history.json
+/quota-samples.jsonl
+/backlog-samples.jsonl
+/tasks.json
+/external-review.json
+*.json.[0-9]*.[0-9]*.new
