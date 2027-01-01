@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T12:23:29.662Z",
+  "updatedAt": "2027-01-01T12:26:29.898Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -11719,7 +11719,7 @@
       "milestoneId": "ms-tm-first-run",
       "workstreamId": "ws-docs-ui",
       "title": "Index Core guides and check documentation against the repository",
-      "status": "revisao",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "kind": "docs",
@@ -11776,7 +11776,37 @@
           "docs/specs/TMR-307.md",
           "test/documentation.test.mjs"
         ],
-        "limitations": "Offline evidence only. No provider, live system, release or change in operational authority."
+        "limitations": "Offline evidence only. No provider, live system, release or change in operational authority.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T12:26:17Z",
+          "reviewer": "guide_review (Codex/OpenAI)",
+          "independent": false,
+          "commit": "5df93c0f98a174d790df4e624ef1079b347e8ec4",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-307"
+        },
+        "validation": "RED 1/3, GREEN 3/3. C1-C3 passed. CI verify 1078/1078. Checked local guide targets, fragments, generated backlog, original rehearsal date and release boundary. Existing stories and all eight ritual records preserved. No release or live work.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53137972734",
+          "https://github.com/crbazevedo/turnmesh/pull/313#pullrequestreview-6583301495"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "fce1c53d3c11adbe4758a59a715d3bafc80d90bb",
+          "confirmedHead": "5df93c0f98a174d790df4e624ef1079b347e8ec4",
+          "authorization": "Owner confirmed no live coordinator for this round. Remote work is in a separate repository. Recheck refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
       }
     }
   ],
