@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T18:43:37.739Z",
+  "updatedAt": "2027-01-01T18:45:36.335Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -12302,6 +12302,63 @@
           "authorization": "Owner confirmed absence of a live coordinator in both projects for this round. Recheck GitHub before squash."
         }
       }
+    },
+    {
+      "id": "TMR-320",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Verify local capability evidence for one role, account and operation",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TMR-189"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/320",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Check a versioned participant, local binding and operation-specific evidence. Keep the account, grant, session and publishing identity private. Cover a CLI, website, proactive assistant and metered API."
+          },
+          {
+            "id": "C2",
+            "text": "Hold disabled, expired, conflicting or unverified operations. A changed adapter version only invalidates its affected operation. Preserve manual and proposal paths without assuming invocation."
+          },
+          {
+            "id": "C3",
+            "text": "Provide matching read-only exclusions to both planning paths. Respect explicit roles, local promotion limits, active load and user exclusions. Never infer a grant, provider access, quota or capacity from an example."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-320.md",
+          "src/participant.mjs",
+          "src/dispatch-policy.mjs",
+          "src/slots.mjs",
+          "src/loop-policy.mjs",
+          "src/cli.mjs",
+          "test/participant.test.mjs",
+          "test/scheduling-parity.test.mjs",
+          "docs/research/scheduling-parity.md"
+        ],
+        "size": {
+          "files": 9,
+          "lines": 425
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-320.md",
+        "tests": [
+          "test/participant.test.mjs",
+          "test/scheduling-parity.test.mjs"
+        ],
+        "source": "https://github.com/crbazevedo/turnmesh/issues/320",
+        "missing": [
+          "Local host persistence and real adapter attestation remain untested. No live routing activation."
+        ]
+      }
     }
   ],
   "projects": [
@@ -12410,14 +12467,15 @@
               "TMR-209",
               "TMR-211",
               "TM-210",
-              "TMR-324"
+              "TMR-324",
+              "TMR-320"
             ],
             "intake": [
               215,
               232,
               246,
               250,
-              320
+              326
             ]
           },
           {
