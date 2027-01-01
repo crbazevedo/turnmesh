@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T13:38:23.722Z",
+  "updatedAt": "2027-01-01T13:42:21.464Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -11956,7 +11956,7 @@
       "milestoneId": "ms-tm-first-run",
       "workstreamId": "ws-docs-ui",
       "title": "Define and verify the contents of the Core npm archive",
-      "status": "revisao",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "kind": "docs",
@@ -12013,7 +12013,37 @@
           "docs/specs/TMR-317.md",
           "test/distribution.test.mjs"
         ],
-        "limitations": "Disposable checks only. No live provider, coordination, deployment or release."
+        "limitations": "Disposable checks and same-vendor technical review. No live operation, provider calls, release or deployment.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T13:41:58Z",
+          "reviewer": "distribution_review (Codex/OpenAI)",
+          "independent": false,
+          "commit": "eac0e522c56f803b8540311e69dd5c429abd438d",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-317"
+        },
+        "validation": "C1–C3 passed. RED 1/4, focused GREEN 10/10 and CI verification 1087/1087. The reviewer matched all 179 extracted files, verified links and exercised the installed CLI offline in a disposable Git project. Package version unchanged. No publication.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53146278075",
+          "https://github.com/crbazevedo/turnmesh/pull/318#pullrequestreview-6583663709"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "eb21c8a5643803557ce68482f97c30e2b6d4f757",
+          "confirmedHead": "eac0e522c56f803b8540311e69dd5c429abd438d",
+          "authorization": "Owner confirmed no live coordinator for the sanitation round. Check current refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
       }
     }
   ],
