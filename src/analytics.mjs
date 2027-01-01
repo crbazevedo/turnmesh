@@ -57,13 +57,83 @@ function shares(items) {
   return { n, counts: { ...counts } }
 }
 
-/** `turnmesh#85`, `ReCoTurn#17` or a legacy bare `PR #38` (always turnmesh). */
+// Use a full execution link in preference to mentions of other PRs in notes.
+const githubPull = /^https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/pull\/([1-9]\d*)\/?(?:[?#]\S*)?$/i
+const validNumber = n => /^[1-9]\d*$/.test(String(n)) && Number.isSafeInteger(Number(n))
+const identity = (repo, n) => validNumber(n) ? repo.toLowerCase() + '#' + n : null
+
+function deliveryKey(story) {
+  const link = story.execution?.prUrl
+  if (link != null && link !== '') {
+    if (typeof link !== 'string') return null
+    const match = githubPull.exec(link.trim())
+    if (match) return identity(match[1], match[2])
+    if (!/^(?:(?:[\w-]+\/)?[\w.-]+(?:#|\/pull\/)|PR #)[1-9]\d*$/i.test(link.trim())) return null
+  }
+  const text = link || story.evidence
+  if (typeof text !== 'string') return null
+  const keys = new Set()
+  // Isolate URLs so fragments and substrings cannot be mistaken for shorthand.
+  const reference = /(?<![\w./#-])(?:((?:[\w-]+\/)?[\w.-]+)(?:#|\/pull\/)|PR #)([1-9]\d*)(?![\w/#-]|\.[\w#])/gi
+  function collect(value, captionOf = undefined) {
+    const notes = value.replace(/(?:[a-z][\w+.-]*:)?\/\/[^\s<>"')\]]+/gi, url => {
+      const pull = githubPull.exec(url.replace(/[.,;:]+$/, ''))
+      if (pull) {
+        const key = identity(pull[1], pull[2])
+        keys.add(captionOf === undefined || captionOf === key ? key : null)
+      } else if (/\/pull\//i.test(url)) keys.add(null)
+      return ' '
+    })
+    const remaining = notes.replace(reference, (_, repo, n) => {
+      const key = identity(repo || 'turnmesh', n)
+      if (captionOf === undefined) keys.add(key)
+      else if (!captionOf || !captionOf.endsWith('#' + n) ||
+        (repo && key !== captionOf && key !== captionOf.split('/').pop())) keys.add(null)
+      return ' '
+    })
+    if (/(?:\bPR\s*#|[\w.-]#|\/pull\/)\d/i.test(remaining)) keys.add(null)
+  }
+  // Bind captions, including full URLs, to their own destination before reading prose.
+  const plain = text.replace(/\[([^[\]]*)\]\s*\(([^)]*)\)/g, (_, label, target) => {
+    const pull = githubPull.exec(target.trim())
+    const full = pull && identity(pull[1], pull[2])
+    collect(label, full)
+    if (pull || /\/pull\//i.test(target)) keys.add(full)
+    return ' '
+  })
+  if (/\[[^\]]*(?:#\d|\/pull\/)/i.test(plain)) return null
+  collect(plain)
+  // The same PR may occur as both a qualified link and its short caption.
+  for (const key of keys) if (key?.includes('/')) keys.delete(key.split('/').pop())
+  return keys.size === 1 ? [...keys][0] : null
+}
+
+/** Historical short label for display only. Never join on this projection. */
 export function storyPrKey(story) {
-  const evidence = `${story.evidence ?? ''} ${story.execution?.prUrl ?? ''}`
-  const named = /(?<![\w-])(turnmesh|recoturn)(?:#|\/pull\/)(\d+)/i.exec(evidence)
-  if (named) return `${named[1].toLowerCase()}#${named[2]}`
-  const bare = /PR #(\d+)/i.exec(evidence)
-  return bare ? `turnmesh#${bare[1]}` : null
+  const short = deliveryKey(story)?.split('/').pop()
+  // Free-form notes about unrelated repositories were never Core display labels.
+  return short && (story.execution?.prUrl || /^(turnmesh|turnmesh-remote|recoturn)#/.test(short)) ? short : null
+}
+
+function mergeDates(prs) {
+  const exact = new Map(), owners = new Map()
+  for (const p of prs) {
+    if (typeof p.repo !== 'string' || !/^(?:[\w-]+\/)?[\w.-]+$/.test(p.repo) ||
+        !['number', 'string'].includes(typeof p.number)) continue
+    const key = identity(p.repo, p.number)
+    if (!key) continue
+    const short = key.split('/').pop()
+    const when = ms(p.mergedAt)
+    if (exact.has(key) && exact.get(key) !== when) exact.set(key, null)
+    else exact.set(key, when)
+    if (owners.has(short) && owners.get(short) !== key) owners.set(short, null)
+    else owners.set(short, key)
+  }
+  return story => {
+    const key = deliveryKey(story)
+    const full = key?.includes('/') ? key : owners.get(key)
+    return exact.get(full) ?? ms(story.execution?.completedAt)
+  }
 }
 
 export function computeAnalytics({ roadmap = {}, pointers = {}, prs = [], runs = [], rituals = [], ledger = [], now: rawNow = Date.now(), lowWatermark = 2 } = {}) {
@@ -97,8 +167,7 @@ export function computeAnalytics({ roadmap = {}, pointers = {}, prs = [], runs =
 
   // Roadmap
   const projectOf = (s) => (roadmap.workstreams || []).find((w) => w.id === s.workstreamId)?.project || 'turnmesh'
-  const mergedAt = new Map(merged.map((p) => [`${String(p.repo).split('/').pop().toLowerCase()}#${p.number}`, ms(p.mergedAt)]))
-  const doneAt = (s) => mergedAt.get(storyPrKey(s)) ?? ms(s.execution?.completedAt)
+  const doneAt = mergeDates(merged)
   const done = stories.filter((s) => s.status === 'concluida')
   const dated = done.map((s) => ({ s, at: doneAt(s) })).filter((d) => d.at !== null).sort((a, b) => a.at - b.at)
   const recent = dated.filter((d) => d.at > now - DAY && d.at <= now)

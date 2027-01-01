@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T11:55:21.491Z",
+  "updatedAt": "2027-01-01T12:08:53.631Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -11534,6 +11534,92 @@
           "leaseChanged": false,
           "integrationBase": "9d5b2d20d21524e076390684b3195592681adeba",
           "confirmedHead": "98e33eba54036d13ba7c2c0c5b3bc764ba71ac4d",
+          "authorization": "Owner confirmed no live coordinator for this round. Remote work is in a separate repository. Recheck refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
+      }
+    },
+    {
+      "id": "TMR-305",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Match delivery dates by GitHub owner, repository and PR",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "kind": "bug",
+      "dependsOn": [],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/305",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Match explicit GitHub links and qualified references without collisions across owners or repositories. Ignore the order of cache rows."
+          },
+          {
+            "id": "C2",
+            "text": "Resolve shorthand only with one matching identity and date. Refuse conflicting evidence, duplicate dates that disagree and invalid explicit URLs. Preserve completedAt."
+          },
+          {
+            "id": "C3",
+            "text": "Recover all twelve dated points from the Remote audit at f40397f, retain the Core comparison and run the existing analytics suite."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-305.md",
+          "test/analytics-identity.test.mjs",
+          "src/analytics.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 245
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-305.md",
+        "tests": [
+          "test/analytics-identity.test.mjs"
+        ],
+        "baseline": "86a32db3bf459465baee6b092a0cc228449ac7ef",
+        "testFirst": "6a8c6b226e8fb9bddd0fe4f3b9f5000a5408c864",
+        "baselineResult": "RED 0/3. The original reader misattributes same-number merges, guesses ambiguous dates and misses all 12 Remote points.",
+        "missing": []
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/311",
+        "contextArtifacts": [
+          "docs/specs/TMR-305.md",
+          "test/analytics-identity.test.mjs"
+        ],
+        "limitations": "Offline evidence only. No provider, live system, release or change in operational authority.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T12:08:42Z",
+          "reviewer": "identity_signoff (Codex/OpenAI)",
+          "independent": false,
+          "commit": "8a6e30af06c5f5c3389f8d3edf26ef08ccf92700",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 4
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TMR-305"
+        },
+        "validation": "RED 0/3. F1-F4 reproduced and resolved in scope. GREEN 7/7, related checks 25/25, independent re-review and CI verify 1069/1069. Verified 3600 identity cases, 12/12 Remote timestamps and 55/55 explicitly linked Core stories against synthetic Core dates. No cache writes.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53136081516",
+          "https://github.com/crbazevedo/turnmesh/pull/311#pullrequestreview-6583219950"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "86a32db3bf459465baee6b092a0cc228449ac7ef",
+          "confirmedHead": "8a6e30af06c5f5c3389f8d3edf26ef08ccf92700",
           "authorization": "Owner confirmed no live coordinator for this round. Remote work is in a separate repository. Recheck refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
         }
       }
