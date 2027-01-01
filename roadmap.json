@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T12:31:43.655Z",
+  "updatedAt": "2027-01-01T13:16:54.169Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -5123,40 +5123,10 @@
         "contextArtifacts": [
           "https://github.com/crbazevedo/turnmesh/pull/180",
           "docs/quickstart.md",
-          "test/quickstart.test.mjs"
+          "test/quickstart.test.mjs",
+          "https://github.com/crbazevedo/turnmesh/pull/309#issuecomment-8281070361"
         ],
-        "limitations": "Disposable stand-in only. No live system or authenticated tool. Additional review by a different harness is required before landing. This draft remains on hold.",
-        "outcome": {
-          "schema": "outcome.v1",
-          "at": "2027-01-01T12:31:28Z",
-          "reviewer": "quickstart_final (Codex/OpenAI)",
-          "independent": false,
-          "commit": "54961e6df92dbc571e22e6a2055d09c08cb19bb5",
-          "raw": {
-            "testsPassed": true,
-            "confirmedFindings": 0
-          },
-          "corrected": {
-            "testsPassed": true,
-            "openFindings": 0,
-            "reReviewed": false
-          },
-          "taskId": "TM-193"
-        },
-        "validation": "Technical review only. C1-C4 passed. A blind reader reached the demo and a custom stand-in task in 33 seconds. CI verify 1079/1079 on the combined candidate. No open code findings. Keep in review pending the required different-harness assessment. No live use or release.",
-        "outputArtifacts": [
-          "https://github.com/crbazevedo/turnmesh/actions/runs/53138537925",
-          "https://github.com/crbazevedo/turnmesh/pull/309#pullrequestreview-6583322108",
-          "https://github.com/crbazevedo/turnmesh/pull/309#issuecomment-8281013623"
-        ],
-        "reconciliation": {
-          "status": "pending",
-          "scope": "local operational state",
-          "leaseChanged": false,
-          "integrationBase": "052b3adb25b869980bca132b46970a79fa4be86e",
-          "confirmedHead": "54961e6df92dbc571e22e6a2055d09c08cb19bb5",
-          "authorization": "Owner confirmed no live coordinator for this round. Remote work is in a separate repository. Recheck refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
-        }
+        "limitations": "Fresh review and first-use evidence pending. Stand-ins only. No live coordinator access or operational changes."
       },
       "refinement": {
         "pending": false,

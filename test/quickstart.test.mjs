@@ -137,3 +137,22 @@ test('the README, practice guide and site use the same scoped first task', () =>
   assert.match(home, /turnmesh-remote/)
   assert.match(site, /turnmesh-remote/)
 })
+
+test('without an alternative a quota failure can leave work unstarted', { skip }, (t) => {
+  const { sh } = machine(t, 'echo "You hit your 5-hour limit"; exit 1')
+  sh(`git init -q ../p && cd ../p && git commit -q --allow-empty -m first
+echo '{"tools":{"claude":{"capacity":1}},"tasks":[{"id":"a","prompt":"x"},{"id":"b","prompt":"y"}]}' > tasks.json`)
+  const out = sh('node ../turnmesh/src/cli.mjs run tasks.json --yes || test "$?" -eq 1')
+  printed(out, ['started  a (claude)', 'FAILED a: …5-hour limit', 'FAILED b: it was never started'])
+  assert.doesNotMatch(out, /started +b \(/)
+})
+
+test('the guides bound retries and explain how to find work', () => {
+  const read = path => readFileSync(join(root, path), 'utf8')
+  for (const entry of [doc, read('README.md'), read('docs/index.html'), read('docs/claims.md')]) {
+    assert.ok(/eligible/.test(entry) && /quota/i.test(entry) && /FAILED/.test(entry))
+    assert.ok(entry.includes('changes in') && entry.includes('branch'))
+    assert.doesNotMatch(entry, /its task (goes|moved) to another tool? in the same run/)
+  }
+  for (const label of ['left by the check in', 'changed no files', 'not checked']) assert.ok(doc.includes(label))
+})
