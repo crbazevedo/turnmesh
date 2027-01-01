@@ -156,3 +156,28 @@ test('the guides bound retries and explain how to find work', () => {
   }
   for (const label of ['left by the check in', 'changed no files', 'not checked']) assert.ok(doc.includes(label))
 })
+
+test('a reported branch can still point to the starting commit', { skip }, t => {
+  for (const commit of [false, true]) {
+    const { sh } = machine(t, 'echo notes > NOTES.md' + (commit ? ' && git add NOTES.md && git commit -qm notes' : ''))
+    const [project, , task, , execute] = steps(2)
+    sh(project.run)
+    sh(task.run)
+    const out = sh(execute.run)
+    printed(out, ['DONE   notes', 'branch turnmesh/notes-a1', 'check passed'])
+    const count = sh('git rev-list --count HEAD..turnmesh/notes-a1').trim()
+    const path = out.match(/changes in (.+)/)?.[1]
+    if (commit) {
+      assert.equal(count, '1')
+      assert.equal(path, undefined)
+      assert.equal(sh('git show turnmesh/notes-a1:NOTES.md').trim(), 'notes')
+    } else {
+      assert.equal(count, '0')
+      assert.equal(sh('git -C "' + path + '" status --short').trim(), '?? NOTES.md')
+    }
+  }
+  for (const file of ['README.md', 'docs/index.html', 'docs/claims.md', 'docs/quickstart.md']) {
+    const guide = readFileSync(join(root, file), 'utf8')
+    assert.ok(guide.includes('no new commits') && guide.includes('untracked'), file)
+  }
+})
