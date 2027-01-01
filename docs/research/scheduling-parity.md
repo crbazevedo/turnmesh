@@ -1,16 +1,7 @@
 # Scheduling parity — baseline characterization (TMR-189)
 
-## Current interpretation
-
-The table below records the original TMR-189 cut. Keep it as historical
-evidence. TMR-320 now refuses known-unavailable participants and treats
-the declared role list as a hard limit. Both policies refuse the old
-Claude image fallback and unknown-kind cases in that replay. The master
-protocol now preserves individual pauses without a named exclusion.
-See [the participant checks](../specs/TMR-320.md). Shared reserves and
-quota freshness still belong to #246. #319 measures a separate simulation.
-
-## Original observations
+**Historical baseline.** [TMR-320](../specs/TMR-320.md) now excludes unavailable participants and requires declared roles.
+The old Claude image and unknown-kind cases no longer qualify. Local pauses stay local. Shared reserves belong to #246. The #319 simulation is separate.
 
 Baseline `fcbf318dafece23c08e26e11c2d5b8c188642e8d`; spec/test commit `5a86db1f2e5a7b6023d7475f33895daaa4f7e3af`.
 Run `node --test test/scheduling-parity.test.mjs` from a checkout. 34 matrix rows and six boundary tests, 40 cases total; no real provider, credentials, paid resources or coordinator state.

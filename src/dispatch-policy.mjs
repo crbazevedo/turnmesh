@@ -121,18 +121,26 @@ function outsideReviewer(task, fleet, load, reviewers, sent) {
     !(r.promoCredits && large && task.allowPromoOverride !== true)) ?? null
 }
 
+export const rosterKey = id => String(id ?? '').trim().toLowerCase()
+const rosterOf = (fleet, outside) => [...Object.keys(fleet), ...outside.map(r => r?.id)]
+const resolveId = (rows, id) => rows.find(r => rosterKey(r) === rosterKey(id)) ?? rosterKey(id)
+
 // Resolve conflicting identities before filtering disabled rows.
 export function distinctRoster(fleet, outside) {
-  const key = id => String(id ?? '').trim().toLowerCase()
-  const ids = [...Object.keys(fleet), ...outside.map(r => r?.id)].map(key)
-  const unique = id => key(id) && ids.indexOf(key(id)) === ids.lastIndexOf(key(id))
+  const ids = rosterOf(fleet, outside).map(rosterKey)
+  const unique = id => rosterKey(id) && ids.indexOf(rosterKey(id)) === ids.lastIndexOf(rosterKey(id))
   const main = Object.keys(fleet).every(unique) ? fleet : Object.fromEntries(Object.entries(fleet).filter(([id]) => unique(id)))
   return [main, outside.filter(r => unique(r?.id))]
 }
 
 export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_FLEET, initialLoad = {}, assignedIds = [], projectWeights = null, externalReviewers = [] } = {}) {
   ;[fleet, externalReviewers] = distinctRoster(fleet, externalReviewers)
-  const load = { ...initialLoad }
+  const roster = rosterOf(fleet, externalReviewers)
+  const load = {}
+  for (const [raw, n] of Object.entries(initialLoad)) {
+    const id = resolveId(roster, raw)
+    load[id] = Number.isSafeInteger(n) && n >= 0 ? (load[id] ?? 0) + n : Number.MAX_SAFE_INTEGER
+  }
   const sent = new Map()
   const alreadyAssigned = new Set(assignedIds)
   const orderedTasks = projectWeights ? orderTasksByProjectWeight(tasks, projectWeights) : tasks
@@ -194,7 +202,7 @@ export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, e
     throw new Error('deriveDispatchState requires { items: Array }')
   }
   const active = []
-  const roster = new Set([...Object.keys(fleet), ...externalReviewers.map(r => r.id)])
+  const roster = rosterOf(fleet, externalReviewers)
   const initialLoad = {}
   const assignedSet = new Set()
   const warnings = []
@@ -204,9 +212,8 @@ export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, e
     if (assignedSet.has(item.id)) continue
     assignedSet.add(item.id)
 
-    const raw = String(item.harness || '').trim()
-    const harness = roster.has(raw) ? raw : raw.toLowerCase()
-    if (!roster.has(harness)) {
+    const harness = resolveId(roster, item.harness)
+    if (!roster.includes(harness)) {
       warnings.push({ id: item.id, reason: 'unknown_harness', harness })
       continue
     }

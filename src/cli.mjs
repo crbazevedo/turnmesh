@@ -901,12 +901,7 @@ if (cmd === 'demo') {
     const events = reviewConfig ? readEvents(optValue('--log') || 'events.jsonl') : []
     if (reviewConfig) {
       const config = orFail(() => loadReviewConfig(reviewConfig))
-      opts.externalReviewers = reviewersNow({ config, events, hasKey: config.openrouter.enabled && Boolean(readKey()) }).map(r => {
-        const entry = config[r.id]
-        for (const key of ['roles', 'promoCredits', 'capacity']) if (Object.hasOwn(entry, key)) r[key] = entry[key]
-        if (entry.available === false) r.available = false
-        return r
-      })
+      opts.externalReviewers = reviewersNow({ config, events, hasKey: config.openrouter.enabled && Boolean(readKey()) })
     }
     let active = []
     const pointersFile = optValue('--pointers')

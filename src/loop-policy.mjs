@@ -1,6 +1,6 @@
 import { admitTask } from './contract.mjs'
 import { planningEntry, planSlots, usableSlots } from './slots.mjs'
-import { distinctRoster, planMultiHarnessDispatch } from './dispatch-policy.mjs'
+import { distinctRoster, rosterKey, planMultiHarnessDispatch } from './dispatch-policy.mjs'
 import { commitReview } from './external-review.mjs'
 import { triageReview } from './review.mjs'
 
@@ -32,7 +32,7 @@ export function countOutstanding(load, activeTasks, externalReviewers, events, n
   const requestKey = row => JSON.stringify([row.repo, String(row.pr), row.commit])
   for (const id of ['openrouter', 'github']) {
     if (!externalReviewers.some(r => r?.id === id && Object.hasOwn(r, 'capacity'))) continue
-    const mirrored = new Set(activeTasks.filter(t => t?.harness === id && t.repo && t.pr && t.commit).map(requestKey))
+    const mirrored = new Set(activeTasks.filter(t => rosterKey(t?.harness) === id && t.repo && t.pr && t.commit).map(requestKey))
     const pending = new Map()
     for (const e of events) {
       if (e?.reviewer !== id || !e.repo || !e.pr || !e.commit) continue
@@ -57,8 +57,7 @@ export function countOutstanding(load, activeTasks, externalReviewers, events, n
 function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harnesses }, activeTasks, now) {
   const reviews = [], requests = []
   const list = (v) => (Array.isArray(v) ? v : [])
-  const [main, allowed] = distinctRoster(harnesses ?? {}, list(externalReviewers))
-  const fleet = Object.fromEntries(Object.entries(main).map(([id, h]) => {
+  const fleet = Object.fromEntries(Object.entries(harnesses ?? {}).map(([id, h]) => {
     const { slots } = usableSlots(h, now)
     return [id, planningEntry(id, h, slots)]
   }))
@@ -70,7 +69,7 @@ function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harness
     if (!p?.repo || !p.pr || !p.commit || seen.has(`${p.repo}#${p.pr}`)) continue
     seen.add(`${p.repo}#${p.pr}`)
     const target = { repo: p.repo, pr: p.pr, commit: p.commit }
-    const outside = allowed.filter((r) => r?.id && r.reason !== 'disabled' && r.enabled !== false &&
+    const outside = list(externalReviewers).filter((r) => r?.id && r.reason !== 'disabled' && r.enabled !== false &&
       (!Object.hasOwn(r, 'roles') || (Array.isArray(r.roles) && r.roles.includes('review'))))
     const states = ['openrouter', 'github'].map((id) => ({ id, ...commitReview(list(reviewEvents), p, id, now) }))
     const done = states.find((s) => s.state === 'done')
@@ -183,7 +182,9 @@ export function evaluateLoopPolicy(rawInput = {}) {
     return { action: 'run_triage', reason: 'triage_issues', priority: 3, count: triageIssues }
   }
 
-  const outside = outsideReviews(input, activeTasks, now)
+  const [main, externalReviewers] = distinctRoster(input.harnesses ?? {}, Array.isArray(input.externalReviewers) ? input.externalReviewers : [])
+  const harnesses = input.harnesses && main
+  const outside = outsideReviews({ ...input, harnesses, externalReviewers }, activeTasks, now)
   const { fix, verify } = readReviews([...reviews, ...outside.reviews])
   if (fix.length > 0) {
     return { action: 'fix_findings', reason: 'proven_findings', priority: 3.5, targets: fix.map((r) => r.taskId), reviews: fix }
@@ -204,7 +205,7 @@ export function evaluateLoopPolicy(rawInput = {}) {
   if (outside.requests.length) {
     return { action: 'request_external_review', reason: 'no_free_reviewer', priority: 4.5, requests: outside.requests }
   }
-  const slotInput = { active: activeTasks, harnesses: input.harnesses, maxActive, requireContracts: input.requireContracts === true, limits: input.limits ?? {}, now }
+  const slotInput = { active: activeTasks, harnesses, maxActive, requireContracts: input.requireContracts === true, limits: input.limits ?? {}, now }
   const slots = input.harnesses ? planSlots({ ...slotInput, ready: readyTasks }) : null
   const { task, held } = slots ? { task: null, held: slots.held } : admitReady(readyTasks, activeTasks, { requireContracts: input.requireContracts === true, limits: input.limits ?? {} })
   const heldInfo = { ...(held.length ? { held } : {}), ...(slots ? { idle: slots.idle } : {}) }
