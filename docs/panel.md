@@ -31,6 +31,14 @@ Task changes can update the event log, `pointers.json` and the projected `snapsh
 | `backlog-samples.jsonl` | How full the ready queue was: `{"at","ready":{"project":2}}` |
 | `decisions.jsonl` | Panel decision records and reported costs. This file is separate from the default `decide` log. |
 
+## Reading decision totals
+
+One request can leave two lines. The reader counts a native `decision_answered` once per ID. A `decision_reserved` without a valid answer stays pending. Replays with the same display fields count once. Different displayed answers under one ID put the whole ID in the conflict count and exclude it from totals. A fallback can appear without a reservation. Its respondent is separate from the asker, which can be unknown.
+
+The panel also reads older untyped records, including failed questions and explicit rule comparisons. It shows up to six recent records in reverse file order. It omits inputs, probabilities, raw errors and extra fields. Question names, answers and project labels are visible. Keep them free of sensitive data.
+
+Today follows the panel host's calendar. The subtotal adds known prices, including zero. Unknown costs are listed separately. This is a local estimate. The [decision command](decisions.md) accounts for reservations and its daily limit separately. Its default log is `~/.turnmesh/decisions/events.jsonl`. The panel never follows that path automatically. Never direct decision writes into an isolated publisher.
+
 ## Isolated publisher mode
 
 When a publication is pending, watcher events in its log can invalidate the

@@ -74,3 +74,17 @@ test('C3: retain legacy comparisons, restrict recent fields and skip unrelated o
   assert.equal(d.recent[1].answer, false)
   assert.doesNotMatch(JSON.stringify(d), /HIDDEN/)
 })
+
+test('C2: host calendar, malformed answers, and a priced zero alongside an unknown', t => {
+  const { write, read } = fixture(t)
+  const tomorrow = new Date(now())
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  tomorrow.setHours(0, 0, 0, 0)
+  const a = { at, id: 'one', question: 'Q', type: 'decision_answered', answer: 'hold', by: 'person', costUsd: 0 }
+  write([a, { ...a, seq: 99 }, { ...a, id: 'two', costUsd: -1 }, { ...a, id: 'three', costUsd: 2, at: tomorrow.toISOString() },
+    { ...a, id: 'bad', answer: { value: 'private' } }, { ...a, id: '' }, { ...a, at: 'bad' }])
+  const d = read()
+  assert.deepEqual([d.total, d.today, d.unpriced, d.costToday], [3, 2, 1, 0])
+  assert.equal(d.recent[1].cost_usd, null)
+  assert.equal(d.recent[2].by, 'person')
+})
