@@ -26,6 +26,7 @@ test('C1 immutable sample settings give equivalent workers equal planning capaci
 })
 
 test('C2 explicit configuration follows the role through renaming, order and P0 load changes', () => {
+  assert.equal(run(DEFAULT_HARNESS_FLEET, { ...codeTask, id: 'TMR-326' }).harness, coders[0])
   for (const name of [...coders, 'aux', 'gemini', 'muse']) {
     const peer = 'second'
     const pair = roster([name, peer])
