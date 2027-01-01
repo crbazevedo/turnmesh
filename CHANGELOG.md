@@ -4,6 +4,7 @@
 
 Changes on `main` since v0.8.1 include the following.
 
+- The [package guide](docs/distribution.md) defines archive contents and an offline test of the unpacked CLI, panel and checked task. The [tool comparison](docs/research/harness-capabilities.md) separates local settings from provider capabilities.
 - Local coordination now checks authority during a handoff. The [recovery exercise](docs/continuity-pilot.md) covers interrupted publication with disposable workers and a fake destination.
 - The [panel](docs/panel.md) distinguishes observed activity from missing evidence. Its decision view separates pending reservations, conflicting replies and known costs. The [panel rehearsal](docs/panel-pilot.md) records a supervised simulation.
 - Delivery analytics match a pull request by owner, repository and number. A bare number cannot establish a match across repositories.

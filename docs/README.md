@@ -8,6 +8,8 @@ This index follows the checkout you are reading. On `main`, it can describe unre
 
 - [Quickstart](quickstart.md) covers the demo, a task in your own repository and several tools.
 - [Local panel](panel.md) explains sample data, project records and isolated observation.
+- [Parallel tools](research/harness-capabilities.md) compares planner slots, local commands, return channels and unverified account limits.
+- [Archive contents and checks](distribution.md) covers the checkout, the npm package and an [account-free task](../examples/tasks.json).
 - [Decisions](decisions.md) covers rules, optional model calls, costs and fallback behavior.
 - [External reviews](external-reviews.md) explains opt-in review and its limits.
 - [Optional memory](memory.md) describes the notes a later session can read.

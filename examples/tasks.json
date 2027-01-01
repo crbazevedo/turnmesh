@@ -1,0 +1,26 @@
+{
+  "tools": {
+    "practice": {
+      "bin": "node",
+      "args": [
+        "-e",
+        "require('node:fs').writeFileSync('NOTES.md', 'one\\ntwo\\nthree\\n')",
+        "{prompt}"
+      ]
+    }
+  },
+  "tasks": [
+    {
+      "id": "notes",
+      "prompt": "Create a practice note",
+      "files": [
+        "NOTES.md"
+      ],
+      "check": [
+        "test",
+        "-s",
+        "NOTES.md"
+      ]
+    }
+  ]
+}
