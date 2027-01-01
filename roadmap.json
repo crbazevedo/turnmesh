@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T13:35:41.883Z",
+  "updatedAt": "2027-01-01T13:42:21.464Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -11947,6 +11947,101 @@
           "leaseChanged": false,
           "integrationBase": "052b3adb25b869980bca132b46970a79fa4be86e",
           "confirmedHead": "682ad91ee87b507ec7d5f5f7724e009d10f52c3d",
+          "authorization": "Owner confirmed no live coordinator for the sanitation round. Check current refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
+      }
+    },
+    {
+      "id": "TMR-317",
+      "milestoneId": "ms-tm-first-run",
+      "workstreamId": "ws-docs-ui",
+      "title": "Define and verify the contents of the Core npm archive",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "kind": "docs",
+      "dependsOn": [
+        "TMR-301",
+        "TMR-307"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/317",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Declare a positive package manifest. Compare the full archive inventory with tracked runtime modules, reference material, synthetic examples and one smoke test. Exclude development suites, CI and local records even in a dirty fixture."
+          },
+          {
+            "id": "C2",
+            "text": "Extract an actual offline tarball outside the project and exercise the CLI, demo, local panel, catalogs, workflows, roadmap and backlog. Preview and execute an account-free checked example with no provider permissions."
+          },
+          {
+            "id": "C3",
+            "text": "Document clone versus package, contents, reproducible checks and release boundaries. Keep the current version and historical sources. Link the new guide and harness matrix."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-317.md",
+          "test/distribution.test.mjs",
+          "test/package-smoke.test.mjs",
+          "package.json",
+          "examples/tasks.json",
+          "docs/distribution.md",
+          "docs/README.md",
+          "docs/research/harness-lifecycle.md",
+          "CHANGELOG.md"
+        ],
+        "size": {
+          "files": 9,
+          "lines": 390
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-317.md",
+        "tests": [
+          "test/distribution.test.mjs"
+        ],
+        "baseline": "eb21c8a5643803557ce68482f97c30e2b6d4f757",
+        "testFirst": "3069d84d1a868bf6aceb1eb1eb9c6b03197ab809",
+        "baselineResult": "RED 1/4. Existing CLI resources worked in the checkout. The tarball included unrelated files, and the example and policy were absent.",
+        "missing": []
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/318",
+        "contextArtifacts": [
+          "docs/specs/TMR-317.md",
+          "test/distribution.test.mjs"
+        ],
+        "limitations": "Disposable checks and same-vendor technical review. No live operation, provider calls, release or deployment.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T13:41:58Z",
+          "reviewer": "distribution_review (Codex/OpenAI)",
+          "independent": false,
+          "commit": "eac0e522c56f803b8540311e69dd5c429abd438d",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-317"
+        },
+        "validation": "C1–C3 passed. RED 1/4, focused GREEN 10/10 and CI verification 1087/1087. The reviewer matched all 179 extracted files, verified links and exercised the installed CLI offline in a disposable Git project. Package version unchanged. No publication.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53146278075",
+          "https://github.com/crbazevedo/turnmesh/pull/318#pullrequestreview-6583663709"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "eb21c8a5643803557ce68482f97c30e2b6d4f757",
+          "confirmedHead": "eac0e522c56f803b8540311e69dd5c429abd438d",
           "authorization": "Owner confirmed no live coordinator for the sanitation round. Check current refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
         }
       }

@@ -1,6 +1,6 @@
 # Harness cancellation and orphan risk — TMR-191
 
-Baseline fcbf318dafece23c08e26e11c2d5b8c188642e8d. See [spec](../specs/TMR-191.md) and [executable probes](../../test/harness-lifecycle.test.mjs). This report distinguishes code inspection from experimental hypotheses; the exact-head CI receipt and diagnostic output on the draft PR determine which hypotheses are observed. No provider was contacted.
+Baseline fcbf318dafece23c08e26e11c2d5b8c188642e8d. See [spec](../specs/TMR-191.md) and [executable probes](https://github.com/crbazevedo/turnmesh/blob/eb21c8a5643803557ce68482f97c30e2b6d4f757/test/harness-lifecycle.test.mjs). This report distinguishes code inspection from experimental hypotheses; the exact-head CI receipt and diagnostic output on the draft PR determine which hypotheses are observed. No provider was contacted.
 
 ## Source-grounded characterization
 
