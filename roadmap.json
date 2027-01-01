@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T12:21:37.356Z",
+  "updatedAt": "2027-01-01T12:26:29.898Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -11710,6 +11710,101 @@
           "leaseChanged": false,
           "integrationBase": "03e44bb068476bb170b0f8f6c64a2a4fa0d6ec59",
           "confirmedHead": "9abc98395a4815caa81258137c1f99fd11865f75",
+          "authorization": "Owner confirmed no live coordinator for this round. Remote work is in a separate repository. Recheck refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
+      }
+    },
+    {
+      "id": "TMR-307",
+      "milestoneId": "ms-tm-first-run",
+      "workstreamId": "ws-docs-ui",
+      "title": "Index Core guides and check documentation against the repository",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "kind": "docs",
+      "dependsOn": [
+        "TMR-305",
+        "TMR-306"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/307",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "The README links the guide index and the optional Remote project. Cover the entry guides, specifications, contributor contract and dated records in the index."
+          },
+          {
+            "id": "C2",
+            "text": "Use the normal CI suite to check tracked relative documentation links, named anchors, index coverage and exact agreement between roadmap and generated backlog. Include negative link and anchor checks."
+          },
+          {
+            "id": "C3",
+            "text": "Identify the date and revision of the panel rehearsal. Document current main separately from v0.8.1 and distinguish the historical record from current editorial scope."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-307.md",
+          "test/documentation.test.mjs",
+          "README.md",
+          "docs/README.md",
+          "docs/panel-pilot.md",
+          "docs/readme-standard.md",
+          "EDITORIAL.md",
+          "RETROS.md",
+          "CHANGELOG.md"
+        ],
+        "size": {
+          "files": 9,
+          "lines": 400
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-307.md",
+        "tests": [
+          "test/documentation.test.mjs"
+        ],
+        "baseline": "fce1c53d3c11adbe4758a59a715d3bafc80d90bb",
+        "testFirst": "1389e938be42507446b1d54a695a83ff05f29194",
+        "baselineResult": "RED 1/3. Existing targets resolve, but the reader index and dated context are absent.",
+        "missing": []
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/313",
+        "contextArtifacts": [
+          "docs/specs/TMR-307.md",
+          "test/documentation.test.mjs"
+        ],
+        "limitations": "Offline evidence only. No provider, live system, release or change in operational authority.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T12:26:17Z",
+          "reviewer": "guide_review (Codex/OpenAI)",
+          "independent": false,
+          "commit": "5df93c0f98a174d790df4e624ef1079b347e8ec4",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-307"
+        },
+        "validation": "RED 1/3, GREEN 3/3. C1-C3 passed. CI verify 1078/1078. Checked local guide targets, fragments, generated backlog, original rehearsal date and release boundary. Existing stories and all eight ritual records preserved. No release or live work.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53137972734",
+          "https://github.com/crbazevedo/turnmesh/pull/313#pullrequestreview-6583301495"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "fce1c53d3c11adbe4758a59a715d3bafc80d90bb",
+          "confirmedHead": "5df93c0f98a174d790df4e624ef1079b347e8ec4",
           "authorization": "Owner confirmed no live coordinator for this round. Remote work is in a separate repository. Recheck refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
         }
       }

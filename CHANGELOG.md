@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+
+Changes on `main` since v0.8.1 include the following.
+
+- Local coordination now checks authority during a handoff. The [recovery exercise](docs/continuity-pilot.md) covers interrupted publication with disposable workers and a fake destination.
+- The [panel](docs/panel.md) distinguishes observed activity from missing evidence. Its decision view separates pending reservations, conflicting replies and known costs. The [panel rehearsal](docs/panel-pilot.md) records a supervised simulation.
+- Delivery analytics match a pull request by owner, repository and number. A bare number cannot establish a match across repositories.
+- The [guide index](docs/README.md) connects instructions to their evidence. The test suite checks local links and the generated backlog.
 - `turnmesh decide <question> '<json-object>'` asks one typed question, defined with its version and fallback in `kb/decisions.json`, and records the answer without the input. It calls the OpenAI Decisions API (`gpt-6-luna`) only when `OPENAI_API_KEY` is set, once, with a timeout and a daily spending limit per log (0.01 USD by default); otherwise the fallback answers. The request and reply format was taken from a private local caller. This code has been tested only against a fake provider and never run against the live API (TM-199).
 
 ## v0.8.1 — 2026-12-24

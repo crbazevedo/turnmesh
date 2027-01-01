@@ -1,6 +1,6 @@
 # Editorial Principles
 
-Editorial line inspired by [Oficina Viva](https://crbazevedo.github.io/Oficina-Viva/) for all public documentation of **TurnMesh** and **ReCoTurn**.
+Editorial line inspired by [Oficina Viva](https://crbazevedo.github.io/Oficina-Viva/) for the public documentation of **TurnMesh Core**.
 
 1. **Start with a concrete scene.** Always open with a real, recognizable problem, before technical terms, diagrams or API lists.
 2. **Short sentences, active voice and zero hype.** Clear, direct US English. Avoid empty adjectives and needless jargon.
