@@ -145,3 +145,28 @@ test('C3 offline example shows two outstanding results and preserves the uncerta
   assert.deepEqual(runs.map(r => r.items.map(i => i.next)),
     [['keep', 'reconcile'], ['compare', 'reconcile'], ['recheck', 'reconcile']])
 })
+
+test('C2 a second provider has its own capacity and needs fresh evidence after recovery', () => {
+  const other = { ...quota, provider: 'alt', key: 'another' }
+  const work = [{ ...row, candidate: candidate({ provider: 'alt' }) }]
+  const pick = signal => view(loss, work, [signal]).items[0].replacement
+  assert.equal(pick(other), null)
+  const recovered = { ...other, type: 'restored', resetAt: undefined }
+  assert.equal(pick(recovered), null)
+  assert.equal(pick({ ...recovered, observedAt: 8 }).participant, 'backup')
+  assert.equal(pick({ ...other, workspace: 'separate' }).participant, 'backup')
+  assert.deepEqual(one({ receipt: undefined, effect: 'confirmed' }).options, [])
+  assert.equal(one({ candidate: null }).replacement, null)
+})
+
+test('C3 a provider outage stays visible alongside a future end and a billing notice', () => {
+  const outage = { ...loss, type: 'outage', channel: 'service' }
+  const term = { ...loss, type: 'cancellation', endsAt: 11 }
+  const observations = [outage, term]
+  const before = structuredClone(observations)
+  const item = view(warning, [row], observations).items[0]
+  assert.deepEqual(item.signals.map(s => s.state), ['outage', 'cancellation', 'warning'])
+  assert.equal(item.signals[1].endsAt, 11)
+  assert.equal(item.next, 'compare')
+  assert.deepEqual(observations, before)
+})
