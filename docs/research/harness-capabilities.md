@@ -19,15 +19,21 @@ You have two ready tasks and one reviewer. A planner can recommend two assignmen
 
 | Tool ID | Planner | Run | Local start and eligible example | What returns to Core | Native delegation and source | Verified account limit |
 |---|---:|---:|---|---|---|---|
-| `antigravity` | 3 | 1 | [User-supplied local bridge](../../src/antigravity.mjs) for code. POST a task ID, prompt and folder. | HTTP response with status and output | [Antigravity](https://antigravity.google/docs/subagents/) can run background subagents concurrently. The bridge protocol belongs to Core. | unknown |
+| `antigravity` | 2 | 1 | [User-supplied local bridge](../../src/antigravity.mjs) for code. POST a task ID, prompt and folder. | HTTP response with status and output | [Antigravity](https://antigravity.google/docs/subagents/) can run background subagents concurrently. The bridge protocol belongs to Core. | unknown |
 | `claude` | 2 | 2 | [Claude Code preset](../../src/run.mjs) for code or review. Starts `claude -p` and requests `acceptEdits`. | Process exit, logged output and worktree | [Claude Code](https://code.claude.com/docs/en/sub-agents) supports foreground and concurrent background subagents inside a session. | unknown |
 | `grok` | 2 | 2 | [Explicit command](../../src/run.mjs) for code or review. No preset. | Process exit, logged output and worktree | [Grok Build](https://x.ai/build) supports parallel subagents. Confirm the actual binary and version before relying on that feature. | unknown |
 | `gemini` | 2 | 2 | [Explicit command](../../src/run.mjs) for research. The router excludes code even if the executable can edit files. | Process exit, logged output and worktree | The [legacy CLI](https://geminicli.com/docs/core/subagents/) delegates to specialists. Simultaneous child count unknown. [Google describes a transition](https://geminicli.com/) to Antigravity. Core still treats them as different IDs. | unknown |
 | `muse` | 1 | 2 | [Explicit command](../../src/run.mjs) for a permitted reporting task. No bundled client. | A configured process can return an exit status and output. External delivery remains unverified. | Native launcher, delegation, independent sessions and receipts unknown. Only [local roles](../../src/router.mjs) are established. | unknown |
-| `codex` | 0 (off) | 2 | [Explicit command](../../src/run.mjs) for code or review if separately authorized. The planner default does not configure a task file. | Process exit, logged output and worktree | [Codex](https://developers.openai.com/codex/subagents/) can gather results from parallel subagents. [Noninteractive execution](https://developers.openai.com/codex/noninteractive/) is a separate interface. | unknown |
+| `codex` | 2 | 2 | [Explicit command](../../src/run.mjs) for code or review if separately authorized. The planner default does not configure a task file. | Process exit, logged output and worktree | [Codex](https://developers.openai.com/codex/subagents/) can gather results from parallel subagents. [Noninteractive execution](https://developers.openai.com/codex/noninteractive/) is a separate interface. | unknown |
 
 <figcaption>Source review on 2027-01-01. The two number columns are local configuration. There were no live provider trials. Neither a named role nor vendor documentation demonstrates access on a particular host.</figcaption>
 </figure>
+
+## Choosing a role
+
+The [sample planner](../specs/TMR-326.md) rotates ties by task ID. A supplied fleet keeps its own order on ties. Each entry needs `enabled: true`, a positive integer capacity and a list of roles. A temporary exclusion stays with that local profile. Explicit roles replace the entire list, including an empty list. For older managed entries that omit roles, [slots](../../src/slots.mjs) retains the previous role set. Set `promoCredits: true` on any account with a promotional limit. No name implies a credit plan. If you relied on the former sample limit for Grok, declare that limit locally before planning large tasks.
+
+The planner excludes the named author from a review or audit. A different tool ID alone proves neither reviewer independence nor permission to publish. The standalone router has its own task kinds. A planning slot says nothing about actual execution access.
 
 ## From a plan to an attempt
 

@@ -5,7 +5,7 @@
  * once instead of naming one task and leaving the choice of harness to memory.
  */
 import { admitTask } from './contract.mjs'
-import { DEFAULT_HARNESS_FLEET, planMultiHarnessDispatch } from './dispatch-policy.mjs'
+import { planMultiHarnessDispatch, rosterKey } from './dispatch-policy.mjs'
 import { readResetTime } from './budget.mjs'
 
 /** Below this share of quota a harness finishes what it has and starts nothing new. */
@@ -27,13 +27,22 @@ export function usableSlots(harness = {}, now = Date.now()) {
   return { slots: Number.isInteger(harness.capacity) && harness.capacity > 0 ? harness.capacity : 0, reason: null }
 }
 
-// Preserve explicit limits in both the local queue and outside-review planning.
+// Older managed inventories omit roles. Keep only their previous role set.
+// Never infer new managed permissions from changes to illustrative planner entries.
+const legacyRoles = {
+  antigravity: ['code', 'ui', 'review', 'meta', 'audit'],
+  claude: ['review', 'spec', 'code', 'architecture', 'audit'],
+  grok: ['review', 'audit', 'code'],
+  codex: ['code', 'review'],
+  gemini: ['research', 'image', 'eval'],
+  muse: ['personal', 'email', 'calendar', 'comms']
+}
+
 export function planningEntry(id, state, slots) {
-  const preset = DEFAULT_HARNESS_FLEET[id]
-  return { enabled: slots > 0, capacity: slots, headroomPct: state.headroomPct,
-    roles: Object.hasOwn(state, 'roles') ? state.roles : preset?.roles ?? [],
-    promoCredits: Object.hasOwn(state, 'promoCredits') ? state.promoCredits : preset?.promoCredits,
-    model: state.model ?? preset?.model ?? null }
+  const fallback = Object.hasOwn(legacyRoles, id) ? [...legacyRoles[id]] : []
+  return { enabled: state.enabled !== false && slots > 0, capacity: slots, headroomPct: state.headroomPct,
+    roles: Object.hasOwn(state, 'roles') ? state.roles : fallback,
+    promoCredits: state.promoCredits ?? false, model: state.model ?? null }
 }
 
 /**
@@ -46,8 +55,12 @@ export function planSlots({ ready = [], active = [], harnesses = {}, maxActive =
   const usable = Object.fromEntries(Object.entries(harnesses).map(([id, h]) => [id, usableSlots(h, now)]))
   const fleet = Object.fromEntries(Object.entries(harnesses).map(([id, h]) =>
     [id, planningEntry(id, h, usable[id].slots)]))
+  const ids = new Map(Object.keys(harnesses).map(id => [rosterKey(id), id]))
   const load = {}
-  for (const t of active) if (t?.harness) load[t.harness] = (load[t.harness] ?? 0) + 1
+  for (const task of active) {
+    const id = ids.get(rosterKey(task?.harness))
+    if (id) load[id] = (load[id] ?? 0) + 1
+  }
 
   const projectOf = (t) => t?.project ?? t?.contract?.project
   const running = active.map((t) => ({ taskId: t?.id, project: projectOf(t), writeScope: t?.contract?.writeScope ?? (t?.kind === 'discovery' ? [] : undefined) }))

@@ -11,32 +11,29 @@ preference_order:
   - mcp
   - cua
 
+# List participants you choose. Declare roles locally and keep any pause with the account.
+# Select a coordinator by verified access and role. The handoff still requires authority.
 harnesses:
   antigravity:
     enabled: true
-    capacity: 3
-    transport: cli+agentapi
-    failover_priority: 1
+    capacity: 2
+    transport: local-cli
   grok:
     enabled: true
     capacity: 2
     transport: local-cli
-    failover_priority: 2
   claude:
     enabled: true
     capacity: 2
-    transport: cli
-    command_flags: ["-p", "--output-format", "text"]
-    failover_priority: 3
+    transport: local-cli
   gemini:
     enabled: true
     capacity: 2
     transport: local-cli
-    failover_priority: 4
   codex:
-    enabled: false
-    capacity: 0
-    transport: cli
+    enabled: true
+    capacity: 2
+    transport: local-cli
 
 offload_agents:
   muse:
@@ -59,7 +56,6 @@ coordinator_handoff:
     - "snapshot.json"
     - "workflows/outer-loops.yaml"
     - "kb/failure-modes.json"
-  allowed_coordinators: ["claude", "antigravity", "grok", "gemini"]
 
 rca:
   skill: "skills/turnmesh-rca/SKILL.md"

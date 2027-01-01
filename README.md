@@ -69,7 +69,9 @@ A file check runs after the work. The tool keeps its own permissions. A complete
 
 ## Tool support
 
-Claude Code has a built-in command. Other local CLIs need a configured `bin` and `args` with `{prompt}`. Compare [parallel work and tool limits](docs/research/harness-capabilities.md). The default dispatch planner disables Codex. Choosing a CLI in a standalone task file is a separate decision. Quota figures require supplied readings. Missing measurements stay unknown.
+Claude Code has a built-in command. Other local CLIs need a configured `bin` and `args` with `{prompt}`. Compare [parallel work and tool limits](docs/research/harness-capabilities.md). The sample in `dispatch-plan` gives Antigravity, Claude Code, Codex and Grok two planning slots each. No tool gets a bonus for its name. Pass a local fleet with roles and capacity to choose who can work or review. Keep a temporary pause there with `enabled: false`. Planning never starts a tool. Standalone tasks use a separate router. Missing quota readings stay unknown.
+
+Try `node src/cli.mjs onboard --have codex --preview build` for a first assignment without granting access. Add `--disabled codex` to rehearse a pause. See [how a proposal is reviewed](docs/specs/TMR-324.md) before turning local experience into project policy.
 
 ### Antigravity
 
