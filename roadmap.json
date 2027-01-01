@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T11:51:46.170Z",
+  "updatedAt": "2027-01-01T11:55:21.491Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -11453,7 +11453,7 @@
       "milestoneId": "ms-tm-first-run",
       "workstreamId": "ws-docs-ui",
       "title": "Make the sample workflow and role catalog portable",
-      "status": "revisao",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "kind": "docs",
@@ -11505,7 +11505,37 @@
           "docs/specs/TMR-304.md",
           "test/portability.test.mjs"
         ],
-        "limitations": "Offline evidence only. No provider, live system, release or change in operational authority."
+        "limitations": "Offline evidence only. No provider, live system, release or change in operational authority.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T11:55:11Z",
+          "reviewer": "catalog_review (Codex/OpenAI)",
+          "independent": false,
+          "commit": "98e33eba54036d13ba7c2c0c5b3bc764ba71ac4d",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-304"
+        },
+        "validation": "RED 0/3 to GREEN 3/3. C1-C3 passed. Related tests 50/50, separate reviewer 79/79 and CI verify 1062/1062. Existing matches remain intact. No deployment.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53134620326",
+          "https://github.com/crbazevedo/turnmesh/pull/310#pullrequestreview-6583154641"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "9d5b2d20d21524e076390684b3195592681adeba",
+          "confirmedHead": "98e33eba54036d13ba7c2c0c5b3bc764ba71ac4d",
+          "authorization": "Owner confirmed no live coordinator for this round. Remote work is in a separate repository. Recheck refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
       }
     }
   ],
