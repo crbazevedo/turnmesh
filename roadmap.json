@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T19:09:21.504Z",
+  "updatedAt": "2027-01-01T19:14:24.503Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -12444,6 +12444,56 @@
           "Local host persistence and real adapter attestation remain untested. No live routing activation."
         ],
         "testFirst": "400327c2aa1fbb12297a03767794ebd2d6133e23"
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TMR-320",
+          "reviewer": "Codex/OpenAI, separate non-author sessions poll_comparison and poll_recheck",
+          "independent": false,
+          "commit": "446caf69a671079daffcccac19629286d7c3264c",
+          "at": "2027-01-01T19:14:24.306Z",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 14
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "scope": "Scoped operation evidence and private planning limits. Also verified the shared snapshot in #329.",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/327",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585409942",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585409868",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53182974962",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585425174",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585425232",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53183422819",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585443034",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585442962",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53183836240",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585471394",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585471319",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53184627229",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585509991",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53185721381",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585510047",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585521402",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585521458",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53186005148"
+        ],
+        "limitations": "Synthetic tests only. No persistent host inventory, host permission grant or real provider trial. Keep #320 open. Mixed-case idle count tracked in #326.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "23693f6513420e5964769bfc92f9f98433a0c853",
+          "confirmedHead": "446caf69a671079daffcccac19629286d7c3264c",
+          "authorization": "Owner confirmed absence of a live coordinator in both projects for this round. Recheck GitHub before squash."
+        }
       }
     }
   ],
