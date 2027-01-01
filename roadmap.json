@@ -11361,7 +11361,7 @@
       "milestoneId": "ms-tm-first-run",
       "workstreamId": "ws-docs-ui",
       "title": "Reconcile the panel, decision and handoff instructions",
-      "status": "revisao",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "kind": "docs",
@@ -11415,7 +11415,37 @@
           "docs/specs/TMR-303.md",
           "test/operation-guidance.test.mjs"
         ],
-        "limitations": "Offline checks only. No operational admission, provider, lease or deployment."
+        "limitations": "Offline checks only. No operational admission, provider, lease or deployment.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T11:35:23Z",
+          "reviewer": "operator_review (Codex/OpenAI)",
+          "independent": false,
+          "commit": "8f50e858f43bcd65f9c661f066a82563e76aa5d3",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-303"
+        },
+        "validation": "C1-C3 passed. RED 0/3, local 42/42 targeted, reviewer 79/79, CI verify 1059/1059. Five previous merges checked at their exact scopes. TM-193 remains open.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53132590635",
+          "https://github.com/crbazevedo/turnmesh/pull/308#pullrequestreview-6583063591"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "179e9b27d9d14b64b0253754a66a0620458534fa",
+          "confirmedHead": "8f50e858f43bcd65f9c661f066a82563e76aa5d3",
+          "authorization": "Owner confirmed absence and no concurrent work for this round. Recheck exact refs before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
       }
     }
   ],
