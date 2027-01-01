@@ -166,7 +166,7 @@
 - **TMR-292** `concluida` `P0` `code` `S` [deps: TMR-290] — D2 · Mark contradictory task statuses unverified in Pulse _(https://github.com/crbazevedo/turnmesh/issues/292)_
 - **TMR-297** `concluida` `P1` `code` `S` — D4 · Resolve the default workstream project independently of tab order _(https://github.com/crbazevedo/turnmesh/issues/297)_
 
-## Intake, Capabilities & SDLC (93% · 50/54)
+## Intake, Capabilities & SDLC (91% · 50/55)
 ### Feature Block 2: Intake, Capabilities & CI — 100% (43/43) · target 2026-12-24
 - **TM-019** `concluida` `P0` `code` `M` @antigravity — Intake module with causal ETA propagation _(PR #3 hardened)_
 - **TM-032** `concluida` `P0` `code` `M` @antigravity [deps: TM-019] — Explicit capabilities for gemini & muse _(PR #5 & PR #6 merged)_
@@ -212,7 +212,7 @@
 - **TM-144** `concluida` `P2` `default` `S` [deps: TM-128] — List open retro actions that have no story
 - **TM-145** `concluida` `P1` `default` `S` [deps: TM-143] — Run the merge check on work in another repository
 
-### Evidence-grounded planning and optional backlog discipline — 64% (7/11)
+### Evidence-grounded planning and optional backlog discipline — 58% (7/12)
 - **TMR-212** `concluida` `P0` `sdlc` `M` [deps: TMR-185, TMR-186, TMR-187] — Canonical reliability replan: integrate evidence-grounded intake _(https://github.com/crbazevedo/turnmesh/issues/212)_
 - **TMR-213** `backlog` `P1` `sdlc` `S` [deps: TMR-212, TMR-185, TM-019, TM-044, TM-074] — Opt-in backlog discipline: evidence-grounded intake, refinement and dependency planning _(https://github.com/crbazevedo/turnmesh/issues/213)_
 - **TMR-238** `concluida` `P1` `sdlc` `S` — Define a shared work protocol for interchangeable harnesses and SDLC profiles _(https://github.com/crbazevedo/turnmesh/issues/238)_
@@ -224,6 +224,7 @@
 - **TMR-258** `concluida` `P1` `sdlc` `M` [deps: TMR-201, TMR-202, TMR-252] — Preserve unfinished obligations in the watcher handoff _(https://github.com/crbazevedo/turnmesh/issues/258)_
 - **TMR-260** `concluida` `P1` `sdlc` `M` [deps: TMR-258] — Make read-only program entry and restart decisions explicit _(https://github.com/crbazevedo/turnmesh/issues/260)_
 - **TMR-262** `concluida` `P1` `sdlc` `M` [deps: TMR-185, TMR-258, TMR-260] — Distinguish confirmed coordinator absence from unknown live state before landing _(https://github.com/crbazevedo/turnmesh/issues/262)_
+- **TMR-324** `pronta` `P1` `sdlc` `M` [parallel] [deps: TMR-252] — Review a proposed change against its parent goal before committing _(https://github.com/crbazevedo/turnmesh/issues/324)_
 
 ## Docs, Live UI & Observability (100% · 46/46)
 ### Live UI & GitHub Pages — 100% (31/31) · target 2026-12-24

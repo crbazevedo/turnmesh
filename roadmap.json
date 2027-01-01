@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T18:33:10.229Z",
+  "updatedAt": "2027-01-01T18:35:45.804Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -12210,6 +12210,60 @@
           "authorization": "Owner confirmed no live coordinator for the sanitation round. Check current refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
         }
       }
+    },
+    {
+      "id": "TMR-324",
+      "milestoneId": "ms-tm-remote-planning",
+      "workstreamId": "ws-intake-sdlc",
+      "title": "Review a proposed change against its parent goal before committing",
+      "kind": "sdlc",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TMR-252"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/324",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Bind the exact proposal to an accepted goal, proof, positive contribution, origin, audience and validity. Keep a local preference out of product defaults."
+          },
+          {
+            "id": "C2",
+            "text": "A distinct critic supplies an objection and a narrower alternative. Require a fresh decision on the revised scope. Keep the prior commitment on refusal, expiry, unresolved conflict or drift."
+          },
+          {
+            "id": "C3",
+            "text": "Apply one procedure in the program, proactive discovery, roadmap intake and decomposition. Verify symmetric provider swaps, a technical limit, local consent and unchanged legacy simulations. Grant no authority."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-324.md",
+          "test/purpose.test.mjs",
+          "src/purpose.mjs",
+          "src/intake.mjs",
+          "src/decompose.mjs",
+          "skills/turnmesh-program/SKILL.md",
+          "skills/turnmesh/SKILL.md",
+          "skills/turnmesh-proactive/SKILL.md",
+          "skills/turnmesh-intake/SKILL.md",
+          "skills/turnmesh-decompose/SKILL.md"
+        ],
+        "size": {
+          "files": 10,
+          "lines": 460
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "https://github.com/crbazevedo/turnmesh/issues/324",
+        "spec": "docs/specs/TMR-324.md",
+        "tests": [
+          "test/purpose.test.mjs"
+        ]
+      }
     }
   ],
   "projects": [
@@ -12317,7 +12371,8 @@
               "TMR-254",
               "TMR-209",
               "TMR-211",
-              "TM-210"
+              "TM-210",
+              "TMR-324"
             ],
             "intake": [
               215,
@@ -12413,7 +12468,8 @@
               321
             ]
           }
-        ]
+        ],
+        "purposeReview": 1
       }
     }
   ]
