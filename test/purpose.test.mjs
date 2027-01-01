@@ -18,8 +18,8 @@ const idea = {
 const critique = { reviewer: 'other', objection: 'a reviewer may be unavailable',
   alternative: 'defer one noncritical job', progress: true, reason: 'retains Friday capacity' }
 function record(subject = change, aim = idea, criticism = critique, decision = 'accept') {
-  return { idea: aim, critique: criticism, decision, owner: 'owner', decidedAt: 950,
-    binding: purposeBinding(doc, subject, aim, criticism) }
+  const review = { idea: aim, critique: criticism, decision, owner: 'owner', decidedAt: 950 }
+  return { ...review, binding: purposeBinding(doc, subject, review) }
 }
 const assess = (patch, criticism, decision) =>
   reviewPurpose(doc, change, record(change, { ...idea, ...patch }, criticism, decision), now)
@@ -47,7 +47,9 @@ test('C2 negotiate a narrower alternative, require a distinct critic and revisit
     assert.notEqual(assess({}, { ...critique, ...patch }).verdict, 'aligned')
   for (const decision of ['revise', 'decline', 'pending'])
     assert.notEqual(assess({}, critique, decision).verdict, 'aligned')
-  const old = record()
+  const old = structuredClone(record())
+  const stale = { ...record(change, idea, critique, 'decline'), decision: 'accept' }
+  assert.equal(reviewPurpose(doc, change, stale, now).verdict, 'refresh')
   const changed = structuredClone(doc)
   changed.projects[0].program.goals[0].proof = 'new goal'
   assert.equal(reviewPurpose(changed, change, old, now).verdict, 'refresh')
@@ -68,7 +70,8 @@ test('C3 managed intake keeps the accepted plan on hold and binds the target wit
   assert.throws(() => admit({}), /Purpose/)
   const subject = { proposal: change, decision: 'accept', target }
   assert.throws(() => admit({ purpose: record(subject, { ...idea, scope: 'product' }) }), /keep-local/)
-  const purpose = record(subject)
+  const purpose = record(subject, { ...idea, origin: 'study', scope: 'product', effect: 'change' })
+  assert.throws(() => admit({ purpose: record(subject) }), /local/)
   assert.throws(() => admit({ purpose, harness: 'override' }), /Purpose/)
   assert.throws(() => admit({ purpose, now: new Date(1200).toISOString() }), /Purpose/)
   const result = admit({ purpose })
@@ -82,7 +85,8 @@ test('C3 every child needs a contribution, inherited policy and its own binding'
     milestoneId: 'ms-tm-remote-planning', effort: 'S' }))
   const options = { now: new Date(now).toISOString() }
   const apply = purposes => applyDecompositionToRoadmap(doc, change, children, { ...options, purposes })
-  const records = children.map(child => record({ epic: change, child }))
+  const records = children.map(child => record({ epic: change, child },
+    { ...idea, origin: 'study', scope: 'project', effect: 'change', proof: child.title }))
   assert.throws(() => apply([records[0]]), /Purpose/)
   assert.throws(() => apply(records.slice().reverse()), /Purpose/)
   assert.equal(apply(records).summary.addedCount, 2)

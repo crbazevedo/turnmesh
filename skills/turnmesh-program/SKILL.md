@@ -61,3 +61,31 @@ It enumerates one to seven selected ready stories, requires prerequisites and gi
 In the example, choosing TM-194 before TM-195 finishes TM-192 half a model day earlier, delays TM-195 by two and leaves TM-193 at day four. TMR-210 gains dependency clearance earlier but remains in backlog. If the diagram is a binding earlier deliverable, reconsider. If TM-194 is already satisfied, remove it and recompute.
 
 Use the [failure matrix](../../docs/specs/TMR-252.md) for recovery.
+
+## Purpose review
+
+Before promoting a suggestion into a commitment, use the same six
+checkpoints. Apply this to recommendations, proposals, decisions, plans,
+goals and subgoals, roadmap entries and tasks. Keep the conversation
+proportional. Reuse current evidence for unchanged work. Review each new
+contribution and revisit the earliest checkpoint affected by a change.
+
+- At goals, identify who benefits, the accepted parent proof and the
+  observable improvement. Separate a person's current preference from
+  workspace rules and product policy. Record origin, scope and expiry.
+  Keep the private details local. Never promote a retrospective by repetition.
+- At plan, give a separate non-author session the proposal and the evidence
+  cut without the author's conversation. Ask for the strongest objection,
+  a narrower alternative and what would make it better for the person.
+  Swap equivalently capable participants. Investigate any change in outcome.
+  Tie a real limitation to a specific operation, version, test and fallback.
+- At verify, explain the trade-off and the next check to the responsible
+  decision maker. Keep the old commitment on disagreement. Offer a revised
+  option, decline or defer. Ask the owner only when the decision exceeds
+  delegated authority. A reply on a superseded proposal cannot settle it.
+
+Use [reviewPurpose](../../src/purpose.mjs) and the
+[worked example](../../test/purpose.test.mjs) for a structured check.
+A local credit pause stays local even after renewal. Review access again
+before changing it. Keep allowedNow separate from proposedNext. Alignment
+never grants dispatch, spending, publication or a change of authority.

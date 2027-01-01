@@ -11,6 +11,7 @@
  *     signals a proactive research agent to propose next-horizon initiatives.
  */
 
+import { requirePurpose } from './purpose.mjs'
 import { renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
 
 const EFFORT_DAYS = { S: 0.5, M: 1.5, L: 3 }
@@ -319,7 +320,7 @@ export function applyIntakeDecision(proposal, roadmap = [], decision, { capacity
  * Applies an approved IntakeProposal directly to a first-class roadmap.json
  * document, validates invariants, and returns the derived BACKLOG.md view.
  */
-export function applyProposalToRoadmap(doc, proposal, decision = 'accept', { milestoneId = null, workstreamId = null, harness = 'antigravity', kind = 'code', now = new Date().toISOString() } = {}) {
+export function applyProposalToRoadmap(doc, proposal, decision = 'accept', { milestoneId = null, workstreamId = null, harness = null, kind = 'code', purpose, now = new Date().toISOString() } = {}) {
   const valid = validateRoadmap(doc)
   if (!valid.ok) throw new RangeError(`Invalid roadmap: ${valid.errors.join('; ')}`)
   if (!proposal?.id || !proposal?.title) throw new TypeError('proposal must have id and title')
@@ -333,6 +334,8 @@ export function applyProposalToRoadmap(doc, proposal, decision = 'accept', { mil
     throw new RangeError(`Duplicate story id in roadmap: ${proposal.id}`)
   }
 
+  const target = { workstreamId: wsId, milestoneId: msId, kind, harness }
+  requirePurpose(doc, { proposal, decision, target }, wsId, purpose, now)
   const base = {
     milestoneId: msId,
     workstreamId: wsId,
@@ -340,7 +343,7 @@ export function applyProposalToRoadmap(doc, proposal, decision = 'accept', { mil
     priority: decision === 'swap_priority' ? 'P0' : (proposal.priority || 'P1'),
     status: 'pronta',
     dependsOn: Array.isArray(proposal.dependsOn) ? proposal.dependsOn.filter((d) => doc.stories.some((s) => s.id === d)) : [],
-    assignment: { harness },
+    ...(harness && { assignment: { harness } }),
     evidence: proposal.specRef || ''
   }
 

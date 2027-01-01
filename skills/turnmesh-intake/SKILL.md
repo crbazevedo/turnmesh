@@ -14,4 +14,5 @@ Runs in a **parallel, decoupled session** from the fast execution coordinator so
    - `id`, `title`, `workstream`, `effort` (`S | M | L`), `priority` (`P0–P3`)
    - `source`: `"user"` or `"proactive_agent"`
    - `summary`, `dependsOn`, `acceptanceCriteria`, optional `deadline`
-4. **Hand off to TurnMesh Core:** invoke `turnmesh-roadmap-replan` (`assessRoadmapImpact`) to expose capacity trade-offs, ETA shifts, and deadline risks before inserting anything into active execution.
+4. Follow the [purpose review](../turnmesh-program/SKILL.md#purpose-review) before admission. Supply its private record separately as `options.purpose` to `applyProposalToRoadmap`. A held proposal leaves the accepted plan unchanged.
+5. **Hand off to TurnMesh Core:** invoke `turnmesh-roadmap-replan` (`assessRoadmapImpact`) to expose capacity trade-offs, ETA shifts, and deadline risks before inserting anything into active execution.
