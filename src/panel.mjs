@@ -1,3 +1,4 @@
+import { summarizeDecisions } from './panel-decisions.mjs'
 import { createHash } from 'node:crypto'
 // The panel: a local page over the state folder. Read-only, except for the usage mode.
 import { assertLease, recoveryPending, validSessionGrant } from './handoff.mjs'
@@ -29,9 +30,6 @@ function tail(file, count) {
   if (!existsSync(file)) return []
   return readFileSync(file, 'utf8').split('\n').slice(-count - 1).flatMap((l) => { try { return [JSON.parse(l)] } catch { return [] } })
 }
-
-/** How many times each value came up, most first. */
-const tally = (rows, of) => Object.entries(rows.reduce((n, r) => ({ ...n, [of(r)]: (n[of(r)] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1])
 
 /** The lease token is taken out of everything sent, whichever file or event carried it. */
 const scrub = (state, token) => JSON.parse(JSON.stringify(state, (key, value) => {
@@ -141,16 +139,7 @@ export function createReader({ dir, roadmapFile, ritualsDir, sample = false, now
   }
 
   function decisions() {
-    const rows = tail(at('decisions.jsonl'), Infinity)
-    const today = rows.filter((r) => Date.parse(r.at) >= new Date(now()).setHours(0, 0, 0, 0))
-    const compared = rows.filter((r) => typeof r.agrees === 'boolean')
-    return {
-      total: rows.length, today: today.length,
-      costToday: today.some((r) => typeof r.cost_usd === 'number') ? today.reduce((sum, r) => sum + (r.cost_usd || 0), 0) : null, unpriced: today.filter((r) => typeof r.cost_usd !== 'number').length,
-      byAsker: tally(rows, (r) => r.asked_by ?? 'not recorded'), byQuestion: tally(rows, (r) => r.question),
-      compared: compared.length, agreed: compared.filter((r) => r.agrees).length,
-      recent: rows.slice(-6).reverse().map(({ input_sha256, probabilities, ...r }) => r)
-    }
+    return summarizeDecisions(tail(at('decisions.jsonl'), Infinity), now())
   }
 
   function quota() {

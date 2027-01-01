@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T12:08:53.631Z",
+  "updatedAt": "2027-01-01T12:21:37.356Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -11620,6 +11620,96 @@
           "leaseChanged": false,
           "integrationBase": "86a32db3bf459465baee6b092a0cc228449ac7ef",
           "confirmedHead": "8a6e30af06c5f5c3389f8d3edf26ef08ccf92700",
+          "authorization": "Owner confirmed no live coordinator for this round. Remote work is in a separate repository. Recheck refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
+      }
+    },
+    {
+      "id": "TMR-306",
+      "milestoneId": "ms-tm-decisions",
+      "workstreamId": "ws-control-plane",
+      "title": "Count answered decisions once in the local panel",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "kind": "bug",
+      "dependsOn": [],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/306",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Read a real offline decide trace with a stand-in as one answered question and preserve the reported price. A local fallback can have no reservation. Distinguish the respondent from the asker."
+          },
+          {
+            "id": "C2",
+            "text": "Track unanswered reservations separately. Collapse identical native answers and hold contradictory replies out of totals. Preserve unpriced answers and distinguish zero from unknown in recent rows and daily subtotals."
+          },
+          {
+            "id": "C3",
+            "text": "Preserve legacy comparisons, projects, costs and boolean answers. Ignore unrelated data. Expose only display fields and explain the separate log locations, limits and reader behavior."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-306.md",
+          "test/panel-decision-log.test.mjs",
+          "src/panel.mjs",
+          "src/panel-decisions.mjs",
+          "panel/index.html",
+          "docs/panel.md",
+          "docs/decisions.md"
+        ],
+        "size": {
+          "files": 7,
+          "lines": 360
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-306.md",
+        "tests": [
+          "test/panel-decision-log.test.mjs"
+        ],
+        "baseline": "03e44bb068476bb170b0f8f6c64a2a4fa0d6ec59",
+        "testFirst": "ac9910bf8255db1bfd9196b52954203b8019d0a0",
+        "baselineResult": "RED 0/3. Reservations count as answers, native prices are missing and unrelated fields leak into recent records.",
+        "missing": []
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/312",
+        "contextArtifacts": [
+          "docs/specs/TMR-306.md",
+          "test/panel-decision-log.test.mjs"
+        ],
+        "limitations": "Offline evidence only. No provider, live system, release or change in operational authority.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T12:21:20Z",
+          "reviewer": "decision_recheck (Codex/OpenAI)",
+          "independent": false,
+          "commit": "9abc98395a4815caa81258137c1f99fd11865f75",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TMR-306"
+        },
+        "validation": "RED 0/3. C1-C3 passed on a stand-in trace with one answer priced at USD 0.0001. Both earlier findings reproduced and fixed. Local day boundary and per-question tooltip regressions now pass. Focused tests 75/75, CI verify 1075/1075. No real provider, billing or operational log used.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53137401012",
+          "https://github.com/crbazevedo/turnmesh/pull/312#pullrequestreview-6583271059"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "03e44bb068476bb170b0f8f6c64a2a4fa0d6ec59",
+          "confirmedHead": "9abc98395a4815caa81258137c1f99fd11865f75",
           "authorization": "Owner confirmed no live coordinator for this round. Remote work is in a separate repository. Recheck refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
         }
       }

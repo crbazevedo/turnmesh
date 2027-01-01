@@ -12,6 +12,8 @@ Without a key, a valid request uses the configured fallback. Size, credential an
 
 The [question configuration](../kb/decisions.json) sets `dailyLimitUsd` per log and UTC day. The command reserves estimated input cost before sending. An unpriced request retains its reservation for budget accounting. Splitting logs splits this local limit. It is no guarantee of a provider bill.
 
+The [local panel](panel.md#reading-decision-totals) reads only `decisions.jsonl` in its state folder for this view. It shows a host-local daily subtotal of known prices on completed records. Pending reservations and conflicting replies are separate. A missing price differs from a zero-cost fallback. This display does not change the UTC budget. Keep decision logs outside an isolated publisher.
+
 ## Which one to use
 
 Ask in this order, and stop at the first yes.
