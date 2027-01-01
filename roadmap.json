@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T22:42:06.282Z",
+  "updatedAt": "2027-01-01T22:50:29.736Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -12679,7 +12679,7 @@
       "workstreamId": "ws-control-plane",
       "title": "Give equally capable participants the same planning defaults",
       "kind": "code",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
@@ -12730,6 +12730,46 @@
           "test/reliability-benchmarks.test.mjs",
           "docs/research/harness-capabilities.test.mjs"
         ]
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T22:50:29.707Z",
+          "reviewer": "Codex/OpenAI, separate non-author sessions replay_verify and roles_verify",
+          "independent": false,
+          "commit": "89b3e1a69b25cd8fbb3049def8d352de3592ce76",
+          "raw": {
+            "testsPassed": false,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TMR-326"
+        },
+        "scope": "Neutral planning defaults, explicit role enablement, local restrictions and deterministic replay of supplied fleets.",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/332",
+        "contextArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/332#pullrequestreview-6586517750",
+          "https://github.com/crbazevedo/turnmesh/pull/332#pullrequestreview-6586521184",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53211177447"
+        ],
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/332#pullrequestreview-6586539177",
+          "https://github.com/crbazevedo/turnmesh/pull/332#pullrequestreview-6586539928",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53211686283"
+        ],
+        "limitations": "Synthetic planners only. Confirm eligibility on the actual host. The historical #319 study remains unchanged. No change to operational grants or provider access.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "b55428928d8a71b336909de7d178e6634d9c7d8c",
+          "confirmedHead": "89b3e1a69b25cd8fbb3049def8d352de3592ce76",
+          "authorization": "Owner confirmed no live coordinator in either project for this stabilization round. Recheck current refs and concurrent work immediately before squash."
+        }
       }
     }
   ],
