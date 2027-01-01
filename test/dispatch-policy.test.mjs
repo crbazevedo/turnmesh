@@ -113,7 +113,7 @@ test('C2 managed role fallback never expands into newly illustrated work', async
   assert.deepEqual(busy.idle, [])
   for (const [name, kind] of [['codex', 'docs'], ['gemini', 'review'], ['muse', 'code'], ['custom', 'review']]) {
     assert.equal(run({ [name]: planningEntry(name, {}, 1) }, { ...codeTask, kind }), undefined)
-    assert.equal(run({ [name]: planningEntry(name, { roles: [kind] }, 1) }, { ...codeTask, kind }).harness, name)
+    assert.equal(run({ [name]: planningEntry(name, { enabled: true, roles: [kind] }, 1) }, { ...codeTask, kind }).harness, name)
   }
   const hold = { ...codeTask, kind: 'review', authorHarness: ' Codex ' }
   assert.equal(run({ codex: member() }, hold), undefined)
@@ -160,5 +160,21 @@ test('C2 public worker names do not inherit a load from the object prototype', a
     const state = deriveDispatchState({ items: [{ id: 'a', harness: id, status: 'em_curso' }] }, { fleet })
     assert.equal(state.initialLoad[id], 1)
     assert.equal(planMultiHarnessDispatch([codeTask], { fleet, ...state }).assignments[0].harness, 'other')
+  }
+})
+
+test('C2 declared roles require explicit enablement on every planning path', async () => {
+  const { planSlots, usableSlots } = await import('../src/slots.mjs')
+  const { evaluateLoopPolicy } = await import('../src/loop-policy.mjs')
+  const task = { id: 'r', kind: 'review', authorHarness: 'writer' }
+  for (const id of ['peer', 'codex']) for (const flag of [{}, { enabled: null }, { enabled: false }, { enabled: true }]) {
+    const h = { capacity: 1, roles: ['review'], ...flag }, fleet = { [id]: h }
+    const ok = flag.enabled === true
+    assert.equal(Boolean(run(fleet, task)), ok)
+    assert.equal(usableSlots(h).slots, Number(ok))
+    assert.equal(planSlots({ harnesses: fleet, ready: [task], requireContracts: false }).assignments.length, Number(ok))
+    const plan = evaluateLoopPolicy({ harnesses: fleet, externalReviewers: [{ id: 'github', available: true }],
+      pullRequests: [{ repo: 'o/r', pr: 1, commit: 'abc', authorHarness: 'writer' }] })
+    assert.equal(plan.action === 'request_external_review', !ok)
   }
 })
