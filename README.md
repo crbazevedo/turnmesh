@@ -34,7 +34,7 @@ node src/cli.mjs panel --sample
 
 ## Run a task on your project
 
-Use a disposable Git project with an initial commit beside this clone. On macOS or Linux the example needs Claude Code signed in. Its preset requests `--permission-mode acceptEdits` and uses your quota. The [Quickstart](docs/quickstart.md) includes setup, expected output and a second tool.
+Use a disposable Git project with an initial commit beside this clone. For offline practice, use the [local stand-in](docs/quickstart.md#local-practice-without-an-account) instead of Claude Code. For the real example, sign in to Claude Code on macOS or Linux. Its preset requests `--permission-mode acceptEdits` and uses your quota. The [Quickstart](docs/quickstart.md) includes setup, expected output and a second tool.
 
 <figure>
 
@@ -57,11 +57,13 @@ node ../turnmesh/src/cli.mjs run tasks.json
 <figcaption>From a Git project next to the TurnMesh clone, this prints a plan after you create tasks.json. It starts no tools.</figcaption>
 </figure>
 
-After reviewing the plan, start the task with `node ../turnmesh/src/cli.mjs run tasks.json --yes`. For a local exercise without an AI account, use the [stand-in instructions](docs/quickstart.md#local-practice-without-an-account).
+After reviewing the plan, start the task with `node ../turnmesh/src/cli.mjs run tasks.json --yes`.
 
 ## Read the result
 
-Each attempt starts in a separate worktree. A dependent task starts from the combined work of its prerequisites. Inspect the reported folder or branch and the checks that ran before integrating changes.
+Each attempt starts in a separate worktree. A dependent task starts from the combined work of its prerequisites. Look for `changes in` (a retained folder) or `branch` (saved commits). A task can finish with `changed no files`. Review each attempt and the checks before integrating anything.
+
+After a quota error, another configured tool can retry the task only if it is eligible and available. Without one, look for `FAILED` and check which tasks never started.
 
 A file check runs after the work. The tool keeps its own permissions. A completed task can still need review, including checks on the combined result. A retry can start from the base even when an earlier attempt left useful changes.
 
@@ -79,7 +81,7 @@ The bridge edits files in that folder. After the work ends, it returns HTTP 200 
 
 A standalone `run` records its own attempts. It can launch a tool outside the managed coordinator lease. A managed project has separate rules for coordinator authority and acceptance. You supply the schedule for recurring work. See [Architecture](docs/architecture.md) and [The local panel](docs/panel.md).
 
-[TurnMesh Remote](https://github.com/crbazevedo/turnmesh-remote) is a separate, optional project with offline experiments. Core works independently. The local panel does not provide remote access.
+[TurnMesh Remote](https://github.com/crbazevedo/turnmesh-remote) is a separate, optional project with offline experiments. Core works independently. The local panel does not provide remote access. The [managed work protocol](docs/architecture.md#managed-work-protocol-v1) describes the plan for sharing work across sessions. Its target behavior is still under development.
 
 ## Guides and project status
 

@@ -45,7 +45,7 @@ Sample data. Panel at http://127.0.0.1:8770/ (Ctrl+C stops it)
 
 ## Track 2: your own task
 
-**You need:** Track 1, macOS or Linux, and Claude Code installed and signed in. It uses your account and quota. The Claude preset requests `--permission-mode acceptEdits`. The tool may edit files and has every permission its own settings give it.
+Use Track 1 and macOS or Linux. For a first run without an account, follow the [local practice variant](#local-practice-without-an-account) after making the project below. For a real run, install Claude Code and sign in. It uses your account and quota. The Claude preset requests `--permission-mode acceptEdits`. The tool may edit files and has every permission its own settings give it.
 
 Start in the `turnmesh` folder. These commands make a small practice project beside it. To use a project of yours, skip this block and `cd` into your project instead; it needs at least one commit. The commands here and in Track 3 find TurnMesh at `../turnmesh`, which works only if your project sits beside the clone. If it does not, type the path of your clone in place of `../turnmesh`.
 
@@ -120,7 +120,16 @@ DONE   notes
 Your own files were not touched. Log: …events.jsonl
 ```
 
-The CLI reports the check result. The panel can show recent events, but a standalone run has no managed task record to verify. The result is in the folder printed after `changes in`, not in your project. Open `NOTES.md` there. Review the diff and the checks before integrating any change. A passing file check proves only that the named file is nonempty. A retry can start from the original base, so inspect earlier work before repeating it. A real tool may take a few minutes; the limit is 30, or the `minutes` you set in the file.
+The CLI reports the check result. The panel can show recent events, but a standalone run has no managed task record to verify. In the example above, open `NOTES.md` in the folder printed after `changes in`. Your original checkout stays separate.
+
+**Read every attempt.** The tool can commit its work, make no edits or leave files behind after a failure.
+
+- `changes in` gives a retained worktree. Inspect new files as well as the Git diff.
+- `branch` names a branch with saved commits. Review its log and diff against the starting commit. There may be no retained folder.
+- `left by the check in` points to files the check left behind. `changed no files` means there were no tool edits to inspect in that result.
+- `not checked` lists a missing command or file boundary. `DONE` alone cannot tell you whether either ran.
+
+Review the diff and the checks before integrating any change. A passing file check proves only that the named file is nonempty. A retry can start from the original base, so inspect earlier work before repeating it. A real tool may take a few minutes; the limit is 30, or the `minutes` you set in the file.
 
 | When it fails | What it means | What to do |
 |---|---|---|
@@ -180,7 +189,7 @@ DONE   second
 
 To use a real tool, rename `second`, set `bin` to its program and `args` to the options that make it do one task and exit, with `{prompt}` where the text goes. The tool's own help lists them. TurnMesh has a built-in command for Claude Code only. Antigravity needs a bridge: see [the README](../README.md#antigravity).
 
-TurnMesh chooses the tool for each task; a task file cannot. If a tool's output says it is out of quota, its task goes to another tool in the same run. Use `"dependsOn": ["notes"]` to make one task start from another's work.
+TurnMesh chooses from the tools in the file. A task cannot pick its own tool. If TurnMesh recognizes a quota error, another configured tool can retry the task in this run only if it is eligible and has capacity. With no available alternative, the task can end as `FAILED`. Queued work can report `it was never started`. Inspect the earlier attempts before retrying. Use `"dependsOn": ["notes"]` to make one task start from another's work.
 
 | When it fails | What it means | What to do |
 |---|---|---|
