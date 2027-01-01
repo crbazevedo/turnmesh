@@ -1,3 +1,4 @@
+import { requirePurpose } from './purpose.mjs'
 import { admitTask } from './contract.mjs'
 import { computeExecutionWaves, renderBacklogMarkdown, validateRoadmap } from './roadmap.mjs'
 import { planSlots } from './slots.mjs'
@@ -53,7 +54,7 @@ export function validateDecomposition(epic, childStories = [], { existingIds = n
  * validates the resulting DAG, computes topological execution waves, and
  * returns the updated derived `BACKLOG.md`.
  */
-export function applyDecompositionToRoadmap(doc, epic, childStories = [], { now = new Date().toISOString() } = {}) {
+export function applyDecompositionToRoadmap(doc, epic, childStories = [], { purposes, now = new Date().toISOString() } = {}) {
   const baseCheck = validateRoadmap(doc)
   if (!baseCheck.ok) {
     throw new RangeError(`Base roadmap invalid: ${baseCheck.errors.join('; ')}`)
@@ -64,7 +65,8 @@ export function applyDecompositionToRoadmap(doc, epic, childStories = [], { now 
     throw new RangeError(`Invalid decomposition: ${decCheck.errors.join('; ')}`)
   }
 
-  const normalized = childStories.map((s) => {
+  const normalized = childStories.map((s, index) => {
+    requirePurpose(doc, { epic, child: s }, s.workstreamId, purposes?.[index], now)
     const { allowLarge: _ignored, ...rest } = s
     return {
       kind: 'code',

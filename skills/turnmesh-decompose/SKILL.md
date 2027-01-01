@@ -9,6 +9,8 @@ description: Refines, studies and breaks down complex features/epics (or large r
 - `src/chunker.mjs` slices **tasks in execution** when quota is tight (`L → S/M` under token pressure).
 - `src/decompose.mjs` (`turnmesh-decompose`) breaks **complex features/epics** into **smaller user stories (`S`/`M`)** with **workstreams, dependencies and parallel waves** in `roadmap.json`.
 
+Run the [purpose review](../turnmesh-program/SKILL.md#purpose-review) on each new contribution before committing children. Supply one record per child in order as `options.purposes` to `applyDecompositionToRoadmap`. A held child holds the batch.
+
 ## Protocol (5 steps)
 
 1. **Study the real scope before breaking it down:** read the affected files/specs; if there is technical ambiguity, use `turnmesh-expert-unblock` (do not stall on questions to the user).
