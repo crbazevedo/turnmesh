@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T21:25:57.641Z",
+  "updatedAt": "2027-01-01T21:34:10.059Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -12509,7 +12509,7 @@
         "TMR-258"
       ],
       "evidence": "https://github.com/crbazevedo/turnmesh/issues/321",
-      "status": "revisao",
+      "status": "concluida",
       "contract": {
         "doneCriteria": [
           {
@@ -12545,6 +12545,46 @@
         "source": "https://github.com/crbazevedo/turnmesh/issues/321",
         "missing": [],
         "testFirst": "7555b652d35597d77cd40289f6562fff2d2d5604"
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T21:33:53Z",
+          "taskId": "TMR-321",
+          "reviewer": "Codex/OpenAI, separate non-author sessions continuity_cases and continuity_streams, rechecked by access_recheck_roles and access_recheck_billing",
+          "independent": false,
+          "commit": "4cbff581efdf6a0b09d803427a0f6dd4b7aa4db7",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "scope": "Read-only impact preview and offline example for directly held plans, scoped pools and independent grants.",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/336",
+        "contextArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/336#pullrequestreview-6586159142",
+          "https://github.com/crbazevedo/turnmesh/pull/336#pullrequestreview-6586163473",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53202549586"
+        ],
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/336#pullrequestreview-6586180713",
+          "https://github.com/crbazevedo/turnmesh/pull/336#pullrequestreview-6586181543",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53202615284/job/164752994884"
+        ],
+        "limitations": "Synthetic cases only. The trusted host supplies current obligations, ordered evidence, identity and availability. No live billing, account access, assignment or replay.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "61d365267b35ab474187136980980949edbcbfd7",
+          "confirmedHead": "4cbff581efdf6a0b09d803427a0f6dd4b7aa4db7",
+          "authorization": "Owner confirmed no live coordinator for TMR-321. Check current refs and concurrent work again before squash."
+        }
       }
     },
     {
