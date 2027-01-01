@@ -85,7 +85,7 @@ export const AGENT_ARCHETYPES = Object.freeze([
     category: 'role',
     skills: ['turnmesh', 'turnmesh-expert-unblock'],
     tools: ['node', 'search_web'],
-    tags: ['ai', 'llm', 'agent', 'prompt', 'routing', 'eval', 'voice', 'live', 'recoturn', 'orchestrator', 'multi-harness'],
+    tags: ['ai', 'llm', 'agent', 'prompt', 'routing', 'eval', 'voice', 'live', 'orchestrator', 'multi-harness'],
     promptFocus: 'Architect reliable agent loops, structured prompts, deterministic tool contracts, and replayable eval suites.'
   },
   {
@@ -101,21 +101,21 @@ export const AGENT_ARCHETYPES = Object.freeze([
     id: 'backend_engineer',
     label: 'Backend Engineer',
     category: 'role',
-    skills: ['turnmesh', 'github-cli'],
+    skills: ['turnmesh', 'turnmesh-remote-sdlc'],
     tools: ['node', 'shell', 'git'],
     tags: ['backend', 'api', 'server', 'cli', 'protocol', 'websocket', 'state', 'concurrency', 'scheduler', 'staging'],
     promptFocus: 'Deliver minimal, zero-dependency, fault-tolerant APIs and CLI commands with strict validation and tests.'
   }
 ])
 
-export const CATALOG_VERSION = '1.1.0'
+export const CATALOG_VERSION = '1.2.0'
 
 export const SPECIALIST_EXPERTS = Object.freeze([
   {
     id: 'expert_event_sourcing',
     label: 'Event Sourcing Specialist',
     domain: 'architecture',
-    skills: ['recoturn-rca', 'trace-debug'],
+    skills: ['turnmesh-rca'],
     tools: ['node', 'read_file'],
     tags: ['event-sourcing', 'events', 'replay', 'fromevents', 'append-only', 'projection', 'hash', 'snapshot', 'jsonl'],
     promptFocus: 'Verify immutable event invariants, strict sequence ordering, deterministic replay, and projection equivalence.'
@@ -124,7 +124,7 @@ export const SPECIALIST_EXPERTS = Object.freeze([
     id: 'expert_event_driven',
     label: 'Event-Driven Architecture Specialist',
     domain: 'architecture',
-    skills: ['trace-debug', 'diagnostico-de-falhas'],
+    skills: ['turnmesh-rca'],
     tools: ['node', 'read_file'],
     tags: ['event-driven', 'reactive', 'webhook', 'sse', 'stream', 'pub-sub', 'backpressure', 'wakeup', 'tick', 'async'],
     promptFocus: 'Audit event ordering, stale callback rejection, idempotency keys, backpressure, and dead-letter recovery.'
@@ -133,7 +133,7 @@ export const SPECIALIST_EXPERTS = Object.freeze([
     id: 'expert_ddd_modeling',
     label: 'Domain Modeling / DDD Specialist',
     domain: 'modeling',
-    skills: ['recoturn-spec', 'turnmesh-decompose'],
+    skills: ['turnmesh-intake', 'turnmesh-decompose'],
     tools: ['read_file'],
     tags: ['ddd', 'schema', 'contract', 'domain', 'aggregate', 'invariant', 'bounded-context', 'taxonomy', 'first-class'],
     promptFocus: 'Separate core domain concepts from transport/UI concerns with explicit first-class contracts and invariants.'
@@ -142,7 +142,7 @@ export const SPECIALIST_EXPERTS = Object.freeze([
     id: 'expert_distributed_systems',
     label: 'Distributed Systems Specialist',
     domain: 'systems',
-    skills: ['diagnostico-de-falhas', 'turnmesh-expert-unblock'],
+    skills: ['turnmesh-rca', 'turnmesh-expert-unblock'],
     tools: ['node', 'shell'],
     tags: ['distributed', 'race', 'nonce', 'idempotency', 'consensus', 'lock', 'failover', 'retry', 'work-stealing', 'parallel'],
     promptFocus: 'Eliminate race conditions, split-brain ownership, ambiguous attribution, and silent fallback failures.'
@@ -169,7 +169,7 @@ export const SPECIALIST_EXPERTS = Object.freeze([
     id: 'expert_observability',
     label: 'Observability & RCA Specialist',
     domain: 'methodology',
-    skills: ['diagnostico-de-falhas', 'recoturn-rca', 'engine-meta'],
+    skills: ['turnmesh-rca', 'turnmesh-qa'],
     tools: ['node', 'read_file'],
     tags: ['observability', 'rca', 'telemetry', 'trace', 'metrics', 'watchdog', 'monitoring', 'debug', 'retro', 'log'],
     promptFocus: 'Instrument causal telemetry and root-cause diagnostics so regressions surface immediately without silent drift.'
@@ -178,7 +178,7 @@ export const SPECIALIST_EXPERTS = Object.freeze([
     id: 'expert_sre_performance',
     label: 'SRE & Performance Specialist',
     domain: 'systems',
-    skills: ['diagnostico-de-falhas', 'turnmesh'],
+    skills: ['turnmesh-rca', 'turnmesh'],
     tools: ['node', 'shell'],
     tags: ['sre', 'slo', 'latency', 'profiling', 'capacity', 'load-test', 'incident', 'rollback', 'throughput', 'reliability'],
     promptFocus: 'Protect SLOs, tail latency, memory/CPU headroom, capacity scaling, and safe rollback playbooks.'

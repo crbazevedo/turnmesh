@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T11:33:13.917Z",
+  "updatedAt": "2027-01-01T11:55:21.491Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -11445,6 +11445,96 @@
           "integrationBase": "179e9b27d9d14b64b0253754a66a0620458534fa",
           "confirmedHead": "8f50e858f43bcd65f9c661f066a82563e76aa5d3",
           "authorization": "Owner confirmed absence and no concurrent work for this round. Recheck exact refs before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
+      }
+    },
+    {
+      "id": "TMR-304",
+      "milestoneId": "ms-tm-first-run",
+      "workstreamId": "ws-docs-ui",
+      "title": "Make the sample workflow and role catalog portable",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "kind": "docs",
+      "dependsOn": [],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/304",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Check the illustrative workflow against every preset. Explain which inputs the planner actually uses, optional memory, disabled tools and promotional limits."
+          },
+          {
+            "id": "C2",
+            "text": "Resolve all role and expert skills in a clean clone. Preserve earlier matches and use a distinct catalog revision for newly generated records."
+          },
+          {
+            "id": "C3",
+            "text": "Keep the existing Core default. Give unrelated projects the ordinary fallback weight unless the caller supplies an override."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-304.md",
+          "test/portability.test.mjs",
+          "workflow.example.yaml",
+          "skills/turnmesh-decompose/SKILL.md",
+          "src/archetypes.mjs",
+          "src/dispatch-policy.mjs",
+          "test/archetypes-matchmaking.test.mjs"
+        ],
+        "size": {
+          "files": 7,
+          "lines": 230
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-304.md",
+        "tests": [
+          "test/portability.test.mjs"
+        ],
+        "baseline": "9d5b2d20d21524e076390684b3195592681adeba",
+        "testFirst": "dcc804b32cda0cd6cd9913fb5f963c81f7517b21",
+        "baselineResult": "RED 0/3. The example assumes private inputs, the catalog names unavailable skills and project weights include unrelated work.",
+        "missing": []
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/310",
+        "contextArtifacts": [
+          "docs/specs/TMR-304.md",
+          "test/portability.test.mjs"
+        ],
+        "limitations": "Offline evidence only. No provider, live system, release or change in operational authority.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T11:55:11Z",
+          "reviewer": "catalog_review (Codex/OpenAI)",
+          "independent": false,
+          "commit": "98e33eba54036d13ba7c2c0c5b3bc764ba71ac4d",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-304"
+        },
+        "validation": "RED 0/3 to GREEN 3/3. C1-C3 passed. Related tests 50/50, separate reviewer 79/79 and CI verify 1062/1062. Existing matches remain intact. No deployment.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53134620326",
+          "https://github.com/crbazevedo/turnmesh/pull/310#pullrequestreview-6583154641"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "9d5b2d20d21524e076390684b3195592681adeba",
+          "confirmedHead": "98e33eba54036d13ba7c2c0c5b3bc764ba71ac4d",
+          "authorization": "Owner confirmed no live coordinator for this round. Remote work is in a separate repository. Recheck refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
         }
       }
     }

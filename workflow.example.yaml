@@ -1,3 +1,6 @@
+# Illustrative settings for an operator. The CLI does not load this file.
+# The dispatch planner uses src/dispatch-policy.mjs or a caller-supplied fleet.
+# Check installed tools, permissions and capacity separately. Timers need a host.
 version: 1
 name: turnmesh-fleet
 mode: layered-cli-first
@@ -27,38 +30,36 @@ harnesses:
     failover_priority: 3
   gemini:
     enabled: true
-    capacity: 1
-    transport: read-only-review
+    capacity: 2
+    transport: local-cli
     failover_priority: 4
   codex:
     enabled: false
-    capacity: 1
+    capacity: 0
     transport: cli
-    reason: "conserve_credits"
-    note: "Registered first-class harness; disabled to preserve low credits."
 
 offload_agents:
   muse:
     enabled: true
+    capacity: 1
     role: "agentic_offload"
     transport: "desktop-app"
-    capabilities: ["email", "calendar", "web", "research", "reports"]
+    capabilities: ["email", "calendar", "comms", "personal"]
     note: "General personal/operational offload, not a coding harness."
 
 knowledge_base:
-  provider: "obsidian"
-  role: "canonical_memory"
-  skills: ["obsidian-contexto", "atualizar-card-obsidian"]
-  note: "Durable notes, decisions, and handoff cards synchronized by harness skills."
+  enabled: false
+  skill: "skills/turnmesh-memory/SKILL.md"
+  note: "Skip memory unless the project supplies a Markdown folder. Events and Git remain authoritative."
 
 coordinator_handoff:
   skill: "skills/turnmesh-handoff/SKILL.md"
   source_of_truth:
     - "events.jsonl"
     - "snapshot.json"
-    - "workflow.yaml"
+    - "workflows/outer-loops.yaml"
     - "kb/failure-modes.json"
-  allowed_coordinators: ["claude", "antigravity", "grok", "gemini", "codex"]
+  allowed_coordinators: ["claude", "antigravity", "grok", "gemini"]
 
 rca:
   skill: "skills/turnmesh-rca/SKILL.md"
