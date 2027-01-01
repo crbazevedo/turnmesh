@@ -109,8 +109,9 @@ export function distinctRoster(fleet, outside) {
   return [main, outside.filter(r => unique(r?.id))]
 }
 
-export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_FLEET, initialLoad = {}, assignedIds = [], projectWeights = null, externalReviewers = [] } = {}) {
-  const illustrative = fleet === DEFAULT_HARNESS_FLEET
+export function planMultiHarnessDispatch(tasks = [], { fleet, initialLoad = {}, assignedIds = [], projectWeights = null, externalReviewers = [] } = {}) {
+  const illustrative = fleet === undefined
+  if (illustrative) fleet = DEFAULT_HARNESS_FLEET
   ;[fleet, externalReviewers] = distinctRoster(fleet, externalReviewers)
   const roster = rosterOf(fleet, externalReviewers)
   const load = Object.create(null)
