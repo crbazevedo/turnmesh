@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T13:25:27.895Z",
+  "updatedAt": "2027-01-01T13:29:44.617Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -11814,7 +11814,7 @@
       "milestoneId": "ms-tm-first-run",
       "workstreamId": "ws-docs-ui",
       "title": "Keep panel and observer examples outside project checkouts",
-      "status": "revisao",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "kind": "docs",
@@ -11868,7 +11868,37 @@
           "docs/specs/TMR-314.md",
           "test/panel-examples.test.mjs"
         ],
-        "limitations": "Disposable checks only. No live provider, coordination, deployment or release."
+        "limitations": "Disposable checks and same-vendor technical review. No live operation, provider calls, release or deployment.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T13:29:36Z",
+          "reviewer": "storage_review (Codex/OpenAI)",
+          "independent": false,
+          "commit": "682ad91ee87b507ec7d5f5f7724e009d10f52c3d",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-314"
+        },
+        "validation": "RED 0/3, GREEN 9/9 focused. CI verification 1081/1081. C1–C3 passed on Linux with disposable paths, loopback panel processes and refusal of overlapping paths. The GitHub cache command was not run.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53144915032",
+          "https://github.com/crbazevedo/turnmesh/pull/315#pullrequestreview-6583603002"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "052b3adb25b869980bca132b46970a79fa4be86e",
+          "confirmedHead": "682ad91ee87b507ec7d5f5f7724e009d10f52c3d",
+          "authorization": "Owner confirmed no live coordinator for the sanitation round. Check current refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
       }
     }
   ],
