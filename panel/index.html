@@ -987,9 +987,9 @@ async function loadAnalyticsView() {
         chartCard('Typical task duration', 'median minutes from start to recorded finish', cycle.length ? rankBars(cycle, 'min') : '<div class="ch-empty">Too little data.</div>'),
         chartCard('Quota used', 'read from each tool; the others are not measured', quotaMeters(d.quota))
       ]) +
-      (STATE?.decisions?.total ? sec('Decisions', [
-        chartCard('Who asked', `${STATE.decisions.total} questions · US$ ${STATE.decisions.costToday?.toFixed(5) ?? 'unmeasured'} today`, rankBars(STATE.decisions.byAsker.map(([k, v]) => ({ label: ASKER[k] || k, value: v })), 'questions')),
-        chartCard('Same answer as the rule', 'only compared: the rule still decides', STATE.decisions.compared ? pctBars([{ label: 'Agreement', pct: Math.round(100 * STATE.decisions.agreed / STATE.decisions.compared), tip: `${STATE.decisions.agreed} of ${STATE.decisions.compared}` }]) : '<div class="ch-empty">Nothing to compare yet.</div>')
+      ((STATE?.decisions?.total || STATE?.decisions?.pending || STATE?.decisions?.conflicts) ? sec('Decisions', [
+        chartCard('Who asked', decisionSummary(STATE.decisions), rankBars(STATE.decisions.byAsker.map(([k, v]) => ({ label: Object.hasOwn(ASKER, k) ? ASKER[k] : k, value: v })), 'questions')),
+        chartCard('Agreement with recorded rules', 'recorded comparisons only', STATE.decisions.compared ? pctBars([{ label: 'Agreement', pct: Math.round(100 * STATE.decisions.agreed / STATE.decisions.compared), tip: `${STATE.decisions.agreed} of ${STATE.decisions.compared}` }]) : '<div class="ch-empty">Nothing to compare yet.</div>')
       ]) : '') +
       sec('Roadmap', [
         ...(STATE?.roadmap?.projects || []).slice(0, 2).map((p) => burn(p.id, p.name)),
@@ -1436,8 +1436,9 @@ const hitDecision = (mx, my) => {
 }
 function decTip(id) {
   const d = DECISION_POINTS.find((x) => x.id === id), n = STATE?.decisions?.total || 0
-  return d ? `<strong>${esc(d.label)}</strong><span>One quick question, asked for ${esc(d.serves)} · ${n ? 'compared with the current rule' : 'not asked yet'}</span>`
-    : `<strong>Decisions</strong><span>A layer that serves the coordinator and some subagents. It takes no tasks. ${n ? `${n} question(s) so far` : 'No question asked yet'}</span>`
+  const count = STATE?.decisions?.byQuestion?.find(([key]) => key === id)?.[1] || 0
+  return d ? `<strong>${esc(d.label)}</strong><span>Example for ${esc(d.serves)} · ${count} record${count === 1 ? '' : 's'}</span>`
+    : `<strong>Decisions</strong><span>Local decision log · ${n} record${n === 1 ? '' : 's'}</span>`
 }
 
 /* The outer loops: a ring around everything. Each arc is that loop's last 24 hours, ending now. */
@@ -2021,23 +2022,28 @@ canvas.addEventListener('click', (e) => {
 })
 
 /** The OpenAI node: what it was asked, what it answered, and whether the current rule agreed. */
+const decisionPrice = usd => usd > 0 && usd < 0.00001 ? usd.toPrecision(3) : usd.toFixed(5)
+const decisionSummary = d => [
+  (d.total || 0) + ' records', (d.pending || 0) + ' pending', (d.conflicts || 0) + ' conflicting IDs',
+  (typeof d.costToday === 'number' ? 'priced subtotal US$ ' + decisionPrice(d.costToday) : 'no known cost') + ' today',
+  (d.unpriced || 0) + ' unpriced today'
+].join(' · ')
 const ASKER = { coordinator: 'Coordinator', review: 'Reviews', 'quota-guard': 'Quota guard', 'not recorded': 'Not recorded' }
 function openDecisionsNode() {
   const d = STATE?.decisions || {}
   const rows = d.recent || []
   const pctText = (v) => typeof v === 'number' ? `${Math.round(v * 100)}%` : '—'
-  const said = (r) => !r.ok ? `no answer (${r.error})` : r.answer === null ? `unsure, so the rule decides` : r.answer === true ? 'yes' : r.answer === false ? 'no' : r.answer
+  const said = (r) => !r.ok ? 'no answer' : r.answer == null ? 'answer unavailable' : r.answer === true ? 'yes' : r.answer === false ? 'no' : r.answer
   openDrawer(`
     <button class="d-close" onclick="closeDrawer()">×</button>
-    <div class="d-kicker">A layer, not a tool that takes tasks</div>
+    <div class="d-kicker">Local decision log</div>
     <h2 class="d-title">Decisions</h2>
-    <div class="d-sec"><div class="d-label">Role</div><div class="d-val">Answers one short question at a time. It takes no tasks and cannot coordinate. For now its answers are only compared with the current rules.</div></div>
-    <div class="d-sec"><div class="d-label">Who can ask</div><div class="d-val">${DECISION_POINTS.map((p) => `${esc(p.label)} · for ${esc(p.serves)}`).join('<br>')}</div></div>
-    <div class="d-sec"><div class="d-label">State</div><div class="d-val">${d.total ? `${d.today} question(s) today · ${d.total} in total` : 'No question asked yet.'}</div></div>
-    ${d.total ? `<div class="d-sec"><div class="d-label">Who asked</div><div class="d-val">${rankBars(d.byAsker.map(([k, v]) => ({ label: ASKER[k] || k, value: v })), 'questions')}</div></div><div class="d-sec"><div class="d-label">What they asked</div><div class="d-val">${rankBars(d.byQuestion.map(([k, v]) => ({ label: DECISION_POINTS.find((p) => p.id === k)?.label || k, value: v })), 'questions')}</div></div>` : ''}
-    <div class="d-sec"><div class="d-label">Estimated cost</div><div class="d-val">${typeof d.costToday === 'number' ? `US$ ${d.costToday.toFixed(5)}` : 'Not measured'} today${d.unpriced ? ` · ${d.unpriced} call(s) without a known price` : ''}</div></div>
-    ${d.compared ? `<div class="d-sec"><div class="d-label">Agreement with the current rules</div><div class="d-val">${d.agreed} of ${d.compared}</div></div>` : ''}
-    ${rows.map((r) => `<div class="d-sec"><div class="d-label">${esc(String(r.question).replaceAll('_', ' '))} · ${esc(fmtLocalTime(r.at,'unknown'))} · ${esc(r.project || 'No project')}${r.latency_ms ? ` · ${r.latency_ms} ms` : ''}</div><div class="d-val">${esc(String(said(r)))} · confidence ${pctText(r.confidence)}${r.rule != null ? ` · rule: ${esc(String(r.rule))}` : ''}</div></div>`).join('')}
+    <div class="d-sec"><div class="d-label">Role</div><div class="d-val">This view reads decisions.jsonl in the state folder. The command uses a separate log by default. Totals exclude pending reservations and conflicting replies.</div></div>
+    <div class="d-sec"><div class="d-label">Example questions</div><div class="d-val">${DECISION_POINTS.map((p) => `${esc(p.label)} · for ${esc(p.serves)}`).join('<br>')}</div></div>
+    <div class="d-sec"><div class="d-label">State</div><div class="d-val">${d.today || 0} records today · ${decisionSummary(d)}</div></div>
+    ${d.total ? `<div class="d-sec"><div class="d-label">Who asked</div><div class="d-val">${rankBars(d.byAsker.map(([k, v]) => ({ label: Object.hasOwn(ASKER, k) ? ASKER[k] : k, value: v })), 'questions')}</div></div><div class="d-sec"><div class="d-label">What they asked</div><div class="d-val">${rankBars(d.byQuestion.map(([k, v]) => ({ label: DECISION_POINTS.find((p) => p.id === k)?.label || k, value: v })), 'questions')}</div></div>` : ''}
+    ${d.compared ? `<div class="d-sec"><div class="d-label">Recorded agreement with a rule</div><div class="d-val">${d.agreed} of ${d.compared}</div></div>` : ''}
+    ${rows.map((r) => `<div class="d-sec"><div class="d-label">${esc(String(r.question).replaceAll('_', ' '))} · ${esc(fmtLocalTime(r.at,'unknown'))} · ${esc(r.project || 'No project')}${r.latency_ms != null ? ` · ${r.latency_ms} ms` : ''}</div><div class="d-val">${esc(String(said(r)))}${r.by ? ' · by ' + esc(r.by) : ''}${r.confidence != null ? ' · confidence ' + pctText(r.confidence) : ''} · ${r.cost_usd == null ? 'unpriced' : 'US$ ' + decisionPrice(r.cost_usd)}${r.rule != null ? ` · rule: ${esc(String(r.rule))}` : ''}</div></div>`).join('')}
   `)
 }
 

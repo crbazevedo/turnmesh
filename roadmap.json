@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T11:37:37.511Z",
+  "updatedAt": "2027-01-01T12:28:13.446Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -5125,7 +5125,7 @@
           "docs/quickstart.md",
           "test/quickstart.test.mjs"
         ],
-        "limitations": "Fresh-reader check with a disposable stand-in only. No authenticated tool or live system. The CLI reports checks and folders. The panel has recent events."
+        "limitations": "Disposable stand-in only. No live system or authenticated tool. Additional review by a different harness is required before landing. This draft remains on hold."
       },
       "refinement": {
         "pending": false,
@@ -11460,6 +11460,367 @@
           "integrationBase": "179e9b27d9d14b64b0253754a66a0620458534fa",
           "confirmedHead": "8f50e858f43bcd65f9c661f066a82563e76aa5d3",
           "authorization": "Owner confirmed absence and no concurrent work for this round. Recheck exact refs before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
+      }
+    },
+    {
+      "id": "TMR-304",
+      "milestoneId": "ms-tm-first-run",
+      "workstreamId": "ws-docs-ui",
+      "title": "Make the sample workflow and role catalog portable",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "kind": "docs",
+      "dependsOn": [],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/304",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Check the illustrative workflow against every preset. Explain which inputs the planner actually uses, optional memory, disabled tools and promotional limits."
+          },
+          {
+            "id": "C2",
+            "text": "Resolve all role and expert skills in a clean clone. Preserve earlier matches and use a distinct catalog revision for newly generated records."
+          },
+          {
+            "id": "C3",
+            "text": "Keep the existing Core default. Give unrelated projects the ordinary fallback weight unless the caller supplies an override."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-304.md",
+          "test/portability.test.mjs",
+          "workflow.example.yaml",
+          "skills/turnmesh-decompose/SKILL.md",
+          "src/archetypes.mjs",
+          "src/dispatch-policy.mjs",
+          "test/archetypes-matchmaking.test.mjs"
+        ],
+        "size": {
+          "files": 7,
+          "lines": 230
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-304.md",
+        "tests": [
+          "test/portability.test.mjs"
+        ],
+        "baseline": "9d5b2d20d21524e076390684b3195592681adeba",
+        "testFirst": "dcc804b32cda0cd6cd9913fb5f963c81f7517b21",
+        "baselineResult": "RED 0/3. The example assumes private inputs, the catalog names unavailable skills and project weights include unrelated work.",
+        "missing": []
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/310",
+        "contextArtifacts": [
+          "docs/specs/TMR-304.md",
+          "test/portability.test.mjs"
+        ],
+        "limitations": "Offline evidence only. No provider, live system, release or change in operational authority.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T11:55:11Z",
+          "reviewer": "catalog_review (Codex/OpenAI)",
+          "independent": false,
+          "commit": "98e33eba54036d13ba7c2c0c5b3bc764ba71ac4d",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-304"
+        },
+        "validation": "RED 0/3 to GREEN 3/3. C1-C3 passed. Related tests 50/50, separate reviewer 79/79 and CI verify 1062/1062. Existing matches remain intact. No deployment.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53134620326",
+          "https://github.com/crbazevedo/turnmesh/pull/310#pullrequestreview-6583154641"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "9d5b2d20d21524e076390684b3195592681adeba",
+          "confirmedHead": "98e33eba54036d13ba7c2c0c5b3bc764ba71ac4d",
+          "authorization": "Owner confirmed no live coordinator for this round. Remote work is in a separate repository. Recheck refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
+      }
+    },
+    {
+      "id": "TMR-305",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Match delivery dates by GitHub owner, repository and PR",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "kind": "bug",
+      "dependsOn": [],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/305",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Match explicit GitHub links and qualified references without collisions across owners or repositories. Ignore the order of cache rows."
+          },
+          {
+            "id": "C2",
+            "text": "Resolve shorthand only with one matching identity and date. Refuse conflicting evidence, duplicate dates that disagree and invalid explicit URLs. Preserve completedAt."
+          },
+          {
+            "id": "C3",
+            "text": "Recover all twelve dated points from the Remote audit at f40397f, retain the Core comparison and run the existing analytics suite."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-305.md",
+          "test/analytics-identity.test.mjs",
+          "src/analytics.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 245
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-305.md",
+        "tests": [
+          "test/analytics-identity.test.mjs"
+        ],
+        "baseline": "86a32db3bf459465baee6b092a0cc228449ac7ef",
+        "testFirst": "6a8c6b226e8fb9bddd0fe4f3b9f5000a5408c864",
+        "baselineResult": "RED 0/3. The original reader misattributes same-number merges, guesses ambiguous dates and misses all 12 Remote points.",
+        "missing": []
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/311",
+        "contextArtifacts": [
+          "docs/specs/TMR-305.md",
+          "test/analytics-identity.test.mjs"
+        ],
+        "limitations": "Offline evidence only. No provider, live system, release or change in operational authority.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T12:08:42Z",
+          "reviewer": "identity_signoff (Codex/OpenAI)",
+          "independent": false,
+          "commit": "8a6e30af06c5f5c3389f8d3edf26ef08ccf92700",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 4
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TMR-305"
+        },
+        "validation": "RED 0/3. F1-F4 reproduced and resolved in scope. GREEN 7/7, related checks 25/25, independent re-review and CI verify 1069/1069. Verified 3600 identity cases, 12/12 Remote timestamps and 55/55 explicitly linked Core stories against synthetic Core dates. No cache writes.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53136081516",
+          "https://github.com/crbazevedo/turnmesh/pull/311#pullrequestreview-6583219950"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "86a32db3bf459465baee6b092a0cc228449ac7ef",
+          "confirmedHead": "8a6e30af06c5f5c3389f8d3edf26ef08ccf92700",
+          "authorization": "Owner confirmed no live coordinator for this round. Remote work is in a separate repository. Recheck refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
+      }
+    },
+    {
+      "id": "TMR-306",
+      "milestoneId": "ms-tm-decisions",
+      "workstreamId": "ws-control-plane",
+      "title": "Count answered decisions once in the local panel",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "kind": "bug",
+      "dependsOn": [],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/306",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Read a real offline decide trace with a stand-in as one answered question and preserve the reported price. A local fallback can have no reservation. Distinguish the respondent from the asker."
+          },
+          {
+            "id": "C2",
+            "text": "Track unanswered reservations separately. Collapse identical native answers and hold contradictory replies out of totals. Preserve unpriced answers and distinguish zero from unknown in recent rows and daily subtotals."
+          },
+          {
+            "id": "C3",
+            "text": "Preserve legacy comparisons, projects, costs and boolean answers. Ignore unrelated data. Expose only display fields and explain the separate log locations, limits and reader behavior."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-306.md",
+          "test/panel-decision-log.test.mjs",
+          "src/panel.mjs",
+          "src/panel-decisions.mjs",
+          "panel/index.html",
+          "docs/panel.md",
+          "docs/decisions.md"
+        ],
+        "size": {
+          "files": 7,
+          "lines": 360
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-306.md",
+        "tests": [
+          "test/panel-decision-log.test.mjs"
+        ],
+        "baseline": "03e44bb068476bb170b0f8f6c64a2a4fa0d6ec59",
+        "testFirst": "ac9910bf8255db1bfd9196b52954203b8019d0a0",
+        "baselineResult": "RED 0/3. Reservations count as answers, native prices are missing and unrelated fields leak into recent records.",
+        "missing": []
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/312",
+        "contextArtifacts": [
+          "docs/specs/TMR-306.md",
+          "test/panel-decision-log.test.mjs"
+        ],
+        "limitations": "Offline evidence only. No provider, live system, release or change in operational authority.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T12:21:20Z",
+          "reviewer": "decision_recheck (Codex/OpenAI)",
+          "independent": false,
+          "commit": "9abc98395a4815caa81258137c1f99fd11865f75",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 2
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TMR-306"
+        },
+        "validation": "RED 0/3. C1-C3 passed on a stand-in trace with one answer priced at USD 0.0001. Both earlier findings reproduced and fixed. Local day boundary and per-question tooltip regressions now pass. Focused tests 75/75, CI verify 1075/1075. No real provider, billing or operational log used.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53137401012",
+          "https://github.com/crbazevedo/turnmesh/pull/312#pullrequestreview-6583271059"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "03e44bb068476bb170b0f8f6c64a2a4fa0d6ec59",
+          "confirmedHead": "9abc98395a4815caa81258137c1f99fd11865f75",
+          "authorization": "Owner confirmed no live coordinator for this round. Remote work is in a separate repository. Recheck refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
+      }
+    },
+    {
+      "id": "TMR-307",
+      "milestoneId": "ms-tm-first-run",
+      "workstreamId": "ws-docs-ui",
+      "title": "Index Core guides and check documentation against the repository",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "M",
+      "kind": "docs",
+      "dependsOn": [
+        "TMR-305",
+        "TMR-306"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/307",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "The README links the guide index and the optional Remote project. Cover the entry guides, specifications, contributor contract and dated records in the index."
+          },
+          {
+            "id": "C2",
+            "text": "Use the normal CI suite to check tracked relative documentation links, named anchors, index coverage and exact agreement between roadmap and generated backlog. Include negative link and anchor checks."
+          },
+          {
+            "id": "C3",
+            "text": "Identify the date and revision of the panel rehearsal. Document current main separately from v0.8.1 and distinguish the historical record from current editorial scope."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-307.md",
+          "test/documentation.test.mjs",
+          "README.md",
+          "docs/README.md",
+          "docs/panel-pilot.md",
+          "docs/readme-standard.md",
+          "EDITORIAL.md",
+          "RETROS.md",
+          "CHANGELOG.md"
+        ],
+        "size": {
+          "files": 9,
+          "lines": 400
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-307.md",
+        "tests": [
+          "test/documentation.test.mjs"
+        ],
+        "baseline": "fce1c53d3c11adbe4758a59a715d3bafc80d90bb",
+        "testFirst": "1389e938be42507446b1d54a695a83ff05f29194",
+        "baselineResult": "RED 1/3. Existing targets resolve, but the reader index and dated context are absent.",
+        "missing": []
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/313",
+        "contextArtifacts": [
+          "docs/specs/TMR-307.md",
+          "test/documentation.test.mjs"
+        ],
+        "limitations": "Offline evidence only. No provider, live system, release or change in operational authority.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T12:26:17Z",
+          "reviewer": "guide_review (Codex/OpenAI)",
+          "independent": false,
+          "commit": "5df93c0f98a174d790df4e624ef1079b347e8ec4",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TMR-307"
+        },
+        "validation": "RED 1/3, GREEN 3/3. C1-C3 passed. CI verify 1078/1078. Checked local guide targets, fragments, generated backlog, original rehearsal date and release boundary. Existing stories and all eight ritual records preserved. No release or live work.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53137972734",
+          "https://github.com/crbazevedo/turnmesh/pull/313#pullrequestreview-6583301495"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "fce1c53d3c11adbe4758a59a715d3bafc80d90bb",
+          "confirmedHead": "5df93c0f98a174d790df4e624ef1079b347e8ec4",
+          "authorization": "Owner confirmed no live coordinator for this round. Remote work is in a separate repository. Recheck refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
         }
       }
     }

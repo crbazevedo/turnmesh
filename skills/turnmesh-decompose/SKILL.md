@@ -16,9 +16,10 @@ description: Refines, studies and breaks down complex features/epics (or large r
 3. **Maximize topological and conceptual parallelism:**
    - Separate independent stories into **thematic workstreams** (`conceptual parallelism`).
    - Avoid unnecessary dependencies (`dependsOn` only when there is a real logical blocker) to widen the waves `W0, W1, W2…` (`topological parallelism`).
-4. **Assign harnesses respecting capabilities and `freeCredits`:**
-   - Code/CLI → `antigravity`, `claude`, `grok --model gpt-6.3-astra` (promo credits for `L/review`).
-   - Research/eval/docs review → `gemini` (non-code/non-CLI).
+4. **Check available tools and capacity.** The planner uses the preset in `src/dispatch-policy.mjs` or a fleet supplied by its caller. It does not read `workflow.example.yaml`. The example illustrates an operator's choices. Verify actual availability separately.
+   - The default planner disables Codex. It prefers Gemini for research and evaluation. Code and reviews require eligible coding tools.
+   - The promotional bonus applies to S and M. The planner excludes promotional tools for L and XL unless the task explicitly sets `allowPromoOverride`. A preset cannot confirm a credit balance.
+   - The role catalog suggests bundled skills. Verify any external tools before use. If a tool is missing, leave that step pending. An earlier match can name an external skill. Preserve the record and use the current catalog for new work.
 5. **Validate and propagate into `roadmap.json`:** run `applyDecompositionToRoadmap()` (`src/decompose.mjs`), run `turnmesh roadmap validate` and regenerate `BACKLOG.md` via `turnmesh roadmap export-md`.
 
 ## Run the parts of one task side by side

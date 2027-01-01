@@ -83,7 +83,7 @@ A standalone `run` records its own attempts. It can launch a tool outside the ma
 
 ## Guides and project status
 
-[Website](https://crbazevedo.github.io/turnmesh/) · [Architecture and diagram](docs/architecture.md) · [Optional model calls and spending](docs/decisions.md#before-running-a-decision)
+[Guide index](docs/README.md) · [Website](https://crbazevedo.github.io/turnmesh/) · [Architecture and diagram](docs/architecture.md) · [Optional model calls and spending](docs/decisions.md#before-running-a-decision)
 
 The default branch may include unreleased work. For a specific release, read the documentation at its tag. Commands and file formats may change before 1.0.
 

@@ -34,7 +34,7 @@ test('matchTaskToAgents matches frontend/UI tasks and attaches event-sourcing/ev
   })
   assert.equal(m1.archetype.id, 'ui_designer')
   assert.ok(m1.score > 0)
-  assert.equal(m1.catalogVersion, '1.1.0')
+  assert.equal(m1.catalogVersion, '1.2.0')
 
   const m2 = matchTaskToAgents({
     title: 'Harden event sourcing replay projection and reactive SSE stream backpressure',
@@ -44,7 +44,7 @@ test('matchTaskToAgents matches frontend/UI tasks and attaches event-sourcing/ev
   const expIds = m2.experts.map((e) => e.id)
   assert.ok(expIds.includes('expert_event_sourcing'))
   assert.ok(expIds.includes('expert_event_driven'))
-  assert.ok(m2.skills.includes('trace-debug'))
+  assert.ok(m2.skills.includes('turnmesh-rca'))
 
   const m3 = matchTaskToAgents({
     title: 'Build KPI throughput and ETA analytics metrics dashboard',
@@ -74,11 +74,11 @@ test('planTick attaches deterministic archetypeMatch metadata on task_dispatched
   const tick = planTick(state, cfg, env)
   const disp = tick.emitted.find((e) => e.type === 'task_dispatched')
   assert.ok(disp && disp.archetypeMatch)
-  assert.equal(disp.archetypeMatch.catalogVersion, '1.1.0')
+  assert.equal(disp.archetypeMatch.catalogVersion, '1.2.0')
   assert.ok(disp.archetypeMatch.expertIds.includes('expert_event_sourcing'))
 
   // Persisted archetypeMatch is preserved verbatim (never recomputed)
-  const custom = { archetypeId: 'custom_role', expertIds: [], skills: [], tools: [], score: 99, catalogVersion: '0.0.1' }
+  const custom = { archetypeId: 'custom_role', expertIds: [], skills: ['trace-debug', 'recoturn-rca'], tools: [], score: 99, catalogVersion: '1.1.0' }
   const tick2 = planTick({ tasks: [{ ...state.tasks[0], archetypeMatch: custom }], stats: {} }, cfg, env)
   assert.deepEqual(tick2.emitted.find((e) => e.type === 'task_dispatched').archetypeMatch, custom)
 })

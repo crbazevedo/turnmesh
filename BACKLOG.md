@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (84% · 128/152)
+## Control Plane & Outer Loops (84% · 129/153)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix an example SDK’s package version and test script _(migrated from BACKLOG.md)_
@@ -110,7 +110,7 @@
 - **TM-188** `concluida` `P1` `code` `M` [deps: TM-187] — A coordinator that goes silent is noticed and replaced _(Antigravity's quota cannot be read. If it runs out while coordinating, nothing hands over and every loop stops, as on 2026-12-23 at 23:08)_
 - **TM-189** `concluida` `P2` `code` `M` [deps: TM-187] — Each real handoff leaves a short recording of the panel _(Carlos asked on 2026-12-24 to film handoffs so these moments are not lost for marketing)_
 
-### Fast model decisions where rules fall short, and rules wherever a decision has proved itself — 29% (2/7)
+### Fast model decisions where rules fall short, and rules wherever a decision has proved itself — 38% (3/8)
 - **TM-198** `concluida` `P0` `docs` `M` — A framework for when to use a rule, a model decision, an agent or a person _(Asked by the owner on 2026-12-24. Prefer a research harness other than Claude when one has quota)_
 - **TM-199** `concluida` `P0` `code` `M` [deps: TM-198] — turnmesh decide asks one typed question and records the answer _(Asked by the owner on 2026-12-24. A local version already runs beside the engine in shadow mode)_
 - **TM-200** `pronta` `P0` `code` `S` [parallel] [deps: TM-199] — Trial: why a task failed, when no pattern matches _(Asked by the owner on 2026-12-24)_
@@ -118,6 +118,7 @@
 - **TM-202** `pronta` `P1` `code` `S` [parallel] [deps: TM-199] — Trial: when to hand coordination over _(Asked by the owner on 2026-12-24. The coordinator ran out 14 minutes after taking over on 2026-12-24)_
 - **TM-203** `pronta` `P1` `code` `M` [deps: TM-200, TM-201, TM-202, TMR-209] — Proven decisions become rules _(Asked by the owner on 2026-12-24)_
 - **TM-205** `pronta` `P2` `code` `S` [deps: TM-200, TM-201] — Trial: which story to start next, by comparing whole runs _(Asked by the owner on 2026-12-24)_
+- **TMR-306** `concluida` `P1` `bug` `M` — Count answered decisions once in the local panel _(https://github.com/crbazevedo/turnmesh/issues/306)_
 
 ### Remote reliability and verifiable coordination — 73% (32/44)
 - **TMR-185** `concluida` `P0` `sdlc` `S` — Remote SDLC: spec-first delivery, evidence, and safe reconciliation _(https://github.com/crbazevedo/turnmesh/issues/185)_
@@ -224,8 +225,8 @@
 - **TMR-260** `concluida` `P1` `sdlc` `M` [deps: TMR-258] — Make read-only program entry and restart decisions explicit _(https://github.com/crbazevedo/turnmesh/issues/260)_
 - **TMR-262** `concluida` `P1` `sdlc` `M` [deps: TMR-185, TMR-258, TMR-260] — Distinguish confirmed coordinator absence from unknown live state before landing _(https://github.com/crbazevedo/turnmesh/issues/262)_
 
-## Docs, Live UI & Observability (98% · 40/41)
-### Live UI & GitHub Pages — 100% (30/30) · target 2026-12-24
+## Docs, Live UI & Observability (98% · 43/44)
+### Live UI & GitHub Pages — 100% (31/31) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
 - **UI-ROADMAP** `concluida` `P0` `code` `S` @antigravity [deps: TM-044] — Roadmap drawer showing real user stories & assignments _(painel/server.mjs + index.html live on :8770)_
@@ -256,8 +257,9 @@
 - **TM-126** `concluida` `P0` `default` `M` [deps: TM-125] — Rituals tab: browse retros & plannings, planned vs actual
 - **TM-127** `concluida` `P0` `default` `M` [deps: TM-125] — Stats overhaul: flow, quality, harness & forecast charts
 - **TM-178** `concluida` `P2` `code` `S` [deps: TM-174] — The website shows the seven outer loops and how to run your own tasks
+- **TMR-305** `concluida` `P1` `bug` `M` — Match delivery dates by GitHub owner, repository and PR _(https://github.com/crbazevedo/turnmesh/issues/305)_
 
-### A newcomer runs the demo and their own tasks in ten minutes, from the README alone — 88% (7/8)
+### A newcomer runs the demo and their own tasks in ten minutes, from the README alone — 90% (9/10)
 - **TM-190** `concluida` `P0` `docs` `M` — Every claim in the README, docs and site points to the code that backs it _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. The README's own dispatch-plan example fails in a clean clone)_
 - **TM-191** `concluida` `P0` `code` `M` [deps: TM-196] — doctor says what works on this machine, what is unknown, and what to do next _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. doctor reports Node missing while running on Node)_
 - **TM-192** `concluida` `P0` `code` `M` [deps: TM-191, TM-194] — init and demo are useful on a machine with no AI tool set up _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. demo prints raw JSON, and init writes nothing when Claude is missing)_
@@ -266,6 +268,8 @@
 - **TM-195** `concluida` `P1` `docs` `S` [deps: TM-190] — One architecture diagram, in the usual terms _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses)_
 - **TMR-301** `concluida` `P1` `sdlc` `M` — Keep local run files out of Git and the Core package _(https://github.com/crbazevedo/turnmesh/issues/301)_
 - **TMR-303** `concluida` `P0` `docs` `M` — Reconcile the panel, decision and handoff instructions _(https://github.com/crbazevedo/turnmesh/issues/303)_
+- **TMR-304** `concluida` `P1` `docs` `M` — Make the sample workflow and role catalog portable _(https://github.com/crbazevedo/turnmesh/issues/304)_
+- **TMR-307** `concluida` `P1` `docs` `M` [deps: TMR-305, TMR-306] — Index Core guides and check documentation against the repository _(https://github.com/crbazevedo/turnmesh/issues/307)_
 
 ### The panel and the repository read well in US English — 100% (3/3)
 - **TM-196** `concluida` `P0` `docs` `M` — All repository text is in US English _(Asked by the owner on 2026-12-24)_
