@@ -160,7 +160,7 @@ test('C3 an outstanding request takes a slot even when its PR comes last or no l
     const event = { ...first, type: 'external_review_requested', reviewer, at: new Date(now - 60000).toISOString() }
     for (const pullRequests of [[first, second], [second, first], [second]]) {
       const ask = (capacity, reviewEvents) => evaluateLoopPolicy({ now, retroDue: false, harnesses: {}, pullRequests,
-        externalReviewers: [{ id: reviewer, available: true, capacity }], reviewEvents,
+        externalReviewers: [{ id: reviewer, available: true, capacity, usedToday: 1, dailyLimit: 2 }], reviewEvents,
         activeTasks: capacity === 2 ? [{ ...first, id: 'job', harness: reviewer, startedAt: now }] : []
       }).requests?.length ?? 0
       assert.equal(ask(1, [event]), 0)

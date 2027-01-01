@@ -107,11 +107,11 @@ export function orderTasksByProjectWeight(tasks = [], projectWeights = DEFAULT_P
 export const REVIEW_PRESSURE_PCT = 25
 
 /** An outside reviewer for this task, when no independent main reviewer has room or quota to spare. Unknown quota is not pressure. */
-function outsideReviewer(task, fleet, load, reviewers) {
+function outsideReviewer(task, fleet, load, reviewers, sent) {
   const kind = String(task.kind || task.taskType || 'code').toLowerCase()
   if (kind !== 'review' || !task.authorHarness) return null
   const relaxed = Object.entries(fleet).some(([id, meta]) => id !== task.authorHarness && scoreHarnessForTask(id, meta, task, load) > -Infinity && !(Number.isFinite(meta.headroomPct) && meta.headroomPct < REVIEW_PRESSURE_PCT))
-  const left = (r) => Number.isFinite(r.dailyLimit) ? r.dailyLimit - (r.usedToday ?? 0) - (load[r.id] ?? 0) : Infinity
+  const left = (r) => Number.isFinite(r.dailyLimit) ? r.dailyLimit - (r.usedToday ?? 0) - (sent.get(r.id) ?? 0) : Infinity
   if (relaxed) return null
   const large = HIGH_EFFORTS.has(String(task.effort || 'S').toUpperCase())
   return reviewers.find(r => r?.id && r.enabled !== false && r.available === true &&
@@ -123,6 +123,7 @@ function outsideReviewer(task, fleet, load, reviewers) {
 
 export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_FLEET, initialLoad = {}, assignedIds = [], projectWeights = null, externalReviewers = [] } = {}) {
   const load = { ...initialLoad }
+  const sent = new Map()
   const alreadyAssigned = new Set(assignedIds)
   const orderedTasks = projectWeights ? orderTasksByProjectWeight(tasks, projectWeights) : tasks
   const assignments = []
@@ -134,9 +135,10 @@ export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_F
       skipped.push({ taskId: task.id, reason: 'already_assigned' })
       continue
     }
-    const outside = outsideReviewer(task, fleet, load, externalReviewers)
+    const outside = outsideReviewer(task, fleet, load, externalReviewers, sent)
     if (outside) {
       alreadyAssigned.add(task.id)
+      sent.set(outside.id, (sent.get(outside.id) ?? 0) + 1)
       load[outside.id] = (load[outside.id] || 0) + 1
       assignments.push({ taskId: task.id, harness: outside.id, model: outside.model ?? null, effort: String(task.effort || 'S').toUpperCase(), kind: 'review', score: null, independentReview: true, external: true })
       continue
