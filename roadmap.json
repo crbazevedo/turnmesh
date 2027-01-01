@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T13:31:52.085Z",
+  "updatedAt": "2027-01-01T13:35:41.883Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -6458,7 +6458,7 @@
       "workstreamId": "ws-control-plane",
       "title": "How each tool runs work in parallel: sub-agents, sessions, limits",
       "kind": "research",
-      "status": "revisao",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [],
@@ -6500,7 +6500,37 @@
           "docs/research/harness-capabilities.md",
           "docs/research/harness-capabilities.test.mjs"
         ],
-        "limitations": "Disposable checks only. No live provider, coordination, deployment or release."
+        "limitations": "Disposable checks and same-vendor technical review. No live operation, provider calls, release or deployment.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T13:35:27Z",
+          "reviewer": "matrix_review (Codex/OpenAI)",
+          "independent": false,
+          "commit": "94ac64dead320c06ccc15ea6124fc57fa63f11de",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          },
+          "taskId": "TM-219"
+        },
+        "validation": "C1 and C2 passed. RED 0/2 to GREEN 5/5 with guide tests. CI verification 1083/1083. Checked all six default planner entries, configured standalone paths and primary references. Runtime account limits, real access and child termination remain unknown.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53145578023",
+          "https://github.com/crbazevedo/turnmesh/pull/316#pullrequestreview-6583626846"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "6a59815e58b69cf1e7085861a8e643b9ddaa750d",
+          "confirmedHead": "94ac64dead320c06ccc15ea6124fc57fa63f11de",
+          "authorization": "Owner confirmed no live coordinator for the sanitation round. Check current refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
       }
     },
     {
