@@ -111,3 +111,94 @@ printf '#!/bin/sh\\ntrue\\n' > ../other && chmod +x ../other
 echo '{"tools":{"claude":{},"other":{"bin":"../other","args":["{prompt}"]}},"tasks":[{"id":"a","prompt":"x"}]}' > t.json`)
   printed(sh('node ../turnmesh/src/cli.mjs run t.json --yes'), ['started  a (claude)', 'started  a (other)', 'DONE   a'])
 })
+
+test('the README, practice guide and site use the same scoped first task', () => {
+  const read = path => readFileSync(join(root, path), 'utf8')
+  const spec = JSON.parse(steps(2)[2].run.match(/<<'EOF'\n([\s\S]*?)\nEOF/)[1])
+  assert.deepEqual(spec.tasks[0].files, ['NOTES.md'])
+  assert.deepEqual(spec.tasks[0].check, ['test', '-s', 'NOTES.md'])
+  const home = read('README.md'), site = read('docs/index.html')
+  const examples = [home.match(/```json\n([\s\S]*?)\n```/), site.match(/<pre><code>(\{\s*"tools".*?)<\/code>/)]
+  for (const match of examples) {
+    assert.ok(match)
+    assert.deepEqual(JSON.parse(match[1]), spec)
+  }
+  for (const entry of [home, site, doc]) {
+    const preview = entry.indexOf('run tasks.json')
+    assert.ok(preview > 0 && entry.indexOf('run tasks.json --yes') > preview)
+    assert.match(entry, /quota/)
+    assert.match(entry, /review/i)
+  }
+  for (const entry of [home, site]) {
+    assert.match(entry, /CLI reports.*checks/)
+    assert.match(entry, /panel shows recent events/)
+    assert.doesNotMatch(entry, /results in a local panel/)
+  }
+  assert.match(home, /turnmesh-remote/)
+  assert.match(site, /turnmesh-remote/)
+})
+
+test('without an alternative a quota failure can leave work unstarted', { skip }, (t) => {
+  const { sh } = machine(t, 'echo "You hit your 5-hour limit"; exit 1')
+  sh(`git init -q ../p && cd ../p && git commit -q --allow-empty -m first
+echo '{"tools":{"claude":{"capacity":1}},"tasks":[{"id":"a","prompt":"x"},{"id":"b","prompt":"y"}]}' > tasks.json`)
+  const out = sh('node ../turnmesh/src/cli.mjs run tasks.json --yes || test "$?" -eq 1')
+  printed(out, ['started  a (claude)', 'FAILED a: …5-hour limit', 'FAILED b: it was never started'])
+  assert.doesNotMatch(out, /started +b \(/)
+})
+
+test('the guides bound retries and explain how to find work', () => {
+  const read = path => readFileSync(join(root, path), 'utf8')
+  for (const entry of [doc, read('README.md'), read('docs/index.html'), read('docs/claims.md')]) {
+    assert.ok(/eligible/.test(entry) && /quota/i.test(entry) && /FAILED/.test(entry))
+    assert.ok(entry.includes('changes in') && entry.includes('branch'))
+    assert.doesNotMatch(entry, /its task (goes|moved) to another tool? in the same run/)
+  }
+  for (const label of ['left by the check in', 'changed no files', 'not checked']) assert.ok(doc.includes(label))
+})
+
+test('a reported branch can still point to the starting commit', { skip }, t => {
+  for (const commit of [false, true]) {
+    const { sh } = machine(t, 'echo notes > NOTES.md' + (commit ? ' && git add NOTES.md && git commit -qm notes' : ''))
+    const [project, , task, , execute] = steps(2)
+    sh(project.run)
+    sh(task.run)
+    const out = sh(execute.run)
+    printed(out, ['DONE   notes', 'branch turnmesh/notes-a1', 'check passed'])
+    const count = sh('git rev-list --count HEAD..turnmesh/notes-a1').trim()
+    const path = out.match(/changes in (.+)/)?.[1]
+    if (commit) {
+      assert.equal(count, '1')
+      assert.equal(path, undefined)
+      assert.equal(sh('git show turnmesh/notes-a1:NOTES.md').trim(), 'notes')
+    } else {
+      assert.equal(count, '0')
+      assert.equal(sh('git -C "' + path + '" status --short').trim(), '?? NOTES.md')
+    }
+  }
+  for (const file of ['README.md', 'docs/index.html', 'docs/claims.md', 'docs/quickstart.md']) {
+    const guide = readFileSync(join(root, file), 'utf8')
+    assert.ok(guide.includes('no new commits') && guide.includes('untracked'), file)
+  }
+})
+
+test('practice from the public entry points uses the shipped task file', { skip }, t => {
+  const read = file => readFileSync(join(root, file), 'utf8')
+  for (const entry of [doc, read('README.md'), read('docs/index.html')]) {
+    assert.ok(entry.includes('examples/tasks.json'))
+    assert.ok(entry.includes('research/harness-capabilities.md'))
+    assert.ok(entry.includes('distribution.md'))
+  }
+  const practice = doc.split('## Local practice without an account')[1]
+  const commands = Array.from(practice.matchAll(/^```sh\n(.+)\n```/gm), m => m[1])
+  const preview = 'node ../turnmesh/src/cli.mjs run ../turnmesh/examples/tasks.json'
+  assert.deepEqual(commands, [preview, preview + ' --yes'])
+  const { sh } = machine(t)
+  sh(steps(2)[0].run)
+  printed(sh(commands[0]), ['Nothing was started.'])
+  const result = sh(commands[1])
+  printed(result, ['started  notes (practice)', 'DONE   notes', 'check passed'])
+  const folder = result.match(/changes in (.+)/)[1]
+  assert.equal(readFileSync(join(folder, 'NOTES.md'), 'utf8'), 'one\ntwo\nthree\n')
+  sh('test ! -e NOTES.md && test ! -e tasks.json')
+})

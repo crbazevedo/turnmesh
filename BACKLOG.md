@@ -225,7 +225,7 @@
 - **TMR-260** `concluida` `P1` `sdlc` `M` [deps: TMR-258] — Make read-only program entry and restart decisions explicit _(https://github.com/crbazevedo/turnmesh/issues/260)_
 - **TMR-262** `concluida` `P1` `sdlc` `M` [deps: TMR-185, TMR-258, TMR-260] — Distinguish confirmed coordinator absence from unknown live state before landing _(https://github.com/crbazevedo/turnmesh/issues/262)_
 
-## Docs, Live UI & Observability (98% · 45/46)
+## Docs, Live UI & Observability (100% · 46/46)
 ### Live UI & GitHub Pages — 100% (31/31) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
@@ -259,11 +259,11 @@
 - **TM-178** `concluida` `P2` `code` `S` [deps: TM-174] — The website shows the seven outer loops and how to run your own tasks
 - **TMR-305** `concluida` `P1` `bug` `M` — Match delivery dates by GitHub owner, repository and PR _(https://github.com/crbazevedo/turnmesh/issues/305)_
 
-### A newcomer runs the demo and their own tasks in ten minutes, from the README alone — 92% (11/12)
+### A newcomer runs the demo and their own tasks in ten minutes, from the README alone — 100% (12/12)
 - **TM-190** `concluida` `P0` `docs` `M` — Every claim in the README, docs and site points to the code that backs it _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. The README's own dispatch-plan example fails in a clean clone)_
 - **TM-191** `concluida` `P0` `code` `M` [deps: TM-196] — doctor says what works on this machine, what is unknown, and what to do next _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. doctor reports Node missing while running on Node)_
 - **TM-192** `concluida` `P0` `code` `M` [deps: TM-191, TM-194] — init and demo are useful on a machine with no AI tool set up _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. demo prints raw JSON, and init writes nothing when Claude is missing)_
-- **TM-193** `pronta` `P0` `docs` `M` [parallel] [deps: TM-190, TM-191, TM-192, TM-194, TM-195] — Quickstart in three tracks: demo, your own tasks, several harnesses _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses)_
+- **TM-193** `concluida` `P0` `docs` `M` [deps: TM-190, TM-191, TM-192, TM-194, TM-195] — Quickstart in three tracks: demo, your own tasks, several harnesses _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses)_
 - **TM-194** `concluida` `P1` `docs` `S` [deps: TM-191] — Canonical memory in Markdown is a documented choice, with Obsidian, without it, or not at all _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses)_
 - **TM-195** `concluida` `P1` `docs` `S` [deps: TM-190] — One architecture diagram, in the usual terms _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses)_
 - **TMR-301** `concluida` `P1` `sdlc` `M` — Keep local run files out of Git and the Core package _(https://github.com/crbazevedo/turnmesh/issues/301)_

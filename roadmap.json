@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T13:42:21.464Z",
+  "updatedAt": "2027-01-01T13:49:10.288Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -5075,7 +5075,7 @@
       "workstreamId": "ws-docs-ui",
       "title": "Quickstart in three tracks: demo, your own tasks, several harnesses",
       "kind": "docs",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P0",
       "effort": "M",
       "dependsOn": [
@@ -5119,8 +5119,61 @@
         }
       },
       "execution": {
-        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/180",
-        "limitations": "Partial delivery. The newcomer trial in #180 did not reach an independent task. Verify C4 before closure."
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/309",
+        "contextArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/180",
+          "docs/quickstart.md",
+          "test/quickstart.test.mjs",
+          "https://github.com/crbazevedo/turnmesh/pull/309#issuecomment-8281070361",
+          "https://github.com/crbazevedo/turnmesh/pull/309#issuecomment-8282041034"
+        ],
+        "limitations": "The owner authorized two fresh Codex sessions for #309 only. Both share the author’s vendor, so independent is false. No change to the standing review rule. Local stand-ins only. No release or live coordination.",
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T13:48:54Z",
+          "reviewer": "entrypoint_final and contract_final (Codex/OpenAI)",
+          "independent": false,
+          "commit": "6b8da642566234a9557748503f39eccea7a989f1",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          },
+          "taskId": "TM-193"
+        },
+        "validation": "C1–C4 passed on the combined candidate. RED 8/9 to GREEN 40/40 focused. Full local and CI verification 1092/1092. The two original reports described one confirmed C1 defect. Re-review found no open findings. A fresh reader reached the demo, completed a custom offline task and checked its exact output in 36.1 seconds. The panel required one retry in that trial. Eight separate loopback startup checks passed. Owner exception for two isolated, same-vendor reviews applies to #309 only.",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53146935733",
+          "https://github.com/crbazevedo/turnmesh/pull/309#pullrequestreview-6583690775",
+          "https://github.com/crbazevedo/turnmesh/pull/309#pullrequestreview-6583694280",
+          "https://github.com/crbazevedo/turnmesh/pull/309#issuecomment-8282376959",
+          "https://github.com/crbazevedo/turnmesh/pull/309#issuecomment-8282291704",
+          "https://github.com/crbazevedo/turnmesh/pull/309#pullrequestreview-6583572812",
+          "https://github.com/crbazevedo/turnmesh/pull/309#pullrequestreview-6583573117",
+          "https://github.com/crbazevedo/turnmesh/pull/309#issuecomment-8282041034"
+        ],
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "8ca7d9f15df86695aefa32db2af9a502a4a88152",
+          "confirmedHead": "6b8da642566234a9557748503f39eccea7a989f1",
+          "authorization": "Owner confirmed no live coordinator for the sanitation round. Check current refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/quickstart.md",
+        "tests": [
+          "test/quickstart.test.mjs"
+        ],
+        "baseline": "9d5b2d20d21524e076390684b3195592681adeba",
+        "testFirst": "beaa1257c6deba755e229b5ae46807b6935189bc",
+        "baselineResult": "Existing guide 4/4, shared example check failed. Earlier #180 stopped at the first commit."
       }
     },
     {
