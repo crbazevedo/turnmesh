@@ -9,12 +9,14 @@ Every session that develops or operates TurnMesh-managed projects **must eat its
 
 **Check the role before the loop.** For a read-only inspection follow the [entry route](../../AGENTS.md#start-here). Read the target roadmap next and use the [program procedure](../turnmesh-program/SKILL.md). Return observations in the permitted channel. No live preflight, setup, tracking, takeover, worker dispatch or edits. Mark unavailable checks unknown. Stop here after the report.
 
+If the project is available but its live state is not, follow [remote SDLC](../turnmesh-remote-sdlc/SKILL.md) for authorized proposals only. Never create a substitute lease or task folder. The loop below applies to authorized live operation.
+
 For operational work keep the mandatory loop, authority and review gates. Use the same procedure on managed entry, resume, planning ticks and material changes. Resuming a question does not transfer coordination.
 
 ## Mandatory Turn Loop
 1. **Preflight (before acting):** run `turnmesh doctor`, inspect live triage, and check quota headroom honestly (`measured: true` vs. `measured: false`).
 2. **Track every unit of work live:** before editing **any file** (code, docs, specs, skills, or roadmaps), mark it started with `turnmesh coordinate <state-dir> start <id> <tool>` (`add` it first if it is new), so it orbits the active harness in the live Mesh UI. Do not edit `pointers.json` by hand. The coordinator runs `add`, `start` and `close`; a dispatched worker does not (and is never given the lease token): it checks that its task is already active and reports evidence back. Only `close` it, with verifiable evidence, after tests pass. Never kill the always-on tick when empty — keep it running and trigger `turnmesh-proactive` instead.
-3. **Layered orchestration (`workflow.yaml` control plane → `skills + CLI` agentic leaves > MCP > CUA):** use declarative `workflow.yaml` FSMs (`workflows/outer-loops.yaml`) for fixed topologies, retries, gates, and state transitions, and `skills + CLI` inside `agentic` leaf nodes for semantic judgment and open-ended execution.
+3. **Layered orchestration (project workflow, see `workflow.example.yaml` → `skills + CLI` agentic leaves > MCP > CUA):** use declarative `workflow.yaml` FSMs (`workflows/outer-loops.yaml`) for fixed topologies, retries, gates, and state transitions, and `skills + CLI` inside `agentic` leaf nodes for semantic judgment and open-ended execution.
 4. **Respect guardrails:** never dispatch disabled harnesses (`enabled: false`), never fabricate usage percentages, never push/publish without explicit human approval.
 5. **SDLC delivery flow:** use **feature branch → PR → green CI → review → squash merge** for code changes. Do not push feature code directly to `main`. Record periodic retrospectives in `RETROS.md`.
 6. **Hygiene gates before wrap-up:** run tests, `secret-scan.mjs` (`0 findings`), and `readiness.mjs`.

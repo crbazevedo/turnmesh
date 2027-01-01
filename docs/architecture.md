@@ -1,6 +1,6 @@
 # Architecture
 
-TurnMesh is a set of commands over files. It decides what should happen next and records what happened. AI tools do the work, and nothing runs in the background.
+TurnMesh is a set of commands over files. It decides what should happen next and records what happened. AI tools do the work. The local panel runs while you keep it open. Recurring work needs an external schedule.
 
 ```mermaid
 flowchart TD
@@ -33,16 +33,16 @@ A **harness** is an AI coding tool, such as Claude Code. The **inner loop** is o
 ## What happens when you use `run`
 
 1. `run tasks.json` reads the tasks, checks them and prints the plan. Nothing starts.
-2. With `--yes`, each task gets its own git worktree from your last commit, and its harness starts there. Tasks that depend on others wait.
+2. With `--yes`, each attempt starts in a Git worktree. Independent tasks start at the committed base. Dependent tasks wait for their prerequisites and start from the combined changes.
 3. When a harness ends, TurnMesh runs the task's `check` and compares changed files with the ones it may change.
-4. Each start and result is appended to the event log. The changes stay in the worktree until you merge them.
+4. Each start and result is appended to the event log. Use the result to locate preserved changes. Review and integrate them separately.
 
 ## What it does not do
 
-- It has no scheduler or service. A loop is due only when something asks.
+- It installs no background scheduling service. A loop is due only when something asks.
 - It does not read quotas. Usage is `unmeasured` unless you pass readings in.
 - It does not enforce human gates or limit a harness beyond the permissions its command gives it.
-- It includes no dashboard.
+- The [local panel](panel.md) serves local records on loopback. It grants no remote access. [TurnMesh Remote](https://github.com/crbazevedo/turnmesh-remote) is an optional project with offline experiments. Core runs independently.
 
 Every claim in the README is listed with its source in [`claims.md`](claims.md). Keeping decisions and notes in Markdown is optional and separate from all of this.
 

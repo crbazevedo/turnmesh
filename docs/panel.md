@@ -14,11 +14,11 @@ node ../turnmesh/src/cli.mjs panel .turnmesh --roadmap roadmap.json
 
 Add `--rituals <folder>` if your project keeps retros and plannings.
 
-It reads the folder and changes nothing in it, except `settings.json` when you pick a usage mode. It answers only on this computer.
+The normal panel can update `settings.json` when you choose a usage mode. The isolated observer disables this write. Both listen on loopback. Keep operational data outside Git. A project using `.turnmesh/` needs its own ignore rule.
 
 ## Files it reads
 
-`coordinate` writes only `events.jsonl` and `pointers.json`. Without the others, the page says "not measured" or leaves the number out.
+Task changes can update the event log, `pointers.json` and the projected `snapshot.json`. A claim changes `last-availability.json`. With a matching `TM_LEASE`, even `coordinate <state-dir> status` can refresh the heartbeat in `coordinator-alive.json`. For read-only presence checks use the [trusted host procedure](specs/remote-reconciliation.md). Missing observations remain unknown.
 
 | File in the state folder | What it gives |
 |---|---|
@@ -29,7 +29,7 @@ It reads the folder and changes nothing in it, except `settings.json` when you p
 | `quota-samples.jsonl` | Quota readings: `{"harness","window","usedPct","at"}`, `at` in milliseconds. After 15 minutes a reading is no longer shown as current |
 | `gh-history.json` | Pull requests and CI, from `node ../turnmesh/src/cli.mjs gh-history .turnmesh/gh-history.json owner/name`, run in your project |
 | `backlog-samples.jsonl` | How full the ready queue was: `{"at","ready":{"project":2}}` |
-| `decisions.jsonl` | Quick questions asked of a model, and their cost |
+| `decisions.jsonl` | Panel decision records and reported costs. This file is separate from the default `decide` log. |
 
 ## Isolated publisher mode
 
