@@ -114,13 +114,13 @@ test('C3 an outstanding request never revives a disabled or excluded reviewer', 
   const now = Date.parse('2027-01-01T10:00:00Z')
   const target = { repo: 'o/r', pr: 7, commit: 'abc' }
   const collect = limits => evaluateLoopPolicy({ now, retroDue: false, harnesses: {},
-    externalReviewers: [{ id: 'github', available: true, ...limits }],
+    externalReviewers: reviewersNow({ config: checkReviewConfig({ github: { enabled: true, ...limits } }), now }),
     reviewEvents: [{ ...target, type: 'external_review_requested', reviewer: 'github', at: new Date(now - 1800000).toISOString() }],
     pullRequests: [{ ...target, authorHarness: 'author' }]
   }).requests?.some(r => r.collect) ?? false
   assert.equal(collect({}), true)
-  assert.equal(collect({ enabled: false }), false)
-  assert.equal(collect({ roles: [] }), false)
+  for (const limits of [{ enabled: false }, { roles: [] }, { available: false }, { capacity: 0 }])
+    assert.equal(collect(limits), false)
 })
 
 test('C3 pending outside work and this batch consume the same explicit capacity', () => {

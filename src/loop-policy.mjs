@@ -69,7 +69,9 @@ function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harness
     if (!p?.repo || !p.pr || !p.commit || seen.has(`${p.repo}#${p.pr}`)) continue
     seen.add(`${p.repo}#${p.pr}`)
     const target = { repo: p.repo, pr: p.pr, commit: p.commit }
-    const outside = list(externalReviewers).filter((r) => r?.id && r.reason !== 'disabled' && r.enabled !== false &&
+    const outside = list(externalReviewers).filter((r) => r?.id && r.reason !== 'disabled' && r.enabled !== false && r.available === true &&
+      (!Object.hasOwn(r, 'capacity') || (Number.isSafeInteger(r.capacity) && r.capacity > 0)) &&
+      !(r.promoCredits && ['L', 'XL'].includes(String(p.effort).toUpperCase()) && p.allowPromoOverride !== true) &&
       (!Object.hasOwn(r, 'roles') || (Array.isArray(r.roles) && r.roles.includes('review'))))
     const states = ['openrouter', 'github'].map((id) => ({ id, ...commitReview(list(reviewEvents), p, id, now) }))
     const done = states.find((s) => s.state === 'done')
