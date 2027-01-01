@@ -17,7 +17,7 @@ function fixture(t) {
   const reader = createReader({ dir, now })
   const read = () => reader.state().decisions
   const write = rows => writeFileSync(log, rows.map(x => JSON.stringify(x)).join('\n') + '\n{')
-  return { log, read, write }
+  return { dir, log, read, write }
 }
 
 test('C1: one offline model answer keeps its quoted cost, even on repeated reads', async t => {
@@ -87,4 +87,34 @@ test('C2: host calendar, malformed answers, and a priced zero alongside an unkno
   assert.deepEqual([d.total, d.today, d.unpriced, d.costToday], [3, 2, 1, 0])
   assert.equal(d.recent[1].cost_usd, null)
   assert.equal(d.recent[2].by, 'person')
+})
+
+test('C2: a skipped midnight does not shift the following daily cutoff', t => {
+  const previous = process.env.TZ
+  t.after(() => {
+    if (previous == null) delete process.env.TZ
+    else process.env.TZ = previous
+  })
+  process.env.TZ = 'America/Santiago'
+  const { dir, write } = fixture(t)
+  const answer = { type: 'decision_answered', id: 'a', question: 'Q', answer: 'yes', costUsd: 1 }
+  write([{ ...answer, at: '2024-09-09T03:30:00Z' }])
+  const readAt = time => createReader({ dir, now: () => Date.parse(time) }).state().decisions
+  const before = readAt('2024-09-08T14:00:00Z')
+  assert.deepEqual([before.today, before.costToday], [0, null])
+  assert.equal(readAt('2024-09-09T06:00:00Z').costToday, 1)
+})
+
+test('C3: the tooltip reports only the observed count for this example', async () => {
+  const { runInNewContext } = await import('node:vm')
+  const page = readFileSync(new URL('../panel/index.html', import.meta.url), 'utf8')
+  const code = page.slice(page.indexOf('function decTip(')).split('\n}')[0] + '\n}'
+  const decisions = { total: 1, byQuestion: [['Q', 1]], compared: 0 }
+  const tip = () => runInNewContext(code + '\ndecTip("next_story")', {
+    STATE: { decisions }, DECISION_POINTS: [{ id: 'next_story', label: 'Next story', serves: 'coordinator' }], esc: String
+  })
+  assert.match(tip(), /0 records/)
+  decisions.byQuestion = [['next_story', 1]]
+  assert.match(tip(), /1 record/)
+  assert.doesNotMatch(tip(), /compared/)
 })

@@ -1436,8 +1436,9 @@ const hitDecision = (mx, my) => {
 }
 function decTip(id) {
   const d = DECISION_POINTS.find((x) => x.id === id), n = STATE?.decisions?.total || 0
-  return d ? `<strong>${esc(d.label)}</strong><span>One quick question, asked for ${esc(d.serves)} · ${n ? 'compared with the current rule' : 'not asked yet'}</span>`
-    : `<strong>Decisions</strong><span>A layer that serves the coordinator and some subagents. It takes no tasks. ${n ? `${n} record(s) so far` : 'No decision records counted'}</span>`
+  const count = STATE?.decisions?.byQuestion?.find(([key]) => key === id)?.[1] || 0
+  return d ? `<strong>${esc(d.label)}</strong><span>Example for ${esc(d.serves)} · ${count} record${count === 1 ? '' : 's'}</span>`
+    : `<strong>Decisions</strong><span>Local decision log · ${n} record${n === 1 ? '' : 's'}</span>`
 }
 
 /* The outer loops: a ring around everything. Each arc is that loop's last 24 hours, ending now. */

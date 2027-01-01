@@ -62,10 +62,9 @@ export function summarizeDecisions(events, now) {
     ordered.push({ id: e.id, row })
   }
   const rows = ordered.filter(x => !conflicts.has(x.id)).map(x => x.row)
-  const start = new Date(now).setHours(0, 0, 0, 0)
-  const end = new Date(start)
-  end.setDate(end.getDate() + 1)
-  const today = rows.filter(r => Date.parse(r.at) >= start && Date.parse(r.at) < end)
+  // Some host time zones skip midnight. Compare local dates directly.
+  const day = new Date(now).toDateString()
+  const today = rows.filter(r => new Date(r.at).toDateString() === day)
   const priced = today.filter(r => r.cost_usd !== null)
   const compared = rows.filter(r => typeof r.agrees === 'boolean')
   return {
