@@ -75,26 +75,34 @@ function deliveryKey(story) {
   const keys = new Set()
   // Isolate URLs so fragments and substrings cannot be mistaken for shorthand.
   const reference = /(?<![\w./#-])(?:((?:[\w-]+\/)?[\w.-]+)(?:#|\/pull\/)|PR #)([1-9]\d*)(?![\w/#-]|\.[\w#])/gi
-  const labeled = text.replace(/\[([^\]\n]*)\]\(([^)\n]*)\)/g, (_, label, target) => {
+  function collect(value, captionOf = undefined) {
+    const notes = value.replace(/(?:[a-z][\w+.-]*:)?\/\/[^\s<>"')\]]+/gi, url => {
+      const pull = githubPull.exec(url.replace(/[.,;:]+$/, ''))
+      if (pull) {
+        const key = identity(pull[1], pull[2])
+        keys.add(captionOf === undefined || captionOf === key ? key : null)
+      } else if (/\/pull\//i.test(url)) keys.add(null)
+      return ' '
+    })
+    const remaining = notes.replace(reference, (_, repo, n) => {
+      const key = identity(repo || 'turnmesh', n)
+      if (captionOf === undefined) keys.add(key)
+      else if (!captionOf || !captionOf.endsWith('#' + n) ||
+        (repo && key !== captionOf && key !== captionOf.split('/').pop())) keys.add(null)
+      return ' '
+    })
+    if (/(?:\bPR\s*#|[\w.-]#|\/pull\/)\d/i.test(remaining)) keys.add(null)
+  }
+  // Bind captions, including full URLs, to their own destination before reading prose.
+  const plain = text.replace(/\[([^[\]]*)\]\s*\(([^)]*)\)/g, (_, label, target) => {
     const pull = githubPull.exec(target.trim())
     const full = pull && identity(pull[1], pull[2])
-    // A bare caption can name another project. Verify it against the link as one unit.
-    for (const [, repo, n] of label.matchAll(reference)) {
-      const named = repo && identity(repo, n)
-      if (!full || n !== pull[2] || (repo && named !== full && named !== full.split('/').pop())) keys.add(null)
-    }
+    collect(label, full)
     if (pull || /\/pull\//i.test(target)) keys.add(full)
     return ' '
   })
-  const notes = labeled.replace(/https?:\/\/[^\s<>"')\]]+/gi, value => {
-    const m = githubPull.exec(value.replace(/[.,;:]+$/, ''))
-    if (m) keys.add(identity(m[1], m[2]))
-    else if (/\/pull\//i.test(value)) keys.add(null)
-    return ' '
-  })
-  for (const m of notes.matchAll(reference)) {
-    keys.add(identity(m[1] || 'turnmesh', m[2]))
-  }
+  if (/\[[^\]]*(?:#\d|\/pull\/)/i.test(plain)) return null
+  collect(plain)
   // The same PR may occur as both a qualified link and its short caption.
   for (const key of keys) if (key?.includes('/')) keys.delete(key.split('/').pop())
   return keys.size === 1 ? [...keys][0] : null

@@ -88,3 +88,22 @@ test('C2: a Markdown caption cannot substitute for a contradictory or invalid de
     assert.equal(burn([story(undefined, evidence)], prs).undatedDone, 1, evidence)
   }
 })
+
+test('C2: URL labels and multiline destinations stay bound to one reference', () => {
+  const prs = [pr('one/turnmesh', 8), pr('two/widget', 8)]
+  const one = url('one/turnmesh', 8)
+  for (const [caption, dest] of [[one, url('two/widget', 8)], [one, url('one/turnmesh', 9)],
+    ['PR #8', '\nhttps://github.com/two/widget/issues/21'], [one, 'https://example.org'],
+    ['release ' + one, url('two/widget', 8)]]) {
+    const evidence = '[' + caption + '](' + dest + ')'
+    assert.equal(burn([story(undefined, evidence)], prs).undatedDone, 1, evidence)
+    assert.equal(storyPrKey({ evidence }), null)
+  }
+  for (const label of ['one/turnmesh#8.5', 'PR #8x', 'PR #8#9', 'two/widget/pull/8x']) {
+    const evidence = '[' + label + '](' + one + ')'
+    assert.equal(burn([story(undefined, evidence)], prs).undatedDone, 1, evidence)
+  }
+  const indirect = '[PR #8][1]\n[1]: https://github.com/two/widget/issues/21'
+  assert.equal(burn([story(undefined, indirect)], prs).undatedDone, 1)
+  assert.equal(burn([story(undefined, '[' + one + '](' + one + ')')], prs).undatedDone, 0)
+})
