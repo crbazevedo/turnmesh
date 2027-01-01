@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T14:20:34.624Z",
+  "updatedAt": "2027-01-01T14:45:26.539Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -6590,7 +6590,7 @@
       "id": "TM-220",
       "milestoneId": "ms-tm-loops",
       "workstreamId": "ws-control-plane",
-      "title": "Guided first setup: find the tools, ask what the user has, store keys safely and give tips in the first hours",
+      "title": "Guide a first assignment with explicit access, a safe fallback and optional tips",
       "kind": "code",
       "status": "pronta",
       "priority": "P0",
@@ -6603,33 +6603,81 @@
         "doneCriteria": [
           {
             "id": "C1",
-            "text": "Supported tools are found on the path, and in other folders only when the user allows it"
+            "text": "Find supported tools on PATH and only in extra folders the user names. Separate installation, declared access and verified capability. Keep disabled tools disabled."
           },
           {
             "id": "C2",
-            "text": "The user answers from a list what they have; keys are typed in the terminal, or read from the machine vault only with permission, and never echoed"
+            "text": "Let the person pick from a list or skip. For optional credentials use a private terminal without echo or a machine vault with specific consent. Require consent to store in the vault. Never expose secrets."
           },
           {
             "id": "C3",
-            "text": "What is not wired yet, such as an outer loop that never ran, is named with the next step"
+            "text": "Preview one personal task or build with the owner, worker, scope, cost, result and next check. Show a manual route or the missing step, including any outer loop without run evidence. Never dispatch from a preview."
           },
           {
             "id": "C4",
-            "text": "Tips about what to ask the coordinator appear during the first hours and can be turned off"
+            "text": "Offer first-use tips for two hours. Respect dismissal and opt-out without hiding decisions."
           }
         ],
         "writeScope": [
+          "docs/specs/TM-220.md",
+          "docs/specs/TM-220-cases.json",
+          "test/first-use-contract.test.mjs",
           "src/onboard.mjs",
           "src/cli.mjs",
-          "skills",
-          "docs",
-          "panel/index.html",
-          "test/onboard.test.mjs"
+          "src/onboard-credentials.mjs",
+          "test/onboard.test.mjs",
+          "test/onboard-credentials.test.mjs",
+          "panel/index.html"
         ],
         "size": {
-          "files": 8,
-          "lines": 700
+          "files": 9,
+          "lines": 480
         }
+      },
+      "refinement": {
+        "pending": false,
+        "source": "https://github.com/crbazevedo/turnmesh/pull/182",
+        "spec": "docs/specs/TM-220.md",
+        "tests": [
+          "test/onboard.test.mjs",
+          "test/first-use-contract.test.mjs"
+        ],
+        "testFirst": "185661de646dfbbbfb70b838255963bf3f0fd4bb",
+        "missing": [
+          "Implementation tests for private credential entry, vault consent, first assignment and dismissible tips before enabling each feature.",
+          "Separate admission and operational conflict check before execution."
+        ]
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-01T14:48:25.323Z",
+          "taskId": "TM-220",
+          "reviewer": "Codex/OpenAI, separate non-author sessions first_use_contract and first_use_product",
+          "independent": false,
+          "commit": "2a84ed9ff9cd0c7df3bc6d605f4c91a593dab688",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "scope": "refinement-only",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/322",
+        "contextArtifacts": [
+          "docs/specs/TM-220.md",
+          "test/first-use-contract.test.mjs"
+        ],
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/322#pullrequestreview-6584032901",
+          "https://github.com/crbazevedo/turnmesh/pull/322#pullrequestreview-6584033814",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53153874001"
+        ],
+        "limitations": "Planning and existing discovery only. TM-220 remains open. Credential, assignment and guidance behavior awaits implementation tests. No live access or operational reconciliation."
       }
     },
     {
@@ -12184,7 +12232,7 @@
           },
           {
             "id": "first-use",
-            "proof": "A newcomer runs the demo and their own task from the README within ten minutes.",
+            "proof": "A newcomer runs the demo and their own task from the README within ten minutes and can name the owner, access granted and next check without setting up a project.",
             "milestones": [
               "ms-tm-first-run",
               "ms-tm-own-work",
@@ -12263,7 +12311,8 @@
               215,
               232,
               246,
-              250
+              250,
+              320
             ]
           },
           {
@@ -12348,7 +12397,8 @@
               "TMR-287"
             ],
             "intake": [
-              248
+              248,
+              321
             ]
           }
         ]
