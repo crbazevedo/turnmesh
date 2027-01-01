@@ -1,6 +1,6 @@
 import { admitTask } from './contract.mjs'
 import { planningEntry, planSlots, usableSlots } from './slots.mjs'
-import { planMultiHarnessDispatch } from './dispatch-policy.mjs'
+import { distinctRoster, planMultiHarnessDispatch } from './dispatch-policy.mjs'
 import { commitReview } from './external-review.mjs'
 import { triageReview } from './review.mjs'
 
@@ -57,7 +57,8 @@ export function countOutstanding(load, activeTasks, externalReviewers, events, n
 function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harnesses }, activeTasks, now) {
   const reviews = [], requests = []
   const list = (v) => (Array.isArray(v) ? v : [])
-  const fleet = Object.fromEntries(Object.entries(harnesses ?? {}).map(([id, h]) => {
+  const [main, allowed] = distinctRoster(harnesses ?? {}, list(externalReviewers))
+  const fleet = Object.fromEntries(Object.entries(main).map(([id, h]) => {
     const { slots } = usableSlots(h, now)
     return [id, planningEntry(id, h, slots)]
   }))
@@ -69,7 +70,7 @@ function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harness
     if (!p?.repo || !p.pr || !p.commit || seen.has(`${p.repo}#${p.pr}`)) continue
     seen.add(`${p.repo}#${p.pr}`)
     const target = { repo: p.repo, pr: p.pr, commit: p.commit }
-    const outside = list(externalReviewers).filter((r) => r?.id && r.reason !== 'disabled' && r.enabled !== false &&
+    const outside = allowed.filter((r) => r?.id && r.reason !== 'disabled' && r.enabled !== false &&
       (!Object.hasOwn(r, 'roles') || (Array.isArray(r.roles) && r.roles.includes('review'))))
     const states = ['openrouter', 'github'].map((id) => ({ id, ...commitReview(list(reviewEvents), p, id, now) }))
     const done = states.find((s) => s.state === 'done')

@@ -912,6 +912,7 @@ if (cmd === 'demo') {
     const pointersFile = optValue('--pointers')
     let warnings = []
     if (pointersFile) {
+      if (Object.hasOwn(opts, 'initialLoad')) fail('Choose one load source: --pointers or options.initialLoad.')
       const derived = deriveDispatchState(orFail(() => readJson(pointersFile)), {
         fleet: opts.fleet, externalReviewers: opts.externalReviewers, includeActive: true
       })

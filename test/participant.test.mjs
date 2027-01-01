@@ -87,20 +87,6 @@ test('C3 explicit role and promotion limits survive slots and outside review sel
   assert.equal(state.action, 'request_external_review')
 })
 
-test('C3 pointer load is counted against a custom fleet before offering its last slot', t => {
-  const cwd = mkdtempSync(join(tmpdir(), 'roster-'))
-  t.after(() => rmSync(cwd, { recursive: true, force: true }))
-  const fleet = { aux: { enabled: true, capacity: 1, roles: ['code'] } }
-  assert.equal(plan(fleet).length, 1)
-  const file = join(cwd, 'active.json')
-  writeFileSync(file, JSON.stringify({ items: [{ id: 'active', harness: 'aux', status: 'em_curso', updatedAt: Date.now() }] }))
-  const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
-  const args = [cli, 'dispatch-plan', JSON.stringify({ tasks: [task], options: { fleet } }), '--pointers', file]
-  const result = JSON.parse(execFileSync(process.execPath, args, { cwd }))
-  assert.deepEqual(result.assignments, [])
-  assert.equal(result.warnings, undefined)
-})
-
 test('C3 outside reviewers respect explicit role, capacity and promotional limits', () => {
   const review = { id: 'r', kind: 'review', authorHarness: 'author', effort: 'L' }
   const pick = (limits, override = false) => planMultiHarnessDispatch([{ ...review, allowPromoOverride: override }],
@@ -170,43 +156,43 @@ test('C3 an outstanding request takes a slot even when its PR comes last or no l
   }
 })
 
-test('C3 CLI pointer load includes the configured outside roster', t => {
-  const cwd = mkdtempSync(join(tmpdir(), 'outside-'))
-  t.after(() => rmSync(cwd, { recursive: true, force: true }))
-  const file = join(cwd, 'active.json')
-  writeFileSync(file, JSON.stringify({ items: [{ id: 'first', harness: 'github', status: 'em_curso', updatedAt: Date.now() }] }))
-  const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
-  const options = { fleet: {}, externalReviewers: [{ id: 'github', capacity: 1, available: true }] }
-  const args = [cli, 'dispatch-plan', JSON.stringify({ tasks: [{ id: 'second', kind: 'review', authorHarness: 'author' }], options }), '--pointers', file]
-  const result = JSON.parse(execFileSync(process.execPath, args, { cwd }))
-  assert.deepEqual(result.assignments, [])
-  assert.equal(result.warnings, undefined)
+const reviewer = { id: 'github', capacity: 1, available: true }
+const outside = { fleet: {}, externalReviewers: [reviewer] }
+const review = { id: 'review', kind: 'review', effort: 'L', authorHarness: 'author' }
+
+test('C3 discard ambiguous participant IDs before filtering either roster', () => {
+  const denied = { ...reviewer, enabled: false }
+  for (const options of [{ fleet: { github: denied }, externalReviewers: [reviewer] },
+    { fleet: {}, externalReviewers: [denied, reviewer] }])
+    assert.deepEqual(planMultiHarnessDispatch([review], options).assignments, [])
 })
 
-test('C3 --reviews cannot replace an explicit outside roster and lose its exclusions', t => {
-  const cwd = mkdtempSync(join(tmpdir(), 'mixed-'))
-  t.after(() => rmSync(cwd, { recursive: true, force: true }))
-  writeFileSync(join(cwd, 'review.json'), JSON.stringify({ github: { enabled: true } }))
-  writeFileSync(join(cwd, 'empty'), '')
-  const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
-  const options = { fleet: {}, externalReviewers: [{ id: 'github', roles: [], available: true }] }
-  const input = { tasks: [{ id: 'second', kind: 'review', authorHarness: 'author' }], options }
-  assert.throws(() => execFileSync(process.execPath, [cli, 'dispatch-plan', JSON.stringify(input),
-    '--reviews', 'review.json', '--log', 'empty'], { env: { HOME: cwd }, cwd, stdio: 'pipe' }), /choose one outside roster/i)
-})
-
-test('C3 file-based reviewers keep explicit limits and outstanding reviews', t => {
-  const cwd = mkdtempSync(join(tmpdir(), 'file-'))
+test('C3 CLI counts active participants and rejects conflicting inputs', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'roster-'))
   t.after(() => rmSync(cwd, { recursive: true, force: true }))
   const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
-  const input = { tasks: [{ id: 'review', kind: 'review', effort: 'L', authorHarness: 'author' }], options: { fleet: {} } }
+  const write = (name, value) => writeFileSync(join(cwd, name), JSON.stringify(value))
+  const run = (item, options, ...flags) => JSON.parse(execFileSync(process.execPath,
+    [cli, 'dispatch-plan', JSON.stringify({ tasks: [item], options }), ...flags],
+    { cwd, env: { HOME: cwd }, stdio: 'pipe' }))
+  const fleet = { aux: { enabled: true, capacity: 1, roles: ['code'] } }
+  assert.equal(plan(fleet).length, 1)
+  for (const [harness, item, options] of [['aux', task, { fleet }], ['github', review, outside]]) {
+    write('active', { items: [{ id: 'active', harness, status: 'em_curso', updatedAt: Date.now() }] })
+    const result = run(item, options, '--pointers', 'active')
+    assert.deepEqual(result.assignments, [])
+    assert.equal(result.warnings, undefined)
+  }
+  write('active', { items: [] })
+  assert.throws(() => run(review, { ...outside, initialLoad: { github: 1 } }, '--pointers', 'active'), /one load source/i)
   const count = limits => {
-    writeFileSync(join(cwd, 'review.json'), JSON.stringify({ github: { enabled: true, ...limits } }))
-    return JSON.parse(execFileSync(process.execPath, [cli, 'dispatch-plan', JSON.stringify(input), '--reviews', 'review.json', '--log', 'local'], { cwd, env: { HOME: cwd } })).assignments.length
+    write('review.json', { github: { enabled: true, ...limits } })
+    return run(review, { fleet: {} }, '--reviews', 'review.json', '--log', 'local').assignments.length
   }
   assert.equal(count({}), 1)
+  assert.throws(() => run(review, outside, '--reviews', 'review.json'), /one outside roster/i)
   for (const hold of [{ roles: [] }, { capacity: 0 }, { promoCredits: true }, { available: false }]) assert.equal(count(hold), 0)
-  writeFileSync(join(cwd, 'local'), JSON.stringify({ type: 'external_review_requested', at: new Date().toISOString(), reviewer: 'github', repo: 'o/r', pr: 1, commit: 'abc' }))
+  write('local', { type: 'external_review_requested', at: new Date().toISOString(), reviewer: 'github', repo: 'o/r', pr: 1, commit: 'abc' })
   assert.equal(count({ capacity: 1 }), 0)
   assert.equal(count({ capacity: 2, dailyLimit: 2 }), 1)
 })

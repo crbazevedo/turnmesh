@@ -121,7 +121,17 @@ function outsideReviewer(task, fleet, load, reviewers, sent) {
     !(r.promoCredits && large && task.allowPromoOverride !== true)) ?? null
 }
 
+// Resolve conflicting identities before filtering disabled rows.
+export function distinctRoster(fleet, outside) {
+  const key = id => String(id ?? '').trim().toLowerCase()
+  const ids = [...Object.keys(fleet), ...outside.map(r => r?.id)].map(key)
+  const unique = id => key(id) && ids.indexOf(key(id)) === ids.lastIndexOf(key(id))
+  const main = Object.keys(fleet).every(unique) ? fleet : Object.fromEntries(Object.entries(fleet).filter(([id]) => unique(id)))
+  return [main, outside.filter(r => unique(r?.id))]
+}
+
 export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_FLEET, initialLoad = {}, assignedIds = [], projectWeights = null, externalReviewers = [] } = {}) {
+  ;[fleet, externalReviewers] = distinctRoster(fleet, externalReviewers)
   const load = { ...initialLoad }
   const sent = new Map()
   const alreadyAssigned = new Set(assignedIds)
