@@ -5,7 +5,7 @@
  * once instead of naming one task and leaving the choice of harness to memory.
  */
 import { admitTask } from './contract.mjs'
-import { DEFAULT_HARNESS_FLEET, planMultiHarnessDispatch } from './dispatch-policy.mjs'
+import { DEFAULT_HARNESS_FLEET, planMultiHarnessDispatch, rosterKey } from './dispatch-policy.mjs'
 import { readResetTime } from './budget.mjs'
 
 /** Below this share of quota a harness finishes what it has and starts nothing new. */
@@ -46,8 +46,12 @@ export function planSlots({ ready = [], active = [], harnesses = {}, maxActive =
   const usable = Object.fromEntries(Object.entries(harnesses).map(([id, h]) => [id, usableSlots(h, now)]))
   const fleet = Object.fromEntries(Object.entries(harnesses).map(([id, h]) =>
     [id, planningEntry(id, h, usable[id].slots)]))
-  const load = {}
-  for (const t of active) if (t?.harness) load[t.harness] = (load[t.harness] ?? 0) + 1
+  const ids = new Map(Object.keys(harnesses).map(id => [rosterKey(id), id]))
+  const load = Object.create(null)
+  for (const task of active) {
+    const id = ids.get(rosterKey(task?.harness))
+    if (id) load[id] = (load[id] ?? 0) + 1
+  }
 
   const projectOf = (t) => t?.project ?? t?.contract?.project
   const running = active.map((t) => ({ taskId: t?.id, project: projectOf(t), writeScope: t?.contract?.writeScope ?? (t?.kind === 'discovery' ? [] : undefined) }))
