@@ -61,7 +61,7 @@ function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harness
     const { slots } = usableSlots(h, now)
     return [id, planningEntry(id, h, slots)]
   }))
-  const load = {}
+  const load = Object.create(null)
   for (const t of activeTasks) if (t?.harness) load[t.harness] = (load[t.harness] ?? 0) + 1
   countOutstanding(load, activeTasks, list(externalReviewers), list(reviewEvents), now)
   const seen = new Set()

@@ -244,3 +244,25 @@ test('a request that failed for good does not start the clock of the retry', () 
   ]
   assert.equal(commitReview(events, PR, 'github', NOW).state, 'collect')
 })
+
+test('C1-C3 an existing name on Object does not consume or create review capacity', async () => {
+  const { planSlots } = await import('../src/slots.mjs')
+  const { deriveDispatchState, planMultiHarnessDispatch } = await import('../src/dispatch-policy.mjs')
+  for (const id of ['aux', 'constructor', 'toString', '__proto__']) {
+    for (const [capacity, busy, expected] of [[1, 0, [2, 3]], [2, 0, [3]], [1, 1, [1, 2, 3]], [2, 1, [2, 3]]]) {
+      const harnesses = { [id]: { enabled: true, roles: ['review'], capacity } }
+      const active = [{ id: 'a', startedAt: NOW, status: 'em_curso', harness: id.toUpperCase() }].slice(0, busy)
+      const input = { now: NOW, retroDue: false, harnesses, activeTasks: active,
+        pullRequests: [1, 2, 3].map(pr => ({ ...PR, pr })) }
+      const plan = evaluateLoopPolicy({ ...input, externalReviewers: [{ id: 'github', available: true }] })
+      assert.deepEqual(plan.requests?.map(r => r.pr) ?? [], expected, id)
+      assert.equal(evaluateLoopPolicy(input).requests, undefined)
+      assert.equal(planSlots({ harnesses, active }).free, capacity - busy)
+      const pointer = deriveDispatchState({ items: active }, { fleet: harnesses, now: NOW })
+      assert.deepEqual(pointer.initialLoad, busy ? { [id]: 1 } : {})
+      const result = planMultiHarnessDispatch([{ id: 'r', kind: 'review' }], { fleet: harnesses, ...pointer })
+      assert.deepEqual(result.finalLoad, { [id]: Math.min(capacity, busy + 1) })
+      assert.deepEqual(result.finalLoad, JSON.parse(JSON.stringify(result.finalLoad)))
+    }
+  }
+})

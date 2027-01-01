@@ -136,7 +136,7 @@ export function distinctRoster(fleet, outside) {
 export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_FLEET, initialLoad = {}, assignedIds = [], projectWeights = null, externalReviewers = [] } = {}) {
   ;[fleet, externalReviewers] = distinctRoster(fleet, externalReviewers)
   const roster = rosterOf(fleet, externalReviewers)
-  const load = {}
+  const load = Object.create(null)
   for (const [raw, n] of Object.entries(initialLoad)) {
     const id = resolveId(roster, raw)
     load[id] = Number.isSafeInteger(n) && n >= 0 ? (load[id] ?? 0) + n : Number.MAX_SAFE_INTEGER
@@ -188,7 +188,7 @@ export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_F
     })
   }
 
-  return { assignments, skipped, unassigned, finalLoad: load }
+  return { assignments, skipped, unassigned, finalLoad: { ...load } }
 }
 
 /**
@@ -203,7 +203,7 @@ export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, e
   }
   const active = []
   const roster = rosterOf(fleet, externalReviewers)
-  const initialLoad = {}
+  const initialLoad = Object.create(null)
   const assignedSet = new Set()
   const warnings = []
 
@@ -235,5 +235,5 @@ export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, e
     initialLoad[harness] = (initialLoad[harness] || 0) + 1
   }
 
-  return { initialLoad, assignedIds: [...assignedSet], warnings, ...(includeActive && { active }) }
+  return { initialLoad: { ...initialLoad }, assignedIds: [...assignedSet], warnings, ...(includeActive && { active }) }
 }
