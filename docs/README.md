@@ -8,6 +8,8 @@ This index follows the checkout you are reading. On `main`, it can describe unre
 
 - [Quickstart](quickstart.md) covers the demo, a task in your own repository and several tools.
 - [Local panel](panel.md) explains sample data, project records and isolated observation.
+- [Parallel tools](research/harness-capabilities.md) compares planner slots, local commands, return channels and unverified account limits.
+- [Archive contents and checks](distribution.md) covers the checkout, the npm package and an [account-free task](../examples/tasks.json).
 - [Decisions](decisions.md) covers rules, optional model calls, costs and fallback behavior.
 - [External reviews](external-reviews.md) explains opt-in review and its limits.
 - [Optional memory](memory.md) describes the notes a later session can read.
@@ -16,13 +18,13 @@ This index follows the checkout you are reading. On `main`, it can describe unre
 
 ## What leaves the machine
 
-The demo uses sample data. A standalone `run` with `--yes` passes a prompt and a working directory to the configured tool. That tool can send project data to its provider. Inspect the reported worktree and checks before integration. A completed task alone gives no permission to merge.
+The demo uses sample data. A standalone `run` with `--yes` passes a prompt and a working directory to the configured tool. That tool can send project data to its provider. Inspect all retained worktrees, branches and checks before integration. A completed task alone gives no permission to merge.
 
 The decision command can send the supplied JSON to its provider. An external review can send changed content. Read the linked guides before using either with private data. The local panel listens on loopback.
 
 ## Reference
 
-- [Architecture](architecture.md) describes ownership and how commands use files.
+- [Architecture](architecture.md) describes ownership and [where records live](architecture.md#where-records-live).
 - [Claims and evidence](claims.md) links public statements to their checks.
 - [Specifications](specs/) record contracts at the time of each change. Consult the [roadmap](../roadmap.json) and [generated backlog](../BACKLOG.md) for current status.
 - Run `node src/cli.mjs --help` from the repository root for command syntax. The [site](index.html) gives an overview.

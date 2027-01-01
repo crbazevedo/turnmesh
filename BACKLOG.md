@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (84% · 129/153)
+## Control Plane & Outer Loops (85% · 130/153)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix an example SDK’s package version and test script _(migrated from BACKLOG.md)_
@@ -16,7 +16,7 @@
 - **PROP-01** `concluida` `P0` `ops` `S` @antigravity — Ship CHANGELOG.md and GitHub Releases v0.4.0 / v0.1.49 _(migrated from BACKLOG.md)_
 - **PROP-03** `concluida` `P0` `sdlc` `S` @antigravity — Enable GitHub Actions CI in both repositories _(migrated from BACKLOG.md)_
 
-### Feature Block 1: Deterministic Outer Loops — 88% (49/56) · target 2026-12-23
+### Feature Block 1: Deterministic Outer Loops — 89% (50/56) · target 2026-12-23
 - **TM-007** `concluida` `P1` `code` `S` @antigravity — Reactive nextWakeup() planner _(commit 2da8902)_
 - **TM-028** `concluida` `P0` `sdlc` `M` @antigravity [deps: TM-007] — Deterministic loop-policy & RETROS.md _(PR #1 merged)_
 - **TM-035** `concluida` `P0` `code` `M` @antigravity [deps: TM-028] — 5-clock outer-loop topology & preset menu _(PR #7 & PR #8 merged)_
@@ -68,7 +68,7 @@
 - **TM-216** `concluida` `P1` `code` `M` [deps: TM-213] — Every errand gets its turn, and a stopped scheduler shows as offline _(User request 2026-12-24)_
 - **TM-217** `concluida` `P1` `code` `M` [deps: TM-213] — The public repository carries only TurnMesh work and examples; the live roadmap of other projects lives outside it _(User request 2026-12-24)_
 - **TM-218** `concluida` `P1` `code` `M` [deps: TM-214] — The coordinator runs independent sub-tasks side by side, across tools _(User request 2026-12-24)_
-- **TM-219** `pronta` `P1` `research` `M` [parallel] — How each tool runs work in parallel: sub-agents, sessions, limits _(User request 2026-12-24)_
+- **TM-219** `concluida` `P1` `research` `M` — How each tool runs work in parallel: sub-agents, sessions, limits _(User request 2026-12-24)_
 - **TM-220** `pronta` `P0` `code` `M` [parallel] [deps: TM-216] — Guided first setup: find the tools, ask what the user has, store keys safely and give tips in the first hours _(User request 2026-12-24)_
 - **TM-221** `concluida` `P1` `code` `M` [deps: TM-216] — Starting, resuming or handing over coordination turns the outer loops back on and checks them _(User request 2026-12-24)_
 - **TM-222** `concluida` `P1` `code` `M` [deps: TM-216] — Fix the eight bugs found by testing the least tested modules _(User request 2026-12-24)_
@@ -225,7 +225,7 @@
 - **TMR-260** `concluida` `P1` `sdlc` `M` [deps: TMR-258] — Make read-only program entry and restart decisions explicit _(https://github.com/crbazevedo/turnmesh/issues/260)_
 - **TMR-262** `concluida` `P1` `sdlc` `M` [deps: TMR-185, TMR-258, TMR-260] — Distinguish confirmed coordinator absence from unknown live state before landing _(https://github.com/crbazevedo/turnmesh/issues/262)_
 
-## Docs, Live UI & Observability (98% · 43/44)
+## Docs, Live UI & Observability (98% · 45/46)
 ### Live UI & GitHub Pages — 100% (31/31) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
@@ -259,7 +259,7 @@
 - **TM-178** `concluida` `P2` `code` `S` [deps: TM-174] — The website shows the seven outer loops and how to run your own tasks
 - **TMR-305** `concluida` `P1` `bug` `M` — Match delivery dates by GitHub owner, repository and PR _(https://github.com/crbazevedo/turnmesh/issues/305)_
 
-### A newcomer runs the demo and their own tasks in ten minutes, from the README alone — 90% (9/10)
+### A newcomer runs the demo and their own tasks in ten minutes, from the README alone — 92% (11/12)
 - **TM-190** `concluida` `P0` `docs` `M` — Every claim in the README, docs and site points to the code that backs it _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. The README's own dispatch-plan example fails in a clean clone)_
 - **TM-191** `concluida` `P0` `code` `M` [deps: TM-196] — doctor says what works on this machine, what is unknown, and what to do next _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. doctor reports Node missing while running on Node)_
 - **TM-192** `concluida` `P0` `code` `M` [deps: TM-191, TM-194] — init and demo are useful on a machine with no AI tool set up _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. demo prints raw JSON, and init writes nothing when Claude is missing)_
@@ -270,6 +270,8 @@
 - **TMR-303** `concluida` `P0` `docs` `M` — Reconcile the panel, decision and handoff instructions _(https://github.com/crbazevedo/turnmesh/issues/303)_
 - **TMR-304** `concluida` `P1` `docs` `M` — Make the sample workflow and role catalog portable _(https://github.com/crbazevedo/turnmesh/issues/304)_
 - **TMR-307** `concluida` `P1` `docs` `M` [deps: TMR-305, TMR-306] — Index Core guides and check documentation against the repository _(https://github.com/crbazevedo/turnmesh/issues/307)_
+- **TMR-314** `concluida` `P1` `docs` `M` [deps: TMR-303, TMR-307] — Keep panel and observer examples outside project checkouts _(https://github.com/crbazevedo/turnmesh/issues/314)_
+- **TMR-317** `concluida` `P1` `docs` `M` [deps: TMR-301, TMR-307] — Define and verify the contents of the Core npm archive _(https://github.com/crbazevedo/turnmesh/issues/317)_
 
 ### The panel and the repository read well in US English — 100% (3/3)
 - **TM-196** `concluida` `P0` `docs` `M` — All repository text is in US English _(Asked by the owner on 2026-12-24)_

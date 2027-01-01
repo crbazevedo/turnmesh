@@ -1,6 +1,6 @@
 # Architecture
 
-TurnMesh is a set of commands over files. It decides what should happen next and records what happened. AI tools do the work. The local panel runs while you keep it open. Recurring work needs an external schedule.
+A task stops midway. The next reader needs its starting commit, the changes it left and the checks that ran. TurnMesh commands plan work and record events in local files. AI tools do the work. The local panel runs while you keep it open. Recurring work needs an external schedule.
 
 ```mermaid
 flowchart TD
@@ -34,8 +34,26 @@ A **harness** is an AI coding tool, such as Claude Code. The **inner loop** is o
 
 1. `run tasks.json` reads the tasks, checks them and prints the plan. Nothing starts.
 2. With `--yes`, each attempt starts in a Git worktree. Independent tasks start at the committed base. Dependent tasks wait for their prerequisites and start from the combined changes.
-3. When a harness ends, TurnMesh runs the task's `check` and compares changed files with the ones it may change.
+3. After a successful tool exit, TurnMesh checks the file boundary and runs the check command when supplied. It measures the changes before the check so the check’s own output stays separate.
 4. Each start and result is appended to the event log. Use the result to locate preserved changes. Review and integrate them separately.
+
+## Where records live
+
+A standalone run and a managed project have separate histories. Keep operational records private. Never use one log to overwrite another.
+
+<figure>
+
+| Activity | Location | How to interpret it |
+|---|---|---|
+| Standalone `run --yes` | A dated directory in `<project>-turnmesh` beside the project | The CLI prints the log path. Inspect retained folders for untracked files and compare any branches with the starting commit. The run does not claim a managed lease. |
+| Managed coordination | A private state folder outside every checkout | The event history, task projection, availability and heartbeat serve different purposes. A missing record cannot establish a vacancy. |
+| Ordinary panel | The supplied state folder, plus optional public roadmap and rituals | A mode selection can write settings. A standalone event log alone cannot establish a managed task's acceptance. |
+| Isolated observation | A publisher folder and a disjoint telemetry source | Only the host writes `observation.json` in the source. The observer reads it. A fresh reading describes the rehearsal or transfer and grants no authority. |
+
+<figcaption>Choose the record for the question. See the <a href="panel.md">panel examples</a> for host inputs and the <a href="specs/remote-reconciliation.md">presence procedure</a> before coordination.</figcaption>
+</figure>
+
+The [managed work protocol](#managed-work-protocol-v1), [case lifecycle](#accountable-cases-v1) and [program decisions](#program-decisions-v1) below describe the design target. Use current commands and verified permissions for actual work.
 
 ## What it does not do
 

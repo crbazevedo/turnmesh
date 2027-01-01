@@ -1,7 +1,7 @@
 {
   "name": "turnmesh",
   "version": "0.8.1",
-  "description": "Lean, CLI-first, event-sourced, resource-aware, fault-tolerant multi-harness AI agent orchestrator.",
+  "description": "Run local coding tasks in Git worktrees, check results and replay task events.",
   "type": "module",
   "bin": {
     "turnmesh": "./src/cli.mjs"
@@ -23,5 +23,43 @@
     "resource-aware",
     "event-sourcing"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "files": [
+    "src/*.mjs",
+    "panel/index.html",
+    "kb/decisions.json",
+    "kb/failure-modes.json",
+    "kb/routines.json",
+    "workflows/*.yaml",
+    "workflow.example.yaml",
+    "skills/*/SKILL.md",
+    "skills/turnmesh-program/orders.mjs",
+    "skills/turnmesh-remote-sdlc/reconcile.mjs",
+    "examples/tasks.json",
+    "examples/record-handoff.mjs",
+    "examples/memory/cards/add-login.md",
+    "examples/memory/decisions/0001-email-links.md",
+    "examples/memory/notes/email-delivery.md",
+    "docs/*.md",
+    "docs/research/*.md",
+    "docs/specs/*.md",
+    "docs/assets/panel-sample.png",
+    "docs/index.html",
+    "docs/estilo.css",
+    "AGENTS.md",
+    "EDITORIAL.md",
+    "CHANGELOG.md",
+    "roadmap.json",
+    "BACKLOG.md",
+    "RETROS.md",
+    "rituals/planning-006.json",
+    "rituals/planning-007.json",
+    "rituals/retro-002.json",
+    "rituals/retro-003.json",
+    "rituals/retro-004.json",
+    "rituals/retro-010.json",
+    "rituals/retro-011.json",
+    "rituals/retro-012.json",
+    "test/package-smoke.test.mjs"
+  ]
 }

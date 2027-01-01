@@ -181,3 +181,24 @@ test('a reported branch can still point to the starting commit', { skip }, t => 
     assert.ok(guide.includes('no new commits') && guide.includes('untracked'), file)
   }
 })
+
+test('practice from the public entry points uses the shipped task file', { skip }, t => {
+  const read = file => readFileSync(join(root, file), 'utf8')
+  for (const entry of [doc, read('README.md'), read('docs/index.html')]) {
+    assert.ok(entry.includes('examples/tasks.json'))
+    assert.ok(entry.includes('research/harness-capabilities.md'))
+    assert.ok(entry.includes('distribution.md'))
+  }
+  const practice = doc.split('## Local practice without an account')[1]
+  const commands = Array.from(practice.matchAll(/^```sh\n(.+)\n```/gm), m => m[1])
+  const preview = 'node ../turnmesh/src/cli.mjs run ../turnmesh/examples/tasks.json'
+  assert.deepEqual(commands, [preview, preview + ' --yes'])
+  const { sh } = machine(t)
+  sh(steps(2)[0].run)
+  printed(sh(commands[0]), ['Nothing was started.'])
+  const result = sh(commands[1])
+  printed(result, ['started  notes (practice)', 'DONE   notes', 'check passed'])
+  const folder = result.match(/changes in (.+)/)[1]
+  assert.equal(readFileSync(join(folder, 'NOTES.md'), 'utf8'), 'one\ntwo\nthree\n')
+  sh('test ! -e NOTES.md && test ! -e tasks.json')
+})
