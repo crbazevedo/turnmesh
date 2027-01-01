@@ -74,15 +74,25 @@ function deliveryKey(story) {
   if (typeof text !== 'string') return null
   const keys = new Set()
   // Isolate URLs so fragments and substrings cannot be mistaken for shorthand.
-  const labeled = text.replace(/\[PR #([1-9]\d*)\]\((https:\/\/github\.com\/[^)\s]+)\)/gi,
-    (all, n, url) => githubPull.exec(url)?.[2] === n ? ' ' + url + ' ' : all)
+  const reference = /(?<![\w./#-])(?:((?:[\w-]+\/)?[\w.-]+)(?:#|\/pull\/)|PR #)([1-9]\d*)(?![\w/#-]|\.[\w#])/gi
+  const labeled = text.replace(/\[([^\]\n]*)\]\(([^)\n]*)\)/g, (_, label, target) => {
+    const pull = githubPull.exec(target.trim())
+    const full = pull && identity(pull[1], pull[2])
+    // A bare caption can name another project. Verify it against the link as one unit.
+    for (const [, repo, n] of label.matchAll(reference)) {
+      const named = repo && identity(repo, n)
+      if (!full || n !== pull[2] || (repo && named !== full && named !== full.split('/').pop())) keys.add(null)
+    }
+    if (pull || /\/pull\//i.test(target)) keys.add(full)
+    return ' '
+  })
   const notes = labeled.replace(/https?:\/\/[^\s<>"')\]]+/gi, value => {
     const m = githubPull.exec(value.replace(/[.,;:]+$/, ''))
     if (m) keys.add(identity(m[1], m[2]))
     else if (/\/pull\//i.test(value)) keys.add(null)
     return ' '
   })
-  for (const m of notes.matchAll(/(?<![\w./#-])(?:((?:[\w-]+\/)?[\w.-]+)(?:#|\/pull\/)|PR #)([1-9]\d*)(?![\w/#-]|\.[\w#])/gi)) {
+  for (const m of notes.matchAll(reference)) {
     keys.add(identity(m[1] || 'turnmesh', m[2]))
   }
   // The same PR may occur as both a qualified link and its short caption.

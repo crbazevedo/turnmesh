@@ -74,3 +74,17 @@ test('C2: reject numeric prefixes of malformed references', () => {
     assert.equal(burn([s], [pr('one/turnmesh', 8)]).undatedDone, 1, token)
   }
 })
+
+test('C2: a Markdown caption cannot substitute for a contradictory or invalid destination', () => {
+  const prs = [pr('one/turnmesh', 8), pr('two/widget', 8)]
+  for (const evidence of [
+    '[PR #8](https://github.com/two/widget/pulls/82)',
+    '[PR #8](https://github.com/two/widget/issues/21)',
+    '[PR #8](https://github.com/one/turnmesh/pull/2)',
+    '[PR #8](https://other.invalid/)',
+    '[one/turnmesh#8](https://github.com/two/widget/pull/8)',
+    '[turnmesh#8](https://github.com/two/widget/pull/8)'
+  ]) {
+    assert.equal(burn([story(undefined, evidence)], prs).undatedDone, 1, evidence)
+  }
+})
