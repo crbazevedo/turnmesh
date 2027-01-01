@@ -56,3 +56,21 @@ test('C3: all twelve Remote deliveries are dated without consulting a live cache
   assert.equal(report.undatedDone, 0)
   assert.deepEqual(report.burnup.sample, prs.map((p, i) => ({ at: new Date(p.mergedAt).toISOString(), done: i + 1 })))
 })
+
+test('C1: equivalent references identify one PR even in Markdown', () => {
+  const prs = [pr('one/turnmesh', 8)]
+  for (const evidence of ['[PR #8](https://github.com/one/turnmesh/pull/8)', 'PR #8 merged in one/turnmesh#8', 'turnmesh#8 and one/turnmesh#8.']) {
+    assert.equal(burn([story(undefined, evidence)], prs).undatedDone, 0, evidence)
+    assert.equal(storyPrKey({ evidence }), 'turnmesh#8')
+  }
+  const link = '[PR #8](https://github.com/one/widget/pull/8)'
+  assert.equal(burn([story(undefined, link)], [pr('one/widget', 8)]).undatedDone, 0)
+  assert.equal(burn([story(undefined, link)], prs).undatedDone, 1)
+})
+
+test('C2: reject numeric prefixes of malformed references', () => {
+  for (const token of ['8.5', '8#9', '8/2', '8x', '8-9', '8.abc']) {
+    const s = story(undefined, 'one/turnmesh#' + token)
+    assert.equal(burn([s], [pr('one/turnmesh', 8)]).undatedDone, 1, token)
+  }
+})

@@ -74,15 +74,19 @@ function deliveryKey(story) {
   if (typeof text !== 'string') return null
   const keys = new Set()
   // Isolate URLs so fragments and substrings cannot be mistaken for shorthand.
-  const notes = text.replace(/https?:\/\/[^\s<>"')\]]+/gi, value => {
+  const labeled = text.replace(/\[PR #([1-9]\d*)\]\((https:\/\/github\.com\/[^)\s]+)\)/gi,
+    (all, n, url) => githubPull.exec(url)?.[2] === n ? ' ' + url + ' ' : all)
+  const notes = labeled.replace(/https?:\/\/[^\s<>"')\]]+/gi, value => {
     const m = githubPull.exec(value.replace(/[.,;:]+$/, ''))
     if (m) keys.add(identity(m[1], m[2]))
     else if (/\/pull\//i.test(value)) keys.add(null)
     return ' '
   })
-  for (const m of notes.matchAll(/(?<![\w./#-])(?:((?:[\w-]+\/)?[\w.-]+)(?:#|\/pull\/)|PR #)([1-9]\d*)(?![\w/-])/gi)) {
+  for (const m of notes.matchAll(/(?<![\w./#-])(?:((?:[\w-]+\/)?[\w.-]+)(?:#|\/pull\/)|PR #)([1-9]\d*)(?![\w/#-]|\.[\w#])/gi)) {
     keys.add(identity(m[1] || 'turnmesh', m[2]))
   }
+  // The same PR may occur as both a qualified link and its short caption.
+  for (const key of keys) if (key?.includes('/')) keys.delete(key.split('/').pop())
   return keys.size === 1 ? [...keys][0] : null
 }
 
