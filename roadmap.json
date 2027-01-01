@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T14:15:28.469Z",
+  "updatedAt": "2027-01-01T14:17:12.430Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -7412,7 +7412,7 @@
       "kind": "research",
       "effort": "S",
       "priority": "P1",
-      "status": "backlog",
+      "status": "revisao",
       "dependsOn": [
         "TMR-185"
       ],
@@ -7449,7 +7449,8 @@
         "tests": [
           "test/reliability-benchmarks.test.mjs"
         ],
-        "missing": []
+        "missing": [],
+        "testFirst": "c6817bd065bcc6aa262f425829cde4a2560d3bbf"
       }
     },
     {

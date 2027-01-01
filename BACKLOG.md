@@ -129,7 +129,7 @@
 - **TMR-190** `concluida` `P0` `investigation` `M` [deps: TMR-185, TMR-186] — Coordinator authority: handoff state-version race characterization _(https://github.com/crbazevedo/turnmesh/issues/190)_
 - **TMR-191** `concluida` `P1` `investigation` `M` [deps: TMR-185] — Harness lifecycle: model cancellation acknowledgement and orphan risk _(https://github.com/crbazevedo/turnmesh/issues/191)_
 - **TMR-192** `backlog` `P1` `research` `M` [deps: TMR-185, TMR-187, TMR-188, TMR-189, TMR-190, TMR-191, TMR-201, TMR-202, TMR-205, TMR-206, TMR-207, TMR-208] — Deterministic supervisor: executable state-machine specification _(https://github.com/crbazevedo/turnmesh/issues/192)_
-- **TMR-193** `backlog` `P1` `research` `S` [deps: TMR-185] — Reproducible validation: cross-platform and synthetic benchmark plan _(https://github.com/crbazevedo/turnmesh/issues/193)_
+- **TMR-193** `revisao` `P1` `research` `S` [deps: TMR-185] — Reproducible validation: cross-platform and synthetic benchmark plan _(https://github.com/crbazevedo/turnmesh/issues/193)_
 - **TMR-195** `backlog` `P1` `qa_usability` `S` [deps: TMR-212, TMR-185] — Remote SDLC: strengthen regression checks for mandatory gates and backlog status _(https://github.com/crbazevedo/turnmesh/issues/195)_
 - **TMR-196** `backlog` `P1` `docs` `S` [deps: TMR-212, TMR-185] — Remote SDLC: say that recording the outcome moves the head before the land gate _(https://github.com/crbazevedo/turnmesh/issues/196)_
 - **TMR-198** `backlog` `P1` `code` `S` [deps: TMR-212, TMR-186] — Event log integrity: tell a tail torn inside a UTF-8 character from other invalid bytes _(https://github.com/crbazevedo/turnmesh/issues/198)_
