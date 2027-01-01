@@ -100,3 +100,41 @@ test('C3 pointer load is counted against a custom fleet before offering its last
   assert.deepEqual(result.assignments, [])
   assert.equal(result.warnings, undefined)
 })
+
+test('C3 outside reviewers respect explicit role, capacity and promotional limits', () => {
+  const review = { id: 'r', kind: 'review', authorHarness: 'author', effort: 'L' }
+  const pick = (limits, override = false) => planMultiHarnessDispatch([{ ...review, allowPromoOverride: override }],
+    { fleet: {}, externalReviewers: [{ id: 'openrouter', available: true, ...limits }] }).assignments.length
+  for (const limits of [inspect(null, null, null), { roles: ['code'] }, { roles: null }, { enabled: false },
+    { promoCredits: true }, { capacity: 0 }]) assert.equal(pick(limits), 0)
+  assert.equal(pick({ promoCredits: true }, 'false'), 0)
+  assert.equal(pick({ promoCredits: true }, true), 1)
+  assert.equal(pick({}), 1)
+})
+
+test('C3 managed review retains effort and an explicit promotion decision', () => {
+  const review = (effort, allowPromoOverride, limits = {}) => evaluateLoopPolicy({
+    now: 1000, retroDue: false, harnesses: { aux: { enabled: true, capacity: 1, roles: ['review'], promoCredits: true } },
+    externalReviewers: [{ id: 'openrouter', available: true, ...limits }],
+    pullRequests: [{ repo: 'o/r', pr: 7, commit: 'abc', authorHarness: 'author', effort, allowPromoOverride }]
+  }).action === 'request_external_review'
+  for (const effort of ['L', 'XL']) {
+    assert.equal(review(effort, false), true)
+    assert.equal(review(effort, true), false)
+    assert.equal(review(effort, false, { roles: ['code'] }), false)
+  }
+  assert.equal(review('S', false), false)
+})
+
+test('C3 an outstanding request never revives a disabled or excluded reviewer', () => {
+  const now = Date.parse('2027-01-01T10:00:00Z')
+  const target = { repo: 'o/r', pr: 7, commit: 'abc' }
+  const collect = limits => evaluateLoopPolicy({ now, retroDue: false, harnesses: {},
+    externalReviewers: [{ id: 'github', available: true, ...limits }],
+    reviewEvents: [{ ...target, type: 'external_review_requested', reviewer: 'github', at: new Date(now - 1800000).toISOString() }],
+    pullRequests: [{ ...target, authorHarness: 'author' }]
+  }).requests?.some(r => r.collect) ?? false
+  assert.equal(collect({}), true)
+  assert.equal(collect({ enabled: false }), false)
+  assert.equal(collect({ roles: [] }), false)
+})

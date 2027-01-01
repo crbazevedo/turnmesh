@@ -36,6 +36,7 @@ function scoreHarnessForTask(harnessId, meta, task, activeLoad) {
   const isPromoEligible = PROMO_EFFORTS.has(effort)
 
   if (meta.promoCredits && isHighEffort && !task.allowPromoOverride) return -Infinity
+  if (meta.promoCredits && isHighEffort && typeof task.allowPromoOverride !== 'boolean') return -Infinity
 
   // Hard capability boundaries
   if (PERSONAL_KINDS.has(kind)) {
@@ -111,7 +112,13 @@ function outsideReviewer(task, fleet, load, reviewers) {
   if (kind !== 'review' || !task.authorHarness) return null
   const relaxed = Object.entries(fleet).some(([id, meta]) => id !== task.authorHarness && scoreHarnessForTask(id, meta, task, load) > -Infinity && !(Number.isFinite(meta.headroomPct) && meta.headroomPct < REVIEW_PRESSURE_PCT))
   const left = (r) => Number.isFinite(r.dailyLimit) ? r.dailyLimit - (r.usedToday ?? 0) - (load[r.id] ?? 0) : Infinity
-  return relaxed ? null : reviewers.find((r) => r.enabled !== false && r.available === true && r.id !== task.authorHarness && left(r) > 0) ?? null
+  if (relaxed) return null
+  const large = HIGH_EFFORTS.has(String(task.effort || 'S').toUpperCase())
+  return reviewers.find(r => r?.id && r.enabled !== false && r.available === true &&
+    r.id !== task.authorHarness && r.reason !== 'disabled' && left(r) > 0 &&
+    (!Object.hasOwn(r, 'roles') || (Array.isArray(r.roles) && r.roles.includes('review'))) &&
+    (!Object.hasOwn(r, 'capacity') || (Number.isSafeInteger(r.capacity) && r.capacity > (load[r.id] ?? 0))) &&
+    !(r.promoCredits && large && task.allowPromoOverride !== true)) ?? null
 }
 
 export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_FLEET, initialLoad = {}, assignedIds = [], projectWeights = null, externalReviewers = [] } = {}) {

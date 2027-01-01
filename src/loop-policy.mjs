@@ -45,7 +45,8 @@ function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harness
     if (!p?.repo || !p.pr || !p.commit || seen.has(`${p.repo}#${p.pr}`)) continue
     seen.add(`${p.repo}#${p.pr}`)
     const target = { repo: p.repo, pr: p.pr, commit: p.commit }
-    const outside = list(externalReviewers).filter((r) => r?.id && r.reason !== 'disabled')
+    const outside = list(externalReviewers).filter((r) => r?.id && r.reason !== 'disabled' && r.enabled !== false &&
+      (!Object.hasOwn(r, 'roles') || (Array.isArray(r.roles) && r.roles.includes('review'))))
     const states = ['openrouter', 'github'].map((id) => ({ id, ...commitReview(list(reviewEvents), p, id, now) }))
     const done = states.find((s) => s.state === 'done')
     if (done) {
@@ -63,7 +64,8 @@ function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harness
     if (!harnesses || !p.authorHarness) continue
     const due = outside.filter((r) => states.some((s) => s.id === r.id && s.state === 'due'))
     const sent = (id) => requests.filter((q) => q.reviewer === id && !q.collect).length
-    const [pick] = planMultiHarnessDispatch([{ id: `${p.repo}#${p.pr}`, kind: 'review', authorHarness: p.authorHarness }], {
+    const [pick] = planMultiHarnessDispatch([{ id: `${p.repo}#${p.pr}`, kind: 'review', authorHarness: p.authorHarness,
+      effort: p.effort, allowPromoOverride: p.allowPromoOverride === true }], {
       fleet, initialLoad: { ...load, openrouter: sent('openrouter'), github: sent('github') }, externalReviewers: due
     }).assignments
     if (!pick) continue
