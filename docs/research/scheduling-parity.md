@@ -1,5 +1,8 @@
 # Scheduling parity — baseline characterization (TMR-189)
 
+**Historical baseline.** [TMR-320](../specs/TMR-320.md) now excludes unavailable participants and requires declared roles.
+The old Claude image and unknown-kind cases no longer qualify. Local pauses stay local. Shared reserves belong to #246. The #319 simulation is separate.
+
 Baseline `fcbf318dafece23c08e26e11c2d5b8c188642e8d`; spec/test commit `5a86db1f2e5a7b6023d7475f33895daaa4f7e3af`.
 Run `node --test test/scheduling-parity.test.mjs` from a checkout. 34 matrix rows and six boundary tests, 40 cases total; no real provider, credentials, paid resources or coordinator state.
 Preliminary execution: 40/40 assertions passed in a V8 isolate using pinned module bodies, explicit import bindings and a simple assertion shim; unused I/O dependencies throw. This is not a Node ESM checkout or repository CI. See the PR receipt for exact-head Node 22 CI. No runtime fix is proposed here.

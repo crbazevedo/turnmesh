@@ -1,6 +1,6 @@
 import { admitTask } from './contract.mjs'
-import { planSlots, usableSlots } from './slots.mjs'
-import { DEFAULT_HARNESS_FLEET, planMultiHarnessDispatch } from './dispatch-policy.mjs'
+import { planningEntry, planSlots, usableSlots } from './slots.mjs'
+import { distinctRoster, rosterKey, planMultiHarnessDispatch } from './dispatch-policy.mjs'
 import { commitReview } from './external-review.mjs'
 import { triageReview } from './review.mjs'
 
@@ -26,6 +26,29 @@ function readReviews(reviews) {
   return { fix, verify }
 }
 
+export function countOutstanding(load, activeTasks, externalReviewers, events, now) {
+  // Count each pending review once even if its PR disappeared or moved in the list.
+  // Mirror an active task only on an exact repository, PR, commit and reviewer match.
+  const requestKey = row => JSON.stringify([row.repo, String(row.pr), row.commit])
+  for (const id of ['openrouter', 'github']) {
+    if (!externalReviewers.some(r => r?.id === id && Object.hasOwn(r, 'capacity'))) continue
+    const mirrored = new Set(activeTasks.filter(t => rosterKey(t?.harness) === id && t.repo && t.pr && t.commit).map(requestKey))
+    const pending = new Map()
+    for (const e of events) {
+      if (e?.reviewer !== id || !e.repo || !e.pr || !e.commit) continue
+      const key = requestKey(e)
+      if (e.type === 'external_review_completed') pending.delete(key)
+      else if (['external_review_requested', 'external_review_waiting', 'outside_review_polled'].includes(e.type))
+        pending.set(key, e)
+    }
+    for (const [key, e] of pending) {
+      if (mirrored.has(key)) continue
+      const { state } = commitReview(events, e, id, now)
+      if (state === 'running' || state === 'collect') load[id] = (load[id] ?? 0) + 1
+    }
+  }
+}
+
 /**
  * For each pull request waiting for a review: the findings an outside reviewer
  * already gave on its commit, or the outside request that is due now. Without a
@@ -36,16 +59,20 @@ function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harness
   const list = (v) => (Array.isArray(v) ? v : [])
   const fleet = Object.fromEntries(Object.entries(harnesses ?? {}).map(([id, h]) => {
     const { slots } = usableSlots(h, now)
-    return [id, { roles: [], ...DEFAULT_HARNESS_FLEET[id], enabled: slots > 0, capacity: slots, headroomPct: h.headroomPct }]
+    return [id, planningEntry(id, h, slots)]
   }))
   const load = {}
   for (const t of activeTasks) if (t?.harness) load[t.harness] = (load[t.harness] ?? 0) + 1
+  countOutstanding(load, activeTasks, list(externalReviewers), list(reviewEvents), now)
   const seen = new Set()
   for (const p of list(pullRequests)) {
     if (!p?.repo || !p.pr || !p.commit || seen.has(`${p.repo}#${p.pr}`)) continue
     seen.add(`${p.repo}#${p.pr}`)
     const target = { repo: p.repo, pr: p.pr, commit: p.commit }
-    const outside = list(externalReviewers).filter((r) => r?.id && r.reason !== 'disabled')
+    const outside = list(externalReviewers).filter((r) => r?.id && r.reason !== 'disabled' && r.enabled !== false && r.available === true &&
+      (!Object.hasOwn(r, 'capacity') || (Number.isSafeInteger(r.capacity) && r.capacity > 0)) &&
+      !(r.promoCredits && ['L', 'XL'].includes(String(p.effort).toUpperCase()) && p.allowPromoOverride !== true) &&
+      (!Object.hasOwn(r, 'roles') || (Array.isArray(r.roles) && r.roles.includes('review'))))
     const states = ['openrouter', 'github'].map((id) => ({ id, ...commitReview(list(reviewEvents), p, id, now) }))
     const done = states.find((s) => s.state === 'done')
     if (done) {
@@ -63,8 +90,10 @@ function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harness
     if (!harnesses || !p.authorHarness) continue
     const due = outside.filter((r) => states.some((s) => s.id === r.id && s.state === 'due'))
     const sent = (id) => requests.filter((q) => q.reviewer === id && !q.collect).length
-    const [pick] = planMultiHarnessDispatch([{ id: `${p.repo}#${p.pr}`, kind: 'review', authorHarness: p.authorHarness }], {
-      fleet, initialLoad: { ...load, openrouter: sent('openrouter'), github: sent('github') }, externalReviewers: due
+    const [pick] = planMultiHarnessDispatch([{ id: `${p.repo}#${p.pr}`, kind: 'review', authorHarness: p.authorHarness,
+      effort: p.effort, allowPromoOverride: p.allowPromoOverride === true }], {
+      fleet, initialLoad: { ...load, openrouter: (load.openrouter ?? 0) + sent('openrouter'), github: (load.github ?? 0) + sent('github') }, externalReviewers: due.map(r =>
+        ({ ...r, usedToday: (r.usedToday ?? 0) + sent(r.id) }))
     }).assignments
     if (!pick) continue
     if (pick.external) requests.push({ ...target, reviewer: pick.harness })
@@ -155,7 +184,9 @@ export function evaluateLoopPolicy(rawInput = {}) {
     return { action: 'run_triage', reason: 'triage_issues', priority: 3, count: triageIssues }
   }
 
-  const outside = outsideReviews(input, activeTasks, now)
+  const [main, externalReviewers] = distinctRoster(input.harnesses ?? {}, Array.isArray(input.externalReviewers) ? input.externalReviewers : [])
+  const harnesses = input.harnesses && main
+  const outside = outsideReviews({ ...input, harnesses, externalReviewers }, activeTasks, now)
   const { fix, verify } = readReviews([...reviews, ...outside.reviews])
   if (fix.length > 0) {
     return { action: 'fix_findings', reason: 'proven_findings', priority: 3.5, targets: fix.map((r) => r.taskId), reviews: fix }
@@ -176,7 +207,7 @@ export function evaluateLoopPolicy(rawInput = {}) {
   if (outside.requests.length) {
     return { action: 'request_external_review', reason: 'no_free_reviewer', priority: 4.5, requests: outside.requests }
   }
-  const slotInput = { active: activeTasks, harnesses: input.harnesses, maxActive, requireContracts: input.requireContracts === true, limits: input.limits ?? {}, now }
+  const slotInput = { active: activeTasks, harnesses, maxActive, requireContracts: input.requireContracts === true, limits: input.limits ?? {}, now }
   const slots = input.harnesses ? planSlots({ ...slotInput, ready: readyTasks }) : null
   const { task, held } = slots ? { task: null, held: slots.held } : admitReady(readyTasks, activeTasks, { requireContracts: input.requireContracts === true, limits: input.limits ?? {} })
   const heldInfo = { ...(held.length ? { held } : {}), ...(slots ? { idle: slots.idle } : {}) }

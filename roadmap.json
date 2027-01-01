@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T19:07:15.637Z",
+  "updatedAt": "2027-01-01T19:14:24.503Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -12385,6 +12385,116 @@
           "authorization": "Owner confirmed absence of a live coordinator in both projects for this round. Recheck GitHub before squash."
         }
       }
+    },
+    {
+      "id": "TMR-320",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Verify local capability evidence for one role, account and operation",
+      "kind": "code",
+      "status": "pronta",
+      "priority": "P1",
+      "effort": "M",
+      "dependsOn": [
+        "TMR-189",
+        "TMR-328"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/320",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Check a versioned participant, local binding and operation-specific evidence. Keep the account, grant, session and publishing identity private. Cover a CLI, website, proactive assistant and metered API."
+          },
+          {
+            "id": "C2",
+            "text": "Hold disabled, expired, conflicting or unverified operations. A changed adapter version only invalidates its affected operation. Preserve manual and proposal paths without assuming invocation."
+          },
+          {
+            "id": "C3",
+            "text": "Provide matching read-only exclusions to both planning paths. Respect explicit roles, local promotion limits, active load and user exclusions. Never infer a grant, provider access, quota or capacity from an example."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-320.md",
+          "src/participant.mjs",
+          "src/dispatch-policy.mjs",
+          "src/slots.mjs",
+          "src/loop-policy.mjs",
+          "src/cli.mjs",
+          "test/participant.test.mjs",
+          "test/scheduling-parity.test.mjs",
+          "docs/research/scheduling-parity.md",
+          "test/external-review.test.mjs"
+        ],
+        "size": {
+          "files": 10,
+          "lines": 425
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-320.md",
+        "tests": [
+          "test/participant.test.mjs",
+          "test/scheduling-parity.test.mjs"
+        ],
+        "source": "https://github.com/crbazevedo/turnmesh/issues/320",
+        "missing": [
+          "Local host persistence and real adapter attestation remain untested. No live routing activation."
+        ],
+        "testFirst": "400327c2aa1fbb12297a03767794ebd2d6133e23"
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TMR-320",
+          "reviewer": "Codex/OpenAI, separate non-author sessions poll_comparison and poll_recheck",
+          "independent": false,
+          "commit": "446caf69a671079daffcccac19629286d7c3264c",
+          "at": "2027-01-01T19:14:24.306Z",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 14
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "scope": "Scoped operation evidence and private planning limits. Also verified the shared snapshot in #329.",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/327",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585409942",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585409868",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53182974962",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585425174",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585425232",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53183422819",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585443034",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585442962",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53183836240",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585471394",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585471319",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53184627229",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585509991",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53185721381",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585510047",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585521402",
+          "https://github.com/crbazevedo/turnmesh/pull/327#pullrequestreview-6585521458",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53186005148"
+        ],
+        "limitations": "Synthetic tests only. No persistent host inventory, host permission grant or real provider trial. Keep #320 open. Mixed-case idle count tracked in #326.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "23693f6513420e5964769bfc92f9f98433a0c853",
+          "confirmedHead": "446caf69a671079daffcccac19629286d7c3264c",
+          "authorization": "Owner confirmed absence of a live coordinator in both projects for this round. Recheck GitHub before squash."
+        }
+      }
     }
   ],
   "projects": [
@@ -12494,14 +12604,15 @@
               "TMR-211",
               "TM-210",
               "TMR-324",
-              "TMR-328"
+              "TMR-328",
+              "TMR-320"
             ],
             "intake": [
               215,
               232,
               246,
               250,
-              320
+              326
             ]
           },
           {

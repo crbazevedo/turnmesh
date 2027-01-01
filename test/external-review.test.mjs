@@ -163,7 +163,11 @@ test('the planner sends a review outside only when no independent main reviewer 
   assert.equal(pick(fleet(80)).harness, 'grok')
   assert.equal(pick(fleet(undefined)).harness, 'grok')
   assert.equal(pick(fleet(10), false).harness, 'grok')
-  assert.equal(pick(fleet(10), true, { id: 'c', kind: 'code', authorHarness: 'claude' }).external, undefined)
+  const code = { id: 'c', kind: 'code', authorHarness: 'claude' }
+  assert.equal(pick(fleet(10), true, code), undefined, 'both main participants are review-only')
+  const local = pick({ worker: { enabled: true, capacity: 1, roles: ['code'] } }, true, code)
+  assert.equal(local.harness, 'worker')
+  assert.equal(local.external, undefined)
 })
 
 test('the summary shows what runs now and leaves an unknown cost unknown', () => {
