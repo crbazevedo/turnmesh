@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T19:16:12.271Z",
+  "updatedAt": "2027-01-01T20:13:31.000Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -12497,6 +12497,92 @@
       }
     },
     {
+      "id": "TMR-334",
+      "milestoneId": "ms-tm-remote-reliability",
+      "workstreamId": "ws-control-plane",
+      "title": "Count custom participant identifiers consistently through a managed review batch",
+      "kind": "code",
+      "status": "concluida",
+      "priority": "P1",
+      "effort": "S",
+      "dependsOn": [
+        "TMR-328"
+      ],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/334",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Keep only actual load counters. For the same enabled roles and capacity, arbitrary string identifiers have the same slot counts in active and empty snapshots."
+          },
+          {
+            "id": "C2",
+            "text": "A third review goes outside at capacity two. Reproduce across public labels including object property names and mixed case. Preserve opt-in and role requirements."
+          },
+          {
+            "id": "C3",
+            "text": "Preserve the public JSON result shape and existing ranking, with no change to the counterfactual study, provider or operational state."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-334.md",
+          "test/loop-policy.test.mjs",
+          "src/loop-policy.mjs",
+          "src/dispatch-policy.mjs",
+          "src/slots.mjs"
+        ],
+        "size": {
+          "files": 5,
+          "lines": 145
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-334.md",
+        "source": "https://github.com/crbazevedo/turnmesh/issues/334",
+        "tests": [
+          "test/loop-policy.test.mjs",
+          "test/participant.test.mjs",
+          "test/slots.test.mjs"
+        ]
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TMR-334",
+          "reviewer": "Codex/OpenAI, separate non-author sessions batch_reviewer and slot_reviewer",
+          "independent": false,
+          "commit": "2543b6704d57b7c96d26d3bfa2563afdd321ffaa",
+          "at": "2027-01-01T19:25:41.286Z",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 0
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": false
+          }
+        },
+        "scope": "Review batch, dispatcher and idle slot counts using custom identifiers",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/335",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/335#pullrequestreview-6585572709",
+          "https://github.com/crbazevedo/turnmesh/pull/335#pullrequestreview-6585572653",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53187382470"
+        ],
+        "limitations": "Synthetic checks only. No change to ranking, live state or providers. Neutral presets remain separate in #332.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "5f8a2b781cede217b4729fabc95c449bc65f019c",
+          "confirmedHead": "2543b6704d57b7c96d26d3bfa2563afdd321ffaa",
+          "authorization": "Owner confirmed absence of a live coordinator in both projects for this round. Recheck GitHub before squash."
+        }
+      }
+    },
+    {
       "id": "TMR-326",
       "milestoneId": "ms-tm-remote-reliability",
       "workstreamId": "ws-control-plane",
@@ -12507,7 +12593,8 @@
       "effort": "M",
       "dependsOn": [
         "TMR-324",
-        "TMR-189"
+        "TMR-189",
+        "TMR-334"
       ],
       "evidence": "https://github.com/crbazevedo/turnmesh/issues/326",
       "contract": {
@@ -12668,6 +12755,7 @@
               "TMR-324",
               "TMR-328",
               "TMR-320",
+              "TMR-334",
               "TMR-326"
             ],
             "intake": [
