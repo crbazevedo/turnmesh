@@ -138,3 +138,15 @@ last-handoff.json and accepts mode changes. That mode cannot bind a second sourc
 Keep roadmap and ritual inputs outside the telemetry folder. Use roadmap.json
 and rituals/ in the publisher or separate public inputs. A conflicting role or
 multiply linked input stops the read, including new aliases after startup.
+
+## Loop deadlines
+
+On the state API and event stream, read the loop state before its deadline.
+A loop in `holding` reports its waiting reason and `dueAt: null`, even if
+it ran before. Its last run remains visible. A null value alone cannot
+distinguish a hold from a disabled loop or a missing observation.
+
+Once eligible, a loop with a known run uses the later of its normal
+deadline and the last hold observed by this reader. A restart forgets
+in-memory observations. Reading a frame never proves a dispatch or a
+completed cycle. See the [panel contract](specs/TMR-337.md).
