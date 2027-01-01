@@ -57,6 +57,8 @@ echo "A practice project" > README.md &&
 git add README.md && git commit -qm "first commit"
 ```
 
+For an offline run, go directly to [Local practice without an account](#local-practice-without-an-account) once the practice project is ready. The next commands assume Claude Code.
+
 If `mkdir` says `my-project` exists, nothing after it ran, and you are in the folder that holds `turnmesh`. If it is your practice project from an earlier try, `cd my-project` and carry on. If not, run `cd turnmesh`, then run the block again with another name in place of `my-project`.
 
 Ask what works here:
@@ -189,7 +191,7 @@ DONE   second
 
 To use a real tool, rename `second`, set `bin` to its program and `args` to the options that make it do one task and exit, with `{prompt}` where the text goes. The tool's own help lists them. TurnMesh has a built-in command for Claude Code only. Antigravity needs a bridge: see [the README](../README.md#antigravity).
 
-TurnMesh chooses from the tools in the file. A task cannot pick its own tool. If TurnMesh recognizes a quota error, another configured tool can retry the task in this run only if it is eligible and has capacity. With no available alternative, the task can end as `FAILED`. Queued work can report `it was never started`. Inspect the earlier attempts before retrying. Use `"dependsOn": ["notes"]` to make one task start from another's work.
+See [parallel tools](research/harness-capabilities.md) for the planner, standalone run and native session limits. TurnMesh chooses from the tools in the file. A task cannot pick its own tool. If TurnMesh recognizes a quota error, another configured tool can retry the task in this run only if it is eligible and has capacity. With no available alternative, the task can end as `FAILED`. Queued work can report `it was never started`. Inspect the earlier attempts before retrying. Use `"dependsOn": ["notes"]` to make one task start from another's work.
 
 | When it fails | What it means | What to do |
 |---|---|---|
@@ -200,16 +202,27 @@ TurnMesh chooses from the tools in the file. A task cannot pick its own tool. If
 
 ## Local practice without an account
 
-Complete the Track 2 practice repository setup in a new directory. Skip the Claude Code check and replace only the `tools` object in that task file with the object below. The program uses Node itself to write three lines. It needs no model, credentials or network.
+Start in the disposable `my-project` folder after the first commit in [Track 2](#track-2-your-own-task). Use macOS or Linux with Node.js 20 or later. The [shipped task](../examples/tasks.json) starts Node itself to write three lines. It needs no model, account or network. Leave Claude Code and Track 3 for a separate exercise.
 
 <figure>
 
-```json
-{"practice":{"bin":"node","args":["-e","require('node:fs').writeFileSync('NOTES.md','one\\ntwo\\nthree\\n')","{prompt}"]}}
+```sh
+node ../turnmesh/src/cli.mjs run ../turnmesh/examples/tasks.json
 ```
 
-<figcaption>Use the plan and start commands from Track 2. Expect the tool name practice, DONE for notes, a changes folder and a passed check. Verify the three lines there. Use this replacement for Track 2 only.</figcaption>
+<figcaption>Expect “Tool: practice” and “Nothing was started”. Check the plan before continuing.</figcaption>
 </figure>
+
+<figure>
+
+```sh
+node ../turnmesh/src/cli.mjs run ../turnmesh/examples/tasks.json --yes
+```
+
+<figcaption>Expect “DONE   notes”, “changes in”, a branch and “check passed”. Open NOTES.md in the printed folder. Its lines should read one, two and three.</figcaption>
+</figure>
+
+For your own exercise, copy the JSON to a new file outside the checkout. Edit the Node command and the file boundary and check together. Changing the prompt alone cannot change this fixed stand-in. Use your new file path in the preview and start commands. See [the package guide](distribution.md) if you are using an extracted archive.
 
 <!-- TM-193 acceptance. Keep the three tracks in sequence with setup, expected output
 and failure recovery. Run test/quickstart.test.mjs on a clean copy with stand-ins.

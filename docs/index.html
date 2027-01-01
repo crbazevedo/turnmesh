@@ -40,14 +40,14 @@
   <main>
   <article>
     <header class="hero">
-      <p class="tag">TurnMesh &nbsp;/&nbsp; Layered control plane · Zero runtime dependencies</p>
+      <p class="tag">TurnMesh &nbsp;/&nbsp; Local coordination · Node.js and Git</p>
       <h1>Track coding tasks across tools and interruptions.</h1>
       <p class="lead">One agent runs out of quota. Another finishes a related task. TurnMesh runs coding tasks in separate Git worktrees. The CLI reports locations and checks. The local panel shows recent events and managed project state. <a href="#quickstart">Try the demo</a> without an AI account.</p>
     </header>
 
     <section id="why">
       <h2><span class="num">01</span>Why TurnMesh</h2>
-      <p>Prompt instructions alone are fragile across long sessions. When context compacts, agents stop delegating, forget to track live work, or sit idle on an empty queue. TurnMesh writes those habits down as code and definitions your agent can call and inspect.</p>
+      <p>After a session ends, its replacement needs to know what started, what finished and what still needs a decision. Start with the recorded events and compare them with the work on disk.</p>
       <ul>
         <li><strong>Replayable state:</strong> <code>run</code> and <code>coordinate</code> append task changes to an event log, and <code>replay</code> rebuilds the state from it. Planning commands write nothing.</li>
         <li><strong>Layered orchestration:</strong> YAML workflows declare control flow, retry limits, and gate labels; your agent runs the steps with skills and CLIs.</li>
@@ -111,18 +111,18 @@
       <p>The <code>dispatch-plan</code> command recommends assignments. These are planner defaults. It starts no tools. A standalone <code>run</code> uses the tools you configure in a task file.</p>
       <table>
         <thead>
-          <tr><th>Harness</th><th>Strength / Role</th><th>Quota Telemetry</th></tr>
+          <tr><th>Harness</th><th>Default role</th><th>Quota reading</th></tr>
         </thead>
         <tbody>
           <tr><td>Antigravity</td><td>Code, UI, review, cross-project meta work</td><td>Unmeasured</td></tr>
           <tr><td>Claude Code</td><td>Deep review, architecture specs, complex changes</td><td>Unmeasured</td></tr>
-          <tr><td>Grok CLI</td><td>Code &amp; independent review (marked as promo credit)</td><td>Unmeasured</td></tr>
+          <tr><td>Grok CLI</td><td>Code and review (configured as promo credit)</td><td>Unmeasured</td></tr>
           <tr><td>Gemini</td><td>Research, evaluations (non-code)</td><td>Unmeasured</td></tr>
-          <tr><td>Muse</td><td>Personal offload (email, calendar, comms)</td><td>Unmeasured</td></tr>
+          <tr><td>Muse</td><td>Personal tasks (no bundled client)</td><td>Unmeasured</td></tr>
           <tr><td>Codex</td><td>Off by default (<code>enabled: false</code>)</td><td>Unmeasured</td></tr>
         </tbody>
       </table>
-      <p>No quota reader ships here: usage is measured only from samples or <code>headroomPct</code> that you pass in.</p>
+      <p>The <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/research/harness-capabilities.md">tool comparison</a> separates planner slots, local process limits and native sessions. Core relies on supplied readings for usage. A recommended assignment cannot prove that an account has quota.</p>
       <ul>
         <li><strong>Project fairness:</strong> when you pass <code>projectWeights</code>, tasks are ordered by weighted round-robin across projects.</li>
         <li><strong>Review independence:</strong> code reviews and audits strongly prefer a different harness than the author, when the author is named.</li>
@@ -155,19 +155,25 @@ node src/cli.mjs doctor
 node src/cli.mjs demo
 node src/cli.mjs panel --sample</code></pre>
       <p>Use Git and Node.js 20 or later. Open the sample panel at http://127.0.0.1:8770/ and stop it with Ctrl+C. The <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/quickstart.md">Quickstart</a> includes a practice project, a local stand-in and a second tool.</p>
-      <p>For a real task, use a disposable Git project with a commit beside the clone. On macOS or Linux this example uses your signed-in Claude Code account and quota. The preset requests <code>--permission-mode acceptEdits</code>. Save it as <code>tasks.json</code> if the name is free.</p>
+      <p>To practice without an account, preview the <a href="https://github.com/crbazevedo/turnmesh/blob/main/examples/tasks.json">included task</a> in the <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/quickstart.md#local-practice-without-an-account">offline exercise</a>. It uses Node.js to write three lines. The <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/distribution.md">package guide</a> covers archive checks.</p>
+      <p>For a real task, use a disposable Git project with a commit beside the clone. On macOS or Linux this example uses your signed-in Claude Code account and quota. The preset requests <code>--permission-mode acceptEdits</code>. The tool can send project data to its provider. Save it as <code>tasks.json</code> if the name is free.</p>
       <pre><code>{"tools": {"claude": {}}, "tasks": [{"id": "notes", "prompt": "Create NOTES.md with three short lines about this project", "files": ["NOTES.md"], "check": ["test", "-s", "NOTES.md"]}]}</code></pre>
-      <p>Preview the plan. Review it before running the second command, which starts the tool.</p>
-      <pre><code>node ../turnmesh/src/cli.mjs run tasks.json
-node ../turnmesh/src/cli.mjs run tasks.json --yes</code></pre>
+      <figure>
+        <pre><code>node ../turnmesh/src/cli.mjs run tasks.json</code></pre>
+        <figcaption>Preview only. Check the prompt, file list and command before starting the tool.</figcaption>
+      </figure>
+      <figure>
+        <pre><code>node ../turnmesh/src/cli.mjs run tasks.json --yes</code></pre>
+        <figcaption>This starts the configured tool with its own permissions and can use quota.</figcaption>
+      </figure>
       <p>Open the folder after <code>changes in</code> and check for untracked files such as NOTES.md. Compare any reported <code>branch</code> with the starting commit. Both labels can appear even with no new commits. A task can also finish with <code>changed no files</code>. The check only requires a nonempty file. Review its contents and integrate separately.</p>
       <p>After a quota error, a retry needs another eligible, available tool. Look for <code>FAILED</code> and tasks that never started. An attempt can retain work after failure. A dependent task starts from the combined prerequisite changes.</p>
-      <p>The panel is local. <a href="https://github.com/crbazevedo/turnmesh-remote">TurnMesh Remote</a> is an optional project with offline experiments. Core works independently. Read the <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/decisions.md">decision guide</a> before using model calls.</p>
+      <p>The <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/panel.md">panel</a> reads local records. Keep operational data outside every checkout. <a href="https://github.com/crbazevedo/turnmesh-remote">TurnMesh Remote</a> is an optional project with offline experiments. Core works independently. Read the <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/decisions.md">decision guide</a> before using model calls.</p>
       <p>A task may also name a <code>check</code>, such as <code>["npm", "test"]</code>, and the <code>files</code> it may change, such as <code>["src/", "README.md"]</code> (a final <code>/</code> means a whole folder). The check runs in the task's own folder once the tool ends well. A task that fails its check or changes other files is reported as failed, with its work kept; one without them is reported as not checked. Files git ignores are not looked at.</p>
       <ul>
         <li><strong>No background process:</strong> nothing here runs on a timer. State is kept in files for the next command to read.</li>
         <li><strong>Human gates:</strong> public releases, spending, credentials, user-data deletion, and legal/policy decisions need your approval by convention in the skills. It is not a lock: a tool started by <code>run</code> is limited only by its own permissions.</li>
-        <li><strong>Further reading:</strong> <a href="https://github.com/crbazevedo/turnmesh">Repository</a> · <a href="https://github.com/crbazevedo/turnmesh/blob/main/README.md">README</a> · <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/readme-standard.md">README Standard</a> · <a href="https://github.com/crbazevedo/turnmesh/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/crbazevedo/turnmesh/blob/main/RETROS.md">Retrospectives</a></li>
+        <li><strong>Further reading:</strong> <a href="https://github.com/crbazevedo/turnmesh">Repository</a> · <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/README.md">Guide index</a> · <a href="https://github.com/crbazevedo/turnmesh/blob/main/README.md">README</a> · <a href="https://github.com/crbazevedo/turnmesh/blob/main/docs/readme-standard.md">README Standard</a> · <a href="https://github.com/crbazevedo/turnmesh/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/crbazevedo/turnmesh/blob/main/RETROS.md">Retrospectives</a></li>
       </ul>
     </section>
   </article>
@@ -177,7 +183,7 @@ node ../turnmesh/src/cli.mjs run tasks.json --yes</code></pre>
 <div class="layout" style="padding-top:0">
   <div></div>
   <footer>
-    <span>TurnMesh · Zero runtime dependencies · MIT License</span>
+    <span>TurnMesh · Node.js and Git · MIT License</span>
     <span>Editorial design inspired by <a href="https://crbazevedo.github.io/Oficina-Viva/">Oficina Viva</a></span>
   </footer>
 </div>

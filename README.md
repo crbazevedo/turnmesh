@@ -34,7 +34,7 @@ node src/cli.mjs panel --sample
 
 ## Run a task on your project
 
-Use a disposable Git project with an initial commit beside this clone. For offline practice, use the [local stand-in](docs/quickstart.md#local-practice-without-an-account) instead of Claude Code. For the real example, sign in to Claude Code on macOS or Linux. Its preset requests `--permission-mode acceptEdits` and uses your quota. The [Quickstart](docs/quickstart.md) includes setup, expected output and a second tool.
+Use a disposable Git project with an initial commit beside this clone. For offline practice, follow the [local exercise](docs/quickstart.md#local-practice-without-an-account). It uses the [included task](examples/tasks.json) and Node.js. For the real example, sign in to Claude Code on macOS or Linux. Its preset requests `--permission-mode acceptEdits` and uses your quota. It can send project data to its provider. The [Quickstart](docs/quickstart.md) includes setup, expected output and a second tool.
 
 <figure>
 
@@ -69,7 +69,7 @@ A file check runs after the work. The tool keeps its own permissions. A complete
 
 ## Tool support
 
-Claude Code has a built-in command. Other local CLIs need a configured `bin` and `args` with `{prompt}`. The default dispatch planner disables Codex. Choosing a CLI in a standalone task file is a separate decision. Quota figures require supplied readings. Missing measurements stay unknown.
+Claude Code has a built-in command. Other local CLIs need a configured `bin` and `args` with `{prompt}`. Compare [parallel work and tool limits](docs/research/harness-capabilities.md). The default dispatch planner disables Codex. Choosing a CLI in a standalone task file is a separate decision. Quota figures require supplied readings. Missing measurements stay unknown.
 
 ### Antigravity
 
@@ -87,7 +87,7 @@ A standalone `run` records its own attempts. It can launch a tool outside the ma
 
 [Guide index](docs/README.md) · [Website](https://crbazevedo.github.io/turnmesh/) · [Architecture and diagram](docs/architecture.md) · [Optional model calls and spending](docs/decisions.md#before-running-a-decision)
 
-The default branch may include unreleased work. For a specific release, read the documentation at its tag. Commands and file formats may change before 1.0.
+The [package guide](docs/distribution.md) explains how to test an archive offline. The default branch may include unreleased work. For a specific release, read the documentation at its tag. Commands and file formats may change before 1.0.
 
 - [Releases](https://github.com/crbazevedo/turnmesh/releases) · [Changelog](CHANGELOG.md) · [Claims and evidence](docs/claims.md)
 - [Decisions](docs/decisions.md) · [Optional memory](docs/memory.md) · [External reviews](docs/external-reviews.md)
