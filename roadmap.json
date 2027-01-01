@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T18:35:45.804Z",
+  "updatedAt": "2027-01-01T18:43:37.739Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -12217,7 +12217,7 @@
       "workstreamId": "ws-intake-sdlc",
       "title": "Review a proposed change against its parent goal before committing",
       "kind": "sdlc",
-      "status": "pronta",
+      "status": "concluida",
       "priority": "P1",
       "effort": "M",
       "dependsOn": [
@@ -12263,6 +12263,44 @@
         "tests": [
           "test/purpose.test.mjs"
         ]
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "taskId": "TMR-324",
+          "reviewer": "Codex/OpenAI, separate non-author sessions scope_review and goal_review",
+          "independent": false,
+          "commit": "ea0938929e3c5a90c2b6345f80826a96499e8594",
+          "at": "2027-01-01T18:43:37.537Z",
+          "raw": {
+            "testsPassed": false,
+            "confirmedFindings": 3
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "scope": "managed helper admission and planning procedure",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/325",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/325#pullrequestreview-6585359452",
+          "https://github.com/crbazevedo/turnmesh/pull/325#pullrequestreview-6585359516",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53181851570",
+          "https://github.com/crbazevedo/turnmesh/pull/325#pullrequestreview-6585370759",
+          "https://github.com/crbazevedo/turnmesh/pull/325#pullrequestreview-6585370667",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53182236638"
+        ],
+        "limitations": "Trusted plain JSON review evidence. The connector or human must verify identity and meaning. Direct file edits still require protocol and PR review. No host operation.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "45178cb5637a3e488e74fc79e420628563b723e1",
+          "confirmedHead": "ea0938929e3c5a90c2b6345f80826a96499e8594",
+          "authorization": "Owner confirmed absence of a live coordinator in both projects for this round. Recheck GitHub before squash."
+        }
       }
     }
   ],
