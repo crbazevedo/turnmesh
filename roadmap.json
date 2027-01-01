@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T13:49:10.288Z",
+  "updatedAt": "2027-01-01T14:15:28.469Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -7434,12 +7434,22 @@
         ],
         "writeScope": [
           "docs/research/reliability-benchmarks.md",
-          "docs/specs/TMR-193.md"
+          "docs/specs/TMR-193.md",
+          "docs/research/reliability-benchmarks.mjs",
+          "test/reliability-benchmarks.test.mjs"
         ],
         "size": {
-          "files": 2,
+          "files": 4,
           "lines": 300
         }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-193.md",
+        "tests": [
+          "test/reliability-benchmarks.test.mjs"
+        ],
+        "missing": []
       }
     },
     {
