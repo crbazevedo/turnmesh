@@ -24,7 +24,7 @@ function contexts(rows) {
   })
   const capacities = entries((x) => x.capacity)
   const fleet = entries((x) => ({ ...DEFAULT_HARNESS_FLEET[x.id], enabled: x.enabled,
-    available: x.available, capacity: x.capacity, headroomPct: x.left, observedAt: x.observedAt }))
+    promoCredits: x.promoCredits === true, available: x.available, capacity: x.capacity, headroomPct: x.left, observedAt: x.observedAt }))
   return { router: { budgets, used, capacities, stats: {} }, dispatch: { fleet, initialLoad: used } }
 }
 
@@ -71,17 +71,17 @@ const cases = [
   ['gemini-code', task(), [h(ge)], none],
   ['muse-code', task(), [h(m)], none],
   ['muse-email', task({ kind: 'email' }), [h(m)], both(m)],
-  ['gemini-review', task({ kind: 'review' }), [h(ge)], routerOnly(ge)],
+  ['gemini-review', task({ kind: 'review' }), [h(ge)], both(ge)],
   ['claude-image-fallback', task({ kind: 'image' }), [h(c)], none],
   ['unsupported-kind', task({ kind: 'fixture_unknown' }), [h(c)], none],
   ['grok-audit', task({ kind: 'audit' }), [h(g)], dispatchOnly(g)],
-  ['promo-L', task({ effort: 'L' }), [h(g)], routerOnly(g)],
-  ['promo-L-override', task({ effort: 'L', allowPromoOverride: true }), [h(g)], both(g)],
+  ['promo-L', task({ effort: 'L' }), [h(g, { promoCredits: true })], routerOnly(g)],
+  ['promo-L-override', task({ effort: 'L', allowPromoOverride: true }), [h(g, { promoCredits: true })], both(g)],
   ['review-author-preference', task({ kind: 'review', authorHarness: c, homeHarness: c }), [h(c), h(a)],
-    expected([c, a], [c, a], c, a, true)],
-  ['review-self-only', task({ kind: 'review', authorHarness: c }), [h(c)], both(c)],
+    expected([c, a], [a], c, a, true)],
+  ['review-self-only', task({ kind: 'review', authorHarness: c }), [h(c)], routerOnly(c)],
   ['review-exhausted-independent', task({ kind: 'review', authorHarness: c, effort: 'S' }), [h(c), h(a, { left: 0 })],
-    expected([c], [c, a], c, a, true)],
+    expected([c], [a], c, a, true)],
   ['review-unknown-no-pressure', task({ kind: 'review', authorHarness: c, effort: 'S' }), [h(a, { left: null })],
     expected([a], [a], a, a, true), [outside]],
   ['review-reserve-24', task({ kind: 'review', authorHarness: c, effort: 'S' }), [h(a, { left: 24 })],
@@ -94,7 +94,7 @@ const cases = [
     expected([], [], null, outside.id, true, true), [outside]],
   ['review-outside-limit', task({ kind: 'review', authorHarness: c, effort: 'S' }), [h(a, { left: 0 })],
     expected([], [a], null, a, true), [{ ...outside, usedToday: 1 }]],
-  ['ranking-affinity-vs-promo', task({ homeHarness: c }), [h(g), h(c)], expected([g, c], [g, c], c, g)]
+  ['ranking-affinity-vs-order', task({ homeHarness: c }), [h(g), h(c)], expected([g, c], [g, c], c, g)]
 ]
 for (const [name, t, rows, want, reviewers] of cases) {
   test('TMR-189 matrix: ' + name, () => assert.deepEqual(observe(t, rows, reviewers), want))
@@ -128,7 +128,8 @@ test('TMR-189 outside fallback: opt-in daily limit is consumed within a batch', 
   const { dispatch } = contexts([h(c, { capacity: 2 })])
   const plan = planMultiHarnessDispatch([t, { ...t, id: 'second' }], { ...dispatch, externalReviewers: [outside] })
   assert.deepEqual(plan.assignments.map((p) => [p.harness, p.independentReview, p.external === true]),
-    [[outside.id, true, true], [c, false, false]])
+    [[outside.id, true, true]])
+  assert.deepEqual(plan.unassigned.map(x => x.taskId), ['second'])
 })
 
 test('TMR-189 slot boundary: managed prefilter differs from raw dispatch and router', () => {

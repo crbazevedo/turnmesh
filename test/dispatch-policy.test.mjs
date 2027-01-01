@@ -2,55 +2,63 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DEFAULT_HARNESS_FLEET, planMultiHarnessDispatch } from '../src/dispatch-policy.mjs'
 
-test('planMultiHarnessDispatch spreads work across antigravity, claude, grok, gemini, muse and never codex', () => {
-  const plan = planMultiHarnessDispatch([
-    { id: 'c1', kind: 'code', effort: 'M' },
-    { id: 'r1', kind: 'review', effort: 'S', authorHarness: 'antigravity' },
-    { id: 'r2', kind: 'audit', effort: 'S', authorHarness: 'antigravity' },
-    { id: 'res1', kind: 'research', effort: 'S' },
-    { id: 'p1', kind: 'email', effort: 'S' }
-  ])
-  assert.equal(plan.unassigned.length, 0)
-  const byId = Object.fromEntries(plan.assignments.map((a) => [a.taskId, a]))
-  assert.equal(byId.res1.harness, 'gemini')
-  assert.equal(byId.p1.harness, 'muse')
-  assert.notEqual(byId.r1.harness, 'antigravity')
-  assert.notEqual(byId.r2.harness, 'antigravity')
-  assert.equal(byId.r1.independentReview, true)
-  assert.ok(plan.assignments.every((a) => a.harness !== 'codex'))
-  assert.equal(DEFAULT_HARNESS_FLEET.codex.enabled, false)
+const coders = ['antigravity', 'claude', 'codex', 'grok']
+const codeTask = { id: 'first', kind: 'code', priority: 'P0', effort: 'L' }
+const member = (patch = {}) => ({ enabled: true, roles: ['code', 'review', 'audit'], capacity: 1, ...patch })
+const roster = names => Object.fromEntries(names.map(id => [id, member()]))
+const run = (fleet, task = codeTask) => planMultiHarnessDispatch([task], { fleet }).assignments[0]
+
+test('C1 immutable sample settings give equivalent workers equal planning capacity and scores', () => {
+  for (const name of coders) {
+    const entry = DEFAULT_HARNESS_FLEET[name]
+    assert.equal(entry.enabled, true)
+    assert.equal(entry.capacity, 2)
+    assert.equal(entry.promoCredits, false)
+    assert.equal(entry.model, null)
+    assert.ok(Object.isFrozen(entry) && Object.isFrozen(entry.roles))
+    assert.deepEqual(entry.roles, DEFAULT_HARNESS_FLEET.codex.roles)
+    assert.ok(entry.roles.includes('docs'))
+    assert.equal(run({ [name]: entry }).score, run(roster(['other'])).score)
+  }
+  const results = Array.from({ length: 24 }, (_, n) =>
+    planMultiHarnessDispatch([{ ...codeTask, id: 'job-' + n }]).assignments[0].harness)
+  assert.deepEqual(new Set(results), new Set(coders))
 })
 
-test('planMultiHarnessDispatch respects capacity and prefers claude on effort L', () => {
-  const plan = planMultiHarnessDispatch([
-    { id: 'arch-L', kind: 'spec', effort: 'L' },
-    { id: 's1', kind: 'code', effort: 'S' },
-    { id: 's2', kind: 'code', effort: 'S' }
-  ])
-  const byId = Object.fromEntries(plan.assignments.map((a) => [a.taskId, a]))
-  assert.equal(byId['arch-L'].harness, 'claude')
-  const used = new Set(plan.assignments.map((a) => a.harness))
-  assert.ok(used.size >= 2, 'must spread across multiple harnesses')
+test('C2 explicit configuration follows the role through renaming, order and P0 load changes', () => {
+  for (const name of [...coders, 'aux', 'gemini', 'muse']) {
+    const peer = 'second'
+    const pair = roster([name, peer])
+    assert.equal(run(pair).harness, name)
+    assert.equal(run(roster([peer, name])).harness, peer)
+    assert.equal(run({ ...pair, [peer]: member({ headroomPct: 90 }) }).harness, peer)
+    const plan = planMultiHarnessDispatch([codeTask, { id: 'later', kind: 'code' }], { fleet: pair, initialLoad: { [name]: 1 } })
+    assert.deepEqual(plan.assignments.map(a => [a.taskId, a.harness]), [['first', peer]])
+    for (const patch of [{ enabled: false }, { available: false }, { roles: [] }, { roles: ['review'] },
+      { capacity: 0 }, { capacity: undefined }, { promoCredits: true }])
+      assert.equal(run({ [name]: member(patch) }), undefined)
+    for (const kind of ['review', 'audit']) {
+      const review = { ...codeTask, kind, authorHarness: name }
+      assert.equal(run(roster([name]), review), undefined)
+      assert.equal(run(pair, review).harness, peer)
+      assert.equal(run(pair, { ...review, authorHarness: peer }).harness, name)
+    }
+    assert.equal(run({ [name]: member({ roles: ['personal'] }) }, { ...codeTask, kind: 'personal' }).harness, name)
+  }
 })
 
-test('planMultiHarnessDispatch enforces review independence, XL routing, S/M promo allowlist, and assignedIds idempotency', () => {
-  // 3 L reviews authored by claude must NEVER self-review while other harnesses have slots
-  const reviews = planMultiHarnessDispatch([
-    { id: 'rv1', kind: 'review', effort: 'L', authorHarness: 'claude' },
-    { id: 'rv2', kind: 'review', effort: 'L', authorHarness: 'claude' },
-    { id: 'rv3', kind: 'review', effort: 'L', authorHarness: 'claude' }
-  ])
-  assert.ok(reviews.assignments.every((a) => a.harness !== 'claude' && a.independentReview === true))
-
-  // XL routes to claude even with 1 active task; unknown effort does NOT get grok promo bonus
-  const xl = planMultiHarnessDispatch([
-    { id: 'xl-1', kind: 'code', effort: 'XL' },
-    { id: 'dup', kind: 'code', effort: 'S' }
-  ], { initialLoad: { claude: 1 }, assignedIds: ['dup'] })
-  assert.equal(xl.assignments[0].harness, 'claude')
-  assert.equal(xl.skipped.length, 1)
-  assert.equal(xl.skipped[0].taskId, 'dup')
+test('C2 an explicit local promotion retains its budget and only a true override permits large work', () => {
+  const fleet = { local: member({ promoCredits: true }) }
+  for (const effort of ['L', 'XL']) {
+    assert.equal(run(fleet, { ...codeTask, effort }), undefined)
+    assert.equal(run(fleet, { ...codeTask, effort, allowPromoOverride: 'false' }), undefined)
+    assert.equal(run(fleet, { ...codeTask, effort, allowPromoOverride: true }).harness, 'local')
+  }
+  const plan = planMultiHarnessDispatch([codeTask, { id: 'skip', kind: 'code' }], { fleet, assignedIds: ['skip'] })
+  assert.deepEqual(plan.skipped.map(a => a.taskId), ['skip'])
+  assert.equal(plan.unassigned.length, 1)
 })
+
 
 test('deriveDispatchState derives load/assignedIds and warns on stale, missing timestamp, and unknown harness', async () => {
   const { deriveDispatchState } = await import('../src/dispatch-policy.mjs')
@@ -83,21 +91,6 @@ test('a task already dispatched, in review or in integration is not dispatched a
   for (const status of ['pronta', 'falhou', 'concluida', 'constructor', undefined]) assert.deepEqual(plan(status), [{}, 1], String(status))
 })
 
-test('promo harnesses never drain credits on L/XL tasks without explicit allowPromoOverride', () => {
-  const plan = planMultiHarnessDispatch(
-    [{ id: 'big-L', kind: 'code', effort: 'L' }],
-    { initialLoad: { claude: 2, antigravity: 3 } }
-  )
-  assert.equal(plan.assignments.length, 0)
-  assert.equal(plan.unassigned[0].taskId, 'big-L')
-
-  const overridden = planMultiHarnessDispatch(
-    [{ id: 'big-L', kind: 'code', effort: 'L', allowPromoOverride: true }],
-    { initialLoad: { claude: 2, antigravity: 3 } }
-  )
-  assert.equal(overridden.assignments[0].harness, 'grok')
-})
-
 test('orderTasksByProjectWeight prevents single-project bursts from starving sibling projects (TM-090)', async () => {
   const { orderTasksByProjectWeight } = await import('../src/dispatch-policy.mjs')
   const tasks = [
@@ -111,4 +104,35 @@ test('orderTasksByProjectWeight prevents single-project bursts from starving sib
   ]
   const ordered = orderTasksByProjectWeight(tasks)
   assert.deepEqual(ordered.slice(0, 4).map((t) => t.id), ['tm-1', 'tm-2', 'rc-1', 'ov-1'])
+})
+
+test('C2 managed role fallback never expands into newly illustrated work', async () => {
+  const { planningEntry, planSlots } = await import('../src/slots.mjs')
+  const busy = planSlots({ harnesses: { Aux: member() }, active: [{ id: 'a', harness: 'aUX' }] })
+  assert.equal(busy.free, 0)
+  assert.deepEqual(busy.idle, [])
+  for (const [name, kind] of [['codex', 'docs'], ['gemini', 'review'], ['muse', 'code'], ['custom', 'review']]) {
+    assert.equal(run({ [name]: planningEntry(name, {}, 1) }, { ...codeTask, kind }), undefined)
+    assert.equal(run({ [name]: planningEntry(name, { roles: [kind] }, 1) }, { ...codeTask, kind }).harness, name)
+  }
+  const hold = { ...codeTask, kind: 'review', authorHarness: ' Codex ' }
+  assert.equal(run({ codex: member() }, hold), undefined)
+  const rejected = planMultiHarnessDispatch([hold], { fleet: {}, externalReviewers: [{ id: 'codex', available: true }] })
+  assert.deepEqual(rejected.assignments, [])
+  assert.equal(run(roster(['peer']), { ...codeTask, authorHarness: 'other' }).independentReview, false)
+  const anonymous = { ...hold, authorHarness: '  ' }
+  const outside = [{ id: 'peer', available: true }]
+  assert.deepEqual(planMultiHarnessDispatch([anonymous], { fleet: {}, externalReviewers: outside }).assignments, [])
+  assert.equal(run(roster(['peer']), anonymous).independentReview, false)
+})
+
+test('C2 mixed work stays in order, respects the supported examples and spreads matching roles', () => {
+  const tasks = ['code', 'code', 'review', 'research', 'email'].map((kind, i) =>
+    ({ id: String(i), kind, authorHarness: 'codex' }))
+  const planned = planMultiHarnessDispatch(tasks).assignments
+  assert.deepEqual(planned.map(p => p.taskId), tasks.map(t => t.id))
+  assert.notEqual(planned[0].harness, planned[1].harness)
+  assert.notEqual(planned[2].harness, 'codex')
+  assert.equal(planned[2].independentReview, true)
+  assert.deepEqual(planned.slice(3).map(p => p.harness), ['gemini', 'muse'])
 })
