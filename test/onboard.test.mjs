@@ -158,3 +158,23 @@ test('C4 never drops a tip choice when the tool question is unanswered or HOME i
     assert.deepEqual(readdirSync(p.cwd), [])
   }
 })
+
+test('C4 rechecks the preference after waiting for a terminal answer', async t => {
+  const { spawn } = await import('node:child_process')
+  const p = setup(t)
+  const args = ['--preview', 'personal']
+  assert.equal(p.run(...args, '--have', 'none', '--tips', 'start').status, 0)
+  const child = spawn(process.execPath, ['--import', 'data:text/javascript,process.stdin.isTTY=true', CLI, 'onboard', ...args],
+    { env: { HOME: join(p.cwd, '..'), PATH: '' }, cwd: p.cwd, timeout: 8000 })
+  let out = ''
+  child.stdout.on('data', s => { out += s })
+  let optOut
+  child.stderr.once('data', () => {
+    optOut = p.run(...args, '--tips', 'off', '--json')
+    child.stdin.end('none\n')
+  })
+  assert.equal(await new Promise(done => child.on('close', done)), 0)
+  assert.equal(optOut.status, 0)
+  assert.match(out, /Sample draft/)
+  assert.doesNotMatch(out, /Who will check the result/)
+})

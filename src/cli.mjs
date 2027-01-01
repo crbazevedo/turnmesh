@@ -479,7 +479,7 @@ async function runOnboard(args) {
   } else if (!json) console.log(`${formatFound(tools)}\n`)
   const report = onboard({ have, tools, also, events })
   if (mode) {
-    report.tips = tips
+    report.tips = localTips()
     report.draft = sampleDraft(mode, have[0], tools, disabled)
     if (!json) console.log(formatDraft(report) + '\n')
   }
