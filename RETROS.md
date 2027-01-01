@@ -1,5 +1,7 @@
 # Retrospectives
 
+These historical notes preserve the original context. Retro 001 includes another project. Its figures belong to their named projects and dates. Use the [roadmap](roadmap.json) for current work and the [changelog](CHANGELOG.md) for releases.
+
 ## Retro 001 — 2026-12-23
 ### What went well
 - Published both another project's repository (`v0.1.49`, 99 tests, benchmark `replay10k 2.32ms`) and `crbazevedo/turnmesh` (`v0.4.0`, 22 tests, `readiness 100/100`) with HTTPS GitHub Pages and green GitHub Actions CI.

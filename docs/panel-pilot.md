@@ -9,7 +9,9 @@ node --test test/panel-continuity.test.mjs
 node --test test/panel*.test.mjs test/authority-integration.test.mjs test/custody-restart.test.mjs
 ```
 
-## Recorded disposable rehearsal
+## Recorded disposable rehearsal on 2026-12-31
+
+These measurements describe the [original rehearsal](https://github.com/crbazevedo/turnmesh/pull/295) against the revision above. They do not establish current host readiness or a completed live transfer.
 
 The baseline and screen checks ran locally on Linux, Node 24.24.0. Each row is
 one independent temporary publisher, host, telemetry directory, worker and Git repo.

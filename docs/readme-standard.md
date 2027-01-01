@@ -19,6 +19,6 @@ A repository `README.md` is a **60-second product entry point**, not a changelog
 
 ## What Stays in `docs/` (not `README.md`)
 - Full directory layout trees → `docs/architecture.md`
-- Complete CLI flag references → GitHub Pages (`docs/index.html`)
+- Command syntax comes from `node src/cli.mjs --help`. The [site](index.html) gives an overview. The [guide index](README.md) links usage, reference and dated evidence.
 - Release history and version narratives → `CHANGELOG.md`
 - Retrospectives and process logs → `RETROS.md`

@@ -225,7 +225,7 @@
 - **TMR-260** `concluida` `P1` `sdlc` `M` [deps: TMR-258] — Make read-only program entry and restart decisions explicit _(https://github.com/crbazevedo/turnmesh/issues/260)_
 - **TMR-262** `concluida` `P1` `sdlc` `M` [deps: TMR-185, TMR-258, TMR-260] — Distinguish confirmed coordinator absence from unknown live state before landing _(https://github.com/crbazevedo/turnmesh/issues/262)_
 
-## Docs, Live UI & Observability (98% · 42/43)
+## Docs, Live UI & Observability (95% · 42/44)
 ### Live UI & GitHub Pages — 100% (31/31) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
@@ -259,7 +259,7 @@
 - **TM-178** `concluida` `P2` `code` `S` [deps: TM-174] — The website shows the seven outer loops and how to run your own tasks
 - **TMR-305** `concluida` `P1` `bug` `M` — Match delivery dates by GitHub owner, repository and PR _(https://github.com/crbazevedo/turnmesh/issues/305)_
 
-### A newcomer runs the demo and their own tasks in ten minutes, from the README alone — 89% (8/9)
+### A newcomer runs the demo and their own tasks in ten minutes, from the README alone — 80% (8/10)
 - **TM-190** `concluida` `P0` `docs` `M` — Every claim in the README, docs and site points to the code that backs it _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. The README's own dispatch-plan example fails in a clean clone)_
 - **TM-191** `concluida` `P0` `code` `M` [deps: TM-196] — doctor says what works on this machine, what is unknown, and what to do next _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. doctor reports Node missing while running on Node)_
 - **TM-192** `concluida` `P0` `code` `M` [deps: TM-191, TM-194] — init and demo are useful on a machine with no AI tool set up _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. demo prints raw JSON, and init writes nothing when Claude is missing)_
@@ -269,6 +269,7 @@
 - **TMR-301** `concluida` `P1` `sdlc` `M` — Keep local run files out of Git and the Core package _(https://github.com/crbazevedo/turnmesh/issues/301)_
 - **TMR-303** `concluida` `P0` `docs` `M` — Reconcile the panel, decision and handoff instructions _(https://github.com/crbazevedo/turnmesh/issues/303)_
 - **TMR-304** `concluida` `P1` `docs` `M` — Make the sample workflow and role catalog portable _(https://github.com/crbazevedo/turnmesh/issues/304)_
+- **TMR-307** `revisao` `P1` `docs` `M` [deps: TMR-305, TMR-306] — Index Core guides and check documentation against the repository _(https://github.com/crbazevedo/turnmesh/issues/307)_
 
 ### The panel and the repository read well in US English — 100% (3/3)
 - **TM-196** `concluida` `P0` `docs` `M` — All repository text is in US English _(Asked by the owner on 2026-12-24)_
