@@ -179,10 +179,11 @@ export function planMultiHarnessDispatch(tasks = [], { fleet = DEFAULT_HARNESS_F
  * Survives context compaction without double-dispatching in-flight work: tasks
  * dispatched, running, in review or in integration all count.
  */
-export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, externalReviewers = [], now = Date.now(), staleMs = 7_200_000 } = {}) {
+export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, externalReviewers = [], includeActive = false, now = Date.now(), staleMs = 7_200_000 } = {}) {
   if (!pointers || !Array.isArray(pointers.items)) {
     throw new Error('deriveDispatchState requires { items: Array }')
   }
+  const active = []
   const roster = new Set([...Object.keys(fleet), ...externalReviewers.map(r => r.id)])
   const initialLoad = {}
   const assignedSet = new Set()
@@ -203,6 +204,7 @@ export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, e
     const tsMs = lastSign(item)
     if (!Number.isFinite(tsMs)) {
       warnings.push({ id: item.id, reason: 'no_timestamp' })
+      active.push({ harness, repo: item.repo, pr: item.pr, commit: item.commit })
       initialLoad[harness] = (initialLoad[harness] || 0) + 1
       continue
     }
@@ -212,8 +214,9 @@ export function deriveDispatchState(pointers, { fleet = DEFAULT_HARNESS_FLEET, e
       continue
     }
 
+    active.push({ harness, repo: item.repo, pr: item.pr, commit: item.commit })
     initialLoad[harness] = (initialLoad[harness] || 0) + 1
   }
 
-  return { initialLoad, assignedIds: [...assignedSet], warnings }
+  return { initialLoad, assignedIds: [...assignedSet], warnings, ...(includeActive && { active }) }
 }

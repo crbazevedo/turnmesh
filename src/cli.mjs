@@ -19,7 +19,7 @@ import { formatDoctor, quote } from './doctor.mjs'
 import { findTools, PLACEHOLDER, writeStarter } from './init.mjs'
 import { sampleDraft, guidance, formatDraft, findInstalled, formatFound, formatOnboard, formatQuestion, onboard, parseAnswer } from './onboard.mjs'
 import { applyIntakeDecision, assessRoadmapImpact, createBugReport, createIntakeProposal, prioritizeBugs, shouldTriggerProactive } from './intake.mjs'
-import { evaluateLoopPolicy } from './loop-policy.mjs'
+import { countOutstanding, evaluateLoopPolicy } from './loop-policy.mjs'
 import { errandRotation, loopHealth } from './loop-health.mjs'
 import { measureLoops } from './loop-metrics.mjs'
 import { measureUtilization, planSlots } from './slots.mjs'
@@ -898,15 +898,29 @@ if (cmd === 'demo') {
     const opts = { ...(parsed.options || {}) }
     const reviewConfig = optValue('--reviews')
     if (reviewConfig && Object.hasOwn(opts, 'externalReviewers')) fail('Choose one outside roster: --reviews or options.externalReviewers.')
-    if (reviewConfig) opts.externalReviewers = reviewersNow({ config: orFail(() => loadReviewConfig(reviewConfig)), events: readEvents(optValue('--log') || 'events.jsonl'), hasKey: Boolean(readKey()) })
+    const events = reviewConfig ? readEvents(optValue('--log') || 'events.jsonl') : []
+    if (reviewConfig) {
+      const config = orFail(() => loadReviewConfig(reviewConfig))
+      opts.externalReviewers = reviewersNow({ config, events, hasKey: config.openrouter.enabled && Boolean(readKey()) }).map(r => {
+        const entry = config[r.id]
+        for (const key of ['roles', 'promoCredits', 'capacity']) if (Object.hasOwn(entry, key)) r[key] = entry[key]
+        if (entry.available === false) r.available = false
+        return r
+      })
+    }
+    let active = []
     const pointersFile = optValue('--pointers')
     let warnings = []
     if (pointersFile) {
-      const derived = deriveDispatchState(orFail(() => readJson(pointersFile)), { fleet: opts.fleet, externalReviewers: opts.externalReviewers })
+      const derived = deriveDispatchState(orFail(() => readJson(pointersFile)), {
+        fleet: opts.fleet, externalReviewers: opts.externalReviewers, includeActive: true
+      })
+      active = derived.active
       opts.initialLoad = derived.initialLoad
       opts.assignedIds = [...new Set([...(opts.assignedIds || []), ...derived.assignedIds])]
       warnings = derived.warnings
     }
+    if (reviewConfig) countOutstanding(opts.initialLoad ??= {}, active, opts.externalReviewers, events, Date.now())
     const plan = planMultiHarnessDispatch(tasks, opts)
     console.log(JSON.stringify(warnings.length ? { ...plan, warnings } : plan, null, 2))
   }

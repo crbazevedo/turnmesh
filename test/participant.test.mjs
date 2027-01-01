@@ -194,3 +194,19 @@ test('C3 --reviews cannot replace an explicit outside roster and lose its exclus
   assert.throws(() => execFileSync(process.execPath, [cli, 'dispatch-plan', JSON.stringify(input),
     '--reviews', 'review.json', '--log', 'empty'], { env: { HOME: cwd }, cwd, stdio: 'pipe' }), /choose one outside roster/i)
 })
+
+test('C3 file-based reviewers keep explicit limits and outstanding reviews', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'file-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url))
+  const input = { tasks: [{ id: 'review', kind: 'review', effort: 'L', authorHarness: 'author' }], options: { fleet: {} } }
+  const count = limits => {
+    writeFileSync(join(cwd, 'review.json'), JSON.stringify({ github: { enabled: true, ...limits } }))
+    return JSON.parse(execFileSync(process.execPath, [cli, 'dispatch-plan', JSON.stringify(input), '--reviews', 'review.json', '--log', 'local'], { cwd, env: { HOME: cwd } })).assignments.length
+  }
+  assert.equal(count({}), 1)
+  for (const hold of [{ roles: [] }, { capacity: 0 }, { promoCredits: true }, { available: false }]) assert.equal(count(hold), 0)
+  writeFileSync(join(cwd, 'local'), JSON.stringify({ type: 'external_review_requested', at: new Date().toISOString(), reviewer: 'github', repo: 'o/r', pr: 1, commit: 'abc' }))
+  assert.equal(count({ capacity: 1 }), 0)
+  assert.equal(count({ capacity: 2, dailyLimit: 2 }), 1)
+})

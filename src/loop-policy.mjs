@@ -26,26 +26,12 @@ function readReviews(reviews) {
   return { fix, verify }
 }
 
-/**
- * For each pull request waiting for a review: the findings an outside reviewer
- * already gave on its commit, or the outside request that is due now. Without a
- * commit, or without the harnesses' live state, nothing new is sent.
- */
-function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harnesses }, activeTasks, now) {
-  const reviews = [], requests = []
-  const list = (v) => (Array.isArray(v) ? v : [])
-  const fleet = Object.fromEntries(Object.entries(harnesses ?? {}).map(([id, h]) => {
-    const { slots } = usableSlots(h, now)
-    return [id, planningEntry(id, h, slots)]
-  }))
-  const load = {}
-  for (const t of activeTasks) if (t?.harness) load[t.harness] = (load[t.harness] ?? 0) + 1
+export function countOutstanding(load, activeTasks, externalReviewers, events, now) {
   // Count each pending review once even if its PR disappeared or moved in the list.
   // Mirror an active task only on an exact repository, PR, commit and reviewer match.
   const requestKey = row => JSON.stringify([row.repo, String(row.pr), row.commit])
-  const events = list(reviewEvents)
   for (const id of ['openrouter', 'github']) {
-    if (!list(externalReviewers).some(r => r?.id === id && Object.hasOwn(r, 'capacity'))) continue
+    if (!externalReviewers.some(r => r?.id === id && Object.hasOwn(r, 'capacity'))) continue
     const mirrored = new Set(activeTasks.filter(t => t?.harness === id && t.repo && t.pr && t.commit).map(requestKey))
     const pending = new Map()
     for (const e of events) {
@@ -61,6 +47,23 @@ function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harness
       if (state === 'running' || state === 'collect') load[id] = (load[id] ?? 0) + 1
     }
   }
+}
+
+/**
+ * For each pull request waiting for a review: the findings an outside reviewer
+ * already gave on its commit, or the outside request that is due now. Without a
+ * commit, or without the harnesses' live state, nothing new is sent.
+ */
+function outsideReviews({ pullRequests, externalReviewers, reviewEvents, harnesses }, activeTasks, now) {
+  const reviews = [], requests = []
+  const list = (v) => (Array.isArray(v) ? v : [])
+  const fleet = Object.fromEntries(Object.entries(harnesses ?? {}).map(([id, h]) => {
+    const { slots } = usableSlots(h, now)
+    return [id, planningEntry(id, h, slots)]
+  }))
+  const load = {}
+  for (const t of activeTasks) if (t?.harness) load[t.harness] = (load[t.harness] ?? 0) + 1
+  countOutstanding(load, activeTasks, list(externalReviewers), list(reviewEvents), now)
   const seen = new Set()
   for (const p of list(pullRequests)) {
     if (!p?.repo || !p.pr || !p.commit || seen.has(`${p.repo}#${p.pr}`)) continue
