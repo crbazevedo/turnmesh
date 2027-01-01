@@ -66,6 +66,22 @@ export function openRouterUse(events, now = Date.now()) {
   return { today: sent.filter((t) => Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === day).length, lastMinute: sent.filter((t) => now - t < 60_000).length }
 }
 
+// Expose only local planning limits. A setting can narrow an existing result.
+function planningLimits(row, config) {
+  if (Object.hasOwn(config, 'roles')) {
+    const roles = config.roles
+    row.roles = Array.isArray(roles) && roles.every(r => typeof r === 'string') ? [...roles] : []
+  }
+  if (Object.hasOwn(config, 'capacity'))
+    row.capacity = Number.isSafeInteger(config.capacity) && config.capacity > 0 ? config.capacity : 0
+  if (Object.hasOwn(config, 'promoCredits')) row.promoCredits = config.promoCredits !== false
+  if (Object.hasOwn(config, 'available') && config.available !== true && row.available) {
+    row.available = false
+    row.reason = 'unavailable'
+  }
+  return row
+}
+
 /** Which outside reviewers can take work now, for the dispatch planner. */
 export function reviewersNow({ config, events = [], hasKey = false, now = Date.now() }) {
   const { openrouter: o, github: g } = config, use = openRouterUse(events, now)
@@ -78,7 +94,7 @@ export function reviewersNow({ config, events = [], hasKey = false, now = Date.n
   return [
     { id: 'openrouter', available: !why, reason: why, model: o.models[0] ?? null, usedToday: use.today, dailyLimit: o.dailyLimit },
     { id: 'github', available: !ghWhy, reason: ghWhy, model: null, usedToday: asked, dailyLimit: g.dailyLimit }
-  ]
+  ].map(row => planningLimits(row, config[row.id]))
 }
 
 const text = { type: 'string' }, maybeText = { type: ['string', 'null'] }
