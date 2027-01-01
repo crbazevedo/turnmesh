@@ -11,10 +11,12 @@ import { readResetTime } from './budget.mjs'
 /** Below this share of quota a harness finishes what it has and starts nothing new. */
 export const QUOTA_RESERVE_PCT = 8
 
+const enabled = h => h.enabled === true || (!Object.hasOwn(h, 'enabled') && !Object.hasOwn(h, 'roles'))
+
 /** How many slots a harness offers now, and why none when it offers none. */
 export function usableSlots(harness = {}, now = Date.now()) {
   const none = (reason) => ({ slots: 0, reason })
-  if (harness.enabled === false) return none('disabled')
+  if (!enabled(harness)) return none('disabled')
   if (harness.start === 'none') return none('no_way_to_start')
   if (harness.available === false) {
     const back = readResetTime(harness.until)
@@ -40,7 +42,7 @@ const legacyRoles = {
 
 export function planningEntry(id, state, slots) {
   const fallback = Object.hasOwn(legacyRoles, id) ? [...legacyRoles[id]] : []
-  return { enabled: state.enabled !== false && slots > 0, capacity: slots, headroomPct: state.headroomPct,
+  return { enabled: enabled(state) && slots > 0, capacity: slots, headroomPct: state.headroomPct,
     roles: Object.hasOwn(state, 'roles') ? state.roles : fallback,
     promoCredits: state.promoCredits ?? false, model: state.model ?? null }
 }
