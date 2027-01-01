@@ -31,6 +31,8 @@ test('C2: shorthand needs unique evidence, conflicted dates stay unknown and a r
   }
   assert.equal(burn([story(undefined, 'PR #8')], history).undatedDone, 0)
   assert.equal(burn([story('https://example.org/one/turnmesh/pull/8', 'PR #8')], history).undatedDone, 1)
+  assert.equal(burn([story(undefined, 'turnmesh/pull/8')], history).undatedDone, 0)
+  assert.equal(burn([story(undefined, 'turnmesh#7')], [...history, history[0]]).undatedDone, 1)
   const s = story(url('one/turnmesh', 8))
   assert.equal(burn([s], [...history, history[2]]).undatedDone, 0)
   assert.equal(burn([s], [...history, pr('one/turnmesh', 8, '2026-12-01')]).undatedDone, 1)

@@ -224,8 +224,8 @@
 - **TMR-260** `concluida` `P1` `sdlc` `M` [deps: TMR-258] — Make read-only program entry and restart decisions explicit _(https://github.com/crbazevedo/turnmesh/issues/260)_
 - **TMR-262** `concluida` `P1` `sdlc` `M` [deps: TMR-185, TMR-258, TMR-260] — Distinguish confirmed coordinator absence from unknown live state before landing _(https://github.com/crbazevedo/turnmesh/issues/262)_
 
-## Docs, Live UI & Observability (98% · 41/42)
-### Live UI & GitHub Pages — 100% (30/30) · target 2026-12-24
+## Docs, Live UI & Observability (95% · 41/43)
+### Live UI & GitHub Pages — 97% (30/31) · target 2026-12-24
 - **UI-PAGES** `concluida` `P0` `docs` `M` @antigravity — English GitHub Pages for both repos _(HTTP 200 live)_
 - **UI-FILTERS** `concluida` `P1` `code` `S` @antigravity [deps: UI-PAGES] — Comando ritual filters (RCA/Retro/Wrap-up) _(painel/index.html updated)_
 - **UI-ROADMAP** `concluida` `P0` `code` `S` @antigravity [deps: TM-044] — Roadmap drawer showing real user stories & assignments _(painel/server.mjs + index.html live on :8770)_
@@ -256,6 +256,7 @@
 - **TM-126** `concluida` `P0` `default` `M` [deps: TM-125] — Rituals tab: browse retros & plannings, planned vs actual
 - **TM-127** `concluida` `P0` `default` `M` [deps: TM-125] — Stats overhaul: flow, quality, harness & forecast charts
 - **TM-178** `concluida` `P2` `code` `S` [deps: TM-174] — The website shows the seven outer loops and how to run your own tasks
+- **TMR-305** `revisao` `P1` `bug` `M` — Match delivery dates by GitHub owner, repository and PR _(https://github.com/crbazevedo/turnmesh/issues/305)_
 
 ### A newcomer runs the demo and their own tasks in ten minutes, from the README alone — 89% (8/9)
 - **TM-190** `concluida` `P0` `docs` `M` — Every claim in the README, docs and site points to the code that backs it _(Mission given by the owner on 2026-12-24; author and reviewer must be different harnesses. The README's own dispatch-plan example fails in a clean clone)_

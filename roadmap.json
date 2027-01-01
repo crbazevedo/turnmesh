@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T11:55:21.491Z",
+  "updatedAt": "2027-01-01T11:57:25.191Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -11536,6 +11536,62 @@
           "confirmedHead": "98e33eba54036d13ba7c2c0c5b3bc764ba71ac4d",
           "authorization": "Owner confirmed no live coordinator for this round. Remote work is in a separate repository. Recheck refs and conflicts before squash. Reconcile local tasks, effects and reservations before operational use."
         }
+      }
+    },
+    {
+      "id": "TMR-305",
+      "milestoneId": "ms-ui-v050",
+      "workstreamId": "ws-docs-ui",
+      "title": "Match delivery dates by GitHub owner, repository and PR",
+      "status": "revisao",
+      "priority": "P1",
+      "effort": "M",
+      "kind": "bug",
+      "dependsOn": [],
+      "evidence": "https://github.com/crbazevedo/turnmesh/issues/305",
+      "contract": {
+        "doneCriteria": [
+          {
+            "id": "C1",
+            "text": "Match explicit GitHub links and qualified references without collisions across owners or repositories. Ignore the order of cache rows."
+          },
+          {
+            "id": "C2",
+            "text": "Resolve shorthand only with one matching identity and date. Refuse conflicting evidence, duplicate dates that disagree and invalid explicit URLs. Preserve completedAt."
+          },
+          {
+            "id": "C3",
+            "text": "Recover all twelve dated points from the Remote audit at f40397f, retain the Core comparison and run the existing analytics suite."
+          }
+        ],
+        "writeScope": [
+          "docs/specs/TMR-305.md",
+          "test/analytics-identity.test.mjs",
+          "src/analytics.mjs"
+        ],
+        "size": {
+          "files": 3,
+          "lines": 245
+        }
+      },
+      "refinement": {
+        "pending": false,
+        "spec": "docs/specs/TMR-305.md",
+        "tests": [
+          "test/analytics-identity.test.mjs"
+        ],
+        "baseline": "86a32db3bf459465baee6b092a0cc228449ac7ef",
+        "testFirst": "6a8c6b226e8fb9bddd0fe4f3b9f5000a5408c864",
+        "baselineResult": "RED 0/3. The original reader misattributes same-number merges, guesses ambiguous dates and misses all 12 Remote points.",
+        "missing": []
+      },
+      "execution": {
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/311",
+        "contextArtifacts": [
+          "docs/specs/TMR-305.md",
+          "test/analytics-identity.test.mjs"
+        ],
+        "limitations": "Offline evidence only. No provider, live system, release or change in operational authority."
       }
     }
   ],
