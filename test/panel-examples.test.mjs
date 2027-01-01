@@ -19,7 +19,7 @@ function fixture(t) {
   const dirs = ['ordinary', 'publisher', 'source'].map(name => join(home, name))
   for (const dir of dirs) mkdirSync(dir)
   for (const dir of dirs.slice(0, 2)) writeFileSync(join(dir, 'events.jsonl'), '')
-  return { PATH: process.env.PATH, HOME: home, STATE_DIR: dirs[0], PUBLISHER_DIR: dirs[1], OBSERVER_DIR: dirs[2] }
+  return { PATH: process.env.PATH, HOME: home, PROJECT_DIR: cwd, STATE_DIR: dirs[0], PUBLISHER_DIR: dirs[1], OBSERVER_DIR: dirs[2] }
 }
 
 async function serve(t, command, env) {

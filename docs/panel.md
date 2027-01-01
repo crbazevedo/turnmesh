@@ -1,20 +1,32 @@
 # The panel
 
-A local page that shows the work as it happens: who coordinates, what each tool is doing, the roadmap, the outer loops and the measured numbers.
+You return after an interruption and need to know which tasks have evidence. The panel shows the records you supply. Start from the Core clone with sample data before opening any private folder.
+
+<figure>
 
 ```bash
 node src/cli.mjs panel --sample
 ```
 
-Run it from the TurnMesh clone. It opens an invented project, labeled **Sample data**, at `http://127.0.0.1:8770/`. For your own work, pass a state folder. From your project, with the clone next to it, `node ../turnmesh/src/cli.mjs coordinate .turnmesh <action>` writes to that folder. Here it is `.turnmesh`; change it to yours:
+<figcaption>Expect “Sample data. Panel at http://127.0.0.1:8770/ (Ctrl+C stops it)”. Open that address in a local browser.</figcaption>
+</figure>
 
-```bash
-node ../turnmesh/src/cli.mjs panel .turnmesh --roadmap roadmap.json
+## Open an existing project
+
+Use a trusted host. Keep private operational records **outside every checkout**, including the target project. Use an approved absolute path for each role. The CLI does not enforce this storage policy. Ignore rules alone cannot isolate reports from project tools.
+
+The following POSIX examples start at the Core root. The host supplies `STATE_DIR`, the existing private folder for this project, with `events.jsonl` or `pointers.json`. It also supplies `PROJECT_DIR`, the matching checkout with a public roadmap. Check both paths and the project binding first. Missing or unexpected records warrant investigation. Never create an empty history to force startup.
+
+<figure>
+
+```sh
+node src/cli.mjs panel "${STATE_DIR:?}" --roadmap "${PROJECT_DIR:?}/roadmap.json"
 ```
 
-Add `--rituals <folder>` if your project keeps retros and plannings.
+<figcaption>Expect “Panel at http://127.0.0.1:8770/ (Ctrl+C stops it)”. A missing variable stops the shell command. Use --port 8771 if the default port is occupied.</figcaption>
+</figure>
 
-The normal panel can update `settings.json` when you choose a usage mode. The isolated observer disables this write. Both listen on loopback. Keep operational data outside Git. A project using `.turnmesh/` needs its own ignore rule.
+Add `--rituals "${PROJECT_DIR:?}/rituals"` for the project's public planning records. The normal panel can update `settings.json` when you choose a usage mode. The isolated observer disables this write. Both listen on loopback. For storage roles and standalone runs see [Where records live](architecture.md#where-records-live).
 
 ## Files it reads
 
@@ -27,7 +39,7 @@ Task changes can update the event log, `pointers.json` and the projected `snapsh
 | `last-handoff.json` | The progress of a coordinator handoff |
 | `settings.json` | The usage mode |
 | `quota-samples.jsonl` | Quota readings: `{"harness","window","usedPct","at"}`, `at` in milliseconds. After 15 minutes a reading is no longer shown as current |
-| `gh-history.json` | Pull requests and CI, from `node ../turnmesh/src/cli.mjs gh-history .turnmesh/gh-history.json owner/name`, run in your project |
+| `gh-history.json` | Optional pull request and CI cache. With permission and an authenticated GitHub CLI, `node src/cli.mjs gh-history "${STATE_DIR:?}/gh-history.json" owner/name` queries GitHub and writes here. Substitute the approved repository. |
 | `backlog-samples.jsonl` | How full the ready queue was: `{"at","ready":{"project":2}}` |
 | `decisions.jsonl` | Panel decision records and reported costs. This file is separate from the default `decide` log. |
 
@@ -46,10 +58,21 @@ original checkpoint. Use a trusted host and two private, disjoint local folders.
 Never run a discovery loop, handoff recorder or generic telemetry writer in
 the publisher folder. Keep the original manifest separately.
 
+The following example assumes an existing isolated publication folder
+(`PUBLISHER_DIR`) and a separate observation source (`OBSERVER_DIR`).
+Export both approved absolute paths on the host. Neither directory may
+contain the other. Keep ordinary state and the project checkout separate.
+Use the sample labels below only in a disposable rehearsal.
+
+<figure>
+
 ```sh
-node src/cli.mjs panel ./publisher --observer ./telemetry \
+node src/cli.mjs panel "${PUBLISHER_DIR:?}" --observer "${OBSERVER_DIR:?}" \
   --project product --run trial1 --from codex --to claude
 ```
+
+<figcaption>The panel reads the publisher and the observation source. A conflicting binding stops startup. Missing telemetry leaves the current handoff unknown.</figcaption>
+</figure>
 
 The launcher's independent records must identify both directories, project,
 unique run and ordered public harness names. Never derive them from the file.
@@ -61,20 +84,32 @@ list in the roadmap must contain that project exactly once.
 
 The host authenticates the sessions, keeps the latest observation outside Core
 and refreshes it only on fresh evidence. Use the same millisecond clock as
-the panel. For example, in a disposable rehearsal with verified inputs:
+the panel. For this disposable rehearsal only, supply fresh test directories
+and verify their binding independently. From the Core root, pass the module
+below to `node --input-type=module` on standard input. It writes synthetic
+telemetry. Never run this writer against operational folders.
+
+<figure>
 
 ```js
 import { realpathSync } from 'node:fs'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
+import { bindObserver } from './src/panel-observer.mjs'
 import { writeJsonAtomic } from './src/atomic.mjs'
 
-const publisher = realpathSync('./publisher'), source = realpathSync('./telemetry')
+const { PUBLISHER_DIR, OBSERVER_DIR } = process.env
+if (![PUBLISHER_DIR, OBSERVER_DIR].every(p => p && isAbsolute(p))) throw Error('Expected two absolute paths')
+const publisher = realpathSync(PUBLISHER_DIR), source = realpathSync(OBSERVER_DIR)
+const labels = { project: 'product', run: 'trial1', from: 'codex', to: 'claude' }
+bindObserver(publisher, { dir: source, ...labels }, Date.now)
 writeJsonAtomic(join(source, 'observation.json'), {
-  project: 'product', run: 'trial1', from: 'codex', to: 'claude',
-  publisher, source, at: Date.now(), watcher: 'watching',
+  ...labels, publisher, source, at: Date.now(), watcher: 'watching',
   handoff: { phase: 'verify', status: 'running', rehearsal: true }
 })
 ```
+
+<figcaption>Expect no console output and one observation.json in the source. The panel can report a fresh rehearsal for up to ten seconds.</figcaption>
+</figure>
 
 - Write the exact fields shown with writeJsonAtomic or compact JSON.stringify.
   Limit the file to 16 KiB and one regular file without links. Do not include
