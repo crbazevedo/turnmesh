@@ -1,6 +1,6 @@
 # TurnMesh Backlog (derived from roadmap.json)
 
-## Control Plane & Outer Loops (86% · 136/159)
+## Control Plane & Outer Loops (86% · 137/159)
 ### Foundation: Control Plane, SDLC & Public Launch (v0.1–v0.4) — 100% (13/13) · target 2026-12-23
 - **TM-001** `concluida` `P1` `code` `S` @antigravity — Guard pathToFileURL(process.argv\[1\]) in triage & budget _(migrated from BACKLOG.md)_
 - **TM-002** `concluida` `P2` `ops` `S` @antigravity — Fix an example SDK’s package version and test script _(migrated from BACKLOG.md)_
@@ -120,7 +120,7 @@
 - **TM-205** `pronta` `P2` `code` `S` [deps: TM-200, TM-201] — Trial: which story to start next, by comparing whole runs _(Asked by the owner on 2026-12-24)_
 - **TMR-306** `concluida` `P1` `bug` `M` — Count answered decisions once in the local panel _(https://github.com/crbazevedo/turnmesh/issues/306)_
 
-### Remote reliability and verifiable coordination — 76% (38/50)
+### Remote reliability and verifiable coordination — 78% (39/50)
 - **TMR-185** `concluida` `P0` `sdlc` `S` — Remote SDLC: spec-first delivery, evidence, and safe reconciliation _(https://github.com/crbazevedo/turnmesh/issues/185)_
 - **TMR-186** `concluida` `P0` `code` `S` [deps: TMR-185] — Event log integrity: expose corruption and sequence anomalies _(https://github.com/crbazevedo/turnmesh/issues/186)_
 - **TMR-187** `concluida` `P0` `qa_usability` `M` [deps: TMR-185, TMR-186] — Crash consistency: reproduce coordinator log, snapshot and pointer divergence _(https://github.com/crbazevedo/turnmesh/issues/187)_
@@ -145,7 +145,7 @@
 - **TMR-209** `backlog` `P1` `code` `M` [deps: TMR-212, TMR-205, TMR-206, TM-199] — Bind decision graduation to versioned execution and evaluation evidence _(https://github.com/crbazevedo/turnmesh/issues/209)_
 - **TMR-210** `backlog` `P1` `investigation` `M` [deps: TMR-212, TMR-190, TMR-191, TMR-201, TMR-202, TMR-207, TM-194] — Rehearse task resumption from a durable handoff bundle _(https://github.com/crbazevedo/turnmesh/issues/210)_
 - **TMR-211** `backlog` `P1` `eval` `M` [deps: TMR-212, TMR-188, TMR-189, TMR-193] — Capture routing decision provenance for reproducible policy evaluation _(https://github.com/crbazevedo/turnmesh/issues/211)_
-- **TMR-251** `backlog` `P1` `feature` `M` [deps: TM-221, TMR-207, TMR-241] — Bootstrap a fresh harness and verify the next permitted step _(https://github.com/crbazevedo/turnmesh/issues/251)_
+- **TMR-251** `concluida` `P1` `feature` `M` [deps: TM-221, TMR-207, TMR-241] — Bootstrap a fresh harness and verify the next permitted step _(https://github.com/crbazevedo/turnmesh/issues/251)_
 - **TMR-269** `concluida` `P0` `code` `S` [deps: TMR-190] — Isolate overlapping automatic handoff runs before private delivery _(https://github.com/crbazevedo/turnmesh/issues/269)_
 - **TMR-234** `concluida` `P0` `code` `M` [deps: TMR-190, TMR-207, TMR-269] — Separate handoff tickets from private lease credentials _(https://github.com/crbazevedo/turnmesh/issues/234)_
 - **TMR-237** `concluida` `P1` `code` `M` [deps: TMR-234, TMR-201, TMR-258] — Serialize session grant replacement with task writers _(https://github.com/crbazevedo/turnmesh/issues/237)_

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T22:57:39.122Z",
+  "updatedAt": "2027-01-02T13:04:39.987Z",
   "workstreams": [
     {
       "id": "ws-control-plane",
@@ -8953,7 +8953,7 @@
       "kind": "feature",
       "priority": "P1",
       "effort": "M",
-      "status": "backlog",
+      "status": "concluida",
       "dependsOn": [
         "TM-221",
         "TMR-207",
@@ -8988,17 +8988,57 @@
         }
       },
       "refinement": {
-        "pending": true,
+        "pending": false,
         "source": "#251",
         "plannedSpec": "docs/specs/TMR-251.md",
         "plannedTests": [
           "test/bootstrap.test.mjs"
         ],
-        "missing": [
-          "accepted versioned specification",
-          "executable acceptance tests",
-          "scheduling decision and live conflict check"
-        ]
+        "missing": [],
+        "spec": "docs/specs/TMR-251.md",
+        "tests": [
+          "test/bootstrap.test.mjs"
+        ],
+        "baseline": "ac42d68a0b1b8686e291705229b640f538e922dc"
+      },
+      "execution": {
+        "outcome": {
+          "schema": "outcome.v1",
+          "at": "2027-01-02T11:53:23Z",
+          "taskId": "TMR-251",
+          "reviewer": "Codex/OpenAI, separate non-author sessions review251a and review251b",
+          "independent": false,
+          "commit": "22900f2e9fb3a68367666a3344693e5b343d1a09",
+          "raw": {
+            "testsPassed": true,
+            "confirmedFindings": 1
+          },
+          "corrected": {
+            "testsPassed": true,
+            "openFindings": 0,
+            "reReviewed": true
+          }
+        },
+        "scope": "Decision-only bootstrap using normalized evidence and synthetic checks for all seven loop identities. No live admission or install.",
+        "prUrl": "https://github.com/crbazevedo/turnmesh/pull/340",
+        "outputArtifacts": [
+          "https://github.com/crbazevedo/turnmesh/pull/340#pullrequestreview-6589860092",
+          "https://github.com/crbazevedo/turnmesh/pull/340#pullrequestreview-6589860087",
+          "https://github.com/crbazevedo/turnmesh/pull/340#pullrequestreview-6589871159",
+          "https://github.com/crbazevedo/turnmesh/pull/340#pullrequestreview-6589872018",
+          "https://github.com/crbazevedo/turnmesh/actions/runs/53293690987"
+        ],
+        "testFirst": "19809813cbd25f0e441f079b0a0f98bf6ef184e8",
+        "regression": "9aa00374bd02294f4eb4889e97019ea456879962",
+        "limitations": "One formal finding on losing child checks after environment drift, plus author tests for earlier checks and missing identifiers. Synthetic results only. Preserve operational checks in #251, #248, #192, #255 and TM-147.",
+        "reconciliation": {
+          "status": "pending",
+          "scope": "local operational state",
+          "leaseChanged": false,
+          "integrationBase": "ac42d68a0b1b8686e291705229b640f538e922dc",
+          "confirmedHead": "b3f1fca5d51ca155c01d73b18cb05997eae11afa",
+          "authorization": "Owner confirmed no live coordinator or competing work in either project for the Mac v4 preparation round. Remote squash only with reviews and green gates. Recheck conflicts before landing. Reconcile locally before operational use. No activation authorized."
+        }
       }
     },
     {
