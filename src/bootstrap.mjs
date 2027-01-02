@@ -5,7 +5,8 @@ const loops = Object.keys(OUTER_LOOP_FSMS)
 const stages = ['bootstrap', 'goals', 'changes', 'next', 'plan', 'verify']
 const entry = ['project', 'core', 'target', 'policy', 'profile', 'actor', 'role']
 const changes = ['cut', 'cursor', 'grant', 'task', 'attempt', 'candidate', 'operation']
-const id = v => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(v)
+const id = v => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(v) && !/^(unknown|null|undefined)$/i.test(v)
+const checkAt = c => Math.min(c.due, c.nextCheck ?? c.due)
 const count = n => Number.isSafeInteger(n) && n >= 0
 const match = (a, b, keys) => keys.every(k => id(a?.[k]) && a[k] === b?.[k])
 const fresh = (at, now) => count(at) && count(now) && at <= now && now - at <= 60000
@@ -64,7 +65,7 @@ function wakeGap({ host: h, bound, now, readAt, expires, cases }) {
   if (!valid(observer, 'observer') || observer.at < cycle.at || observer.survives !== true ||
       !id(observer.consumer) || observer.consumer === bound.actor ||
       !count(observer.next) || observer.next <= now || observer.next >= expires ||
-      cases.some(c => observer.next > c.due)) return 'observer'
+      cases.some(c => observer.next > checkAt(c))) return 'observer'
   return coverage(h, valid)
 }
 
@@ -83,7 +84,8 @@ export function bootstrap(f) {
     return { ...result, reason, restart: limit ? restart(f, limit) : stages[0] }
   }
   if (f?.trusted !== true || !['inspect', 'repository', 'managed'].includes(access) ||
-      !match(b, current, [...entry, 'goal']) || ![b.core, b.target].every(x => /^[a-f0-9]{40}$/.test(x))) {
+      !match(b, current, ['project', 'policy', 'actor', 'role', 'goal']) ||
+      ![b.core, b.target].every(x => id(x) && /^[a-f0-9]{40}$/.test(x))) {
     result.allowedNow = 'wait'
     return hold('binding')
   }
@@ -94,10 +96,12 @@ export function bootstrap(f) {
   const cases = Array.isArray(f.cases) ? f.cases : []
   result.cases = Array.from(cases, c => ({
     id: safe(c?.id), owner: safe(c?.owner), due: count(c?.due) ? c.due : null,
+    ...(c && Object.hasOwn(c, 'nextCheck') && { nextCheck: count(c.nextCheck) ? c.nextCheck : null }),
     fallback: safe(c?.fallback), effect: ['none', 'uncertain', 'verified'].includes(c?.effect) ? c.effect : null
   }))
   const chain = result.cases
-  result.missed = chain.filter(c => c.due !== null && count(now) && c.due <= now).map(c => c.id)
+  result.missed = chain.filter(c => c.due !== null && count(now) && checkAt(c) <= now).map(c => c.id)
+  if (!match(b, current, entry)) return { ...hold('binding'), allowedNow: 'wait' }
   if (access !== 'managed') {
     if (['merged', 'partial'].includes(w?.delivery) || chain.some(c => c.effect === 'uncertain')) return hold('reconcile')
     return hold('local-evidence')
@@ -110,7 +114,7 @@ export function bootstrap(f) {
   if (f.store !== b.project || !count(f.expires) || f.expires <= now) return hold('grant', 2)
   if (f.events !== 'contiguous' || f.projection !== 'matched' || f.pages !== 'complete') return hold('rebuild', 2)
   if (chain[0]?.id !== b.task || chain[0].owner !== b.actor || new Set(chain.map(c => c.id)).size !== chain.length ||
-      chain.some(c => !c.id || !c.owner || c.due === null || !c.fallback)) return hold('ownership', 2)
+      chain.some(c => !c.id || !c.owner || c.due === null || c.nextCheck === null || !c.fallback)) return hold('ownership', 2)
   if (w?.delivery !== 'open' || chain.some(c => c.effect !== 'none')) return hold('reconcile', 2)
   if (result.missed.length) return hold('missed', 2)
   if (!['worker', 'reviewer', 'coordinator'].includes(b.role) ||
