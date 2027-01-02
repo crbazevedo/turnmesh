@@ -34,7 +34,7 @@ function coverage(host, valid) {
     const r = rows.find(row => row?.type === k)
     const unknown = k + ':unknown'
     if (!valid(r, k) || r.at < host.cycle.at || r.at > host.observer.at) return unknown
-    if (r.state === 'off' && !enabled.includes(k) && r.eligible === false && id(r.reason)) continue
+    if (r.state === 'off' && !enabled.includes(k) && r.eligible === false && r.result === 'wait' && id(r.reason)) continue
     if (['no_record', 'late', 'overdue', 'offline', 'off', 'failed'].includes(r.state)) return k + ':' + r.state
     if (!enabled.includes(k) || !id(r.trigger)) return unknown
     if (r.state === 'holding' && r.eligible === false && r.result === 'wait' && id(r.reason)) continue
@@ -43,7 +43,7 @@ function coverage(host, valid) {
   return null
 }
 
-function wakeGap({ host: h, bound, now, readAt, expires }) {
+function wakeGap({ host: h, bound, now, readAt, expires, cases }) {
   if (h?.durable !== true || !count(h.providers) || !h.providers || h.missed !== 0) return 'recovery'
   const { tick, cycle, observer } = h
   const refs = new Set()
@@ -55,7 +55,7 @@ function wakeGap({ host: h, bound, now, readAt, expires }) {
     return true
   }
   for (const k of ['schedule', 'watcher']) {
-    if (!valid(h[k], k) || h[k].instances !== 1 || h[k].at > tick?.at) return k
+    if (!valid(h[k], k) || h[k].state !== 'observed' || h[k].instances !== 1 || h[k].at > tick?.at) return k
   }
   if (!valid(tick, 'tick') || tick.external !== true || tick.count !== 1) return 'tick'
   if (!valid(cycle, 'cycle') || cycle.at < tick.at || cycle.count !== 1 || cycle.overlaps !== 0 ||
@@ -63,7 +63,8 @@ function wakeGap({ host: h, bound, now, readAt, expires }) {
       !(cycle.result === 'verified' || (cycle.result === 'wait' && id(cycle.reason)))) return 'cycle'
   if (!valid(observer, 'observer') || observer.at < cycle.at || observer.survives !== true ||
       !id(observer.consumer) || observer.consumer === bound.actor ||
-      !count(observer.next) || observer.next <= now || observer.next >= expires) return 'observer'
+      !count(observer.next) || observer.next <= now || observer.next >= expires ||
+      cases.some(c => observer.next > c.due)) return 'observer'
   return coverage(h, valid)
 }
 
@@ -97,20 +98,24 @@ export function bootstrap(f) {
   }))
   const chain = result.cases
   result.missed = chain.filter(c => c.due !== null && count(now) && c.due <= now).map(c => c.id)
-  if (access !== 'managed') return hold('local-evidence')
+  if (access !== 'managed') {
+    if (['merged', 'partial'].includes(w?.delivery) || chain.some(c => c.effect === 'uncertain')) return hold('reconcile')
+    return hold('local-evidence')
+  }
   if (f.clean !== true || f.compatible !== true) return hold('checkout')
   if (tools?.git !== true || !count(tools.node) || tools.node < 20 || tools.network !== true) return hold('tools')
   if (tools.enabled !== true || tools.account !== true) return hold('access')
   if (f.isolated !== true) return hold('isolation')
-  if (f.exit === 3 || !fresh(readAt, now) || !match(b, current, changes)) return hold('revalidate', 2)
+  if ((f.exit !== undefined && f.exit !== 0) || !fresh(readAt, now) || !match(b, current, changes)) return hold('revalidate', 2)
   if (f.store !== b.project || !count(f.expires) || f.expires <= now) return hold('grant', 2)
   if (f.events !== 'contiguous' || f.projection !== 'matched' || f.pages !== 'complete') return hold('rebuild', 2)
-  if (chain[0]?.id !== b.task || new Set(chain.map(c => c.id)).size !== chain.length ||
+  if (chain[0]?.id !== b.task || chain[0].owner !== b.actor || new Set(chain.map(c => c.id)).size !== chain.length ||
       chain.some(c => !c.id || !c.owner || c.due === null || !c.fallback)) return hold('ownership', 2)
   if (w?.delivery !== 'open' || chain.some(c => c.effect !== 'none')) return hold('reconcile', 2)
   if (result.missed.length) return hold('missed', 2)
   if (!['worker', 'reviewer', 'coordinator'].includes(b.role) ||
-      !match(b, w, ['task', 'attempt', 'actor', 'candidate']) || !id(w.scope) || !id(w.channel) ||
+      !match(b, w, ['project', 'grant', 'cut', 'task', 'attempt', 'actor', 'candidate', 'role']) ||
+      !id(w.scope) || !id(w.channel) ||
       w.reserved !== b.attempt || w.status !== 'active' || w.overlaps !== 0 ||
       (b.role === 'reviewer' && (!id(w.author) || w.author === b.actor))) return hold('assignment', 2)
   if (w.unmet !== 0 || w.p0Conflicts !== 0) return hold('priority', 3)

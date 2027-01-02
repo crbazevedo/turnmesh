@@ -58,10 +58,14 @@ test('F03 C1 tools and connector-only entry in fresh processes', () => {
     assert.equal(p.status, 0, p.stderr)
     return JSON.parse(p.stdout)
   }
-  const local = sample(), remote = { ...local, access: 'repository', tools: null, host: null }
+  const local = sample()
+  const connector = ({ bound, current, now, readAt, cases, trusted, work }) =>
+    ({ bound, current, now, readAt, cases, trusted, work, access: 'repository' })
+  const remote = connector(local)
   assert.deepEqual(run(remote), check(remote, 'observer', 'inspect', 'local-evidence'))
   assert.deepEqual(run(local), resume(local))
-  assert.deepEqual(run({ ...local, adapter: 'relay' }), run({ ...local, adapter: 'native' }))
+  assert.deepEqual(run(remote), run({ ...local, access: 'repository' }))
+  assert.deepEqual(run(local), run({ ...remote, ...Object.fromEntries(Object.entries(local).reverse()) }))
 })
 test('F04 C1 account', () => refuse(['enabled', 'account'].map(k => ({ tools: { ...sample().tools, [k]: false } })), 'access'))
 test('F05 C1/C2 first visit, linked prefix and foreign cursor', () => {
@@ -195,4 +199,8 @@ test('F13/F17 the next wake must cover the earliest outstanding check', () => {
   check(f, 'coordinator', 'check', null, 'assisted', 'observer')
   f.host.observer.next = now + 9
   supervised(f)
+})
+test('F09/F13 a different primary owner or unsuccessful probe cannot resume work', () => {
+  refuse([{ cases: [{ ...sample().cases[0], owner: 'another' }] }], 'ownership')
+  refuse([{ exit: 1 }], 'revalidate')
 })
