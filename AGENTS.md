@@ -13,6 +13,8 @@ Follow this route once. Continue at the next unread source if the current one se
 3. Read the target's raw `roadmap.json` for goals, dependencies and contracts. Its generated `BACKLOG.md` can cross-check status. It cannot establish eligibility.
 4. Use the [program procedure](skills/turnmesh-program/SKILL.md) and [workflow](workflows/program.yaml) for the decision. Report the evidence and gaps. The workflow grants no authority.
 
+For a fresh session or return, use the [entry and recovery checks](docs/specs/TMR-251.md) within this route. Inspect before enabling anything.
+
 ## Local setup when authorized
 Needs Node 20 or later and Git. There are no packages to install. `turnmesh` is not on the `PATH` of a clone, so type `node src/cli.mjs` where a document says `turnmesh`.
 

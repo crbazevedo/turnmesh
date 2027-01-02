@@ -15,12 +15,13 @@ function sample(role = 'worker') {
   return { bound, current: { ...bound }, now, readAt: now - 1, trusted: true, access: 'managed', clean: true, compatible: true,
     tools: { git: true, node: 20, network: true, enabled: true, account: true },
     isolated: true, store: 'P', events: 'contiguous', projection: 'matched', pages: 'complete', expires: now + 5000,
-    work: { task: 'T', attempt: 'B', actor: 'A', status: 'active', scope: 'docs', channel: 'case', reserved: 'B',
+    work: { task: 'T', attempt: 'B', actor: 'A', role, project: 'P', grant: 'G', cut: 'C', status: 'active', scope: 'docs', channel: 'case', reserved: 'B',
       overlaps: 0, unmet: 0, p0Conflicts: 0, author: 'X', candidate: 'R', delivery: 'open' },
     pool: { at: now - 10, remaining: 6, cost: 3, review: 2, recovery: 1 },
     cases: [{ id: 'T', owner: 'A', due: now + 50, fallback: 'parent', effect: 'none' }],
     host: { durable: true, providers: 1, missed: 0, enabled: [...ids],
-      schedule: { ...receipt('schedule', 50), instances: 1 }, watcher: { ...receipt('watcher', 50), instances: 1 },
+      schedule: { ...receipt('schedule', 50), instances: 1, state: 'observed' },
+      watcher: { ...receipt('watcher', 50), instances: 1, state: 'observed' },
       tick: { ...receipt('tick', 40), external: true, count: 1 },
       cycle: { ...receipt('cycle', 10), count: 1, overlaps: 0, result: 'verified', inputs: 2 },
       observer: { ...receipt('observer', 3), survives: true, consumer: 'desk', next: now + 20 },
@@ -161,4 +162,37 @@ test('F18 C3 outage and return', () => {
   const f = sample('coordinator')
   Object.assign(f.host.cycle, { result: 'wait', reason: 'no-ready-work' })
   assert.equal(supervised(f).next, now + 20)
+})
+
+test('F05/F10 remote recovery keeps known obligations and delivery disputes visible', () => {
+  const f = sample()
+  f.access = 'repository'
+  delete f.host
+  delete f.bound.grant
+  delete f.current.grant
+  f.work.delivery = 'merged'
+  const d = check(f, 'observer', 'inspect', 'reconcile')
+  assert.deepEqual(d.cases, f.cases)
+  assert.deepEqual(d.refs, ['P', 'a'.repeat(40), 'b'.repeat(40), 'v1', 'entry', 'C'])
+  assert.equal(d.restart, 'bootstrap')
+})
+test('F09/F11 wrong role, cut or grant on the active assignment', () => {
+  refuse(work([{ project: 'other' }, { grant: 'retired' }, { cut: 'other' }, { role: 'coordinator' }]), 'assignment')
+  const f = sample('reviewer')
+  f.work.candidate = 'prior'
+  check(f, 'observer', 'inspect', 'assignment')
+})
+test('F14/F15 a late callback must be reconciled at the host and bound to this operation', () => {
+  for (const k of ['schedule', 'watcher']) {
+    for (const state of ['requested', 'timeout', 'late', false]) assisted(h => { h[k].state = state }, k)
+    assisted(h => { h[k].operation = 'old' }, k)
+  }
+  assisted(h => { h.observer.ref = h.tick.ref }, 'observer')
+})
+test('F13/F17 the next wake must cover the earliest outstanding check', () => {
+  const f = sample('coordinator')
+  f.cases.push({ id: 'child', owner: 'B', due: now + 9, fallback: 'desk', effect: 'none' })
+  check(f, 'coordinator', 'check', null, 'assisted', 'observer')
+  f.host.observer.next = now + 9
+  supervised(f)
 })
