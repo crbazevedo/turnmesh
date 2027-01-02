@@ -158,7 +158,7 @@ test('F16 C3 seven loop identities, held, off, missing, stale, failed and firing
   }
 })
 test('F17 C3 observer', () => {
-  for (const delta of [{ source: 'A' }, { survives: false }, { consumer: '' }, { next: now }])
+  for (const delta of [{ source: 'A' }, { survives: false }, { consumer: '' }, { consumer: 'unknown' }, { next: now }])
     assisted(h => Object.assign(h.observer, delta), 'observer')
 })
 test('F18 C3 outage and return', () => {
@@ -199,6 +199,20 @@ test('F13/F17 the next wake must cover the earliest outstanding check', () => {
   check(f, 'coordinator', 'check', null, 'assisted', 'observer')
   f.host.observer.next = now + 9
   supervised(f)
+  f.cases[1].nextCheck = now + 1
+  check(f, 'coordinator', 'check', null, 'assisted', 'observer')
+  f.cases[1].nextCheck = now
+  assert.deepEqual(check(f, 'observer', 'inspect', 'missed').cases, f.cases)
+})
+test('F02/F13 retain outstanding checks on profile drift within the same access boundary', () => {
+  const f = sample()
+  f.cases.push({ id: 'child', owner: 'B', due: now - 4, fallback: 'desk', effect: 'uncertain' })
+  Object.assign(f.current, { profile: 'new', cut: 'new' })
+  const d = check(f, 'observer', 'wait', 'binding')
+  assert.deepEqual(d.cases, f.cases)
+  assert.deepEqual(d.missed, ['child'])
+  f.current.project = 'other'
+  assert.deepEqual(check(f, 'observer', 'wait', 'binding').cases, [])
 })
 test('F09/F13 a different primary owner or unsuccessful probe cannot resume work', () => {
   refuse([{ cases: [{ ...sample().cases[0], owner: 'another' }] }], 'ownership')
